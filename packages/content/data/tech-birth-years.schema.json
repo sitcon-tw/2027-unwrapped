@@ -9,6 +9,7 @@
     "version",
     "description",
     "dictVersions",
+    "rule",
     "evidenceKinds",
     "weighting",
     "commands",
@@ -41,6 +42,10 @@
         }
       },
       "additionalProperties": false
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1
     },
     "evidenceKinds": {
       "type": "object",

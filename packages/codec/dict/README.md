@@ -23,7 +23,7 @@ collector 把名稱換成 id 寫進 payload，網站用同一份字典換回名�
    - 模型：小寫後依 `priority`（大先）再依 id 順序找第一個符合的 glob；都不符合 = 0。
    - 工具：先完全比對 `match`，再比 glob；`mcp__*` 是最後的 catch-all。
    - 副檔名：先比完整檔名（`Dockerfile`、`Makefile`），再比小寫副檔名。歧義的副檔名固定解讀：`.m` → Objective-C、`.v` → Verilog、`.h` → C。
-5. **語言誕生年**：`born` 是首次公開發表年份，技術年齡用；A4a 的資料表可以補出處或更細的工具年份，但不能改這裡的 id。
+5. **語言誕生年**：`born` 是維基百科 infobox 的「First appeared／Initial release」年份（同時列出內部與公開日期時取公開的那個；沒有 infobox 才用首次公開發表），技術年齡用；A4a 的資料表可以補出處或更細的工具年份，但不能改這裡的 id。
 
 ## 誰會改這裡
 

@@ -24,7 +24,7 @@ const copyText = (deck: Record<string, { text: string }>, key: string, prefix: s
   return entry.text
 }
 
-describe.each(['tech-birth-years', 'commit-words', 'places', 'relationship', 'mbti'])(
+describe.each(['tech-birth-years', 'commit-words', 'places', 'relationship', 'mbti', 'anger-copy'])(
   '%s.json',
   (name) => {
     it('matches its JSON Schema', () => {
@@ -70,7 +70,7 @@ describe('tech-birth-years', () => {
   it('keeps the culprits from the PLAN example in the weighted set', () => {
     const byName = new Map(tby.commands.map((c) => [c.name, c]))
     expect(byName.get('make')).toMatchObject({ year: 1976 })
-    expect(byName.get('vim')).toMatchObject({ year: 1991 })
+    expect(byName.get('vim')).toMatchObject({ year: 1992 })
     expect(byName.get('make')!.ubiquitous).toBeUndefined()
     expect(byName.get('cd')!.ubiquitous).toBe(true)
   })
@@ -241,6 +241,59 @@ describe('mbti', () => {
       axes.map((a) => [a.id, a.code, a.low, a.high]),
     )
     for (const a of mbti.axes) expect(a.threshold.provisional).toBe(true)
+  })
+})
+
+describe('anger-copy', () => {
+  type Reason = { id: number; code: string; copyKey: string }
+  const map = readJson<{ codesVersion: number; nonReasonKeys: string[]; reasons: Reason[] }>(
+    './anger-copy.json',
+  )
+  const angerCodes = codes.anger!.entries
+  const deck = act2Copy as Record<string, { text: string; max: number }>
+
+  it('is built against the current codes.json', () => {
+    expect(map.codesVersion).toBe((codes as unknown as { version: number }).version)
+  })
+
+  it('maps every non-OTHER anger code exactly once, with the codes.json id', () => {
+    const expected = angerCodes.filter((e) => e.code !== 'OTHER').map((e) => [e.id, e.code])
+    expect(map.reasons.map((r) => [r.id, r.code])).toEqual(expected)
+  })
+
+  it('points every code at its own existing copy key', () => {
+    const keys = map.reasons.map((r) => r.copyKey)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const k of keys) copyText(deck, k, 'act2.')
+  })
+
+  it('gives every anger reason key in the copy deck a code', () => {
+    const reasonKeys = Object.keys(deck)
+      .filter((k) => /^anger[A-Z]/.test(k) && !map.nonReasonKeys.includes(k))
+      .map((k) => `act2.${k}`)
+      .sort()
+    expect(map.reasons.map((r) => r.copyKey).sort()).toEqual(reasonKeys)
+    for (const k of map.nonReasonKeys) expect(deck).toHaveProperty(k)
+  })
+
+  it('keeps every reason line short enough for the quote frame', () => {
+    const quoteMax = deck.angerQuote!.max
+    const frame = graphemes(deck.angerQuote!.text.replace('{reason}', ''))
+    for (const r of map.reasons) {
+      const text = copyText(deck, r.copyKey, 'act2.')
+      expect(graphemes(text) + frame, r.copyKey).toBeLessThanOrEqual(quoteMax)
+    }
+  })
+
+  it('anger.md cites the same copy key for every code', () => {
+    const md = read('./rubrics/anger.md')
+    for (const r of map.reasons) {
+      const row = md
+        .split('\n')
+        .find((l) => new RegExp(`\\|\\s*\`${r.code}\`\\s*\\|\\s*${r.id}\\s*\\|`).test(l))
+      expect(row, r.code).toBeDefined()
+      expect(row).toContain(`\`${r.copyKey}\``)
+    }
   })
 })
 

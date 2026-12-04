@@ -4,8 +4,9 @@
   "description": "技術年齡（story 1.4）用的誕生年表：commands.json 每個指令與 languages.json 每個語言（id 0 除外）的首次公開年份與出處。",
   "dictVersions": {
     "commands": 1,
-    "languages": 1
+    "languages": 2
   },
+  "rule": "一個規則：年份取維基百科條目 infobox 的 First appeared／Initial release；沒有 infobox（或 infobox 沒有年份）的工具取首次公開發行年。infobox 同時列出內部與公開日期時取公開日期。指令沿用其出處條目（所屬專案）的 infobox。",
   "evidenceKinds": {
     "wikipedia-infobox": "維基百科條目 infobox 的首次發行／首次出現欄位含此年份（2026-12-04 以 MediaWiki API 機器比對）。",
     "wikipedia-article": "年份出自維基百科條目內文（例如「first appeared in Version 7 Unix」換算成該版發行年）或所屬工具家族的條目；未經機器比對 infobox。",
@@ -33,7 +34,7 @@
     "minItems": 3,
     "minItemsRule": "計入的指令與語言合計少於 3 項時跳過（storyboard 1.4 跳過規則，MissingReason = too-little-data）。",
     "ubiquitousRule": "ubiquitous = true 的指令（cd、ls、rm、echo、sudo 這類 shell 內建或人人都打的基本指令）權重為 0：每個人都會大量使用，計入會把所有人拉到 1971 年前後、抹平差異。",
-    "example": "shell：git 600、make 200、vim 200；語言：TypeScript 700、C 300。指令端 2005×0.6+1976×0.2+1991×0.2=1996.4；語言端 2012×0.7+1972×0.3=2000.0；技術年齡 = round(0.5×1996.4+0.5×2000.0) = 1998。凶手 = C（pull 0.15×26.2≈3.93）與 make（pull 0.1×22.2≈2.22）。"
+    "example": "shell：git 600、make 200、vim 200；語言：TypeScript 700、C 300。指令端 2005×0.6+1976×0.2+1992×0.2=1996.6；語言端 2012×0.7+1972×0.3=2000.0；技術年齡 = round(0.5×1996.6+0.5×2000.0) = 1998。凶手 = C（pull 0.15×26.3≈3.95）與 make（pull 0.1×22.3≈2.23）。"
   },
   "commands": [
     {
@@ -62,10 +63,10 @@
     {
       "id": 4,
       "name": "vim",
-      "year": 1991,
+      "year": 1992,
       "source": "https://en.wikipedia.org/wiki/Vim_(text_editor)",
-      "evidence": "wikipedia-article",
-      "note": "Vim 1.14 於 1991-11-02 首次公開（Fish Disk #591）；維基 infobox 記為 1992 年 1 月的磁片發行。與 languages.json 的 vim-script 1991 一致。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox 的 Initial release：Vim 1.14 於 1992 年 1 月（Fish Disk #591）公開；Amiga 上的 1.0 是 1991 年 11 月。與 languages.json 的 vim-script 一致。"
     },
     {
       "id": 5,
@@ -198,9 +199,10 @@
     {
       "id": 23,
       "name": "cut",
-      "year": 1982,
+      "year": 1985,
       "source": "https://en.wikipedia.org/wiki/Cut_(Unix)",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（1985-02）；內文提到 System III（1982）已有 cut。"
     },
     {
       "id": 24,
@@ -1355,10 +1357,10 @@
     {
       "id": 179,
       "name": "rustc",
-      "year": 2010,
+      "year": 2012,
       "source": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
-      "evidence": "wikipedia-article",
-      "note": "與 languages.json 的 rust（2010，首次公開）一致；Rust 0.1 是 2012。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox：Rust 0.1 於 2012-01-20 發行（2010 年是首次公開宣布）。與 languages.json 的 rust 一致。"
     },
     {
       "id": 180,
@@ -1493,9 +1495,10 @@
     {
       "id": 198,
       "name": "irb",
-      "year": 1997,
+      "year": 1995,
       "source": "https://en.wikipedia.org/wiki/Interactive_Ruby_Shell",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（1995）。"
     },
     {
       "id": 199,
@@ -1708,9 +1711,10 @@
     {
       "id": 228,
       "name": "sqlite3",
-      "year": 2004,
+      "year": 2000,
       "source": "https://en.wikipedia.org/wiki/SQLite",
-      "evidence": "wikipedia-infobox"
+      "evidence": "wikipedia-article",
+      "note": "依規則取 SQLite 條目的 infobox（2000）；sqlite3 指令名稱隨 SQLite 3.0（2004）出現。"
     },
     {
       "id": 229,
@@ -1957,10 +1961,10 @@
     {
       "id": 262,
       "name": "apt",
-      "year": 2014,
+      "year": 1998,
       "source": "https://en.wikipedia.org/wiki/APT_(software)",
-      "evidence": "wikipedia-article",
-      "note": "apt 指令（非 apt-get）隨 APT 1.0 於 2014 年推出；APT 本身是 1998。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 APT 條目的 infobox（1998）；`apt` 這個指令名稱是 APT 1.0（2014）才加入。"
     },
     {
       "id": 263,
@@ -2135,10 +2139,10 @@
     {
       "id": 287,
       "name": "mkfs",
-      "year": 1975,
+      "year": 1979,
       "source": "https://en.wikipedia.org/wiki/Mkfs",
-      "evidence": "wikipedia-article",
-      "note": "維基：Version 6 Unix（1975）已有 mkfs。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（1979）；內文提到 Version 6 Unix（1975）已有 mkfs。"
     },
     {
       "id": 288,
@@ -2545,9 +2549,10 @@
     {
       "id": 343,
       "name": "magick",
-      "year": 2016,
+      "year": 1990,
       "source": "https://en.wikipedia.org/wiki/ImageMagick",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 ImageMagick 條目的 infobox（1990）；magick 指令名稱隨 ImageMagick 7（2016）出現。"
     },
     {
       "id": 344,
@@ -2866,9 +2871,10 @@
     {
       "id": 388,
       "name": "dash",
-      "year": 1997,
+      "year": 1989,
       "source": "https://en.wikipedia.org/wiki/Almquist_shell",
-      "evidence": "wikipedia-infobox"
+      "evidence": "wikipedia-article",
+      "note": "依規則取 Almquist shell 條目的 infobox（1989）；dash 這個 Debian 分支是 1997。"
     },
     {
       "id": 389,
@@ -2880,9 +2886,10 @@
     {
       "id": 390,
       "name": "pwsh",
-      "year": 2016,
+      "year": 2006,
       "source": "https://en.wikipedia.org/wiki/PowerShell",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 PowerShell 條目的 infobox（2006）；pwsh 指令名稱隨 PowerShell Core 6（2016）出現。"
     },
     {
       "id": 391,
@@ -3287,30 +3294,34 @@
     {
       "id": 444,
       "name": "timedatectl",
-      "year": 2012,
+      "year": 2010,
       "source": "https://en.wikipedia.org/wiki/Systemd",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 systemd 條目的 infobox（2010）。"
     },
     {
       "id": 445,
       "name": "hostnamectl",
-      "year": 2012,
+      "year": 2010,
       "source": "https://en.wikipedia.org/wiki/Systemd",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 systemd 條目的 infobox（2010）。"
     },
     {
       "id": 446,
       "name": "nmcli",
-      "year": 2010,
+      "year": 2004,
       "source": "https://en.wikipedia.org/wiki/NetworkManager",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 NetworkManager 條目的 infobox（2004）。"
     },
     {
       "id": 447,
       "name": "nmtui",
-      "year": 2014,
+      "year": 2004,
       "source": "https://en.wikipedia.org/wiki/NetworkManager",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 NetworkManager 條目的 infobox（2004）。"
     },
     {
       "id": 448,
@@ -3729,10 +3740,10 @@
     {
       "id": 4,
       "key": "rust",
-      "year": 2010,
+      "year": 2012,
       "source": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
-      "evidence": "wikipedia-article",
-      "note": "首次公開宣布是 2010；Rust 0.1 發行是 2012（維基 infobox）。沿用 languages.json。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox：Rust 0.1（2012-01-20）。languages.json 由 2010 改為 2012。"
     },
     {
       "id": 5,
@@ -3919,10 +3930,10 @@
     {
       "id": 31,
       "key": "lisp",
-      "year": 1958,
+      "year": 1960,
       "source": "https://en.wikipedia.org/wiki/Lisp_(programming_language)",
-      "evidence": "wikipedia-article",
-      "note": "1958 年設計、1960 年論文發表。沿用 languages.json。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（1960，McCarthy 論文發表；1958 是開始設計）。languages.json 由 1958 改為 1960。"
     },
     {
       "id": 32,
@@ -3941,10 +3952,10 @@
     {
       "id": 34,
       "key": "assembly",
-      "year": 1949,
+      "year": 1947,
       "source": "https://en.wikipedia.org/wiki/Assembly_language",
-      "evidence": "wikipedia-article",
-      "note": "沿用 languages.json（1949，EDSAC）。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（1947，Kathleen Booth）。languages.json 由 1949 改為 1947。"
     },
     {
       "id": 35,
@@ -3964,10 +3975,10 @@
     {
       "id": 37,
       "key": "sql",
-      "year": 1974,
+      "year": 1973,
       "source": "https://en.wikipedia.org/wiki/SQL",
       "evidence": "wikipedia-article",
-      "note": "SEQUEL 1974 年發表；ANSI 標準 1986。沿用 languages.json。"
+      "note": "依規則取維基 infobox（1973）。languages.json 由 1974 改為 1973。"
     },
     {
       "id": 38,
@@ -4066,7 +4077,8 @@
       "key": "protobuf",
       "year": 2008,
       "source": "https://en.wikipedia.org/wiki/Protocol_Buffers",
-      "evidence": "wikipedia-infobox"
+      "evidence": "wikipedia-infobox",
+      "note": "維基 infobox 列 2001（Google 內部）與 2008（公開）；依「首次公開」取 2008。"
     },
     {
       "id": 52,
@@ -4136,10 +4148,10 @@
     {
       "id": 61,
       "key": "vim-script",
-      "year": 1991,
+      "year": 1992,
       "source": "https://en.wikipedia.org/wiki/Vim_(text_editor)",
-      "evidence": "wikipedia-article",
-      "note": "隨 Vim（1991）。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取 Vim 條目的 infobox（1992）。languages.json 由 1991 改為 1992。"
     },
     {
       "id": 62,
@@ -4193,10 +4205,10 @@
     {
       "id": 69,
       "key": "glsl",
-      "year": 2004,
+      "year": 2002,
       "source": "https://en.wikipedia.org/wiki/OpenGL_Shading_Language",
-      "evidence": "wikipedia-article",
-      "note": "維基 infobox 記 2002（ARB 擴充）；GLSL 1.10 隨 OpenGL 2.0 於 2004 年成為核心。沿用 languages.json。"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox：2002-07-24 以 ARB 擴充公開（2004 才隨 OpenGL 2.0 進核心）。languages.json 由 2004 改為 2002。"
     },
     {
       "id": 70,
@@ -4351,9 +4363,10 @@
     {
       "id": 91,
       "key": "rst",
-      "year": 2002,
+      "year": 2001,
       "source": "https://en.wikipedia.org/wiki/ReStructuredText",
-      "evidence": "wikipedia-article"
+      "evidence": "wikipedia-infobox",
+      "note": "依規則取維基 infobox（2001）。languages.json 由 2002 改為 2001。"
     },
     {
       "id": 92,
