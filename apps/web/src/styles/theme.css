@@ -1,13 +1,367 @@
 @import 'tailwindcss';
+@import './theme-reset.css';
+@import './motion.css';
 
-/* Minimal VI tokens from S0. A2 owns this file and extends it. */
+/*
+ * KV design tokens (SITCON 2027 VI V1.0, docs/brand/vi-spec.md).
+ * This is the only @theme file; A2 owns it. Components and screens may use
+ * these tokens only: no raw colours, arbitrary values or inline styles.
+ */
 @theme {
-  --color-navy: #151f41;
-  --color-orbit: #168bee;
-  --color-celestial: #a3d5ff;
-  --color-lavender: #c5b5ff;
-  --color-signal: #ff82c0;
-  --color-cream: #fff3e3;
+  /* ── Colour: the six VI colours, RGB edition ─────────────────────────── */
+  --color-navy: #151f41; /* Cosmic Navy: deep space, the page */
+  --color-orbit: #168bee; /* Orbit Blue: tech, exploring (accent, bars) */
+  --color-celestial: #a3d5ff; /* Celestial Blue: hope, focus ring */
+  --color-lavender: #c5b5ff; /* Cosmic Lavender: imagination, selection */
+  --color-signal: #ff82c0; /* Signal Pink: discovery, SITCON calls to action */
+  --color-cream: #fff3e3; /* Starlight Cream: reading */
 
+  /*
+   * Opacity steps, mixed once here so screens never invent their own.
+   * Contrast on navy: cream-muted ≈ 8:1 (body text OK), cream-faint ≈ 4.6:1
+   * (small text borderline: prefer it for ≥18px or non-text marks).
+   */
+  --color-cream-muted: color-mix(in oklab, var(--color-cream) 72%, transparent);
+  --color-cream-faint: color-mix(in oklab, var(--color-cream) 52%, transparent);
+  --color-cream-line: color-mix(in oklab, var(--color-cream) 18%, transparent);
+  --color-cream-wash: color-mix(in oklab, var(--color-cream) 7%, transparent);
+  --color-navy-veil: color-mix(in oklab, var(--color-navy) 78%, transparent);
+  --color-navy-deep: color-mix(in oklab, var(--color-navy) 88%, black);
+  --color-orbit-wash: color-mix(in oklab, var(--color-orbit) 16%, transparent);
+  --color-lavender-wash: color-mix(in oklab, var(--color-lavender) 14%, transparent);
+  --color-signal-wash: color-mix(in oklab, var(--color-signal) 14%, transparent);
+  --color-celestial-wash: color-mix(in oklab, var(--color-celestial) 14%, transparent);
+
+  /* ── Type: Noto Sans TC only (PLAN.md), heavy weights for hierarchy ──── */
   --font-sans: 'Noto Sans TC Variable', 'Noto Sans TC', system-ui, sans-serif;
+  --font-display: 'Noto Sans TC Variable', 'Noto Sans TC', system-ui, sans-serif;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Scale 12 → 120px. 6xl/7xl are for big numbers and the type code. */
+  --text-xs: 0.75rem; /* 12 */
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem; /* 14 */
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem; /* 16 */
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem; /* 18 */
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.375rem; /* 22 */
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.75rem; /* 28 */
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2.25rem; /* 36 */
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 3rem; /* 48 */
+  --text-4xl--line-height: 1.1;
+  --text-4xl--letter-spacing: -0.01em;
+  --text-5xl: 4rem; /* 64 */
+  --text-5xl--line-height: 1.05;
+  --text-5xl--letter-spacing: -0.02em;
+  --text-6xl: 5.5rem; /* 88 */
+  --text-6xl--line-height: 1;
+  --text-6xl--letter-spacing: -0.02em;
+  --text-7xl: 7.5rem; /* 120 */
+  --text-7xl--line-height: 0.95;
+  --text-7xl--letter-spacing: -0.03em;
+
+  --leading-none: 1;
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.6;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.12em;
+  --tracking-display: 0.18em; /* SITCON 2027 · UNWRAPPED card headers */
+
+  /* ── Shape: minimal. The KV is a starfield: no drop shadows at all. ──── */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    background-color: var(--color-navy);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+  }
+
+  /* Base UI: body positioned + an isolated root keeps iOS 26 backdrops right. */
+  body {
+    position: relative;
+    min-height: 100dvh;
+    background-color: var(--color-navy);
+  }
+
+  #root {
+    isolation: isolate;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background-color: var(--color-lavender);
+    color: var(--color-navy);
+  }
+}
+
+/* ── Safe-area padding (viewport-fit=cover is set in index.html) ────────── */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+@utility py-safe {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility p-safe {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+/* Safe-area plus a spacing step, e.g. pb-safe-4 = inset + 1rem. */
+@utility pt-safe-* {
+  padding-top: calc(env(safe-area-inset-top) + --spacing(--value(integer)));
+}
+@utility pb-safe-* {
+  padding-bottom: calc(env(safe-area-inset-bottom) + --spacing(--value(integer)));
+}
+@utility px-safe-* {
+  padding-left: calc(env(safe-area-inset-left) + --spacing(--value(integer)));
+  padding-right: calc(env(safe-area-inset-right) + --spacing(--value(integer)));
+}
+
+/*
+ * Gesture surfaces (stories, cards). Never global: only where a screen owns
+ * pointer gestures. Kills scrolling, selection, the iOS callout and bounce.
+ */
+@utility touch-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+/* ── Type helpers ─────────────────────────────────────────────────────── */
+/* Card-top titles like "SITCON 2027 · UNWRAPPED": same family, 900, wide. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-black);
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  line-height: var(--leading-tight);
+}
+
+/* ── Focus: Celestial Blue ring on keyboard focus only ────────────────── */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  &:focus-visible {
+    outline-color: var(--color-celestial);
+  }
+}
+
+/* ── Motion utilities (Base UI data-starting/ending-style transitions) ──
+ * Enter uses --duration-enter / --ease-enter; exit is faster and uses
+ * --duration-exit / --ease-exit. Distances collapse to 0 under reduced
+ * motion (see motion.css), leaving a crossfade. Only opacity + transform.
+ */
+@utility motion-fade {
+  transition-property: opacity;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+@utility motion-pop {
+  transform-origin: var(--transform-origin, center);
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: scale(var(--motion-pop-scale));
+  }
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+/* Dialog popups are centred with translate; keep it while scaling. */
+@utility motion-pop-centered {
+  transform: translate(-50%, -50%);
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + var(--motion-nudge))) scale(var(--motion-pop-scale));
+  }
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+@utility motion-rise {
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: translateY(var(--motion-nudge));
+  }
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+/* Tactile press for buttons and cards. */
+@utility motion-press {
+  transition-property: opacity, transform, background-color, border-color, color;
+  transition-duration: var(--duration-micro);
+  transition-timing-function: var(--ease-enter);
+  &:active:not([data-disabled]) {
+    transform: scale(0.97);
+  }
+}
+
+/* Colour-only state changes (hover, checked). */
+@utility motion-state {
+  transition-property: opacity, background-color, border-color, color;
+  transition-duration: var(--duration-micro);
+  transition-timing-function: var(--ease-enter);
+}
+
+/*
+ * Bottom sheet (Base UI Drawer, swipe down to dismiss). Follows the finger
+ * through --drawer-swipe-movement-y; release speed shortens the exit through
+ * --drawer-swipe-strength. Reduced motion: no slide, crossfade only.
+ */
+@utility motion-sheet {
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-swiping] {
+    transition-duration: 0ms;
+  }
+  &[data-starting-style],
+  &[data-ending-style] {
+    transform: translateY(100%);
+  }
+  &[data-ending-style] {
+    transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--duration-exit));
+    transition-timing-function: var(--ease-exit);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  [data-reduced-motion] &[data-starting-style],
+  [data-reduced-motion] &[data-ending-style] {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Drawer backdrop fades with the swipe. */
+@utility motion-sheet-backdrop {
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition-property: opacity;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-swiping] {
+    transition-duration: 0ms;
+  }
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+/* Tabs indicator slides with transform only; tabs share one fixed width. */
+@utility motion-tab-indicator {
+  transform: translateX(var(--active-tab-left, 0px));
+  width: var(--active-tab-width, 0px);
+  transition-property: transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+}
+
+/* Toasts stack from the bottom; swipe right or down to dismiss. */
+@utility motion-toast {
+  --toast-shift: calc(var(--toast-index, 0) * -0.75rem);
+  transform: translate(
+      var(--toast-swipe-movement-x, 0px),
+      calc(var(--toast-swipe-movement-y, 0px) + var(--toast-shift))
+    )
+    scale(calc(1 - var(--toast-index, 0) * 0.05));
+  transition-property: opacity, transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-starting-style] {
+    opacity: 0;
+    transform: translateY(var(--motion-rise));
+  }
+  &[data-ending-style] {
+    opacity: 0;
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+  &[data-limited] {
+    opacity: 0;
+  }
+}
+
+/* Progress fill: scaleX from the left, never width. Value comes in --progress (0–1). */
+@utility progress-fill {
+  transform-origin: left center;
+  transform: scaleX(var(--progress, 0));
+  transition-property: transform;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-in-out);
 }

@@ -1,0 +1,48 @@
+/* GENERATED from motion.ts by motion.test.ts. Do not edit by hand.
+ * Regenerate: UPDATE_MOTION_CSS=1 pnpm --filter web test -- motion */
+
+@theme static {
+  --duration-micro: 120ms;
+  --duration-exit: 220ms;
+  --duration-enter: 420ms;
+  --duration-reveal: 640ms;
+  --duration-scene: 900ms;
+  --duration-count: 1200ms;
+  --duration-count-min: 800ms;
+  --duration-count-max: 1500ms;
+  --duration-act: 1600ms;
+  --transition-duration-micro: var(--duration-micro);
+  --transition-duration-exit: var(--duration-exit);
+  --transition-duration-enter: var(--duration-enter);
+  --transition-duration-reveal: var(--duration-reveal);
+  --transition-duration-scene: var(--duration-scene);
+  --transition-duration-count: var(--duration-count);
+  --transition-duration-count-min: var(--duration-count-min);
+  --transition-duration-count-max: var(--duration-count-max);
+  --transition-duration-act: var(--duration-act);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-linear: cubic-bezier(0, 0, 1, 1);
+}
+
+:root {
+  --motion-rise: 24px;
+  --motion-nudge: 8px;
+  --motion-pop-scale: 0.96;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-rise: 0px;
+    --motion-nudge: 0px;
+    --motion-pop-scale: 1;
+  }
+}
+
+/* Forced by the reduced-motion provider (lab toggle, tests). */
+[data-reduced-motion] {
+  --motion-rise: 0px;
+  --motion-nudge: 0px;
+  --motion-pop-scale: 1;
+}
