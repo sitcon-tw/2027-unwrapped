@@ -11,8 +11,10 @@ export const act1Copy = defineCopy({
 
   // P0 你的 Agent 們運算中
   etaLong: { text: '預計完成：750 萬年', max: 11 },
+  // {seconds}／{minutes} 來自 meta.collectSeconds；欄位不存在時才用 etaDoneFallback，不編造秒數
   etaDone: { text: '算好了，花了 {seconds} 秒。', max: 19 },
-  computingAnnounce: { text: '運算中', max: 3 },
+  etaDoneMinutes: { text: '算好了，花了 {minutes} 分鐘。', max: 20 },
+  etaDoneFallback: { text: '算好了，比預計快了一點。', max: 12 },
 
   // 1.1 第一個答案
   firstCommitLabel: { text: '今年第一個 commit', max: 12 },
@@ -50,7 +52,7 @@ export const act1Copy = defineCopy({
   relationLingering: { text: '藕斷絲連', max: 4 },
   relationLingeringWhy: { text: '回去救了 {count} 次舊 repo', max: 20 },
   relationComplicated: { text: '一言難盡', max: 4 },
-  relationComplicatedWhy: { text: 'revert {revert} 次、force push {force} 次', max: 38 },
+  relationComplicatedWhy: { text: 'revert 了 {revert} 次', max: 19 },
 
   // 1.6 三個答案的旅程
   journeyLabel: { text: '三個答案的旅程', max: 7 },
@@ -61,8 +63,6 @@ export const act1Copy = defineCopy({
 
   // 1.7 年度指令歌單（先猜再揭曉）
   cmdGuessQuestion: { text: '猜猜你最常打的指令？', max: 10 },
-  cmdGuessRight: { text: '答對了', max: 3 },
-  cmdGuessWrong: { text: '差一點', max: 3 },
   cmdPlaylistLabel: { text: '年度指令歌單', max: 6 },
   cmdTypo: { text: '你打錯 {typo} {count} 次', max: 21 },
   cmdPlaylistAnnounce: { text: '第 {rank} 名 {command}，{count} 次', max: 32 },
@@ -88,7 +88,6 @@ export const act1Copy = defineCopy({
 
   // 1.9 時光機
   timeMachineLabel: { text: '你的第一個 repo', max: 10 },
-  timeMachineYears: { text: '寫 code 的第 {years} 年', max: 19 },
 
   // 1.10 最像你的名人（理由句也用在 A 卡）
   celebLabel: { text: '最像你的名人', max: 6 },
