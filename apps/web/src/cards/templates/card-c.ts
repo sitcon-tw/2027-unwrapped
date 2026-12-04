@@ -27,11 +27,10 @@ export interface CardCData {
   url: string
 }
 
-/** Largest size whose estimated wrap fits `lines` lines of `width`. */
-function quoteSize(text: string, width: number, lines: number, sizes: readonly number[]): number {
-  const em = estimateEm(text)
-  for (const s of sizes) if (Math.ceil((em * s) / width) <= lines) return s
-  return sizes[sizes.length - 1]!
+/** Estimated lines `text` wraps to at `size` in `width`. */
+function linesAt(text: string, width: number, size: number): number {
+  // 12% slack: clause breaks and 禁則 end lines early.
+  return Math.max(1, Math.ceil((estimateEm(text) * size * 1.12) / width))
 }
 
 export const cardCTemplate = defineLayoutTemplate<'C'>({
@@ -61,7 +60,7 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
       const text = formatCount(d.number)
       const max = by(g, 112, 96)
       // Fits inside the black hole (radius >= 0.3 of the half short side, ~320 px across).
-      const s = fitSize(text, 330, max, 56)
+      const s = fitSize(text, 300, max, 48)
       nodes.push({
         type: 'bigNumber',
         x: MX,
@@ -78,12 +77,20 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
     const hasWhys = d.whys.length === 3
     if (hasWhys) {
       const [pct, doubt, override] = d.whys as [number, number, number]
+      // One size for all three, fitted to the widest column (huge counts shrink, never overlap).
+      const colW = (W - 80) / 3 - 24
+      const times = act3Copy.timesUnit.text
+      const valueSize = Math.min(
+        ...[`${pct}%`, `${formatCount(doubt)} ${times}`, `${formatCount(override)} ${times}`].map(
+          (v) => fitSize(v, colW, by(g, 66, 58), 30),
+        ),
+      )
       nodes.push({
         type: 'statRow',
         x: 40,
         y: by(g, 918, 620),
         width: W - 80,
-        valueSize: by(g, 66, 58),
+        valueSize,
         labelSize: by(g, 27, 25),
         items: [
           { value: `${pct}%`, label: act3Copy.whyAskLabel.text, color: 'signal' },
@@ -116,13 +123,13 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
     let qs = sizes[sizes.length - 1]!
     for (const s of sizes) {
       const lines = Math.floor(budget / (s * lineHeight))
-      if (lines >= 1 && quoteSize(quote, INNER, lines, [s]) === s) {
+      if (lines >= 1 && linesAt(quote, INNER, s) <= lines) {
         qs = s
         break
       }
     }
     const maxLines = Math.max(1, Math.floor(budget / (qs * lineHeight)))
-    const usedLines = Math.min(maxLines, Math.max(1, Math.ceil((estimateEm(quote) * qs) / INNER)))
+    const usedLines = Math.min(maxLines, linesAt(quote, INNER, qs))
     // Centre the quote in its budget so short verdicts sit close to the title, like CONCEPT.
     const quoteY = quoteTop + Math.max(0, (budget - usedLines * qs * lineHeight) / 2) * 0.5
 

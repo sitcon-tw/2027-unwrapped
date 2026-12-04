@@ -47,7 +47,7 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
     ]
     const statNodes: LayoutNode[] = stats.flatMap((s, i) => {
       const col = STAT_COLS[i]!
-      const vs = fitSize(s.value, col.width, valueSize, 36)
+      const vs = fitSize(s.value, col.width, valueSize, 28)
       return [
         {
           type: 'text',

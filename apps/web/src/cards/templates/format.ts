@@ -38,11 +38,11 @@ const segmenter = new Intl.Segmenter('zh-Hant-TW', { granularity: 'grapheme' })
 /** Estimated advance of one grapheme, in em. */
 function advance(g: string): number {
   if (/^[⺀-￯]/u.test(g)) return 1
-  if (/^[0-9]$/.test(g)) return 0.6
+  if (/^[0-9]$/.test(g)) return 0.64
   if (/^[A-Z%@#&WM]$/.test(g)) return 0.74
   if (/^[a-z]$/.test(g)) return 0.58
   if (g === ' ') return 0.26
-  if (/^[.,:;'·•|]$/.test(g)) return 0.3
+  if (/^[.,:;'·•|]$/.test(g)) return 0.34
   return 0.62
 }
 
