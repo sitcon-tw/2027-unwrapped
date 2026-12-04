@@ -1,0 +1,719 @@
+// Shared type contracts for Unwrapped (A0). Frozen interface between codec, model,
+// collector, backend and web. Changing anything here needs the coordinator's OK.
+//
+// Data provenance for every ViewModel value: docs/contracts/data-matrix.md.
+// Payload layout: docs/contracts/payload.cddl and packages/codec/src/schema.ts.
+
+import type { MotionValue } from 'motion/react'
+import type { ComponentType } from 'react'
+
+export type {
+  AgentModule,
+  GitModule,
+  LeaksModule,
+  Meta,
+  Payload,
+  SemanticModule,
+  ShellModule,
+  Stamp,
+} from '@unwrapped/codec'
+
+import type { Payload } from '@unwrapped/codec'
+
+// ===========================================================================
+// Common
+
+/** ISO date `YYYY-MM-DD` (local calendar date). */
+export type IsoDate = string
+/** ISO 8601 date-time with offset. */
+export type IsoDateTime = string
+/** Ratio in permille, 0..1000. ViewModel keeps permille; components format it. */
+export type Permille = number
+
+/** A moment shown to the user, already resolved to the offset it was recorded in. */
+export interface LocalMoment {
+  /** Epoch seconds. */
+  at: number
+  /** UTC offset in minutes at that moment. */
+  offset: number
+  /** Local calendar date. */
+  date: IsoDate
+  /** Local hour 0..23. */
+  hour: number
+  /** Local minute 0..59. */
+  minute: number
+}
+
+/** Inclusive local date range of one data source. */
+export interface DateRange {
+  from: IsoDate
+  to: IsoDate
+}
+
+/**
+ * Why a value or a whole story is missing. Every ViewModel section is `Section<T>`;
+ * stories call `available(vm)` which is true only when the section they need is `ok`.
+ */
+export type MissingReason =
+  /** The module was switched off or there is no payload at all. */
+  | 'module-off'
+  /** No GitHub login. */
+  | 'no-github'
+  /** The module ran but produced too little data (below the story's threshold). */
+  | 'too-little-data'
+  /** Signal exists but is too weak to claim anything (e.g. coding-place). */
+  | 'weak-signal'
+  /** Needs an opt-in backend feature that is off, offline, or not joined. */
+  | 'backend-unavailable'
+  /** User has not done this yet (e.g. quiz, twin opt-in). */
+  | 'not-started'
+
+/** A ViewModel section: either data the story can render, or the reason it is skipped. */
+export type Section<T> = { ok: true; value: T } | { ok: false; reason: MissingReason }
+
+/** Which data a numeric value was derived from, so the UI can label "資料期間". */
+export type Provenance =
+  'git' | 'github' | 'agent' | 'agent-history' | 'shell' | 'semantic' | 'leaks' | 'quiz'
+
+// ===========================================================================
+// GitHub
+
+/** What B8 builds from GitHub GraphQL. Never contains the token. */
+export interface GitHubSnapshot {
+  /** GitHub login, e.g. "octocat". Shown on cards and used as the universe seed. */
+  login: string
+  /** Display name; null when unset (cards fall back to login). */
+  name: string | null
+  /** Avatar URL (not drawn on cards; reserved for the settings page). */
+  avatarUrl: string
+  /** Year the calendar covers (2026). */
+  year: number
+  /** Contribution calendar of `year`: one count per day starting at `firstDay`. */
+  calendar: { firstDay: IsoDate; counts: number[] }
+  /** Sum of `calendar.counts`. */
+  totalContributions: number
+  /** `contributionsCollection.contributionYears`, descending. */
+  contributionYears: number[]
+  /** Total contributions per year for the time-machine sparkline, ascending by year. */
+  contributionsByYear: { year: number; total: number }[]
+  /** Year of the user's oldest owned repo; null if none is visible. */
+  firstRepoYear: number | null
+  /** PRs opened in `year`. */
+  pullRequests: number
+  /** PR reviews given in `year`. */
+  reviews: number
+  /** PRs opened in `year` to repos the user does not own. */
+  externalPullRequests: number
+  /** Of those, merged. Celebrity feature "solo vs collaborative" and open-source story text. */
+  mergedExternalPullRequests: number
+  /** Public repos the user owns or contributed to; only what repo-hash matching needs. */
+  publicRepos: { nameWithOwner: string }[]
+  /** When the snapshot was taken. */
+  fetchedAt: IsoDateTime
+}
+
+// ===========================================================================
+// Quiz
+
+export type AxisKey = 'energy' | 'detail' | 'tone' | 'process'
+/** Four-letter persona code, e.g. "HDMI". Letters: H/L, D/A, M/F, I/J. */
+export type PersonaCode = `${'H' | 'L'}${'D' | 'A'}${'M' | 'F'}${'I' | 'J'}`
+
+/** Result of the 13-question quiz. */
+export interface QuizResult {
+  /**
+   * Votes per axis as `[low, high]` letter counts out of 3 answers:
+   * energy [L, H], detail [A, D], tone [M, F], process [I, J]. Always sums to 3.
+   */
+  votes: Record<AxisKey, [low: number, high: number]>
+  /** Majority type. */
+  type: PersonaCode
+  /** Answer to question 13, untrusted user text, <= 80 graphemes; null if skipped. */
+  question: string | null
+  /** Seed used for option shuffling, so a reload shows the same order. */
+  seed: number
+}
+
+// ===========================================================================
+// Story ids
+
+/** The 21 stories in play order. */
+export const STORY_IDS = [
+  // prologue
+  'prologue-computing',
+  // act 1, EXPLORE
+  'first-answer',
+  'year-in-answers',
+  'universe-composition',
+  'tech-age',
+  'relationship-status',
+  'answer-journeys',
+  'command-playlist',
+  'coding-place',
+  'time-machine',
+  'celebrity-match',
+  // act 2, CONNECT
+  'agent-lineup',
+  'anger-reasons',
+  'collab-styles',
+  'mostly-harmless',
+  'agent-persona',
+  'universe-twin',
+  // act 3, QUESTION
+  'three-whys',
+  'agent-verdict',
+  'bring-your-question',
+  'credits',
+] as const
+
+export type StoryId = (typeof STORY_IDS)[number]
+export type Act = 0 | 1 | 2 | 3
+
+// ===========================================================================
+// ViewModel
+
+/** Shared header data: who, which range, which agent. */
+export interface ViewModelMeta {
+  /** Name on cards: GitHub name, else login, else the nickname the user typed, else null. */
+  displayName: string | null
+  /** Seed for the universe: hash(login or nickname + 2026). */
+  seed: number
+  /** Agent that wrote the verdicts (C card "來自 [agent] 的評價"); null when none. */
+  verdictAgent: { id: number; name: string } | null
+  /** Per-source data ranges, for "資料期間". Empty when there is no payload. */
+  ranges: { source: string; range: DateRange }[]
+  /** Range across agent sources (B card "資料期間 11/05–12/05"); null without agent data. */
+  agentRange: DateRange | null
+  /** True when the payload's nonce differs from the prompt nonce we generated (warn only). */
+  nonceMismatch: boolean
+  /** Which inputs exist. */
+  has: {
+    payload: boolean
+    git: boolean
+    agent: boolean
+    shell: boolean
+    semantic: boolean
+    leaks: boolean
+    github: boolean
+    quiz: boolean
+  }
+  /** "答案數": agent replies when agent data exists, else commits; null when neither. */
+  answers: { count: number; source: 'agent' | 'git' } | null
+}
+
+export interface FirstAnswerVM {
+  /** First commit of the year; null without git. */
+  firstCommit: LocalMoment | null
+  /** First message to an agent this year; null without agent. */
+  firstAgentRequest: LocalMoment | null
+}
+
+export interface YearInAnswersVM {
+  commits: number
+  activeDays: number
+  linesAdded: number
+  linesDeleted: number
+  /** Easter egg; null when fewer than 42 commits. */
+  commit42: LocalMoment | null
+  /** Easter egg; null when fewer than 42 agent messages or no agent. */
+  message42: LocalMoment | null
+  /** GitHub contributions in the year; null without GitHub. */
+  githubContributions: number | null
+}
+
+export interface PlanetVM {
+  languageId: number
+  name: string
+  share: Permille
+}
+export interface UniverseCompositionVM {
+  /** Languages as planets, descending by share. */
+  planets: PlanetVM[]
+  /** Distinct languages (>= 1% of lines). */
+  languageCount: number
+  /** Babel fish badge: languageCount >= 5. */
+  babelFish: boolean
+}
+
+export interface TechAgeVM {
+  /** Weighted birth year of the user's languages and tools. */
+  birthYear: number
+  /** The two oldest heavy contributors, e.g. make and vim. */
+  culprits: [{ name: string; born: number }, { name: string; born: number }]
+}
+
+export type RelationshipCode =
+  'SINGLE' | 'STEADY' | 'TRIANGLE' | 'LONG_DISTANCE' | 'ON_AND_OFF' | 'COMPLICATED'
+export interface RelationshipVM {
+  code: RelationshipCode
+  /** The raw signal that decided it, for the one-line explanation. */
+  evidence: {
+    kind: 'created' | 'alternation' | 'languages' | 'revived' | 'force-revert' | 'steady'
+    value: number
+  }
+}
+
+export interface RepoJourneyVM {
+  /** Public repo name when the hash matched GitHub's public repos; null = "一個私人 repo". */
+  name: string | null
+  firstDay: IsoDate
+  hottestMonth: number
+  longestStreak: number
+  commits: number
+}
+export interface AnswerJourneysVM {
+  /** 1..3 repos, descending by commits. */
+  repos: RepoJourneyVM[]
+}
+
+export interface CommandVM {
+  /** Display name: dictionary name or the raw short string. */
+  name: string
+  count: number
+  /** Dictionary id; null when not in commands.json. */
+  id: number | null
+}
+export interface CommandPlaylistVM {
+  /** Top 10 for the reveal. */
+  top: CommandVM[]
+  /** Four options for the guess quiz: the true #1 plus three others from the top 10, shuffled by seed. */
+  guessOptions: CommandVM[]
+  /** Biggest typo, e.g. gti -> git 31 times; null when none. */
+  topTypo: { typed: string; intended: string; count: number } | null
+  typoTotal: number
+  /** History limits to footnote. */
+  caveats: { untimed: boolean; truncated: boolean }
+}
+
+export type PlaceCode =
+  | 'FAST_FOOD_3AM'
+  | 'DORM_BUNK'
+  | 'HACKATHON_FLOOR'
+  | 'LAST_METRO'
+  | 'CAFE'
+  | 'LECTURE_BACKROW'
+  | 'AIRPORT_GATE'
+  | 'OFFICE_DESK'
+export interface CodingPlaceVM {
+  code: PlaceCode
+  /** Strength of the association, 0..1000; the section is missing ('weak-signal') below the A4a threshold. */
+  strength: Permille
+  /** Which feature carried it, e.g. hour 3 or tz change. */
+  because: 'hour' | 'weekday' | 'tz-change' | 'burst' | 'cross-midnight'
+}
+
+export interface TimeMachineVM {
+  firstRepoYear: number
+  /** 2026 - firstRepoYear + 1. */
+  yearsCoding: number
+  /** Sparkline points, ascending by year. */
+  byYear: { year: number; total: number }[]
+}
+
+/** The six celebrity features, user side, raw then standardized. */
+export type CelebrityFeature =
+  'lateNight' | 'burstiness' | 'volume' | 'revision' | 'breadth' | 'collaboration'
+export interface CelebrityMatchVM {
+  /** Raw user features (data-matrix rows M-G10, M-G11, M-G1, M-G12/M-G13, M-G9, M-H6). */
+  raw: Record<CelebrityFeature, number | null>
+  /** Top 3 matches, descending. */
+  matches: {
+    celebrityId: string
+    name: string
+    field: string
+    era: string
+    /** Cosine similarity mapped to 0..1000 for display ("87%"). */
+    similarity: Permille
+    /** Two features with the largest z(u)·z(c). */
+    reasons: [CelebrityFeature, CelebrityFeature]
+    /** Sourced anecdote id from the celebrity table. */
+    anecdoteId: string
+  }[]
+}
+
+export interface AgentLineupVM {
+  /** 'solo' = no agent data: the single "今年你幾乎都自己來" page. */
+  mode: 'agents' | 'solo'
+  agents: { id: number; name: string; sessions: number; messages: number; replies: number }[]
+  models: { id: number; name: string; replies: number }[]
+  sessions: number
+  messages: number
+  charsTyped: number
+  range: DateRange | null
+}
+
+export interface AngerReasonsVM {
+  /** Reasons descending; share of sampled angry messages. */
+  reasons: { code: string; id: number; share: Permille; count: number }[]
+  /** Peak 2-hour window and its rate relative to daytime (10-18), e.g. 3.0x; null when flat. */
+  peak: { fromHour: number; toHour: number; ratio: number } | null
+  /** Reason x bucket for the optional cross chart. */
+  cross: { id: number; buckets: number[] }[]
+  /** Longest "鬼打牆" run; null without agent module. */
+  longestLoop: number | null
+  sampleSize: number
+}
+
+export type CollabCode =
+  'OUTSOURCE' | 'SUPERVISOR' | 'PAIR' | 'APPRENTICE' | 'FIREFIGHTER' | 'PLANNER' | 'RUBBER_DUCK'
+export interface CollabStylesVM {
+  distribution: { code: CollabCode; share: Permille }[]
+  top: { code: CollabCode; share: Permille }
+  sampleSize: number
+}
+
+export type LeakLevelCode = 'MOSTLY_HARMLESS' | 'MILD' | 'DANGEROUS' | 'DONT_PANIC'
+export interface MostlyHarmlessVM {
+  total: number
+  bySource: { pasted: number; agentRead: number; shell: number }
+  byType: { code: string; count: number }[]
+  maxLevel: LeakLevelCode
+  /** Only official example keys were seen -> "安全，但我們看見了你的努力". */
+  onlyExampleKeys: boolean
+  exampleKeySeen: boolean
+  /** Months 1..12 with findings, for the timeline. */
+  months: number[]
+}
+
+export interface AxisVM {
+  axis: AxisKey
+  /** Position 0..1000 from the low letter (L/A/M/I) to the high letter (H/D/F/J). */
+  position: Permille
+  letter: 'H' | 'L' | 'D' | 'A' | 'M' | 'F' | 'I' | 'J'
+  /** Raw inputs that fed it, for debugging and the calibration report. */
+  inputs: Record<string, number>
+  /** True when semantic judgement was blended in (only F/M and J/I). */
+  semantic: boolean
+}
+export interface AgentPersonaVM {
+  code: PersonaCode
+  /** 'data' from payload, 'quiz' when only the quiz exists (card says "問卷版"). */
+  basis: 'data' | 'quiz'
+  axes: [AxisVM, AxisVM, AxisVM, AxisVM]
+  /** Quiz result when both exist, with the letters that differ. */
+  quizCompare: { quizCode: PersonaCode; differing: AxisKey[] } | null
+  /** Self-reported MBTI from selections; null if not given. */
+  selfMbti: string | null
+}
+
+export interface UniverseTwinVM {
+  /** Feature vector the user may upload (i16 values). */
+  vector: number[]
+  /** Match from the backend once joined; null while waiting or not joined. */
+  match: { city: string; giftCommand: string; similarity: Permille } | null
+  status: 'not-joined' | 'waiting' | 'matched'
+}
+
+export interface ThreeWhysVM {
+  /** Questions asked (C card centre). */
+  questions: number
+  /** Share of "why" questions; semantic sample if available, else lexicon. */
+  why: { share: Permille; source: 'semantic' | 'lexicon' }
+  /** "你確定嗎" count. */
+  confirms: number
+  /** Overrides of the agent's proposal. */
+  overrides: number
+}
+
+export interface AgentVerdictVM {
+  /** 'agent' = three verdicts to choose from; 'own-question' = no agent, use the user's question. */
+  mode: 'agent' | 'own-question'
+  /** Exactly three when mode is 'agent'. Untrusted text: render escaped. */
+  verdicts: string[]
+  answers: { count: number; source: 'agent' | 'git' } | null
+  agentName: string | null
+}
+
+export interface BringYourQuestionVM {
+  /** 'cfp' until 2027-01-15 23:59 Asia/Taipei, then 'tickets'. */
+  cta: 'cfp' | 'tickets'
+  /** Prefill from quiz question 13 or a previous draft. */
+  draft: string | null
+}
+
+/** Everything every story and card needs, grouped by story. */
+export interface ViewModel {
+  meta: ViewModelMeta
+  'prologue-computing': Section<{ seconds: number }>
+  'first-answer': Section<FirstAnswerVM>
+  'year-in-answers': Section<YearInAnswersVM>
+  'universe-composition': Section<UniverseCompositionVM>
+  'tech-age': Section<TechAgeVM>
+  'relationship-status': Section<RelationshipVM>
+  'answer-journeys': Section<AnswerJourneysVM>
+  'command-playlist': Section<CommandPlaylistVM>
+  'coding-place': Section<CodingPlaceVM>
+  'time-machine': Section<TimeMachineVM>
+  'celebrity-match': Section<CelebrityMatchVM>
+  'agent-lineup': Section<AgentLineupVM>
+  'anger-reasons': Section<AngerReasonsVM>
+  'collab-styles': Section<CollabStylesVM>
+  'mostly-harmless': Section<MostlyHarmlessVM>
+  'agent-persona': Section<AgentPersonaVM>
+  'universe-twin': Section<UniverseTwinVM>
+  'three-whys': Section<ThreeWhysVM>
+  'agent-verdict': Section<AgentVerdictVM>
+  'bring-your-question': Section<BringYourQuestionVM>
+  credits: Section<{ answers: number | null }>
+  /** Card data, derived from the sections above (see data-matrix "Cards"). */
+  cards: CardsVM
+}
+
+// ===========================================================================
+// Cards
+
+export type CardKind = 'A' | 'B' | 'C' | 'README' | 'GROUP' | 'LEAK'
+export type CardSize = '9x16' | '4x5'
+
+export interface CardsVM {
+  A: Section<{
+    celebrity: { name: string; field: string; era: string }
+    similarity: Permille
+    reasons: [CelebrityFeature, CelebrityFeature]
+    commits: number
+    topLanguage: { name: string; share: Permille } | null
+    lateNight: Permille
+    relationship: RelationshipCode | null
+  }>
+  B: Section<{
+    code: PersonaCode
+    basis: 'data' | 'quiz'
+    axes: [AxisVM, AxisVM, AxisVM, AxisVM]
+    topAnger: { code: string; share: Permille } | null
+    topCollab: { code: CollabCode; share: Permille } | null
+    range: DateRange | null
+    selfMbti: string | null
+  }>
+  C: Section<{
+    /** Black-hole number; null for quiz-only users (card shows the question instead). */
+    questions: number | null
+    whys: ThreeWhysVM | null
+    /** Agent name for "來自 [agent] 的評價"; null when the text is the user's own question. */
+    agentName: string | null
+    /** Chosen verdict or the user's own question. Untrusted text. */
+    text: string | null
+    basis: 'agent' | 'own-question' | 'quiz'
+  }>
+  LEAK: Section<{ byType: { code: string; count: number }[] }>
+}
+
+/** What a template draws. Data is a plain, JSON-safe object (also used for the upload body). */
+export interface CardSpec<K extends CardKind | 'story' = CardKind | 'story'> {
+  kind: K
+  /** Story id when kind is 'story' (a per-story share frame). */
+  storyId?: StoryId
+  /** Universe for the background. */
+  scene: UniverseScene
+  /** Template-specific fields. */
+  data: Record<string, string | number | boolean | null | readonly (string | number)[]>
+  /** `utm_content` value, e.g. "card-c" or "story-tech-age". */
+  utmContent: string
+}
+
+/** A card template (C6a). Pure drawing: no network, no storage. */
+export interface CardTemplate<K extends CardKind | 'story' = CardKind | 'story'> {
+  kind: K
+  sizes: readonly CardSize[]
+  /** Fonts + glyph text to `document.fonts.load` before drawing. */
+  fonts(spec: CardSpec<K>): { family: string; weight: number; text: string }[]
+  /** Draw the foreground on top of an already-rendered universe. */
+  draw(
+    ctx: CanvasRenderingContext2D,
+    spec: CardSpec<K>,
+    size: CardSize,
+    px: { width: number; height: number },
+  ): void
+}
+
+/** Compositor entry point (B7): universe offscreen + template -> PNG. */
+export type ComposeCard = <K extends CardKind | 'story'>(
+  template: CardTemplate<K>,
+  data: CardSpec<K>,
+  size: CardSize,
+) => Promise<Blob>
+
+/** Pixel sizes per card size. */
+export const CARD_PIXELS: Record<CardSize, { width: number; height: number }> = {
+  '9x16': { width: 1080, height: 1920 },
+  '4x5': { width: 1080, height: 1350 },
+}
+
+// ===========================================================================
+// Universe
+
+/** VI colour names; the only colours a scene may use. */
+export type ViColor = 'navy' | 'cream' | 'orbit' | 'celestial' | 'lavender' | 'signal'
+
+/** Normalized coordinates: x, y in -1..1 of the short side, origin at centre, y up. */
+export interface Vec2 {
+  x: number
+  y: number
+}
+
+export interface UniverseScene {
+  camera: {
+    /** Look-at point. */
+    center: Vec2
+    /** 1 = default framing; > 1 zooms in. */
+    zoom: number
+    /** Roll in degrees. */
+    rotation: number
+  }
+  /** Nebula density field: sum of gaussian blobs. */
+  nebula: { center: Vec2; radius: number; intensity: number; color: ViColor }[]
+  planets: {
+    center: Vec2
+    radius: number
+    /** Halftone grid density, 0..1 (sparse..dense). */
+    halftone: number
+    color: ViColor
+  }[]
+  orbits: {
+    count: number
+    /** Tilt of the orbit plane in degrees. */
+    tilt: number
+  }
+  /** Black hole radius, 0 = none. */
+  blackHole: { center: Vec2; radius: number }
+  /** One particle per commit (capped by the renderer's quality tier). */
+  particles: number
+  palette: { base: ViColor; primary: ViColor; secondary: ViColor; accent: ViColor }
+  /** Deterministic seed (hash of login or nickname + 2026). */
+  seed: number
+  /** Where the hidden "042°" mark sits: orbit index and angle in degrees (42 by convention). */
+  mark042: { orbit: number; angle: number }
+}
+
+export interface UniverseRenderer {
+  /** Tween to a scene (default ~900ms). Never remounts the canvas. */
+  setScene(scene: UniverseScene, opts: { duration: number }): void
+  /** Render a still frame for cards. */
+  renderOffscreen(scene: UniverseScene, width: number, height: number): Promise<ImageBitmap>
+  pause(): void
+  resume(): void
+  dispose(): void
+}
+
+// ===========================================================================
+// Stories
+
+export type Direction = 1 | -1
+
+export interface StoryProps {
+  vm: ViewModel
+  /** Engine timeline 0..1 for this story; every animation binds to it. */
+  progress: MotionValue<number>
+  paused: boolean
+  /** 1 = forward, -1 = going back. */
+  direction: Direction
+  reducedMotion: boolean
+  /** Interactive stories call this when the user finished (advances the player). */
+  onInteractiveDone(): void
+}
+
+export interface StoryDefinition {
+  id: StoryId
+  act: Act
+  /** Milliseconds, or 'interactive' to wait for onInteractiveDone. */
+  duration: number | 'interactive'
+  /** False skips the story (no blank pages). */
+  available(vm: ViewModel): boolean
+  scene(vm: ViewModel): UniverseScene
+  /** Preload fonts (document.fonts.load) and images (img.decode). */
+  prepare(vm: ViewModel): Promise<void>
+  Component: ComponentType<StoryProps>
+  /** Share frame for this story; absent when the story has none. */
+  shareFrame?(vm: ViewModel): CardSpec<'story'>
+  /** Text for aria-live when the story becomes current. */
+  announce(vm: ViewModel): string
+}
+
+// ===========================================================================
+// Global store
+
+export interface PayloadSlice {
+  /** Raw SC42 string as pasted (may be restored from sessionStorage if the user allows). */
+  raw: string | null
+  /** Decoded payload; memory only. */
+  payload: Payload | null
+  /** Decode error kind from the codec, if any. */
+  error: string | null
+  /** Nonce the prompt generator issued in this session. */
+  expectedNonce: number | null
+  /** Nickname typed when not using GitHub. */
+  nickname: string | null
+}
+
+export interface GitHubSlice {
+  status: 'idle' | 'authorizing' | 'fetching' | 'ready' | 'error'
+  snapshot: GitHubSnapshot | null
+  /** OAuth token. Memory only, cleared right after revoke. Never persisted or logged. */
+  token: string | null
+}
+
+export interface QuizSlice {
+  /** Answers so far: question index -> option letter. */
+  answers: Record<number, string>
+  result: QuizResult | null
+}
+
+export interface SelectionsSlice {
+  /** Index (0..2) of the chosen verdict for card C. */
+  verdictIndex: number | null
+  /** The question the user wrote on bring-your-question. Untrusted, <= 80 graphemes. */
+  question: string | null
+  /** Opt-in: show the question on the wall. */
+  questionToWall: boolean
+  /** Self-reported MBTI, e.g. "INFP". */
+  selfMbti: string | null
+}
+
+export interface BackendFeatures {
+  cards: boolean
+  twins: boolean
+  groups: boolean
+  questions: boolean
+  github: boolean
+}
+export interface BackendSlice {
+  /** Base URL in use (origin + path). */
+  base: string | null
+  /** Where the base came from. */
+  origin: 'settings' | 'config' | 'build' | 'dev-query'
+  /** True when base is outside config.json's allowedBackends. */
+  untrusted: boolean
+  /** User confirmed the untrusted host in a dialog. */
+  confirmed: boolean
+  status: 'unknown' | 'online' | 'offline'
+  features: BackendFeatures
+  githubClientId: string | null
+}
+
+export type UploadKind = 'card' | 'twin' | 'group' | 'question'
+export interface UploadRecord {
+  id: string
+  kind: UploadKind
+  /** `{frontend}/me#del=<id>.<token>`; the token lives only in sessionStorage and this link. */
+  deleteLink: string
+  createdAt: IsoDateTime
+}
+/** sessionStorage only (never localStorage: sitcon.org shares one origin). */
+export interface UploadsSlice {
+  items: UploadRecord[]
+}
+
+export interface StoreState {
+  payload: PayloadSlice
+  github: GitHubSlice
+  quiz: QuizSlice
+  selections: SelectionsSlice
+  backend: BackendSlice
+  uploads: UploadsSlice
+}
+
+// ===========================================================================
+// Analytics
+
+/** Whitelisted analytics events. Nothing else may reach GTM or the Pixel. */
+export type AnalyticsEvent =
+  { name: 'page_view' } | { name: 'share_click'; card: CardKind | `story-${StoryId}` }
