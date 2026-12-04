@@ -4,7 +4,7 @@ export default defineProject({
   test: {
     name: 'content',
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'data/**/*.test.ts'],
     exclude: ['**/*.browser.test.ts'],
   },
 })

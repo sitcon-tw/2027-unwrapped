@@ -1,0 +1,934 @@
+{
+  "$schema": "./commit-words.schema.json",
+  "version": 1,
+  "description": "commit message 的白名單常見字。collector 只用它們算次數；任何畫面若要顯示 commit message 的字，只能顯示這份清單裡的字。",
+  "sources": {
+    "conventional-commits": "Conventional Commits 1.0.0 規格的 fix、feat，以及規格舉例的 @commitlint/config-conventional（源自 Angular 規範）type（https://www.conventionalcommits.org/en/v1.0.0/）",
+    "git": "git 自己產生的 message：git revert 的「Revert \"…\"」、git merge 的「Merge branch …」（https://git-scm.com/docs/git-revert、https://git-scm.com/docs/git-merge）",
+    "common": "編輯挑選的常見字：常見於 commit message 的英文動詞、自嘲用語與中文（繁體為主，附少數簡體）對應詞；只收不會指涉特定專案或人的字。"
+  },
+  "categories": {
+    "fix": "修正",
+    "feature": "新功能",
+    "chore": "雜務",
+    "emotion": "情緒"
+  },
+  "matching": {
+    "normalize": "先做 Unicode NFKC，英文轉小寫。只看 message 的第一行（subject）。",
+    "en": "用非英數字元（[^a-z0-9]+）切成 token，token 完全等於清單字才算；所以 fix(ui): 會命中 fix，prefix 不會命中 fix。",
+    "zh": "子字串比對：subject 含清單字就算。",
+    "perCommit": "同一個 commit 在同一個分類最多算一次；一個 commit 可以同時屬於多個分類。"
+  },
+  "counters": {
+    "fixes": {
+      "payload": "git 12",
+      "rule": "subject 命中任一 category = fix 的字，但 revert 與 reverted 除外。"
+    },
+    "reverts": {
+      "payload": "git 13",
+      "rule": "subject 以「Revert \"」開頭（git revert 預設格式），或 token 命中 revert、reverted，或含「還原」「回滾」「回退」。"
+    }
+  },
+  "words": [
+    {
+      "word": "fix",
+      "lang": "en",
+      "category": "fix",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "revert",
+      "lang": "en",
+      "category": "fix",
+      "source": "git"
+    },
+    {
+      "word": "fixed",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "fixes",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "bugfix",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "hotfix",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "bug",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "patch",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "typo",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "reverted",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "broken",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "crash",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "workaround",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "repair",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "correct",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "resolve",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "resolved",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "regression",
+      "lang": "en",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "修正",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "修復",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "修好",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "修掉",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "錯字",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "錯誤",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "還原",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "回滾",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "熱修",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "補丁",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "臭蟲",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "修复",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "错误",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "错别字",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "回退",
+      "lang": "zh",
+      "category": "fix",
+      "source": "common"
+    },
+    {
+      "word": "feat",
+      "lang": "en",
+      "category": "feature",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "feature",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "features",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "add",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "added",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "adds",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "adding",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "implement",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "implemented",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "introduce",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "new",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "support",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "create",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "init",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "initial",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "launch",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "release",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "enable",
+      "lang": "en",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "新增",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "加入",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "實作",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "支援",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "功能",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "初始化",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "上線",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "發布",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "完成",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "添加",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "实现",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "支持",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "发布",
+      "lang": "zh",
+      "category": "feature",
+      "source": "common"
+    },
+    {
+      "word": "chore",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "refactor",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "docs",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "style",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "test",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "build",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "ci",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "perf",
+      "lang": "en",
+      "category": "chore",
+      "source": "conventional-commits"
+    },
+    {
+      "word": "merge",
+      "lang": "en",
+      "category": "chore",
+      "source": "git"
+    },
+    {
+      "word": "wip",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "refactoring",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "cleanup",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "clean",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "tidy",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "rename",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "remove",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "delete",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "bump",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "update",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "upgrade",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "deps",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "readme",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "comment",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "format",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "lint",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "config",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "optimize",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "version",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "changelog",
+      "lang": "en",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "重構",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "整理",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "清理",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "更新",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "升級",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "刪除",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "移除",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "改名",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "文件",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "註解",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "格式",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "測試",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "調整",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "優化",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "合併",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "設定",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "依賴",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "小改",
+      "lang": "zh",
+      "category": "chore",
+      "source": "common"
+    },
+    {
+      "word": "finally",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "again",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "ugh",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "oops",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "damn",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "wtf",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "hack",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "hacky",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "please",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "why",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "yolo",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "lol",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "magic",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "maybe",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "hopefully",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "idk",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "sigh",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "argh",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "fml",
+      "lang": "en",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "終於",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "又壞",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "又錯",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "為什麼",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "拜託",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "崩潰",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "救命",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "哭",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "傻眼",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "先這樣",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "應該",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "好像",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "搞定",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "累",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "爛",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "怪",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "抱歉",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "再試",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "不知道",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    },
+    {
+      "word": "终于",
+      "lang": "zh",
+      "category": "emotion",
+      "source": "common"
+    }
+  ]
+}

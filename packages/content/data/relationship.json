@@ -1,0 +1,361 @@
+{
+  "$schema": "./relationship.schema.json",
+  "version": 1,
+  "provisional": true,
+  "description": "你和程式碼的感情狀態（story 1.5）六型的判定規則。codes.json relationship id 1–6。collector 只給特徵值，B3 依這份規則算 strength。",
+  "scoring": {
+    "scale": "s(x) = clamp((x − lo) / (hi − lo), 0, 1)。lo > hi 表示越小越像（遞減）。",
+    "strength": "strength = round(1000 × Σ(weight × s) / Σ weight)，0..1000 的千分比。",
+    "gates": "gates 全部成立才計分；任何一個不成立，strength = 0。",
+    "pick": "取 strength 最高的一型；同分依 priority 由小到大。最高者 < minStrength 時整個 story 跳過。"
+  },
+  "minCommits": 30,
+  "minStrength": 400,
+  "minStrengthRule": "commit < minCommits 或沒有任何類型達 minStrength 時，relationship-status 回 too-little-data（storyboard 1.5）。",
+  "features": {
+    "commits": {
+      "formula": "git 0",
+      "unit": "count"
+    },
+    "activeRepos": {
+      "formula": "git 18.0",
+      "unit": "count"
+    },
+    "newRepos": {
+      "formula": "git 18.1",
+      "unit": "count",
+      "meaning": "root commit 在今年的 repo 數"
+    },
+    "newRepoRatio": {
+      "formula": "git 18.1 / max(1, git 18.0)",
+      "unit": "ratio"
+    },
+    "topRepoShare": {
+      "formula": "git 19[0].commits / git 0；git 19 為空時 0",
+      "unit": "ratio"
+    },
+    "alternatingWeeks": {
+      "formula": "git 18.3 / 1000",
+      "unit": "ratio",
+      "meaning": "前兩名 repo 同週都活躍、且合計 ≥ 80% commit 的週數比例"
+    },
+    "switches": {
+      "formula": "git 18.4",
+      "unit": "count",
+      "meaning": "前兩名 repo 依時間序互相切換的次數"
+    },
+    "languages": {
+      "formula": "git 8",
+      "unit": "count"
+    },
+    "revivals": {
+      "formula": "git 18.2",
+      "unit": "count",
+      "meaning": "沉寂 90 天以上又回去 commit 的次數"
+    },
+    "reverts": {
+      "formula": "git 13",
+      "unit": "count"
+    },
+    "revertRate": {
+      "formula": "git 13 / git 0",
+      "unit": "ratio"
+    }
+  },
+  "types": [
+    {
+      "id": 1,
+      "code": "SINGLE",
+      "priority": 5,
+      "copy": {
+        "name": "act1.relationSingle",
+        "why": "act1.relationSingleWhy"
+      },
+      "evidence": {
+        "placeholder": "count",
+        "formula": "newRepos"
+      },
+      "gates": [
+        {
+          "feature": "newRepos",
+          "op": ">=",
+          "value": 4
+        }
+      ],
+      "scales": [
+        {
+          "feature": "newRepos",
+          "lo": 2,
+          "hi": 26,
+          "weight": 2
+        },
+        {
+          "feature": "newRepoRatio",
+          "lo": 0.3,
+          "hi": 0.8,
+          "weight": 1
+        }
+      ],
+      "derivation": "PLAN：「每週開新 repo」。一年 52 週，滿分取每兩週一個（26）；比例看新 repo 佔 active repo 多少。12 個新 repo、新 repo 佔六成時 strength ≈ 480。",
+      "examples": [
+        {
+          "features": {
+            "newRepos": 12,
+            "newRepoRatio": 0.6
+          },
+          "strength": 478
+        },
+        {
+          "features": {
+            "newRepos": 3,
+            "newRepoRatio": 1
+          },
+          "strength": 0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "STEADY",
+      "priority": 6,
+      "copy": {
+        "name": "act1.relationSteady",
+        "why": "act1.relationSteadyWhy"
+      },
+      "evidence": {
+        "placeholder": "pct",
+        "formula": "round(100 × topRepoShare)"
+      },
+      "gates": [
+        {
+          "feature": "topRepoShare",
+          "op": ">=",
+          "value": 0.6
+        }
+      ],
+      "scales": [
+        {
+          "feature": "topRepoShare",
+          "lo": 0.5,
+          "hi": 0.95,
+          "weight": 1
+        }
+      ],
+      "derivation": "第一名 repo 佔六成以上才算「穩定交往」；0.68 時 strength = 400，0.95 滿分。最常見，所以 priority 最低。",
+      "examples": [
+        {
+          "features": {
+            "topRepoShare": 0.68
+          },
+          "strength": 400
+        },
+        {
+          "features": {
+            "topRepoShare": 0.55
+          },
+          "strength": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "TRIANGLE",
+      "priority": 2,
+      "copy": {
+        "name": "act1.relationTriangle",
+        "why": "act1.relationTriangleWhy"
+      },
+      "evidence": {
+        "placeholder": "count",
+        "formula": "switches"
+      },
+      "gates": [
+        {
+          "feature": "alternatingWeeks",
+          "op": ">=",
+          "value": 0.2
+        },
+        {
+          "feature": "switches",
+          "op": ">=",
+          "value": 6
+        }
+      ],
+      "scales": [
+        {
+          "feature": "alternatingWeeks",
+          "lo": 0.1,
+          "hi": 0.6,
+          "weight": 2
+        },
+        {
+          "feature": "switches",
+          "lo": 4,
+          "hi": 60,
+          "weight": 1
+        }
+      ],
+      "derivation": "PLAN：「兩個 repo 輪流」。至少兩成的週是兩個 repo 輪流，並且切換 6 次以上。輪流週 0.35、切換 20 次時 strength ≈ 430。",
+      "examples": [
+        {
+          "features": {
+            "alternatingWeeks": 0.35,
+            "switches": 20
+          },
+          "strength": 429
+        },
+        {
+          "features": {
+            "alternatingWeeks": 0.15,
+            "switches": 40
+          },
+          "strength": 0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "code": "LONG_DISTANCE",
+      "priority": 4,
+      "copy": {
+        "name": "act1.relationLongDistance",
+        "why": "act1.relationLongDistanceWhy"
+      },
+      "evidence": {
+        "placeholder": "count",
+        "formula": "languages"
+      },
+      "gates": [
+        {
+          "feature": "languages",
+          "op": ">=",
+          "value": 5
+        }
+      ],
+      "scales": [
+        {
+          "feature": "languages",
+          "lo": 3,
+          "hi": 8,
+          "weight": 1
+        }
+      ],
+      "derivation": "PLAN：「五種以上語言」，和巴別魚徽章同一條線（語言數 ≥ 5）。剛好 5 種時 strength = 400，8 種以上滿分。",
+      "examples": [
+        {
+          "features": {
+            "languages": 5
+          },
+          "strength": 400
+        },
+        {
+          "features": {
+            "languages": 4
+          },
+          "strength": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "code": "ON_AND_OFF",
+      "priority": 3,
+      "copy": {
+        "name": "act1.relationLingering",
+        "why": "act1.relationLingeringWhy"
+      },
+      "evidence": {
+        "placeholder": "count",
+        "formula": "revivals"
+      },
+      "gates": [
+        {
+          "feature": "revivals",
+          "op": ">=",
+          "value": 2
+        }
+      ],
+      "scales": [
+        {
+          "feature": "revivals",
+          "lo": 0,
+          "hi": 5,
+          "weight": 1
+        }
+      ],
+      "derivation": "PLAN：「常回去救舊 repo」。回頭救 2 次時 strength = 400，5 次以上滿分；1 次不算「常」。",
+      "examples": [
+        {
+          "features": {
+            "revivals": 2
+          },
+          "strength": 400
+        },
+        {
+          "features": {
+            "revivals": 1
+          },
+          "strength": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "code": "COMPLICATED",
+      "priority": 1,
+      "copy": {
+        "name": "act1.relationComplicated",
+        "why": "act1.relationComplicatedWhy"
+      },
+      "evidence": {
+        "placeholder": "revert",
+        "formula": "reverts"
+      },
+      "gates": [
+        {
+          "feature": "reverts",
+          "op": ">=",
+          "value": 3
+        }
+      ],
+      "scales": [
+        {
+          "feature": "revertRate",
+          "lo": 0.005,
+          "hi": 0.05,
+          "weight": 2
+        },
+        {
+          "feature": "reverts",
+          "lo": 2,
+          "hi": 20,
+          "weight": 1
+        }
+      ],
+      "derivation": "G1 決議 2：只用 revert，不計 force push。revert 佔 commit 的 0.5% 起算、5% 滿分；至少 3 次。300 個 commit 裡 revert 6 次（2%）時 strength ≈ 300，8 次（2.7%）≈ 430。最少見也最好笑，priority 最高。",
+      "examples": [
+        {
+          "features": {
+            "reverts": 6,
+            "revertRate": 0.02
+          },
+          "strength": 296
+        },
+        {
+          "features": {
+            "reverts": 8,
+            "revertRate": 0.0267
+          },
+          "strength": 433
+        },
+        {
+          "features": {
+            "reverts": 2,
+            "revertRate": 0.1
+          },
+          "strength": 0
+        }
+      ]
+    }
+  ]
+}
