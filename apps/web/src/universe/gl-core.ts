@@ -16,7 +16,7 @@ import {
   PARTICLE_FS,
   PARTICLE_VS,
 } from './shaders'
-import { type FrameState, MAX_NEBULAE, MAX_PLANETS, orbitRoll } from './state'
+import { type FrameState, MAX_NEBULAE, MAX_PLANETS, orbitRoll, planetSlotsInUse } from './state'
 
 /**
  * A region (fractions of the frame, origin top-left like CSS) where the
@@ -98,6 +98,7 @@ const FIELD_U = [
   'uPlanet',
   'uPlanetCol',
   'uPlanetEmph',
+  'uPlanetCount',
   'uBH',
   'uOrbit',
   'uOrbitShape',
@@ -384,7 +385,8 @@ export class GlCore {
     })
     gl.uniform4fv(fp.u.uPlanet!, pl)
     gl.uniform3fv(fp.u.uPlanetCol!, plCol)
-    gl.uniform4fv(fp.u.uPlanetEmph!, plEmph)
+    gl.uniform1fv(fp.u.uPlanetEmph!, plEmph)
+    gl.uniform1i(fp.u.uPlanetCount!, planetSlotsInUse(s))
     gl.uniform3f(fp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
     gl.uniform4f(fp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
     gl.uniform2f(fp.u.uOrbitShape!, tiltCos, roll)

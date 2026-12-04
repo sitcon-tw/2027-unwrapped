@@ -4,7 +4,8 @@ import { rgbOf, type Rgb } from './colors'
 
 /** Fixed slot counts; they size the shader uniform arrays. */
 export const MAX_NEBULAE = 6
-export const MAX_PLANETS = 4
+/** Planet slots; the field shader's arrays are sized to match (shaders.ts). */
+export const MAX_PLANETS = 8
 export const MAX_ORBITS = 6
 
 export interface NebulaState {
@@ -22,7 +23,7 @@ export interface PlanetState {
   radius: number
   halftone: number
   color: Rgb
-  /** 1 = normal, 0.4 = dimmed because another planet has the focus. */
+  /** 1 = normal, FOCUS_DIM (0.6) = dimmed because another planet has the focus. */
   emphasis: number
 }
 
@@ -56,8 +57,8 @@ export interface FrameState {
 
 const DEG = Math.PI / 180
 
-/** Brightness of planets that do not have the focus (storyboard 0.5: the rest drop to 40%). */
-export const FOCUS_DIM = 0.4
+/** Brightness of planets that do not have the focus (storyboard 1.3: the rest at 60%). */
+export const FOCUS_DIM = 0.6
 
 /**
  * Base camera for a focus: the framed body's centre and the zoom that gives it
@@ -304,4 +305,10 @@ export function orbitRadius(state: FrameState, i: number): number {
 /** Rotation of every orbit ellipse's major axis, fixed per seed so it never jumps. */
 export function orbitRoll(seed: number): number {
   return ((((seed >>> 8) % 1000) / 1000) * 0.5 - 0.25) * Math.PI * 0.5
+}
+
+/** Slots up to the last planet with a radius (a planet growing from 0 still counts once it has one). */
+export function planetSlotsInUse(state: Pick<FrameState, 'planets'>): number {
+  for (let i = state.planets.length - 1; i >= 0; i--) if (state.planets[i]!.radius > 0) return i + 1
+  return 0
 }
