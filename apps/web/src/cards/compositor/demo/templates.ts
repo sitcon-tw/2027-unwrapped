@@ -94,13 +94,13 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
         {
           type: 'bigNumber',
           x: MX,
-          y: 512,
+          y: 452,
           width: inner,
           value: num(d.questions),
-          size: 132,
+          size: 112,
           align: 'center',
           letterSpacing: -2,
-          unit: { text: cardsCopy.cQuestionsUnit.text, size: 34, weight: 500 },
+          unit: { text: cardsCopy.cQuestionsUnit.text, size: 32, weight: 500 },
         },
         {
           type: 'statRow',
@@ -126,7 +126,7 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
         {
           type: 'stack',
           x: MX,
-          y: 1150,
+          y: 1125,
           children: [
             {
               type: 'text',
@@ -148,8 +148,9 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
               text: fill(act3Copy.verdictQuote.text, { verdict: str(d.verdict) }),
               size: 54,
               weight: 900,
-              lineHeight: 1.7,
+              lineHeight: 1.6,
               maxLines: 3,
+              clauseBreak: 0.4,
               align: 'center',
             },
             {
@@ -166,11 +167,11 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
             },
           ],
         },
-        { type: 'divider', x: MX, y: 1500, width: inner },
+        { type: 'divider', x: MX, y: 1472, width: inner },
         {
           type: 'text',
           x: MX,
-          y: 1546,
+          y: 1518,
           width: 560,
           text: cardsCopy.footerDateFull.text,
           size: 32,
@@ -180,7 +181,7 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
         {
           type: 'text',
           x: MX,
-          y: 1598,
+          y: 1570,
           width: 560,
           text: cardsCopy.footerVenue.text,
           size: 32,
@@ -190,7 +191,7 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
         {
           type: 'text',
           x: MX + 360,
-          y: 1550,
+          y: 1522,
           width: 400,
           text: cardsCopy.url.text,
           size: 30,
@@ -202,7 +203,7 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
         {
           type: 'text',
           x: MX + 360,
-          y: 1598,
+          y: 1570,
           width: 400,
           text: cardsCopy.hashtag.text,
           size: 30,
@@ -210,7 +211,7 @@ export const cLikeTemplate = defineLayoutTemplate<'C'>({
           lineHeight: 1.3,
           align: 'right',
         },
-        { type: 'qr', x: W - MX - 108, y: 1532, size: 108, data: str(d.url), margin: 1.5 },
+        { type: 'qr', x: W - MX - 108, y: 1504, size: 108, data: str(d.url), margin: 1.5 },
       ],
     }
   },

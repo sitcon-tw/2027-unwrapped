@@ -74,6 +74,20 @@ describe('wrapText: 禁則 line breaking', () => {
     expect(wrapText('一二\n三四', mono, { maxWidth: 200 }).lines).toEqual(['一二', '三四'])
   })
 
+  it('with clauseBreak, breaks after a comma when the line stays full enough', () => {
+    const text = '你很少問為什麼，但你說不對的時候，通常是對的。'
+    const greedy = wrapText(text, mono, { maxWidth: 130 }).lines
+    // Greedy fills past the comma (exact cut depends on the word segmenter).
+    expect(graphemes(greedy[0]!).length).toBeGreaterThan(9)
+    const clause = wrapText(text, mono, { maxWidth: 130, clauseBreak: 0.4 }).lines
+    expect(clause[0]).toBe('你很少問為什麼，')
+    expect(clause.join('')).toBe(text)
+    // Too short a head: stays greedy.
+    expect(
+      wrapText('一，二三四五六七八九十', mono, { maxWidth: 60, clauseBreak: 0.5 }).lines[0],
+    ).toBe('一，二三四五')
+  })
+
   it('glues opening brackets to the following word', () => {
     expect(
       breakUnits('說「好」').some(

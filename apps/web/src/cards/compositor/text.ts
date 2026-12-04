@@ -88,6 +88,11 @@ export interface WrapOptions {
   maxWidth: number
   /** Lines kept; the last one ends with an ellipsis when text is cut. */
   maxLines?: number
+  /**
+   * 0..1. When a line must break, break after the last clause-ending
+   * punctuation instead, if the line is still at least this full. 0 = greedy.
+   */
+  clauseBreak?: number
 }
 
 export interface WrapResult {
@@ -119,31 +124,62 @@ function bodyWidth(line: string, measure: Measure): number {
   return g.length > 1 && HANGING.has(g.at(-1)!) ? measure(g.slice(0, -1).join('')) : measure(line)
 }
 
-function wrapParagraph(text: string, measure: Measure, maxWidth: number): string[] {
+/** Ends a clause: a good place to break a line when `clauseBreak` is on. */
+const CLAUSE_END = new Set([
+  ...HANGING,
+  ...Array.from(cp(0xff01, 0xff1f, 0xff1b, 0xff1a, 0x300d, 0x300f) + '!?;:'),
+])
+
+function wrapParagraph(
+  text: string,
+  measure: Measure,
+  maxWidth: number,
+  clauseBreak: number,
+): string[] {
   const lines: string[] = []
-  let line = ''
+  let units: string[] = []
+  const joined = (): string => units.join('')
+  const pushSplit = (unit: string): void => {
+    const parts = splitLong(unit, measure, maxWidth)
+    lines.push(...parts.slice(0, -1))
+    units = parts.length ? [parts.at(-1)!] : []
+  }
   for (const unit of breakUnits(text)) {
     if (isSpace(unit)) {
-      if (line) line += unit
+      if (units.length) units.push(unit)
       continue
     }
-    const next = line + unit
-    if (!line || bodyWidth(next, measure) <= maxWidth) {
-      if (!line && measure(unit) > maxWidth && bodyWidth(unit, measure) > maxWidth) {
-        const parts = splitLong(unit, measure, maxWidth)
-        lines.push(...parts.slice(0, -1))
-        line = parts.at(-1) ?? ''
-      } else line = next
+    if (!units.length) {
+      if (bodyWidth(unit, measure) > maxWidth) pushSplit(unit)
+      else units = [unit]
       continue
     }
-    lines.push(trimEnd(line))
-    if (bodyWidth(unit, measure) > maxWidth) {
-      const parts = splitLong(unit, measure, maxWidth)
-      lines.push(...parts.slice(0, -1))
-      line = parts.at(-1) ?? ''
-    } else line = unit
+    if (bodyWidth(joined() + unit, measure) <= maxWidth) {
+      units.push(unit)
+      continue
+    }
+    // Break needed. Prefer the end of the last clause if the line is still full enough.
+    let broke = false
+    if (clauseBreak > 0) {
+      for (let i = units.length - 2; i >= 0; i--) {
+        if (!CLAUSE_END.has(last(units[i]!))) continue
+        const head = units.slice(0, i + 1).join('')
+        const tail = units.slice(i + 1)
+        while (tail.length && isSpace(tail[0]!)) tail.shift()
+        if (measure(head) < clauseBreak * maxWidth) break
+        if (bodyWidth(tail.join('') + unit, measure) > maxWidth) break
+        lines.push(trimEnd(head))
+        units = [...tail, unit]
+        broke = true
+        break
+      }
+    }
+    if (broke) continue
+    lines.push(trimEnd(joined()))
+    if (bodyWidth(unit, measure) > maxWidth) pushSplit(unit)
+    else units = [unit]
   }
-  if (line || lines.length === 0) lines.push(trimEnd(line))
+  if (units.length || lines.length === 0) lines.push(trimEnd(joined()))
   return lines
 }
 
@@ -167,7 +203,9 @@ export function ellipsize(line: string, measure: Measure, maxWidth: number): str
 export function wrapText(text: string, measure: Measure, opts: WrapOptions): WrapResult {
   const { maxWidth } = opts
   const maxLines = opts.maxLines ?? Infinity
-  const all = text.split('\n').flatMap((p) => wrapParagraph(p, measure, maxWidth))
+  const all = text
+    .split('\n')
+    .flatMap((p) => wrapParagraph(p, measure, maxWidth, opts.clauseBreak ?? 0))
   if (all.length <= maxLines) return { lines: all, truncated: false }
   const kept = all.slice(0, maxLines)
   kept[kept.length - 1] = ellipsize(kept.at(-1)!, measure, maxWidth)

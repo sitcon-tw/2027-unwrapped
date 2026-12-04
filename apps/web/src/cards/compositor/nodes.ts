@@ -34,7 +34,8 @@ export interface TextNode extends Positioned {
   lineHeight?: number
   maxLines?: number
   align?: Align
-  tabular?: boolean
+  /** Prefer breaking after a clause (see WrapOptions.clauseBreak). */
+  clauseBreak?: number
 }
 
 export interface BigNumberNode extends Positioned {
@@ -253,7 +254,11 @@ function drawNode(env: DrawEnv, n: LayoutNode, top: number): number {
       const spacing = n.letterSpacing ?? 0
       setFont(env, n.weight ?? 400, n.size)
       const measure = measurer(ctx, spacing)
-      const { lines } = wrapText(n.text, measure, { maxWidth: n.width, maxLines: n.maxLines })
+      const { lines } = wrapText(n.text, measure, {
+        maxWidth: n.width,
+        maxLines: n.maxLines,
+        clauseBreak: n.clauseBreak,
+      })
       ctx.fillStyle = paintCss(n.color)
       lines.forEach((line, i) => {
         const lx = alignedX(n.align ?? 'left', n.x, n.width, measure(line) - spacing)
