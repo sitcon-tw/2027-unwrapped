@@ -1,0 +1,14 @@
+/*
+ * Last story -> cards page morph (storyboard K, motion-grammar §7): the story's
+ * universe and the first card share this name. Timing comes from the motion tokens.
+ */
+::view-transition-group(unwrapped-universe) {
+  animation-duration: var(--duration-morph);
+  animation-timing-function: var(--ease-move);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(unwrapped-universe) {
+    animation-duration: var(--duration-crossfade);
+  }
+}

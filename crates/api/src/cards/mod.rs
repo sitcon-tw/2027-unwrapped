@@ -207,8 +207,8 @@ fn public_url(state: &AppState, path: &str) -> String {
 pub fn landing_target(frontend: &Url, utm_content: &str) -> String {
     let mut url = frontend.clone();
     url.query_pairs_mut()
-        .append_pair("utm_source", "share")
-        .append_pair("utm_medium", "card")
+        .append_pair("utm_source", "unwrapped")
+        .append_pair("utm_medium", "link")
         .append_pair("utm_content", utm_content);
     url.into()
 }

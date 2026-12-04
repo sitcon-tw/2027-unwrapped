@@ -171,7 +171,7 @@ export interface paths {
     }
     /**
      * Minimal HTML with OG meta that redirects to the frontend with UTM.
-     * @description Redirects (meta refresh + JS) to `FRONTEND_URL?utm_source=share&utm_medium=card&utm_content=card-<kind>`.
+     * @description Redirects (meta refresh + JS) to `FRONTEND_URL?utm_source=unwrapped&utm_medium=link&utm_content=card-<kind>`.
      *     Not under `/v1` because the URL is printed on cards.
      */
     get: operations['getShareLanding']

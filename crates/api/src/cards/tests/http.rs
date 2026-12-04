@@ -241,8 +241,8 @@ async fn images_and_landing(pool: PgPool) {
     let mut target = frontend.clone();
     target
         .query_pairs_mut()
-        .append_pair("utm_source", "share")
-        .append_pair("utm_medium", "card")
+        .append_pair("utm_source", "unwrapped")
+        .append_pair("utm_medium", "link")
         .append_pair("utm_content", "card-c");
     let target_json = serde_json::to_string(target.as_str()).unwrap();
     assert!(
@@ -252,7 +252,7 @@ async fn images_and_landing(pool: PgPool) {
         )),
         "JS redirect to {target}"
     );
-    assert!(html.contains("utm_source=share&#38;utm_medium=card&#38;utm_content=card-c"));
+    assert!(html.contains("utm_source=unwrapped&#38;utm_medium=link&#38;utm_content=card-c"));
 }
 
 #[sqlx::test(migrator = "crate::MIGRATOR")]
