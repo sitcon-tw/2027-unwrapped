@@ -186,37 +186,41 @@
 }
 
 /* ── Motion utilities (Base UI data-starting/ending-style transitions) ──
- * Enter uses --duration-enter / --ease-enter; exit is faster and uses
- * --duration-exit / --ease-exit. Distances collapse to 0 under reduced
- * motion (see motion.css), leaving a crossfade. Only opacity + transform.
+ * Values come from motion.css (docs/design/motion-grammar.md):
+ * UI enters with duration.ui + ease.enter, exits with duration.exitFast +
+ * ease.exit, presses with duration.press + ease.press + scale.press, the
+ * Sheet settles on spring.soft (as a CSS linear() curve).
+ * Under reduced motion the --motion-* vars swap to an opacity-only
+ * duration.crossfade (§11). Only opacity + transform ever transition.
  */
 @utility motion-fade {
   transition-property: opacity;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
 }
 
+/* Popups (tooltip, checkbox tick): opacity + scale.heroFrom from the anchor. */
 @utility motion-pop {
   transform-origin: var(--transform-origin, center);
   transition-property: opacity, transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
-    transform: scale(var(--motion-pop-scale));
+    transform: scale(var(--motion-hero-from));
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
 }
 
@@ -224,61 +228,63 @@
 @utility motion-pop-centered {
   transform: translate(-50%, -50%);
   transition-property: opacity, transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + var(--motion-nudge))) scale(var(--motion-pop-scale));
+    transform: translate(-50%, -50%) scale(var(--motion-hero-from));
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
 }
 
+/* Rise in by offset.enterY (Collapsible, field errors). */
 @utility motion-rise {
   transition-property: opacity, transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
-    transform: translateY(var(--motion-nudge));
+    transform: translateY(var(--motion-enter-y));
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
 }
 
-/* Tactile press for buttons and cards. */
+/* §12 Press feedback for buttons and cards: scale.press, duration.press, ease.press. */
 @utility motion-press {
   transition-property: opacity, transform, background-color, border-color, color;
-  transition-duration: var(--duration-micro);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-press);
   &:active:not([data-disabled]) {
-    transform: scale(0.97);
+    transform: scale(var(--motion-press-scale));
   }
 }
 
-/* Colour-only state changes (hover, checked). */
+/* Colour-only state changes on controls (hover, checked). */
 @utility motion-state {
   transition-property: opacity, background-color, border-color, color;
-  transition-duration: var(--duration-micro);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-press);
 }
 
 /*
- * Bottom sheet (Base UI Drawer, swipe down to dismiss). Follows the finger
- * through --drawer-swipe-movement-y; release speed shortens the exit through
+ * Bottom sheet (Base UI Drawer, swipe down to dismiss). Opens on spring.soft
+ * (§3: "Sheet"), follows the finger through --drawer-swipe-movement-y, and
+ * leaves with duration.exitFast, shortened by a fast release through
  * --drawer-swipe-strength. Reduced motion: no slide, crossfade only.
  */
 @utility motion-sheet {
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
   transition-property: opacity, transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-sheet-in);
+  transition-timing-function: var(--motion-sheet-ease);
   &[data-swiping] {
     transition-duration: 0ms;
   }
@@ -287,8 +293,8 @@
     transform: translateY(100%);
   }
   &[data-ending-style] {
-    transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--duration-exit));
-    transition-timing-function: var(--ease-exit);
+    transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--motion-ui-out));
+    transition-timing-function: var(--motion-ease-out);
   }
   @media (prefers-reduced-motion: reduce) {
     &[data-starting-style],
@@ -308,8 +314,8 @@
 @utility motion-sheet-backdrop {
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
   transition-property: opacity;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-swiping] {
     transition-duration: 0ms;
   }
@@ -318,8 +324,8 @@
     opacity: 0;
   }
   &[data-ending-style] {
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
 }
 
@@ -328,11 +334,11 @@
   transform: translateX(var(--active-tab-left, 0px));
   width: var(--active-tab-width, 0px);
   transition-property: transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
 }
 
-/* Toasts stack from the bottom; swipe right or down to dismiss. */
+/* §12 Toasts rise in by offset.enterY and leave with duration.exitFast; swipe to dismiss. */
 @utility motion-toast {
   --toast-shift: calc(var(--toast-index, 0) * -0.75rem);
   transform: translate(
@@ -341,27 +347,27 @@
     )
     scale(calc(1 - var(--toast-index, 0) * 0.05));
   transition-property: opacity, transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-enter);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--motion-ease-in);
   &[data-starting-style] {
     opacity: 0;
-    transform: translateY(var(--motion-rise));
+    transform: translateY(var(--motion-enter-y));
   }
   &[data-ending-style] {
     opacity: 0;
-    transition-duration: var(--duration-exit);
-    transition-timing-function: var(--ease-exit);
+    transition-duration: var(--motion-ui-out);
+    transition-timing-function: var(--motion-ease-out);
   }
   &[data-limited] {
     opacity: 0;
   }
 }
 
-/* Progress fill: scaleX from the left, never width. Value comes in --progress (0–1). */
+/* Progress fill: scaleX from the left, never width; ease.linear (§2). Value in --progress (0–1). */
 @utility progress-fill {
   transform-origin: left center;
   transform: scaleX(var(--progress, 0));
   transition-property: transform;
-  transition-duration: var(--duration-enter);
-  transition-timing-function: var(--ease-in-out);
+  transition-duration: var(--motion-ui-in);
+  transition-timing-function: var(--ease-linear);
 }
