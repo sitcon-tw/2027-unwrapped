@@ -92,6 +92,46 @@ test.describe('C2a evidence', () => {
     })
   }
 
+  test('1.2 unit never collides with the number; 1.3 draws and labels 8 planets', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000)
+    mkdirSync(join(out, 'layout'), { recursive: true })
+    for (const [width, height] of [
+      [375, 812],
+      [430, 932],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      for (const commits of [7, 1337, 123456]) {
+        await page.goto(`/story?fixture=full&story=year-in-answers&freeze=0.9&commits=${commits}`)
+        await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+        const number = await page.locator('[data-year-hero] > span').nth(0).boundingBox()
+        const unit = await page.locator('[data-year-hero] > span').nth(1).boundingBox()
+        if (!number || !unit) throw new Error('hero not found')
+        const overlap =
+          number.x < unit.x + unit.width &&
+          unit.x < number.x + number.width &&
+          number.y < unit.y + unit.height &&
+          unit.y < number.y + number.height
+        expect(overlap, `${commits} commits at ${width}px`).toBe(false)
+        expect(number.x + number.width).toBeLessThanOrEqual(width)
+        expect(unit.x + unit.width).toBeLessThanOrEqual(width)
+        await page.screenshot({ path: join(out, 'layout', `year-${commits}-${width}.png`) })
+      }
+      await page.goto('/story?fixture=full&story=universe-composition&freeze=0.9&languages=8')
+      await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+      const labels = page.locator('[data-planet-label]')
+      await expect(labels).toHaveCount(8)
+      for (const box of await labels.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+      )) {
+        expect(box.left).toBeGreaterThanOrEqual(0)
+        expect(box.right).toBeLessThanOrEqual(width)
+      }
+      await page.screenshot({ path: join(out, 'layout', `universe-8-${width}.png`) })
+    }
+  })
+
   test.describe('recordings', () => {
     for (const role of RECORDED) {
       for (const id of STORIES) {

@@ -7,6 +7,8 @@
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion
+ * - `commits=<n>`      override 1.2's commit count (layout checks)
+ * - `languages=<n>`    pad 1.3 with extra small languages up to n (layout checks)
  *
  * `window.__storyLab.sharePng(id, size)` renders a story's shareFrame() with
  * the lab template and resolves to a PNG data URL.
@@ -117,6 +119,44 @@ function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel;
   )
 }
 
+const LAB_LANGUAGES = ['Lua', 'Ruby', 'Kotlin', 'Swift', 'Haskell', 'Elixir', 'Zig', 'Dart']
+
+/** Lab-only overrides for layout checks; the fixture data is otherwise untouched. */
+export function withOverrides(
+  vm: ViewModel,
+  { commits, languages }: { commits: string | null; languages: string | null },
+): ViewModel {
+  let next = vm
+  const y = next['year-in-answers']
+  if (commits !== null && y.ok) {
+    next = {
+      ...next,
+      'year-in-answers': { ok: true, value: { ...y.value, commits: Number(commits) } },
+    }
+  }
+  const u = next['universe-composition']
+  if (languages !== null && u.ok) {
+    const want = Number(languages)
+    const planets = [...u.value.planets]
+    for (let i = 0; planets.length < want && i < LAB_LANGUAGES.length; i++) {
+      planets.push({ languageId: 900 + i, name: LAB_LANGUAGES[i]!, share: 10 })
+    }
+    next = {
+      ...next,
+      'universe-composition': {
+        ok: true,
+        value: {
+          ...u.value,
+          planets,
+          languageCount: planets.length,
+          babelFish: planets.length >= 5,
+        },
+      },
+    }
+  }
+  return next
+}
+
 export function StoryLab() {
   const query = useMemo(() => new URLSearchParams(window.location.search), [])
   const role = query.get('fixture')
@@ -127,7 +167,16 @@ export function StoryLab() {
     if (query.get('reduced') === '1') setOverride(true)
   }, [query, setOverride])
 
-  const vm = useMemo(() => (isFixtureRole(role) ? fixtureViewModel(role) : null), [role])
+  const vm = useMemo(
+    () =>
+      isFixtureRole(role)
+        ? withOverrides(fixtureViewModel(role), {
+            commits: query.get('commits'),
+            languages: query.get('languages'),
+          })
+        : null,
+    [role, query],
+  )
   const stories = useMemo(() => (only ? registry.filter((s) => s.id === only) : registry), [only])
   const [ended, setEnded] = useState(false)
 

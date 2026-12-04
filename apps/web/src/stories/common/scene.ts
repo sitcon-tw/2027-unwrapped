@@ -34,24 +34,29 @@ export function commitParticles(vm: ViewModel): number {
 
 /**
  * Where language planets sit, relative to the largest one at the origin
- * (the disc centre). The renderer draws at most four planets; the slots keep
- * clear of Z1 (top-left) and the badge in Z3 (bottom-right).
+ * (the disc centre), largest first. The renderer draws up to eight. Slots keep
+ * clear of Z1's count (top-left) and the badge in Z3 (bottom-right), and
+ * leave room for a label under each planet at 375 px.
  */
 export const LANGUAGE_PLANET_SLOTS = [
   { x: 0, y: 0 },
-  { x: -0.7, y: -1.0 },
-  { x: 0.82, y: 0.72 },
-  { x: 0.8, y: -0.62 },
+  { x: -0.72, y: -0.95 },
+  { x: 0.8, y: 0.75 },
+  { x: 0.78, y: -0.55 },
+  { x: -0.78, y: 0.5 },
+  { x: 0.08, y: -1.3 },
+  { x: -0.6, y: -1.8 },
+  { x: 0.85, y: 1.45 },
 ] as const
 
 const PLANET_COLORS: readonly ViColor[] = ['celestial', 'orbit', 'lavender', 'cream']
 
 /** Planet radius from a language's share (permille): area tracks the share. */
 export function planetRadius(share: number): number {
-  return 0.12 + 0.42 * Math.sqrt(Math.min(Math.max(share, 0), 1000) / 1000)
+  return 0.06 + 0.4 * Math.sqrt(Math.min(Math.max(share, 0), 1000) / 1000)
 }
 
-/** Languages as planets (storyboard 1.3), largest first, at most four. */
+/** Languages as planets (storyboard 1.3), largest first, at most eight. */
 export function languagePlanets(vm: ViewModel): UniverseScene['planets'] {
   const section = vm['universe-composition']
   if (!section.ok) return []
