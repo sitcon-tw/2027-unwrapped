@@ -76,9 +76,13 @@ function validate(value: Json, raw: Schema, path = '$'): string[] {
   const err = (msg: string) => errors.push(`${path}: ${msg}`)
   const t = typeOf(value)
 
-  if (typeof schema.type === 'string') {
-    const ok = schema.type === t || (schema.type === 'number' && t === 'integer')
-    if (!ok) return [`${path}: expected ${schema.type}, got ${t}`]
+  const types = typeof schema.type === 'string' ? [schema.type] : schema.type
+  if (Array.isArray(types)) {
+    const ok = types.some((ty) => ty === t || (ty === 'number' && t === 'integer'))
+    if (!ok)
+      return [
+        `${path}: expected ${types.map((ty) => JSON.stringify(ty).replaceAll('"', '')).join('|')}, got ${t}`,
+      ]
   }
   if ('const' in schema && JSON.stringify(schema.const) !== JSON.stringify(value))
     err(`expected const ${JSON.stringify(schema.const)}`)
@@ -135,6 +139,8 @@ function validate(value: Json, raw: Schema, path = '$'): string[] {
 
 const TRAITS = ['night', 'burst', 'volume', 'iterate', 'breadth', 'collab'] as const
 
+type Trait = (typeof TRAITS)[number]
+
 interface Celebrity {
   id: string
   field: string
@@ -142,26 +148,81 @@ interface Celebrity {
   region: string
   country: string
   living: boolean
-  confidence: Record<(typeof TRAITS)[number], string>
-  sources: Record<(typeof TRAITS)[number], { url: string }[]>
-  notes?: Partial<Record<(typeof TRAITS)[number], string>>
+  scores: Record<Trait, number | null>
+  confidence: Record<Trait, string>
+  sources: Record<Trait, { url: string }[]>
+  notes?: Partial<Record<Trait, string>>
   anecdote: string
 }
 
 const celebrities = (data as unknown as { celebrities: Celebrity[] }).celebrities
 
 describe('celebrity schema checker', () => {
+  type Mutable = { celebrities: Record<string, Record<string, Json>>[] }
+  const errorsAfter = (mutate: (c: Record<string, Record<string, Json>>) => void): string[] => {
+    const copy = structuredClone(data) as unknown as Mutable
+    const darwin = copy.celebrities.find((c) => (c.id as unknown) === 'charles-darwin')!
+    mutate(darwin)
+    return validate(copy, rootSchema)
+  }
+
   it('rejects a broken profile', () => {
-    const broken = structuredClone(data) as unknown as { celebrities: Record<string, Json>[] }
-    const first = broken.celebrities[0]!
-    ;(first.scores as Record<string, Json>).night = 9
-    ;(first.confidence as Record<string, Json>).volume = 'low'
-    delete first.notes
-    first.anecdote = '一'.repeat(31)
-    const errors = validate(broken, rootSchema)
+    const errors = errorsAfter((c) => {
+      c.scores!.night = 9
+      c.confidence!.volume = 'low'
+      delete c.notes
+      ;(c as Record<string, Json>).anecdote = '一'.repeat(31)
+    })
     expect(errors.some((e) => e.includes('scores.night'))).toBe(true)
     expect(errors.some((e) => e.includes('missing notes'))).toBe(true)
     expect(errors.some((e) => e.includes('anecdote'))).toBe(true)
+  })
+
+  it('rejects a null score unless confidence is unknown', () => {
+    const errors = errorsAfter((c) => {
+      c.scores!.night = null
+    })
+    expect(errors.some((e) => e.includes('scores.night: expected integer'))).toBe(true)
+  })
+
+  it('rejects unknown confidence on a numeric score', () => {
+    const errors = errorsAfter((c) => {
+      c.confidence!.night = 'unknown'
+      c.notes = { night: '測試用的說明文字' }
+    })
+    expect(errors.some((e) => e.includes('scores.night: expected null'))).toBe(true)
+  })
+
+  it('rejects an unknown score without a note, or with sources', () => {
+    const noNote = errorsAfter((c) => {
+      c.scores!.night = null
+      c.confidence!.night = 'unknown'
+      c.sources!.night = []
+    })
+    expect(noNote.some((e) => e.includes('missing notes'))).toBe(true)
+    const withSource = errorsAfter((c) => {
+      c.scores!.night = null
+      c.confidence!.night = 'unknown'
+      c.notes = { night: '測試用的說明文字' }
+    })
+    expect(withSource.some((e) => e.includes('sources.night: more than 0 items'))).toBe(true)
+  })
+
+  it('rejects a sourced score with no sources', () => {
+    const errors = errorsAfter((c) => {
+      c.sources!.burst = []
+    })
+    expect(errors.some((e) => e.includes('sources.burst: fewer than 1 items'))).toBe(true)
+  })
+
+  it('accepts a valid unknown score', () => {
+    const errors = errorsAfter((c) => {
+      c.scores!.night = null
+      c.confidence!.night = 'unknown'
+      c.sources!.night = []
+      c.notes = { night: '測試用的說明文字' }
+    })
+    expect(errors).toEqual([])
   })
 })
 
@@ -175,12 +236,24 @@ describe('celebrities.json', () => {
     expect(new Set(celebrities.map((c) => c.id)).size).toBe(42)
   })
 
-  it('backs every score with sources or a low-confidence note', () => {
+  it('cites a source for every known score and explains every unknown one', () => {
     for (const c of celebrities) {
       for (const t of TRAITS) {
-        const backed = c.confidence[t] === 'low' ? Boolean(c.notes?.[t]) : c.sources[t].length > 0
-        expect(backed, `${c.id}.${t}`).toBe(true)
+        const id = `${c.id}.${t}`
+        if (c.scores[t] === null) {
+          expect(c.confidence[t], id).toBe('unknown')
+          expect(c.notes?.[t], id).toBeTruthy()
+        } else {
+          expect(c.sources[t].length, id).toBeGreaterThan(0)
+          if (c.confidence[t] === 'low') expect(c.notes?.[t], id).toBeTruthy()
+        }
       }
+    }
+  })
+
+  it('never falls back to a default 3', () => {
+    for (const c of celebrities) {
+      for (const t of TRAITS) expect(c.notes?.[t] ?? '', `${c.id}.${t}`).not.toContain('取中間值 3')
     }
   })
 
@@ -194,6 +267,11 @@ describe('celebrities.json', () => {
     )
     expect(celebrities.filter((c) => c.gender === 'female').length).toBeGreaterThanOrEqual(14)
     expect(celebrities.some((c) => c.country === '臺灣')).toBe(true)
+    for (const region of ['非洲', '中東', '東南亞', '大洋洲'])
+      expect(
+        celebrities.some((c) => c.region === region),
+        region,
+      ).toBe(true)
     expect(celebrities.some((c) => c.living)).toBe(true)
     expect(celebrities.some((c) => !c.living)).toBe(true)
   })
