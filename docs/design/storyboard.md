@@ -1,5 +1,7 @@
 # Storyboard
 
+> **G1 核准（2026-12-04）。** 這份 storyboard、`motion-grammar.md` 與 copy deck 已由使用者核准，是 C1–C7 的實作依據；決議內容見 [`G1-decisions.md`](./G1-decisions.md)。之後的修改都要經過 coordinator，視為 spec 變更。
+
 這份是實作的依據：**這裡沒列的元素，畫面上不能出現**；要新增，先用 Orca `ask` 問 coordinator。每個元素都寫了「為什麼在這裡」。
 
 - 文案一律寫 copy key（`deck.key`），文字本身在 `packages/content/copy/*.ts`。
@@ -50,12 +52,12 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 元素 | 內容 | 位置 | 為什麼 |
 | --- | --- | --- | --- |
 | 品牌列 | `cards.brand` | `brand` 左 | 沒聽過 SITCON 的人第一眼看到是誰做的 |
-| 標籤膠囊 | 幕的顏色描邊 + story 名 | `brand` 右 | 讓卡片在動態牆上能被分類、比較 |
+| 標籤膠囊 | 幕的顏色描邊 + 幕名（`act1.actName`／`act2.actName`／`act3.actName`；序幕不放膠囊） | `brand` 右 | 讓卡片在動態牆上看得出屬於哪一幕；不重複畫面裡已經有的 Z1 標籤 |
 | 日期場地 | `cards.footerDate` + `cards.footerInvite` | `foot` 左 | Campaign 三件事：何時、何地、你也能來 |
 | 網址 | `cards.url` + `cards.hashtag` | `foot` 右 | 去哪裡；hashtag 讓所有卡聚在一起 |
 | 042° | `cards.coordinate` | 宇宙某條軌道旁，極小 | 42 線索（見 §E） |
 
-分享網址只帶 `utm_content=story-<id>`，不帶個人資料。story 的標籤膠囊文字用該 story 的 Z1 copy key（例如 1.7 用 `act1.cmdPlaylistLabel`）。
+分享網址只帶 `utm_content=story-<id>`，不帶個人資料。
 
 ### 0.5 宇宙場景參數詞彙
 
@@ -228,7 +230,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 ## P0 序幕：你的 Agent 們運算中
 
-- **意圖**：750 萬年對上 30 秒，主題典故在第一秒就到位；接著「你的宇宙」第一次被點亮。
+- **意圖**：750 萬年對上你的 agent 實際花的幾十秒，主題典故在第一秒就到位；接著「你的宇宙」第一次被點亮。
 - **主角**：進度條。
 - **時長**：5s。
 - **宇宙**：接 F5 的 morph。0–2000ms 粒子全暗、星雲緩慢呼吸；2000ms 時所有 commit 粒子在 900ms 內由中心向外點亮（點亮比例 0→1），調色盤從 cream 轉 Orbit Blue 的前奏。
@@ -237,11 +239,11 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 進度條 | 0→3% 緩慢爬升，2000ms 時以 `spring.calm` 衝到 100% | Z2 中央，寬 70% | 主角；「看起來要算很久」的視覺笑點 | 120ms | 整頁 |
 | 預估時間 | `act1.etaLong` | 進度條下方 | 典故本身 | 240ms | 2000ms 時 `duration.exit` |
-| 完成句 | `act1.etaDone`（`{seconds}` = collector 實際耗時，沒有就用 30） | 同上位置 | 反轉：真正的運算只花你的 agent 幾十秒 | 2120ms | 整頁 |
+| 完成句 | 有 `meta.collectSeconds` 時：< 600 秒用 `act1.etaDone`（`{seconds}`），≥ 600 秒用 `act1.etaDoneMinutes`（`{minutes}` 四捨五入）；沒有這個欄位時才用 `act1.etaDoneFallback`，不編造秒數 | 同上位置 | 反轉：真正的運算只花你的 agent 一點點時間；數字是真的才好笑 | 2120ms | 整頁 |
 
 - **跳過規則**：不跳過。問卷版（只有問卷的人）不播 stories，所以沒有 P0。
-- **分享框**：進度條停在 100% + `act1.etaDone`；宇宙為全亮的第一幀。標籤膠囊用 `act1.computingAnnounce`。
-- **無障礙**：announce `act1.etaLong`，2000ms 後 announce `act1.etaDone`。
+- **分享框**：進度條停在 100% + 完成句（三種之一）；宇宙為全亮的第一幀。
+- **無障礙**：announce `act1.etaLong`，2000ms 後 announce 畫面上的完成句。
 
 ## X1 換幕卡 EXPLORE
 
@@ -347,7 +349,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 徽章 | 六型之一的插畫 + `act1.relation*` 名稱 | Z2 中央 | 主角；徽章也出現在 A 卡，這裡先建立記憶 | 600ms，hero，`spring.calm`（不過衝：這不是慶祝型揭曉） | 整頁 |
 | 證據句 | `act1.relation*Why` | Z3 | 一句話的理由，讓梗站得住 | 徽章 +400ms | 整頁 |
 
-- **跳過規則**：commit < 30 或沒有任何類型達門檻時跳過。判定規則與門檻屬於 B3／A4a；一言難盡需要 force push 的次數（見 data-needs 缺口 G-3），沒有時只用 revert 判定，證據句改成只寫 revert（`{force}` 以 0 呈現前先隱藏該段，見 copy-review 的待決事項）。
+- **跳過規則**：commit < 30 或沒有任何類型達門檻時跳過。判定規則與門檻屬於 B3／A4a。「一言難盡」只用 revert 判定（G1 決議：force push 不計數，shell 模組維持參數一律丟掉），證據句 `act1.relationComplicatedWhy` 只引用 revert 次數。
 - **分享框**：徽章 + 證據句。
 - **無障礙**：announce `act1.relationLabel` + 名稱 + 證據句。
 
@@ -384,7 +386,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 問題 | `act1.cmdGuessQuestion` | Z1 | 互動的指令 | 120ms | 選擇後 `duration.exit` |
 | 選項 ×4 | 第一名 + 第 2–10 名中隨機 3 個；等寬字，44px 以上 | Z2，2×2 格 | 主角；誘答選項取自自己的前 10 名，才有猜的樂趣 | 360ms 起，`stagger.item` | 見下 |
-| 回饋 | 對：`act1.cmdGuessRight`；錯：`act1.cmdGuessWrong`；正確選項描邊，其他降到 40% | 選項下方 | 給結果，不說教；錯了不搖晃（motion-grammar §12） | 選擇後立即 | `duration.holdBeforeAdvance` 後整段退場 |
+| 回饋 | 無文字：正確選項以強調色描邊，其他降到 40%；選錯的那個保留 40% 不透明，看得出自己選了哪個 | 選項本身 | 對錯由描邊與明暗表達，不用再寫「答對了」；錯了不搖晃（motion-grammar §12） | 選擇後立即 | `duration.holdBeforeAdvance` 後整段退場 |
 
 第二階段（揭曉，從作答後 400ms 起算）：
 
@@ -419,7 +421,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 ### 1.9 時光機
 
-- **意圖**：「我已經寫了八年。」從一年拉長到一生。
+- **意圖**：「原來我從那一年就開始了。」從一年拉長到一生。
 - **主角**：第一個 repo 的年份。
 - **時長**：7s。
 - **宇宙**：鏡頭快速後退到遠景，整個星系縮小成一點，旁邊出現往年的「舊星系」暗點（每年一個），連成一條線。
@@ -428,12 +430,11 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 標籤 | `act1.timeMachineLabel` | Z1 | 定義年份 | 120ms | 整頁 |
 | 年份 | `github.firstRepoYear` | Z2，最大字級 | 主角 | 360ms，從 2026 倒數 count-up | 整頁 |
-| 第幾年 | `act1.timeMachineYears` | 年份下方 | 把年份換算成有感的數字 | 年份落定 +120ms | 整頁 |
 | 歷年折線 | `github.contributionsByYear` 的小折線，`pathLength` 畫出 | Z3 | 起伏本身就是故事，不寫任何解說 | 2000ms | 整頁 |
 
 - **跳過規則**：沒有 GitHub 或第一個 repo 是 2026 年時跳過。
-- **分享框**：年份 + 第幾年 + 折線。
-- **無障礙**：announce `act1.timeMachineLabel` + 年份 + `act1.timeMachineYears`。
+- **分享框**：年份 + 折線。
+- **無障礙**：announce `act1.timeMachineLabel` + 年份。
 
 ### 1.10 最像你的名人
 
@@ -583,21 +584,33 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 暱稱 | `act2.type{CODE}Name` | 代碼下方，大字 | 讓四個字母有意義、好記 | 代碼落定 +200ms | 整頁 |
 | 一句話 | `act2.type{CODE}Line` | 暱稱下方 | 為什麼是這個暱稱 | 暱稱 +200ms | 整頁 |
 | 四軸 ×4 | 左右兩端標 `act2.axis*`，中間的點表示位置；首字母以 Lavender 強調 | Z3 | 揭露組成，讓人看見自己離另一邊多近 | 2800ms 起，`stagger.item`，點從中央滑到位置 | 整頁 |
-| 對照（有問卷結果時） | `act2.personaVsQuiz` + `act2.personaDiff` 或 `act2.personaSame`；不同的字母用 Signal Pink 底線 | Z4 | PLAN：最容易被截圖的反差，呼應「又為什麼相信？」 | 5600ms | 整頁 |
-| 真人 MBTI（有填時） | `act2.personaMbti` | Z4 右，小字 | 「真人 INFP，對 agent 卻是 HDMI」的對比 | 5600ms | 整頁 |
+| 問卷對照（條件） | 只有 `selections.quizResult` 有值時才渲染：類型不同時 `act2.personaVsQuiz`，不同的字母用 Signal Pink 底線；完全相同時改用 `act2.personaSame` | Z4 | PLAN：最容易被截圖的反差，呼應「又為什麼相信？」；錯幾個字母由底線表達，不另外寫 | 5600ms | 整頁 |
+| 真人 MBTI（條件） | 只有 `selections.mbti` 有值時才渲染：`act2.personaMbti` | Z4 右，小字 | 「真人 INFP，對 agent 卻是 HDMI」的對比 | 5600ms | 整頁 |
 
-- **跳過規則**：人類訊息 < 30 時跳過。MBTI 在卡片頁填（story 裡不放輸入框，避免和點擊翻頁衝突）；只有在之前填過（例如重看）時才顯示。
-- **分享框**：代碼、暱稱、一句話、四軸；對照句保留。
-- **無障礙**：announce「{personaLabel}：{code}，{name}，{line}」；有對照時接著 announce 對照句。
+- **跳過規則**：人類訊息 < 30 時跳過整頁。
+- **條件元素**（G1 決議）：真人 MBTI 只在卡片頁（§K）填寫，story 裡沒有輸入框。2.5 播放時只讀 store 的 `selections` slice：`selections.mbti` 有值才渲染「真人 MBTI」，`selections.quizResult` 有值才渲染「問卷對照」。沒有值時這兩個元素**不存在**：不渲染空殼、不保留空位、不顯示占位文字，Z4 就是空的。第一次播放的人通常兩者都沒有；先做過問卷、或看完卡片頁再按 `cards.replay` 重看的人才會看到。
+- **分享框**：代碼、暱稱、一句話、四軸；條件元素有渲染時一併保留。
+- **無障礙**：announce「{personaLabel}：{code}，{name}，{line}」；條件元素有渲染時，接著 announce 它們的文字。
 
 ### 2.6 你的宇宙雙胞胎
 
 - **意圖**：「宇宙裡有個人跟我很像，還送了我一個指令。」
 - **主角**：兩顆星之間的連線。
-- **時長**：未加入時互動；已配對 7s。
+- **時長**：依狀態，見下表。
 - **宇宙**：你的行星旁邊遠處出現另一顆星，兩者以 `pathLength` 連成星座線（VI：星座與連線代表社群）。
 
-狀態一：尚未加入（只問一次；後端 `meta` 沒有宣告此功能時整頁跳過）
+2.6 有四個狀態，由後端 `meta` 的功能旗標與 `selections` 裡的雙胞胎狀態決定：
+
+| 狀態 | 條件 | 時長 | 畫面 |
+| --- | --- | --- | --- |
+| A 未加入 | 後端宣告此功能，且使用者還沒加入、也沒拒絕過 | 互動，等「加入」或「略過」 | 表 A：互動式 opt-in，含 18+ 勾選 |
+| B 等待中 | 已加入，後端還沒配到人 | 5s | 表 B |
+| C 已配對 | 已加入，後端回傳了配對 | 7s | 表 C |
+| D 功能關閉 | 後端 `meta` 沒有宣告此功能（或後端連不上） | — | **整頁跳過**，不留空頁 |
+
+另外，使用者在狀態 A 按過「略過」（記在 sessionStorage）、或沒有 agent 資料時，也整頁跳過。
+
+表 A：未加入（互動式 opt-in）
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
@@ -606,9 +619,19 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 年齡勾選 | `optin.twinAdult` | Z3 | PLAN：只限 18 歲以上 | 600ms | 整頁 |
 | 城市 | `optin.twinCityLabel`（Select） | Z3 | 配對只顯示城市 | 600ms | 整頁 |
 | 上傳說明 | `optin.uploads` 包 `optin.twinFields`；`optin.twinNoContact`；`optin.keepUntilEvent` | Z3 下緣，小字 | 勾選前先知道上傳什麼、留多久（PLAN 承諾） | 680ms | 整頁 |
-| 加入／略過 | `optin.twinJoin`（未勾 18 歲時停用）／`optin.decline` | Z4 | 兩個明確的出口 | 760ms | 整頁 |
+| 加入／略過 | `optin.twinJoin`（未勾 18 歲或未選城市時停用）／`optin.decline` | Z4 | 兩個明確的出口 | 760ms | 整頁 |
 
-狀態二：已配對
+按「加入」後上傳，依後端回應切到狀態 B 或 C（不重播整頁：標籤保留，其他元素整頁退場後換成 B 或 C 的元素）。按「略過」直接前進到下一張。
+
+表 B：等待中
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.twinLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 孤星 | 宇宙中另一顆星的位置只有一個閃爍的空心圈，沒有連線 | Z2 | 主角；用圖表達「還沒找到」 | 360ms | 整頁 |
+| 等待句 | `optin.twinWaiting` | Z3 | 告訴使用者之後回來看 | 600ms | 整頁 |
+
+表 C：已配對
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
@@ -617,11 +640,9 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 城市 | `act2.twinFrom` | 另一顆星旁 | 唯一能透露的身分資訊 | 連線完成 +120ms | 整頁 |
 | 禮物 | `act2.twinGift` + 指令名（等寬字，字典內） | Z3 | 「他送你一個他愛用的指令」：讓配對有內容 | 城市 +400ms | 整頁 |
 
-狀態三：已加入但尚未配對：只顯示標籤與 `optin.twinWaiting`，5s。
-
-- **跳過規則**：後端未宣告此功能、使用者曾經拒絕（存在 sessionStorage）、或沒有 agent 資料時跳過。
-- **分享框**：只有狀態二：連線 + 城市 + 禮物指令。
-- **無障礙**：狀態二 announce「{twinLabel}，{twinFrom}，{twinGift}：{command}」。
+- **跳過規則**：狀態 D、使用者略過過、或沒有 agent 資料時整頁跳過。
+- **分享框**：只有狀態 C：連線 + 城市 + 禮物指令。狀態 A、B 不顯示分享鈕。
+- **無障礙**：狀態 A 的勾選與 Select 有可見 label；狀態 B announce `optin.twinWaiting`；狀態 C announce「{twinLabel}，{twinFrom}，{twinGift}：{command}」。
 
 ---
 
@@ -629,14 +650,14 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 - **意圖**：從「答案」轉向「問題」。這是主題文案的論點，所以這張比另外兩張多一句。
 - **主角**：`act3.actKeyword`。
-- **時長**：3.2s（`duration.actCardLong`，**待 G1 拍板**；備案是 1.6s 並把轉折句移到 3.1 開頭）。
+- **時長**：3.2s（`duration.actCardLong`，G1 核准）。時間軸見 motion-grammar §8。
 - **宇宙**：`duration.actScene`：調色盤轉 Signal Pink；鏡頭從行星轉向星系中心，黑洞第一次出現。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 關鍵字 | `act3.actKeyword` | Z2 上半，Signal Pink | 同 X1 | 0ms，hero | 3000ms |
-| 幕名 | `act3.actName` | 關鍵字下方 | 全篇唯一一次說「問題」 | 120ms | 3000ms |
-| 轉折句 | `act3.actTurnA` + `act3.actTurnB`，中間以「……」連接 | Z3 | PLAN 指定的第三幕轉折；不加任何自己的話 | 900ms，逐行 | 3000ms |
+| 關鍵字 | `act3.actKeyword` | Z2 上半，Signal Pink | 同 X1 | 0ms，hero | 2980ms，`duration.exit` |
+| 幕名 | `act3.actName` | 關鍵字下方 | 全篇唯一一次說「問題」 | 120ms | 2980ms |
+| 轉折句 | `act3.actTurnA` + `act3.actTurnB`，中間以「……」連接 | Z3 | PLAN 指定的第三幕轉折；不加任何自己的話 | 900ms，逐行（`stagger.line`）；1400–2980ms 停留給人讀完 | 2980ms |
 
 - **跳過規則**：不跳過。
 - **無障礙**：announce `act3.actName` + 轉折句。
@@ -742,7 +763,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 下載 | `cards.download` | 底部右 | 不支援 share 時的主要出口 | 600ms | — |
 | 存圖提示 | `cards.savedHint` | 只在兩者都不支援時，按鈕位置 | iOS 舊版的最後手段 | — | — |
 | 比例切換 | `cards.formatStory` / `cards.formatPost` | 輪播上方，segmented | IG 限動與貼文兩種格式 | 400ms | — |
-| 真人 MBTI | `cards.mbtiLabel` Select（16 型 + `cards.mbtiNone`） | 只在 B 卡被選中時，卡片下方 | B 卡的選填欄位；改了即時重畫 | 輪播到 B 時 `duration.ui` | 離開 B 時 `duration.exitFast` |
+| 真人 MBTI | `cards.mbtiLabel` Select（16 型 + `cards.mbtiNone`），寫入 `selections.mbti` | 只在 B 卡被選中時，卡片下方 | 全站唯一的 MBTI 輸入處（G1 決議）；改了 B 卡即時重畫，重看時 2.5 也會出現對照 | 輪播到 B 時 `duration.ui` | 離開 B 時 `duration.exitFast` |
 | README 勾選 | `optin.readmeToggle`；展開後 `optin.uploads` 包 `optin.readmeFields`、`optin.readmeVerdict`、`optin.keepUntilDelete`；確認鈕 `optin.agree`／`optin.decline`；完成後 `optin.readmeCopy`、`optin.readmeShortLink`、`optin.deleteLinkLabel` + `optin.deleteLinkHint` | 卡片下方，Collapsible，預設收合 | 長期曝光（PLAN）；預設收合，不打擾只想分享的人 | 800ms | — |
 | Leak 小卡入口 | 第四張卡片（有 Leak 資料且總數 > 0 時） | 輪播最後 | 可選的小卡，不放進三張主卡 | 同輪播 | — |
 | 社群入口 | `cards.toGroups` → `/groups` | 頁尾文字連結 | 跨社群擴散的槓桿；放最後不搶主卡 | 1000ms | — |

@@ -146,9 +146,9 @@
 
 | # | 缺口 | 影響的畫面 | 建議 |
 | --- | --- | --- | --- |
-| G-1 | collector 的實際耗時沒有在 PLAN 的 meta 清單裡 | P0 `act1.etaDone` | meta 加 `collectSeconds`（整數）；沒有就固定顯示 30 |
+| G-1 | collector 的實際耗時沒有在 PLAN 的 meta 清單裡 | P0 完成句 | **已決議（G1 #6）**：meta 新增 `collectSeconds`（整數秒）。P0 顯示實際秒數（≥ 600 秒改用分鐘）；只有欄位不存在時才用 `act1.etaDoneFallback`，不編造秒數 |
 | G-2 | 「兩個 repo 輪流」需要依時間序的 repo 切換次數，PLAN 沒有列 | 1.5 三角戀 | 加 `git.repoSwitches`，或由 B3 從每週 repo 分布估算（若 A0 只給每月數字，證據句改成不帶數字） |
-| G-3 | force push 從 `git log` 看不到；shell 模組又規定丟掉參數 | 1.5 一言難盡 | 二選一：(a) shell 模組額外計數 `git push --force`／`-f` 的**次數**（不存參數本身）；(b) 一言難盡只用 revert 判定，證據句改用 `act1.relationComplicatedWhy` 的 revert 部分。**需要 coordinator 決定**，選 (b) 的話 copy 要改 |
+| G-3 | force push 從 `git log` 看不到；shell 模組又規定丟掉參數 | 1.5 一言難盡 | **已決議（G1 #2），採方案 (b)**：force push 不計數，shell 模組維持參數一律丟掉。「一言難盡」只用 `git.reverts` 判定，證據句 `act1.relationComplicatedWhy` 只引用 revert 次數；copy 與 storyboard 已移除 `{force}`。`git.forcePushes` 不再需要 |
 | G-4 | 「為什麼」「你確定嗎」「推翻提議」在語意關閉時要靠詞庫，詞庫屬於 A4a | 3.1、C 卡 | A0 矩陣註明兩種來源（semantic 與 lexicon）各自的欄位 |
 | G-5 | 1.8 的地點規則需要的特徵（長時段、跨日爆發、時區變化）要在 collector 端算好 | 1.8 | A0 矩陣列出這些特徵；門檻屬於 A4a |
 | G-6 | 2.2 的高峰倍數需要「白天」的定義 | 2.2 | B3 定義（建議 10–18 點為白天基準） |
