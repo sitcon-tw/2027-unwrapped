@@ -1,22 +1,86 @@
-# 名人工作習慣側寫：審閱稿（A4b → G2，第二輪）
+# 名人工作習慣側寫：審閱稿（A4b，G2 定稿）
 
 資料在 `packages/content/data/celebrities.json`，格式契約在 `packages/content/data/celebrities.schema.json`。
 每人有六個特徵。有出處的特徵給 1–5 分；找不到可靠出處的特徵給 `null`（信心「未知」），並在 `notes` 說明原因。每人另有一句有出處的工作習慣軼事。內容只描述工作風格，不評價才華，也不放照片或肖像描述。
 
+## G2 決議
+
+- **配對採用 mean-impute**：名人缺少的特徵當作 z = 0，使用者向量永遠用滿六個特徵，相似度是兩個六維向量的一般 cosine。null-aware 只保留在模擬腳本中做對照。
+- **卡片理由**：只從名人有分數、而且貢獻 z_u,j × z_c,j 為正的特徵中，取貢獻最大的兩個。
+- **同分**：依 `id` 升冪排序打破，只是最後手段；目前沒有兩人分數完全相同。
+- **卡片顯示**：名字、`discipline` 與 `era`（例如「作曲家・18 世紀」）。`field`、`country`、`region`、`living` 只在內部使用，不顯示；卡片不提在世與否。
+- **文字規則**：任何可能出現在 UI 的文字（軼事、出處摘要、notes）都不提死亡經過、疾病、自殺、攻擊事件或政治。測試會檢查。
+
 ## 需要人工確認
 
-1. **兩段 Paris Review 引文**：村上春樹（清晨四點起床）與童妮·摩里森（天亮前起床）的 `night` 分數與軼事都引用 *Paris Review* 訪談，該站擋自動請求（HTTP 403），我無法核對原文，請人工打開確認。
-2. **只有三個已知特徵的人**：共 11 人（艾倫·圖靈、瑪麗安·米爾札哈尼、坂本龍一、莉亞·莎隆加、紫式部、三毛、波赫士、納吉布·馬哈福茲、凱瑟琳·曼斯菲爾、林懷民、艾爾·安納崔）。依目前的配對規則，他們會變成熱門配對：前 10 名中有 10 人屬於這一組，見〈分布風險〉。請決定要接受、補研究，還是改用〈分布風險〉裡的替代算法。
-3. **坂本龍一與林懷民分數完全相同**（`— — 4 — 4 5`）。依 id 排序打破同分後，林懷民（lin-…）永遠排在坂本龍一（ryuichi-…）前面，坂本龍一在模擬中從未拿到第一名，只會出現在三張卡的後兩張。如果要改，需要替其中一人補到有出處的新特徵。
-4. **Andrew Tridgell 與 BitKeeper**：他在 2005 年對 BitKeeper 協定做逆向工程，導致 BitKeeper 取消 Linux 社群的免費授權。這是技術社群內的爭議，不是公共爭議，我判斷可以收錄，請確認。
-5. **Naguib Mahfouz**：他的小說《Children of Gebelawi》曾引發宗教爭議，他本人在 1994 年遇刺。他是受害者，不是爭議人物，我判斷可以收錄，請確認。
-6. **分數摘要抽查**：42 句軼事、新加入 6 人的所有分數、以及第二輪所有 `night` 分數，都在下載的原文中比對過關鍵句。第一輪留下的其他分數摘要只抽查過一部分。
+1. **兩段 Paris Review 引文**：村上春樹與童妮·摩里森的 *Paris Review* 訪談頁擋自動請求（HTTP 403）。兩人的 `night` 分數與軼事現在另外引用 Open Culture 的整理，已核對；Paris Review 原文仍需人工打開確認。
+2. **phys.org 的 Mirzakhani 報導**：依事實查核加為軼事的第二個出處（「large sheets of white paper」）。該站對自動請求回應驗證頁，我無法核對內文；第一個出處（維基百科）已核對。
+3. **分數摘要抽查**：42 句軼事、第二輪之後新增或修改的分數，都在下載的原文中比對過關鍵句。第一輪留下、此後未修改的分數摘要只抽查過一部分。
 
-## 第二輪變更
+## 第三輪變更（事實查核修正）
 
-### 深夜（night）重新研究
+### 軼事
 
-逐人查了 Mason Currey《Daily Rituals》系列的公開摘錄、傳記、書信與訪談。現在 13 人有出處，29 人標為未知。第一輪那 34 個預設 3 分已全部移除。
+| 人物 | 新軼事 | 修正原因 |
+| --- | --- | --- |
+| 朱銘 | 練太極拳磨練身心，後來啟發了太極系列雕塑 | 原句因果顛倒：先練太極，後來才啟發太極系列。 |
+| 瑪格麗特·漢彌爾頓 | 為了讓軟體被當成正式工程，開始用「軟體工程」一詞 | 「平起平坐」超出出處的說法。 |
+| 達爾文 | 每天繞著自家的「沙徑」散步思考 | 沙徑是他租地請人種成的，不是自己闢的。 |
+| 拉馬努金 | 一生整理出近 3,900 條結果，多半不附推導 | 3,900 條是一生的總數，不是單一本筆記本。 |
+| 瑪麗安·米爾札哈尼 | 在大張紙上畫圖，再把公式寫在圖的四周 | 文字不變，加上 phys.org 出處。 |
+| 莫札特 | 35 年的人生，留下超過六百部作品 | 改成「超過六百部」，加上 Köchel 目錄出處（安魂曲為 K. 626）。 |
+| 貝多芬 | 散步時總帶著鉛筆和樂譜紙，隨時記下樂思 | 卡片語氣保持輕鬆，不談耳聾。 |
+| 巴爾扎克 | 午夜起床，靠黑咖啡一路寫到早上 | 改寫為「寫到早上」。 |
+| 艾爾·安納崔 | 作品極費工，他說一天大概只能完成半平方英尺 | 原句把兩段引文合併；改為只用「一天大約半平方英尺」那一段。 |
+| 村上春樹 | 清晨四點起床，寫五六小時，下午去跑步 | 文字不變，加上 Open Culture 出處；出處摘要註明是跑步或游泳。 |
+| 童妮·摩里森 | 天還沒亮就起床，看著光線出現開始寫 | 文字不變，加上 Open Culture 出處。 |
+| 草間彌生 | 數十年如一日，每天走進工作室畫點點 | 不提醫院。 |
+| 坂本龍一 | 專輯《12》獨自完成，每首曲名都是日期 | 不用「最後一張專輯」，不談病。 |
+| 瑪麗·居禮 | 在改裝的舊棚屋裡，處理數噸礦石找新元素 | 「解剖棚屋」改為「改裝的舊棚屋」。 |
+| 梵谷 | 十年多一點畫了約 2,100 件，下筆又快又多 | 不提「最後兩年」，改談產量與速度。 |
+
+### 全面檢查：死亡、疾病、攻擊、政治
+
+掃過所有軼事、出處摘要與 notes，另外改了：富蘭克林、莫札特、曼斯菲爾、米爾札哈尼的摘要不再提過世年齡；卡夫卡 iterate 的摘要不再提「臨終」；貝多芬 collab 的摘要不再提失聰；居禮 breadth 的摘要不再提一戰；拉馬努金 burst 的摘要不再寫「短短一生」；梵谷 burst 改寫為「集中在 1888 到 1890 年」；草間彌生的 burst、collab 摘要不再提醫院與晚年；馬哈福茲的摘要改寫為「擔任公務員」。三毛、朱銘、圖靈的文字本來就沒有這類內容。
+
+### 摘要錯誤
+
+- Git：4 月 6 日宣布，4 月 7 日已能自我託管（不是「4 月 8 日第一個 commit」）。
+- 歐姬芙：拿掉沒有出處的「日出系列」，改用維基百科記載的 1915 年系列炭筆抽象畫。
+- 草間彌生：拿掉「直到過世」。
+- 霍普 `night` 出處改用 https://mathwomen.agnesscott.org/women/hopper.htm（原網址會轉址）。
+
+### 分數
+
+- 霍普 `night`：4（低）→ **3（低）**。出處描述的是機器全天運轉時的輪值，只能確定有夜間值班，不能說明偏好。
+- 漢彌爾頓 `burst`：4 → **未知**。原引用的頁面不支持這個分數，也沒找到更直接的來源。
+- 卡夫卡 `night`：仍是 5，信心改為**低**；出處只留 Lit Hub（〈判決〉一夜寫成），拿掉根據維基百科「早上 8 點到下午 6 點的工作」所做的推論。
+- 坂本龍一 `burst`：未知 → **5（中）**。2016 年 Screen Anarchy 訪談中他說，電影配樂常在最後才找他，《末代皇帝》原本只給一週，最後兩週內寫完。這讓他與林懷民不再同分。
+
+### 年代、顯示欄位與在世狀態
+
+- `era` 改為一生跨越的世紀，依維基百科的生卒年計算；在世或 2000 年後過世的人都寫到「21 世紀」。改動的有：漢彌爾頓、凱瑟琳·強森（→ 20–21 世紀）；愛因斯坦、拉馬努金、吳爾芙、卡夫卡、波赫士、曼斯菲爾、歐姬芙（→ 19–20 世紀）；巴爾扎克（→ 18–19 世紀）；紫式部（約 973–1014，→ 10–11 世紀）。
+- `discipline` 是卡片上的職稱：曼斯菲爾改為「短篇小說家」，達文西改為「畫家／發明家」；其他人的職稱逐一確認過。
+- `country`、`region` 只在內部使用，schema 已註明不顯示。吳健雄的 `country` 改為維基百科列的國籍「中華民國／美國」。
+- Andrew Tridgell：2026-12-04 查維基百科，沒有逝世紀錄，`living` 維持 `true`。
+- `anecdote_source` 改為陣列，因為幾句軼事現在有兩個出處。B3 讀取時請改用陣列。
+
+## 第二輪變更（摘要）
+
+- **深夜（night）**：逐人查了 Mason Currey《Daily Rituals》系列的公開摘錄、傳記、書信與訪談，移除第一輪的預設 3 分。目前 13 人有出處，29 人標為未知。
+- **其他特徵**：沒有出處的分數改為 `null`，推論寫進 `notes`；每個非 null 分數至少有一個出處。
+- **地區**：移除柏內茲-李、特斯拉、珍古德、賀德佳、巴哈、克莉絲蒂；新增 Tridgell（大洋洲）、Mirzakhani（中東）、Salonga（東南亞）、Mahfouz（非洲）、Mansfield（大洋洲）、El Anatsui（非洲）。原因見下表。
+
+| 移除 | 原因 |
+| --- | --- |
+| 提姆·柏內茲-李 | 工作時段、修改習慣都查不到出處，分數多半靠預設值。 |
+| 尼古拉·特斯拉 | 作息與修改習慣多出自本人自傳的自述，可靠性低。 |
+| 珍古德 | 工作時段只能推論；騰出科學名額。 |
+| 賀德佳 | 12 世紀資料有限，六項中三項只能取預設值。 |
+| 巴哈 | 歐洲作曲家已有莫札特與貝多芬。 |
+| 阿嘉莎·克莉絲蒂 | 歐洲文學名額偏多。 |
+
+### 目前的 night 分數
 
 | 人物 | night | 信心 | 依據 |
 | --- | ---: | --- | --- |
@@ -27,45 +91,21 @@
 | 童妮·摩里森 | 1 | 高 | 習慣天亮前起床，看著光線出現時開始寫。 |
 | 喬治亞·歐姬芙 | 1 | 中 | 1966 年受訪時說喜歡黎明起床，認為早上是最好的時間。 |
 | 達文西 | 2 | 低 | Bandello 記述他畫《最後的晚餐》時，有時從日出畫到日落不休息。 |
+| 葛麗絲·霍普 | 3 | 低 | 她和助手常需全天 24 小時輪流操作、監看 Mark I。 |
 | 莫札特 | 3 | 中 | 1782 年給姊姊的信：早上 6 點起床作曲到 9 點，晚上常寫到凌晨 1 點。 |
-| 葛麗絲·霍普 | 4 | 低 | 她和助手常需全天 24 小時輪流操作、監看 Mark I。 |
 | 瑪格麗特·漢彌爾頓 | 4 | 中 | 她常在晚上與週末帶著女兒到實驗室工作。 |
 | 吳健雄 | 4 | 中 | 研究生時就常在實驗室待到凌晨，這個名聲跟了她整個職涯。 |
-| 卡夫卡 | 5 | 中 | 早上 8 點到下午 6 點的工作讓他很難專心寫作；〈判決〉在一夜之間寫成。 |
+| 卡夫卡 | 5 | 低 | 1912 年 9 月，他在一個晚上寫完〈判決〉。 |
 | 巴爾扎克 | 5 | 高 | 傍晚睡到午夜，起床後寫上好幾個小時。 |
-
-值得一提的未知：瑪麗·居禮（「夜裡回棚屋看鐳發光」只見二手轉述，Project Gutenberg 版《Pierre Curie》中找不到）、愛因斯坦（只有白天往返研究院的記載）、高德納（只知道每天下午 1–4 點午睡）、草間彌生（「每天 9 點到 6 點」只見於無法存取的二手報導）、馬哈福茲（Paris Review 據說提到他退休前在夜裡寫作，但無法核對）。
-
-### 其他特徵：有出處，否則未知
-
-第一輪中，所有「低信心而且沒有出處」的分數都改成 `null`，原本的推論寫進 `notes`。補到出處、改為有分數的有兩項：三毛的 `burst`（1976–77 年連出四本書）與紫式部的 `burst`（《源氏物語》約寫了十二年）。現在每個非 null 分數都至少有一個出處，schema 與測試都會檢查。
-
-### 地區調整：移除與新增
-
-| 移除 | 原因 | 新增（領域、地區） |
-| --- | --- | --- |
-| 提姆·柏內茲-李 | 工作時段、修改習慣都查不到出處，分數多半靠預設值。 | Andrew Tridgell（程式、大洋洲／澳洲） |
-| 尼古拉·特斯拉 | 作息與修改習慣多出自本人自傳的自述，可靠性低。 | Maryam Mirzakhani（科學、中東／伊朗） |
-| 珍古德 | 工作時段只能推論；騰出科學名額。 | （科學名額由 Mirzakhani 補上，見上一列） |
-| 賀德佳 | 12 世紀資料有限，六項中三項只能取預設值。 | Lea Salonga（音樂、東南亞／菲律賓） |
-| 巴哈 | 歐洲作曲家已有莫札特與貝多芬。 | El Anatsui（藝術、非洲／迦納） |
-| 阿嘉莎·克莉絲蒂 | 歐洲文學名額偏多。 | Naguib Mahfouz（文學、非洲／埃及）、Katherine Mansfield（文學、大洋洲／紐西蘭） |
-
-移除 6 人（歐洲 6），新增 6 人（非洲 2、中東 1、東南亞 1、大洋洲 2），總數仍是 42。女性移除 3 人（珍古德、賀德佳、克莉絲蒂），新增 3 人（Mirzakhani、Salonga、Mansfield），仍是 18 人。
-
-### 其他
-
-- **同分**：霍普與宮本茂重新評分後已不再相同；坂本龍一與林懷民仍相同。同分改用 id 升冪排序打破，模擬也照這個規則跑，不再隨機。
-- **漢彌爾頓與草間彌生**：依目前的維基百科，兩人分別在 2026 年 9 月與 8 月過世，`living` 為 `false`。卡片只顯示領域與年代。我檢查過兩人的軼事與 notes，沒有任何文字以「還在世」為前提；草間彌生的軼事改為「自願長住醫院，每天走到附近的工作室創作」，出處摘要寫明「直到過世」。
-- **林懷民的軼事**：從生涯事實（先寫小說）改成工作習慣：「送每位舞者一本書，在排練空檔一起讀書討論」。
 
 ## 配對規則（給 B3 實作）
 
-1. **標準化**：每個特徵 j 只用非 null 的分數計算 μ_j、σ_j（上線時改用參考母體），z_c,j = (x_c,j − μ_j) / σ_j；null 保持 null。
-2. **相似度**：K 是名人 c 有分數的特徵集合。sim(u, c) = Σ_{j∈K} z_u,j · z_c,j ／ (‖z_u,K‖ · ‖z_c,K‖)。使用者向量的長度也只算 K 裡的特徵；null 特徵在分子與分母都不出現。
-3. **同分**：sim 完全相同時依 `id` 升冪排序（字串比較）。
-4. **理由**：卡片理由取 z_u,j × z_c,j 最大的兩個 j，只在 K 裡挑；名人已知特徵不足兩個時（目前沒有這種人，最少是三個），只用一個。
-5. **分母為 0**：使用者在 K 上全部是 0 時 sim 記為 0。
+1. **標準化**：每個特徵 j 只用非 null 的分數計算 μ_j、σ_j（上線時改用參考母體），z_c,j = (x_c,j − μ_j) / σ_j。
+2. **缺值**：名人 c 的 null 特徵視為 z_c,j = 0。
+3. **相似度**：sim(u, c) = z_u · z_c ／ (‖z_u‖ · ‖z_c‖)，兩個都是六維向量；使用者向量永遠用滿六個特徵。
+4. **同分**：sim 完全相同時依 `id` 升冪排序（字串比較）。
+5. **理由**：只在名人有分數、而且 z_u,j × z_c,j > 0 的特徵裡，取最大的兩個。符合條件的不足兩個時，只用一個；一個都沒有時，不寫特徵理由，只放軼事。
+6. **分母為 0**：任一向量長度為 0 時 sim 記為 0。
 
 ## 分布風險
 
@@ -74,14 +114,78 @@
 - 使用者：10,000 人，六個特徵的 z-score 各自獨立，服從標準常態分布。
 - 名人：用 42 人已知分數的平均與標準差做 z-score。
 - 配對：依上面的規則，top-1 是第一名，top-3 是卡片上的三張。
-- 重跑：`node packages/content/scripts/simulate-matches.ts [users=10000] [seed=42] [null-aware|mean-impute]`。不需要依賴，同一個 seed 輸出相同。
+- 重跑：`node packages/content/scripts/simulate-matches.ts [users=10000] [seed=42] [mean-impute|null-aware]`，預設是 mean-impute。不需要依賴，同一個 seed 輸出相同。
 
-### 結果：契約算法（null-aware）
+### 結果：契約算法（mean-impute）
+
+```text
+users=10000 seed=42 mode=mean-impute celebrities=42
+trait mean: night=2.46 burst=3.04 volume=3.80 iterate=4.25 breadth=3.14 collab=3.47
+trait std:  night=1.55 burst=1.43 volume=0.87 iterate=0.83 breadth=1.06 collab=1.25
+known scores per trait: night=13 burst=25 volume=40 iterate=28 breadth=42 collab=38
+uniform share would be 2.4%
+
+| rank | id | name | known traits | top-1 share | top-3 share |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | virginia-woolf | 維吉尼亞·吳爾芙 | 5 | 4.3% | 7.2% |
+| 2 | franz-kafka | 卡夫卡 | 6 | 3.9% | 8.2% |
+| 3 | albert-einstein | 愛因斯坦 | 5 | 3.8% | 8.8% |
+| 4 | margaret-hamilton | 瑪格麗特·漢彌爾頓 | 5 | 3.7% | 8.7% |
+| 5 | srinivasa-ramanujan | 拉馬努金 | 5 | 3.7% | 8.0% |
+| 6 | toni-morrison | 童妮·摩里森 | 5 | 3.4% | 8.3% |
+| 7 | chien-shiung-wu | 吳健雄 | 5 | 3.1% | 8.8% |
+| 8 | honore-de-balzac | 巴爾扎克 | 6 | 3.1% | 9.3% |
+| 9 | ju-ming | 朱銘 | 4 | 3.1% | 8.3% |
+| 10 | murasaki-shikibu | 紫式部 | 3 | 3.1% | 7.9% |
+| 11 | alan-turing | 艾倫·圖靈 | 3 | 3.0% | 7.1% |
+| 12 | ryuichi-sakamoto | 坂本龍一 | 4 | 3.0% | 6.9% |
+| 13 | georgia-okeeffe | 喬治亞·歐姬芙 | 6 | 2.9% | 8.0% |
+| 14 | wolfgang-amadeus-mozart | 莫札特 | 5 | 2.7% | 7.5% |
+| 15 | donald-knuth | 高德納 | 5 | 2.7% | 7.8% |
+| 16 | sanmao | 三毛 | 3 | 2.7% | 7.5% |
+| 17 | tu-youyou | 屠呦呦 | 4 | 2.7% | 7.5% |
+| 18 | yukihiro-matsumoto | 松本行弘 | 4 | 2.7% | 7.6% |
+| 19 | rosalind-franklin | 羅莎琳·富蘭克林 | 5 | 2.6% | 7.3% |
+| 20 | linus-torvalds | 林納斯·托瓦茲 | 5 | 2.5% | 6.8% |
+| 21 | ada-lovelace | 愛達·勒芙蕾絲 | 5 | 2.4% | 7.5% |
+| 22 | marie-curie | 瑪麗·居禮 | 5 | 2.3% | 6.4% |
+| 23 | haruki-murakami | 村上春樹 | 5 | 2.3% | 8.3% |
+| 24 | charles-darwin | 達爾文 | 6 | 2.2% | 7.0% |
+| 25 | katherine-mansfield | 凱瑟琳·曼斯菲爾 | 3 | 2.2% | 8.1% |
+| 26 | grace-hopper | 葛麗絲·霍普 | 5 | 2.1% | 5.2% |
+| 27 | el-anatsui | 艾爾·安納崔 | 3 | 2.1% | 6.8% |
+| 28 | leonardo-da-vinci | 達文西 | 6 | 2.0% | 7.0% |
+| 29 | ludwig-van-beethoven | 貝多芬 | 6 | 2.0% | 7.7% |
+| 30 | katsushika-hokusai | 葛飾北齋 | 4 | 2.0% | 7.1% |
+| 31 | clara-schumann | 克拉拉·舒曼 | 4 | 1.9% | 5.8% |
+| 32 | yayoi-kusama | 草間彌生 | 5 | 1.8% | 6.8% |
+| 33 | naguib-mahfouz | 納吉布·馬哈福茲 | 3 | 1.6% | 6.3% |
+| 34 | maryam-mirzakhani | 瑪麗安·米爾札哈尼 | 3 | 1.6% | 7.4% |
+| 35 | katherine-johnson | 凱瑟琳·強森 | 4 | 1.5% | 7.3% |
+| 36 | ang-lee | 李安 | 4 | 1.5% | 5.3% |
+| 37 | vincent-van-gogh | 梵谷 | 5 | 1.4% | 7.6% |
+| 38 | jorge-luis-borges | 波赫士 | 3 | 1.1% | 5.6% |
+| 39 | lea-salonga | 莉亞·莎隆加 | 3 | 1.0% | 3.8% |
+| 40 | andrew-tridgell | 安德魯·崔吉爾 | 4 | 0.8% | 6.3% |
+| 41 | shigeru-miyamoto | 宮本茂 | 4 | 0.8% | 5.0% |
+| 42 | lin-hwai-min | 林懷民 | 3 | 0.6% | 4.1% |
+
+top-10 celebrities take 35.3% of top-1 matches
+above 15% top-1 share: none
+never a top-1 match: none
+identical score vectors: none
+```
+
+- **沒有人超過 15%**（`above 15% top-1 share: none`）。第一名是維吉尼亞·吳爾芙，4.3%；均分是 2.4%。
+- **前 10 名合計 35.3%**（均分時為 24%）。
+- 每個人都至少拿過一次第一名；最少的是林懷民，0.6%。
+
+### 對照：null-aware（未採用）
 
 ```text
 users=10000 seed=42 mode=null-aware celebrities=42
-trait mean: night=2.54 burst=3.00 volume=3.80 iterate=4.25 breadth=3.14 collab=3.47
-trait std:  night=1.60 burst=1.39 volume=0.87 iterate=0.83 breadth=1.06 collab=1.25
+trait mean: night=2.46 burst=3.04 volume=3.80 iterate=4.25 breadth=3.14 collab=3.47
+trait std:  night=1.55 burst=1.43 volume=0.87 iterate=0.83 breadth=1.06 collab=1.25
 known scores per trait: night=13 burst=25 volume=40 iterate=28 breadth=42 collab=38
 uniform share would be 2.4%
 
@@ -89,128 +193,58 @@ uniform share would be 2.4%
 | ---: | --- | --- | ---: | ---: | ---: |
 | 1 | katherine-mansfield | 凱瑟琳·曼斯菲爾 | 3 | 7.5% | 15.0% |
 | 2 | alan-turing | 艾倫·圖靈 | 3 | 7.1% | 13.5% |
-| 3 | naguib-mahfouz | 納吉布·馬哈福茲 | 3 | 6.7% | 12.5% |
+| 3 | naguib-mahfouz | 納吉布·馬哈福茲 | 3 | 6.7% | 12.6% |
 | 4 | maryam-mirzakhani | 瑪麗安·米爾札哈尼 | 3 | 6.0% | 14.7% |
 | 5 | sanmao | 三毛 | 3 | 5.6% | 12.6% |
-| 6 | murasaki-shikibu | 紫式部 | 3 | 5.4% | 11.7% |
-| 7 | jorge-luis-borges | 波赫士 | 3 | 5.0% | 12.2% |
-| 8 | lin-hwai-min | 林懷民 | 3 | 4.6% | 10.5% |
-| 9 | lea-salonga | 莉亞·莎隆加 | 3 | 4.0% | 8.4% |
-| 10 | el-anatsui | 艾爾·安納崔 | 3 | 3.9% | 11.2% |
-| 11 | ju-ming | 朱銘 | 4 | 3.5% | 10.4% |
-| 12 | tu-youyou | 屠呦呦 | 4 | 3.4% | 8.1% |
-| 13 | chien-shiung-wu | 吳健雄 | 5 | 2.7% | 6.4% |
-| 14 | srinivasa-ramanujan | 拉馬努金 | 5 | 2.5% | 5.3% |
-| 15 | wolfgang-amadeus-mozart | 莫札特 | 5 | 2.4% | 6.2% |
-| 16 | katsushika-hokusai | 葛飾北齋 | 4 | 2.3% | 8.0% |
-| 17 | clara-schumann | 克拉拉·舒曼 | 4 | 2.1% | 6.0% |
-| 18 | albert-einstein | 愛因斯坦 | 5 | 2.1% | 6.0% |
-| 19 | toni-morrison | 童妮·摩里森 | 5 | 1.9% | 6.2% |
-| 20 | yukihiro-matsumoto | 松本行弘 | 4 | 1.8% | 9.1% |
-| 21 | donald-knuth | 高德納 | 5 | 1.8% | 7.2% |
-| 22 | rosalind-franklin | 羅莎琳·富蘭克林 | 5 | 1.6% | 5.7% |
-| 23 | vincent-van-gogh | 梵谷 | 5 | 1.4% | 6.4% |
-| 24 | honore-de-balzac | 巴爾扎克 | 6 | 1.4% | 5.0% |
-| 25 | linus-torvalds | 林納斯·托瓦茲 | 5 | 1.3% | 4.8% |
-| 26 | haruki-murakami | 村上春樹 | 5 | 1.2% | 6.7% |
-| 27 | ang-lee | 李安 | 4 | 1.2% | 5.5% |
-| 28 | franz-kafka | 卡夫卡 | 6 | 1.1% | 4.8% |
-| 29 | ludwig-van-beethoven | 貝多芬 | 6 | 1.1% | 4.5% |
-| 30 | georgia-okeeffe | 喬治亞·歐姬芙 | 6 | 1.1% | 3.8% |
-| 31 | margaret-hamilton | 瑪格麗特·漢彌爾頓 | 6 | 1.1% | 4.1% |
-| 32 | ada-lovelace | 愛達·勒芙蕾絲 | 5 | 1.0% | 5.1% |
+| 6 | murasaki-shikibu | 紫式部 | 3 | 5.4% | 11.6% |
+| 7 | jorge-luis-borges | 波赫士 | 3 | 4.9% | 12.3% |
+| 8 | lea-salonga | 莉亞·莎隆加 | 3 | 4.0% | 8.8% |
+| 9 | el-anatsui | 艾爾·安納崔 | 3 | 3.9% | 11.1% |
+| 10 | lin-hwai-min | 林懷民 | 3 | 3.5% | 10.2% |
+| 11 | ju-ming | 朱銘 | 4 | 3.5% | 10.3% |
+| 12 | tu-youyou | 屠呦呦 | 4 | 3.4% | 8.0% |
+| 13 | ryuichi-sakamoto | 坂本龍一 | 4 | 2.6% | 6.1% |
+| 14 | chien-shiung-wu | 吳健雄 | 5 | 2.5% | 6.1% |
+| 15 | srinivasa-ramanujan | 拉馬努金 | 5 | 2.4% | 5.2% |
+| 16 | wolfgang-amadeus-mozart | 莫札特 | 5 | 2.4% | 6.2% |
+| 17 | katsushika-hokusai | 葛飾北齋 | 4 | 2.2% | 8.0% |
+| 18 | clara-schumann | 克拉拉·舒曼 | 4 | 2.1% | 6.3% |
+| 19 | albert-einstein | 愛因斯坦 | 5 | 2.1% | 6.2% |
+| 20 | toni-morrison | 童妮·摩里森 | 5 | 2.0% | 6.2% |
+| 21 | yukihiro-matsumoto | 松本行弘 | 4 | 1.8% | 9.1% |
+| 22 | donald-knuth | 高德納 | 5 | 1.7% | 7.0% |
+| 23 | rosalind-franklin | 羅莎琳·富蘭克林 | 5 | 1.5% | 5.6% |
+| 24 | vincent-van-gogh | 梵谷 | 5 | 1.4% | 6.3% |
+| 25 | honore-de-balzac | 巴爾扎克 | 6 | 1.4% | 5.1% |
+| 26 | linus-torvalds | 林納斯·托瓦茲 | 5 | 1.3% | 4.8% |
+| 27 | haruki-murakami | 村上春樹 | 5 | 1.2% | 6.6% |
+| 28 | ang-lee | 李安 | 4 | 1.2% | 5.7% |
+| 29 | margaret-hamilton | 瑪格麗特·漢彌爾頓 | 5 | 1.1% | 5.3% |
+| 30 | franz-kafka | 卡夫卡 | 6 | 1.1% | 4.8% |
+| 31 | ludwig-van-beethoven | 貝多芬 | 6 | 1.1% | 4.5% |
+| 32 | georgia-okeeffe | 喬治亞·歐姬芙 | 6 | 1.1% | 3.8% |
 | 33 | katherine-johnson | 凱瑟琳·強森 | 4 | 1.0% | 8.6% |
-| 34 | shigeru-miyamoto | 宮本茂 | 4 | 0.6% | 3.0% |
-| 35 | andrew-tridgell | 安德魯·崔吉爾 | 4 | 0.6% | 5.7% |
-| 36 | virginia-woolf | 維吉尼亞·吳爾芙 | 5 | 0.5% | 2.8% |
-| 37 | grace-hopper | 葛麗絲·霍普 | 5 | 0.4% | 1.7% |
+| 34 | ada-lovelace | 愛達·勒芙蕾絲 | 5 | 1.0% | 5.1% |
+| 35 | virginia-woolf | 維吉尼亞·吳爾芙 | 5 | 0.5% | 3.0% |
+| 36 | shigeru-miyamoto | 宮本茂 | 4 | 0.4% | 3.8% |
+| 37 | andrew-tridgell | 安德魯·崔吉爾 | 4 | 0.3% | 5.5% |
 | 38 | leonardo-da-vinci | 達文西 | 6 | 0.3% | 3.3% |
-| 39 | marie-curie | 瑪麗·居禮 | 5 | 0.3% | 3.2% |
+| 39 | marie-curie | 瑪麗·居禮 | 5 | 0.3% | 3.4% |
 | 40 | charles-darwin | 達爾文 | 6 | 0.2% | 1.6% |
-| 41 | yayoi-kusama | 草間彌生 | 5 | 0.1% | 4.7% |
-| 42 | ryuichi-sakamoto | 坂本龍一 | 3 | 0.0% | 7.8% |
+| 41 | grace-hopper | 葛麗絲·霍普 | 5 | 0.1% | 1.5% |
+| 42 | yayoi-kusama | 草間彌生 | 5 | 0.1% | 4.6% |
 
-top-10 celebrities take 56.0% of top-1 matches
+top-10 celebrities take 54.5% of top-1 matches
 above 15% top-1 share: none
-never a top-1 match: ryuichi-sakamoto
-identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
+never a top-1 match: none
+identical score vectors: none
 ```
 
-- **沒有人超過 15%**：第一名是凱瑟琳·曼斯菲爾，7.5%；均分是 2.4%。
-- **前 10 名合計 56.0%**（均分時為 24%），比第一輪的 32% 更集中。前 10 名中有 10 人只有三個已知特徵。
-- **原因**：null-aware cosine 只在名人的已知特徵上比較。維度越少，cosine 的分布越分散，越容易出現接近 1 的值，所以資料少的人會搶走第一名。這是演算法本身的性質，與那些人的分數高低無關。
-- 反過來，資料完整、分數又集中在平均附近的人很少拿到第一名，例如達爾文、居禮、達文西、草間彌生。
+- 前 10 名合計 54.5%，集中在只有三個已知特徵的人，這是 G2 改用 mean-impute 的原因。
 
-### 對照：未知當作平均（mean-impute）
+### 後續
 
-把 null 當成 z = 0：名人那一項不貢獻分子，使用者那一項仍算進分母。等於把「不知道」解讀成「和平均一樣」。
-
-```text
-users=10000 seed=42 mode=mean-impute celebrities=42
-trait mean: night=2.54 burst=3.00 volume=3.80 iterate=4.25 breadth=3.14 collab=3.47
-trait std:  night=1.60 burst=1.39 volume=0.87 iterate=0.83 breadth=1.06 collab=1.25
-known scores per trait: night=13 burst=25 volume=40 iterate=28 breadth=42 collab=38
-uniform share would be 2.4%
-
-| rank | id | name | known traits | top-1 share | top-3 share |
-| ---: | --- | --- | ---: | ---: | ---: |
-| 1 | virginia-woolf | 維吉尼亞·吳爾芙 | 5 | 4.4% | 7.2% |
-| 2 | franz-kafka | 卡夫卡 | 6 | 3.8% | 8.1% |
-| 3 | margaret-hamilton | 瑪格麗特·漢彌爾頓 | 6 | 3.8% | 9.1% |
-| 4 | albert-einstein | 愛因斯坦 | 5 | 3.7% | 8.8% |
-| 5 | srinivasa-ramanujan | 拉馬努金 | 5 | 3.6% | 8.1% |
-| 6 | grace-hopper | 葛麗絲·霍普 | 5 | 3.5% | 6.3% |
-| 7 | chien-shiung-wu | 吳健雄 | 5 | 3.4% | 8.8% |
-| 8 | toni-morrison | 童妮·摩里森 | 5 | 3.3% | 8.3% |
-| 9 | murasaki-shikibu | 紫式部 | 3 | 3.1% | 8.0% |
-| 10 | ju-ming | 朱銘 | 4 | 3.1% | 8.3% |
-| 11 | alan-turing | 艾倫·圖靈 | 3 | 3.0% | 7.1% |
-| 12 | honore-de-balzac | 巴爾扎克 | 6 | 3.0% | 9.0% |
-| 13 | georgia-okeeffe | 喬治亞·歐姬芙 | 6 | 2.9% | 8.0% |
-| 14 | donald-knuth | 高德納 | 5 | 2.8% | 8.0% |
-| 15 | tu-youyou | 屠呦呦 | 4 | 2.7% | 7.6% |
-| 16 | rosalind-franklin | 羅莎琳·富蘭克林 | 5 | 2.7% | 7.6% |
-| 17 | yukihiro-matsumoto | 松本行弘 | 4 | 2.7% | 7.6% |
-| 18 | wolfgang-amadeus-mozart | 莫札特 | 5 | 2.6% | 7.3% |
-| 19 | marie-curie | 瑪麗·居禮 | 5 | 2.6% | 6.3% |
-| 20 | sanmao | 三毛 | 3 | 2.5% | 7.7% |
-| 21 | linus-torvalds | 林納斯·托瓦茲 | 5 | 2.5% | 7.0% |
-| 22 | ada-lovelace | 愛達·勒芙蕾絲 | 5 | 2.4% | 7.4% |
-| 23 | haruki-murakami | 村上春樹 | 5 | 2.3% | 8.2% |
-| 24 | charles-darwin | 達爾文 | 6 | 2.2% | 7.0% |
-| 25 | katherine-mansfield | 凱瑟琳·曼斯菲爾 | 3 | 2.2% | 8.1% |
-| 26 | el-anatsui | 艾爾·安納崔 | 3 | 2.0% | 6.9% |
-| 27 | katsushika-hokusai | 葛飾北齋 | 4 | 2.0% | 7.1% |
-| 28 | ludwig-van-beethoven | 貝多芬 | 6 | 2.0% | 7.7% |
-| 29 | andrew-tridgell | 安德魯·崔吉爾 | 4 | 2.0% | 6.9% |
-| 30 | leonardo-da-vinci | 達文西 | 6 | 1.9% | 7.1% |
-| 31 | clara-schumann | 克拉拉·舒曼 | 4 | 1.9% | 6.0% |
-| 32 | yayoi-kusama | 草間彌生 | 5 | 1.8% | 7.0% |
-| 33 | naguib-mahfouz | 納吉布·馬哈福茲 | 3 | 1.6% | 6.4% |
-| 34 | maryam-mirzakhani | 瑪麗安·米爾札哈尼 | 3 | 1.6% | 7.4% |
-| 35 | katherine-johnson | 凱瑟琳·強森 | 4 | 1.5% | 7.3% |
-| 36 | ang-lee | 李安 | 4 | 1.4% | 5.3% |
-| 37 | vincent-van-gogh | 梵谷 | 5 | 1.4% | 7.7% |
-| 38 | shigeru-miyamoto | 宮本茂 | 4 | 1.2% | 5.0% |
-| 39 | jorge-luis-borges | 波赫士 | 3 | 1.2% | 5.8% |
-| 40 | lin-hwai-min | 林懷民 | 3 | 1.0% | 5.0% |
-| 41 | lea-salonga | 莉亞·莎隆加 | 3 | 0.9% | 3.9% |
-| 42 | ryuichi-sakamoto | 坂本龍一 | 3 | 0.0% | 2.8% |
-
-top-10 celebrities take 35.7% of top-1 matches
-above 15% top-1 share: none
-never a top-1 match: ryuichi-sakamoto
-identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
-```
-
-- 前 10 名合計降到 35.7%，第一名是維吉尼亞·吳爾芙 4.4%，分布接近第一輪。
-- 代價：資料少的人比較難被配到，因為分母包含他們沒有資料的特徵。
-
-### 建議（請 G2 決定）
-
-1. **改用 mean-impute**。它等於把 null-aware 的結果乘上 ‖z_u,K‖ / ‖z_u‖，這個權重的期望值約為 √(|K| / 6)。模擬中前 10 名的佔比從約 56% 降到約 36%。這會改變上面的配對規則，需要你同意後再通知 B3。
-2. 若維持 null-aware，至少替只有三個已知特徵的人補研究，或從名單中替換。
-3. 上線後用試玩資料的真實 μ、σ 重跑一次；真實使用者的特徵不會互相獨立。
+上線後用試玩資料的真實 μ、σ 重跑一次；真實使用者的特徵不會互相獨立。
 
 ## 名單總表
 
@@ -219,8 +253,8 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 | # | 名字 | English | 領域 | 職業 | 年代 | 性別 | 地區 | night | burst | volume | iterate | breadth | collab | 已知 |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | 愛達·勒芙蕾絲 | Ada Lovelace | 程式 | 數學家 | 19 世紀 | 女 | 歐洲（英國） | — | 4 | 2 | 4 | 4 | 4 | 5 |
-| 2 | 葛麗絲·霍普 | Grace Hopper | 程式 | 電腦科學家 | 20 世紀 | 女 | 北美（美國） | 4 | — | 4 | 4 | 4 | 5 | 5 |
-| 3 | 瑪格麗特·漢彌爾頓 | Margaret Hamilton | 程式 | 軟體工程師 | 20 世紀 | 女 | 北美（美國） | 4 | 4 | 4 | 5 | 3 | 4 | 6 |
+| 2 | 葛麗絲·霍普 | Grace Hopper | 程式 | 電腦科學家 | 20 世紀 | 女 | 北美（美國） | 3 | — | 4 | 4 | 4 | 5 | 5 |
+| 3 | 瑪格麗特·漢彌爾頓 | Margaret Hamilton | 程式 | 軟體工程師 | 20–21 世紀 | 女 | 北美（美國） | 4 | — | 4 | 5 | 3 | 4 | 5 |
 | 4 | 艾倫·圖靈 | Alan Turing | 程式 | 數學家 | 20 世紀 | 男 | 歐洲（英國） | — | — | 3 | — | 5 | 3 | 3 |
 | 5 | 林納斯·托瓦茲 | Linus Torvalds | 程式 | 軟體工程師 | 20–21 世紀 | 男 | 歐洲（芬蘭） | — | 2 | 5 | 4 | 2 | 5 | 5 |
 | 6 | 高德納 | Donald Knuth | 程式 | 電腦科學家 | 20–21 世紀 | 男 | 北美（美國） | — | 2 | 4 | 5 | 3 | 1 | 5 |
@@ -228,33 +262,33 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 | 8 | 宮本茂 | Shigeru Miyamoto | 程式 | 遊戲設計師 | 20–21 世紀 | 男 | 東亞（日本） | — | — | 4 | 4 | 4 | 5 | 4 |
 | 9 | 安德魯·崔吉爾 | Andrew Tridgell | 程式 | 軟體工程師 | 20–21 世紀 | 男 | 大洋洲（澳洲） | — | 4 | 4 | — | 4 | 4 | 4 |
 | 10 | 瑪麗·居禮 | Marie Curie | 科學 | 物理學家／化學家 | 19–20 世紀 | 女 | 歐洲（波蘭／法國） | — | 2 | 4 | 5 | 4 | 4 | 5 |
-| 11 | 吳健雄 | Chien-Shiung Wu | 科學 | 物理學家 | 20 世紀 | 女 | 東亞（中國／美國） | 4 | — | 4 | 5 | 2 | 4 | 5 |
+| 11 | 吳健雄 | Chien-Shiung Wu | 科學 | 物理學家 | 20 世紀 | 女 | 東亞（中華民國／美國） | 4 | — | 4 | 5 | 2 | 4 | 5 |
 | 12 | 屠呦呦 | Tu Youyou | 科學 | 藥學家 | 20–21 世紀 | 女 | 東亞（中國） | — | — | 3 | 5 | 3 | 4 | 4 |
 | 13 | 羅莎琳·富蘭克林 | Rosalind Franklin | 科學 | 化學家 | 20 世紀 | 女 | 歐洲（英國） | — | 2 | 3 | 5 | 3 | 3 | 5 |
-| 14 | 凱瑟琳·強森 | Katherine Johnson | 科學 | 數學家 | 20 世紀 | 女 | 北美（美國） | — | — | 4 | 4 | 2 | 4 | 4 |
-| 15 | 愛因斯坦 | Albert Einstein | 科學 | 物理學家 | 20 世紀 | 男 | 歐洲（德國／美國） | — | 5 | 4 | 4 | 3 | 3 | 5 |
+| 14 | 凱瑟琳·強森 | Katherine Johnson | 科學 | 數學家 | 20–21 世紀 | 女 | 北美（美國） | — | — | 4 | 4 | 2 | 4 | 4 |
+| 15 | 愛因斯坦 | Albert Einstein | 科學 | 物理學家 | 19–20 世紀 | 男 | 歐洲（德國／美國） | — | 5 | 4 | 4 | 3 | 3 | 5 |
 | 16 | 達爾文 | Charles Darwin | 科學 | 博物學家 | 19 世紀 | 男 | 歐洲（英國） | 1 | 1 | 4 | 5 | 4 | 4 | 6 |
-| 17 | 拉馬努金 | Srinivasa Ramanujan | 科學 | 數學家 | 20 世紀 | 男 | 南亞（印度） | — | 5 | 5 | 1 | 1 | 4 | 5 |
+| 17 | 拉馬努金 | Srinivasa Ramanujan | 科學 | 數學家 | 19–20 世紀 | 男 | 南亞（印度） | — | 5 | 5 | 1 | 1 | 4 | 5 |
 | 18 | 瑪麗安·米爾札哈尼 | Maryam Mirzakhani | 科學 | 數學家 | 20–21 世紀 | 女 | 中東（伊朗） | — | — | — | 4 | 2 | 4 | 3 |
 | 19 | 莫札特 | Wolfgang Amadeus Mozart | 音樂 | 作曲家 | 18 世紀 | 男 | 歐洲（奧地利） | 3 | 4 | 5 | — | 3 | 3 | 5 |
 | 20 | 貝多芬 | Ludwig van Beethoven | 音樂 | 作曲家 | 18–19 世紀 | 男 | 歐洲（德國） | 1 | 3 | 3 | 5 | 2 | 1 | 6 |
 | 21 | 克拉拉·舒曼 | Clara Schumann | 音樂 | 鋼琴家／作曲家 | 19 世紀 | 女 | 歐洲（德國） | — | 2 | 4 | — | 3 | 5 | 4 |
-| 22 | 坂本龍一 | Ryuichi Sakamoto | 音樂 | 作曲家 | 20–21 世紀 | 男 | 東亞（日本） | — | — | 4 | — | 4 | 5 | 3 |
+| 22 | 坂本龍一 | Ryuichi Sakamoto | 音樂 | 作曲家 | 20–21 世紀 | 男 | 東亞（日本） | — | 5 | 4 | — | 4 | 5 | 4 |
 | 23 | 莉亞·莎隆加 | Lea Salonga | 音樂 | 歌手／演員 | 20–21 世紀 | 女 | 東南亞（菲律賓） | — | — | 4 | — | 4 | 4 | 3 |
 | 24 | 村上春樹 | Haruki Murakami | 文學 | 小說家 | 20–21 世紀 | 男 | 東亞（日本） | 1 | 1 | 4 | — | 3 | 1 | 5 |
-| 25 | 維吉尼亞·吳爾芙 | Virginia Woolf | 文學 | 小說家 | 20 世紀 | 女 | 歐洲（英國） | 1 | — | 4 | 4 | 4 | 4 | 5 |
+| 25 | 維吉尼亞·吳爾芙 | Virginia Woolf | 文學 | 小說家 | 19–20 世紀 | 女 | 歐洲（英國） | 1 | — | 4 | 4 | 4 | 4 | 5 |
 | 26 | 童妮·摩里森 | Toni Morrison | 文學 | 小說家 | 20–21 世紀 | 女 | 北美（美國） | 1 | — | 3 | 5 | 3 | 3 | 5 |
-| 27 | 卡夫卡 | Franz Kafka | 文學 | 小說家 | 20 世紀 | 男 | 歐洲（奧匈帝國（布拉格）） | 5 | 5 | 2 | 4 | 1 | 1 | 6 |
-| 28 | 巴爾扎克 | Honoré de Balzac | 文學 | 小說家 | 19 世紀 | 男 | 歐洲（法國） | 5 | 5 | 5 | 5 | 2 | 1 | 6 |
-| 29 | 紫式部 | Murasaki Shikibu | 文學 | 作家 | 11 世紀 | 女 | 東亞（日本） | — | 2 | 4 | — | 3 | — | 3 |
+| 27 | 卡夫卡 | Franz Kafka | 文學 | 小說家 | 19–20 世紀 | 男 | 歐洲（奧匈帝國（布拉格）） | 5 | 5 | 2 | 4 | 1 | 1 | 6 |
+| 28 | 巴爾扎克 | Honoré de Balzac | 文學 | 小說家 | 18–19 世紀 | 男 | 歐洲（法國） | 5 | 5 | 5 | 5 | 2 | 1 | 6 |
+| 29 | 紫式部 | Murasaki Shikibu | 文學 | 作家 | 10–11 世紀 | 女 | 東亞（日本） | — | 2 | 4 | — | 3 | — | 3 |
 | 30 | 三毛 | Sanmao | 文學 | 作家 | 20 世紀 | 女 | 東亞（臺灣） | — | 4 | 4 | — | 4 | — | 3 |
-| 31 | 波赫士 | Jorge Luis Borges | 文學 | 作家 | 20 世紀 | 男 | 拉丁美洲（阿根廷） | — | — | 3 | — | 4 | 4 | 3 |
+| 31 | 波赫士 | Jorge Luis Borges | 文學 | 作家 | 19–20 世紀 | 男 | 拉丁美洲（阿根廷） | — | — | 3 | — | 4 | 4 | 3 |
 | 32 | 納吉布·馬哈福茲 | Naguib Mahfouz | 文學 | 小說家 | 20–21 世紀 | 男 | 非洲（埃及） | — | 2 | 5 | — | 4 | — | 3 |
-| 33 | 凱瑟琳·曼斯菲爾 | Katherine Mansfield | 文學 | 作家 | 20 世紀 | 女 | 大洋洲（紐西蘭） | — | — | 2 | 4 | 2 | — | 3 |
-| 34 | 達文西 | Leonardo da Vinci | 藝術 | 藝術家／發明家 | 15–16 世紀 | 男 | 歐洲（義大利） | 2 | 4 | 2 | 5 | 5 | 3 | 6 |
+| 33 | 凱瑟琳·曼斯菲爾 | Katherine Mansfield | 文學 | 短篇小說家 | 19–20 世紀 | 女 | 大洋洲（紐西蘭） | — | — | 2 | 4 | 2 | — | 3 |
+| 34 | 達文西 | Leonardo da Vinci | 藝術 | 畫家／發明家 | 15–16 世紀 | 男 | 歐洲（義大利） | 2 | 4 | 2 | 5 | 5 | 3 | 6 |
 | 35 | 梵谷 | Vincent van Gogh | 藝術 | 畫家 | 19 世紀 | 男 | 歐洲（荷蘭） | — | 5 | 5 | 3 | 1 | 2 | 5 |
 | 36 | 葛飾北齋 | Katsushika Hokusai | 藝術 | 浮世繪畫家 | 18–19 世紀 | 男 | 東亞（日本） | — | — | 5 | 4 | 4 | 3 | 4 |
-| 37 | 喬治亞·歐姬芙 | Georgia O'Keeffe | 藝術 | 畫家 | 20 世紀 | 女 | 北美（美國） | 1 | 2 | 4 | 4 | 2 | 2 | 6 |
+| 37 | 喬治亞·歐姬芙 | Georgia O'Keeffe | 藝術 | 畫家 | 19–20 世紀 | 女 | 北美（美國） | 1 | 2 | 4 | 4 | 2 | 2 | 6 |
 | 38 | 草間彌生 | Yayoi Kusama | 藝術 | 藝術家 | 20–21 世紀 | 女 | 東亞（日本） | — | 2 | 5 | 4 | 4 | 3 | 5 |
 | 39 | 朱銘 | Ju Ming | 藝術 | 雕塑家 | 20–21 世紀 | 男 | 東亞（臺灣） | — | — | 4 | 4 | 3 | 3 | 4 |
 | 40 | 林懷民 | Lin Hwai-min | 藝術 | 編舞家 | 20–21 世紀 | 男 | 東亞（臺灣） | — | — | 4 | — | 4 | 5 | 3 |
@@ -297,14 +331,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 | 年代 | 人數 |
 | --- | ---: |
-| 11 世紀 | 1 |
+| 10–11 世紀 | 1 |
 | 15–16 世紀 | 1 |
 | 18 世紀 | 1 |
-| 18–19 世紀 | 2 |
-| 19 世紀 | 5 |
-| 19–20 世紀 | 1 |
-| 20 世紀 | 14 |
-| 20–21 世紀 | 17 |
+| 18–19 世紀 | 3 |
+| 19 世紀 | 4 |
+| 19–20 世紀 | 8 |
+| 20 世紀 | 5 |
+| 20–21 世紀 | 19 |
 
 女性在各領域的分布：程式 3、科學 6、音樂 2、文學 5、藝術 2。
 
@@ -314,14 +348,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 | 特徵 | 1 | 2 | 3 | 4 | 5 | 未知 | 高信心 | 中信心 | 低信心 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| night（深夜） | 6 | 1 | 1 | 3 | 2 | 29 | 4 | 7 | 2 |
-| burst（爆發） | 3 | 10 | 1 | 6 | 5 | 17 | 6 | 19 | 0 |
+| night（深夜） | 6 | 1 | 2 | 2 | 2 | 29 | 4 | 6 | 3 |
+| burst（爆發） | 3 | 10 | 1 | 5 | 6 | 17 | 6 | 19 | 0 |
 | volume（產量） | 0 | 4 | 8 | 20 | 8 | 2 | 10 | 30 | 0 |
 | iterate（反覆修改） | 1 | 0 | 1 | 15 | 11 | 14 | 6 | 19 | 3 |
 | breadth（跨領域） | 3 | 9 | 12 | 15 | 3 | 0 | 2 | 40 | 0 |
 | collab（協作） | 5 | 2 | 9 | 14 | 8 | 4 | 19 | 19 | 0 |
 
-每人已知特徵數：3 個 11 人、4 個 9 人、5 個 15 人、6 個 7 人。
+每人已知特徵數：3 個 10 人、4 個 10 人、5 個 16 人、6 個 6 人。
 
 ## 每人側寫
 
@@ -329,9 +363,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 1. 愛達·勒芙蕾絲（Ada Lovelace）
 
-`ada-lovelace` · 程式／數學家 · 19 世紀 · 女 · 歐洲（英國）
+卡片：數學家・19 世紀　內部：`ada-lovelace` · 程式 · 女 · 歐洲（英國）
 
-**軼事**：替一篇譯文寫的註記，長度是原文的三倍（[出處](https://en.wikipedia.org/wiki/Ada_Lovelace)：她為譯文加上 A–G 七篇註記，約為譯文長度的三倍。）
+**軼事**：替一篇譯文寫的註記，長度是原文的三倍（[出處 1](https://en.wikipedia.org/wiki/Ada_Lovelace)：她為譯文加上 A–G 七篇註記，約為譯文長度的三倍。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -344,13 +378,13 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 2. 葛麗絲·霍普（Grace Hopper）
 
-`grace-hopper` · 程式／電腦科學家 · 20 世紀 · 女 · 北美（美國）
+卡片：電腦科學家・20 世紀　內部：`grace-hopper` · 程式 · 女 · 北美（美國）
 
-**軼事**：小時候為了搞懂鬧鐘，連拆了七個（[出處](https://en.wikipedia.org/wiki/Grace_Hopper)：七歲時拆了七個鬧鐘研究原理，母親才發現。）
+**軼事**：小時候為了搞懂鬧鐘，連拆了七個（[出處 1](https://en.wikipedia.org/wiki/Grace_Hopper)：七歲時拆了七個鬧鐘研究原理，母親才發現。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
-| night（深夜） | 4 | 低 | [1](https://agnesscott.edu/lriddle/women/hopper.htm) 她和助手常需全天 24 小時輪流操作、監看 Mark I。<br>**低信心說明**：來源描述的是機器全天運轉時的輪班，不是個人偏好的工作時段，信心低。 |
+| night（深夜） | 3 | 低 | [1](https://mathwomen.agnesscott.org/women/hopper.htm) 她和助手常需全天 24 小時輪流操作、監看 Mark I。<br>**低信心說明**：來源描述的是機器全天運轉時的輪值，不是個人偏好的工作時段；只能確定有夜間值班，取 3、信心低。 |
 | burst（爆發） | — | 未知 | **未知原因**：缺少產出節奏的直接紀錄，標為未知。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Grace_Hopper) 主導 A-0、FLOW-MATIC 等早期編譯語言，並參與 COBOL。 |
 | iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Grace_Hopper) Mark II 團隊在繼電器裡找到飛蛾，她讓這則除錯故事廣為流傳。 |
@@ -359,14 +393,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 3. 瑪格麗特·漢彌爾頓（Margaret Hamilton）
 
-`margaret-hamilton` · 程式／軟體工程師 · 20 世紀 · 女 · 北美（美國）
+卡片：軟體工程師・20–21 世紀　內部：`margaret-hamilton` · 程式 · 女 · 北美（美國）
 
-**軼事**：為了和硬體平起平坐，開始使用「軟體工程」一詞（[出處](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer))：她說開始用 software engineering 一詞，是為了和硬體等工程區分。）
+**軼事**：為了讓軟體被當成正式工程，開始用「軟體工程」一詞（[出處 1](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer))：她說開始用 software engineering 一詞，是為了和硬體等工程區分。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | 4 | 中 | [1](https://www.technologyreview.com/2019/08/16/579/margaret-hamilton/) 她常在晚上與週末帶著女兒到實驗室工作。 |
-| burst（爆發） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)) 阿波羅登月計畫有固定發射期限，軟體須在時程內完成。 |
+| burst（爆發） | — | 未知 | **未知原因**：原引用的頁面只說明阿波羅計畫有發射期限，不足以判斷她的產出節奏；未找到更直接的來源，標為未知。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)) 生涯發表超過 130 篇論文與報告、約 60 個專案。 |
 | iterate（反覆修改） | 5 | 中 | [1](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)) 強調錯誤偵測與復原；登月時軟體在警報中仍優先處理關鍵任務。 |
 | breadth（跨領域） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)) 從 SAGE 防空系統、氣象軟體做到 Apollo 飛行軟體。 |
@@ -374,9 +408,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 4. 艾倫·圖靈（Alan Turing）
 
-`alan-turing` · 程式／數學家 · 20 世紀 · 男 · 歐洲（英國）
+卡片：數學家・20 世紀　內部：`alan-turing` · 程式 · 男 · 歐洲（英國）
 
-**軼事**：需要開會時，曾從布萊切利一路跑到倫敦（[出處](https://en.wikipedia.org/wiki/Alan_Turing)：他有時從 Bletchley Park 跑 40 英里到倫敦開會，具馬拉松選手水準。）
+**軼事**：需要開會時，曾從布萊切利一路跑到倫敦（[出處 1](https://en.wikipedia.org/wiki/Alan_Turing)：他有時從 Bletchley Park 跑 40 英里到倫敦開會，具馬拉松選手水準。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -389,9 +423,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 5. 林納斯·托瓦茲（Linus Torvalds）
 
-`linus-torvalds` · 程式／軟體工程師 · 20–21 世紀 · 男 · 歐洲（芬蘭）
+卡片：軟體工程師・20–21 世紀　內部：`linus-torvalds` · 程式 · 男 · 歐洲（芬蘭）
 
-**軼事**：工具授權沒了，就自己動手寫出 Git（[出處](https://en.wikipedia.org/wiki/Git)：BitKeeper 免費授權取消後，他在 2005 年 4 月開始寫 Git，4 月 8 日出現第一個 commit。）
+**軼事**：工具授權沒了，就自己動手寫出 Git（[出處 1](https://en.wikipedia.org/wiki/Git)：BitKeeper 免費授權取消後，他在 2005 年 4 月 6 日宣布 Git，隔天（4 月 7 日）就能用 Git 管理 Git 自己的原始碼。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -404,9 +438,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 6. 高德納（Donald Knuth）
 
-`donald-knuth` · 程式／電腦科學家 · 20–21 世紀 · 男 · 北美（美國）
+卡片：電腦科學家・20–21 世紀　內部：`donald-knuth` · 程式 · 男 · 北美（美國）
 
-**軼事**：1990 年起不用 email，好專心寫書（[出處](https://www-cs-faculty.stanford.edu/~knuth/email.html)：他說自己的工作需要長時間專注，所以停用 email。）
+**軼事**：1990 年起不用 email，好專心寫書（[出處 1](https://www-cs-faculty.stanford.edu/~knuth/email.html)：他說自己的工作需要長時間專注，所以停用 email。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -419,9 +453,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 7. 松本行弘（Yukihiro Matsumoto）
 
-`yukihiro-matsumoto` · 程式／程式語言設計者 · 20–21 世紀 · 男 · 東亞（日本）
+卡片：程式語言設計者・20–21 世紀　內部：`yukihiro-matsumoto` · 程式 · 男 · 東亞（日本）
 
-**軼事**：設計 Ruby 時，把寫程式的人開不開心放在第一位（[出處](https://en.wikipedia.org/wiki/Ruby_(programming_language))：他說 Ruby 的主要目的是讓程式設計師有生產力、享受寫程式、感到快樂。）
+**軼事**：設計 Ruby 時，把寫程式的人開不開心放在第一位（[出處 1](https://en.wikipedia.org/wiki/Ruby_(programming_language))：他說 Ruby 的主要目的是讓程式設計師有生產力、享受寫程式、感到快樂。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -434,9 +468,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 8. 宮本茂（Shigeru Miyamoto）
 
-`shigeru-miyamoto` · 程式／遊戲設計師 · 20–21 世紀 · 男 · 東亞（日本）
+卡片：遊戲設計師・20–21 世紀　內部：`shigeru-miyamoto` · 程式 · 男 · 東亞（日本）
 
-**軼事**：把童年探索山林洞穴的經驗，做成遊戲（[出處](https://en.wikipedia.org/wiki/Shigeru_Miyamoto)：小時候在京都郊外探索田野與洞穴，啟發了《薩爾達》的探索感。）
+**軼事**：把童年探索山林洞穴的經驗，做成遊戲（[出處 1](https://en.wikipedia.org/wiki/Shigeru_Miyamoto)：小時候在京都郊外探索田野與洞穴，啟發了《薩爾達》的探索感。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -449,9 +483,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 9. 安德魯·崔吉爾（Andrew Tridgell）
 
-`andrew-tridgell` · 程式／軟體工程師 · 20–21 世紀 · 男 · 大洋洲（澳洲）
+卡片：軟體工程師・20–21 世紀　內部：`andrew-tridgell` · 程式 · 男 · 大洋洲（澳洲）
 
-**軼事**：博士生時用封包監聽器分析協定，做出第一版 Samba（[出處](https://en.wikipedia.org/wiki/Samba_(software))：他在澳洲國立大學讀博士時，用封包監聽器分析協定，寫出第一版 Samba。）
+**軼事**：博士生時用封包監聽器分析協定，做出第一版 Samba（[出處 1](https://en.wikipedia.org/wiki/Samba_(software))：他在澳洲國立大學讀博士時，用封包監聽器分析協定，寫出第一版 Samba。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -464,9 +498,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 10. 瑪麗·居禮（Marie Curie）
 
-`marie-curie` · 科學／物理學家／化學家 · 19–20 世紀 · 女 · 歐洲（波蘭／法國）
+卡片：物理學家／化學家・19–20 世紀　內部：`marie-curie` · 科學 · 女 · 歐洲（波蘭／法國）
 
-**軼事**：在改裝的解剖棚屋裡，處理數噸礦石找新元素（[出處](https://en.wikipedia.org/wiki/Marie_Curie)：居禮夫婦沒有正式實驗室，研究多在 ESPCI 旁改裝的棚屋進行。）
+**軼事**：在改裝的舊棚屋裡，處理數噸礦石找新元素（[出處 1](https://en.wikipedia.org/wiki/Marie_Curie)：居禮夫婦沒有正式實驗室，研究多在 ESPCI 旁改裝的棚屋進行。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -474,14 +508,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 | burst（爆發） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 為了提煉極微量的新元素，必須長年處理數噸礦石。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 兩度獲得諾貝爾獎，發表大量放射性研究。 |
 | iterate（反覆修改） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 反覆分離、提煉瀝青鈾礦，才取得鐳與釙。 |
-| breadth（跨領域） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 橫跨物理與化學，一戰時還推動行動 X 光車。 |
+| breadth（跨領域） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 橫跨物理與化學，也推動行動 X 光車的應用。 |
 | collab（協作） | 4 | 高 | [1](https://en.wikipedia.org/wiki/Marie_Curie) 與丈夫 Pierre Curie 共同研究、聯名發表。 |
 
 ### 11. 吳健雄（Chien-Shiung Wu）
 
-`chien-shiung-wu` · 科學／物理學家 · 20 世紀 · 女 · 東亞（中國／美國）
+卡片：物理學家・20 世紀　內部：`chien-shiung-wu` · 科學 · 女 · 東亞（中華民國／美國）
 
-**軼事**：為了極低溫實驗，到國家標準局借設備合作（[出處](https://en.wikipedia.org/wiki/Chien-Shiung_Wu)：宇稱實驗需要低溫設備與液態氣體專長，她到國家標準局進行。）
+**軼事**：為了極低溫實驗，到國家標準局借設備合作（[出處 1](https://en.wikipedia.org/wiki/Chien-Shiung_Wu)：宇稱實驗需要低溫設備與液態氣體專長，她到國家標準局進行。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -494,9 +528,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 12. 屠呦呦（Tu Youyou）
 
-`tu-youyou` · 科學／藥學家 · 20–21 世紀 · 女 · 東亞（中國）
+卡片：藥學家・20–21 世紀　內部：`tu-youyou` · 科學 · 女 · 東亞（中國）
 
-**軼事**：從一部古籍的記載，改用低溫萃取青蒿（[出處](https://en.wikipedia.org/wiki/Tu_Youyou)：她說受到東晉葛洪著作的啟發，改用低溫萃取。）
+**軼事**：從一部古籍的記載，改用低溫萃取青蒿（[出處 1](https://en.wikipedia.org/wiki/Tu_Youyou)：她說受到東晉葛洪著作的啟發，改用低溫萃取。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -509,24 +543,24 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 13. 羅莎琳·富蘭克林（Rosalind Franklin）
 
-`rosalind-franklin` · 科學／化學家 · 20 世紀 · 女 · 歐洲（英國）
+卡片：化學家・20 世紀　內部：`rosalind-franklin` · 科學 · 女 · 歐洲（英國）
 
-**軼事**：從煤炭、DNA 到病毒，都用 X 光繞射追根究柢（[出處](https://en.wikipedia.org/wiki/Rosalind_Franklin)：她以 X 光晶體學研究煤、DNA 與病毒的結構。）
+**軼事**：從煤炭、DNA 到病毒，都用 X 光繞射追根究柢（[出處 1](https://en.wikipedia.org/wiki/Rosalind_Franklin)：她以 X 光晶體學研究煤、DNA 與病毒的結構。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。 |
 | burst（爆發） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 研究依序從煤、DNA 到病毒，各自持續數年。 |
-| volume（產量） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 37 歲過世，留下煤、DNA 與病毒結構的論文。 |
+| volume（產量） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 留下煤、DNA 與病毒結構的論文。 |
 | iterate（反覆修改） | 5 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 以細緻、反覆的 X 光繞射實驗取得 Photo 51 等影像。 |
 | breadth（跨領域） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 研究對象跨煤炭、DNA 與菸草鑲嵌病毒。 |
 | collab（協作） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Rosalind_Franklin) 與學生 Raymond Gosling 合作，與 Maurice Wilkins 關係緊張。 |
 
 ### 14. 凱瑟琳·強森（Katherine Johnson）
 
-`katherine-johnson` · 科學／數學家 · 20 世紀 · 女 · 北美（美國）
+卡片：數學家・20–21 世紀　內部：`katherine-johnson` · 科學 · 女 · 北美（美國）
 
-**軼事**：葛倫升空前，指名要她親手驗算電腦的軌道（[出處](https://en.wikipedia.org/wiki/Katherine_Johnson)：John Glenn 要求她親自覆核電子計算機算出的軌道數字。）
+**軼事**：葛倫升空前，指名要她親手驗算電腦的軌道（[出處 1](https://en.wikipedia.org/wiki/Katherine_Johnson)：John Glenn 要求她親自覆核電子計算機算出的軌道數字。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -539,9 +573,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 15. 愛因斯坦（Albert Einstein）
 
-`albert-einstein` · 科學／物理學家 · 20 世紀 · 男 · 歐洲（德國／美國）
+卡片：物理學家・19–20 世紀　內部：`albert-einstein` · 科學 · 男 · 歐洲（德國／美國）
 
-**軼事**：在專利局上班的同一年，發表四篇關鍵論文（[出處](https://en.wikipedia.org/wiki/Annus_mirabilis_papers)：1905 年他在伯恩專利局任職時寫出奇蹟年論文。）
+**軼事**：在專利局上班的同一年，發表四篇關鍵論文（[出處 1](https://en.wikipedia.org/wiki/Annus_mirabilis_papers)：1905 年他在伯恩專利局任職時寫出奇蹟年論文。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -554,9 +588,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 16. 達爾文（Charles Darwin）
 
-`charles-darwin` · 科學／博物學家 · 19 世紀 · 男 · 歐洲（英國）
+卡片：博物學家・19 世紀　內部：`charles-darwin` · 科學 · 男 · 歐洲（英國）
 
-**軼事**：每天沿自己闢的「沙徑」散步思考（[出處](https://en.wikipedia.org/wiki/Down_House)：沙徑（Sandwalk）被稱為達爾文的「思考小徑」。）
+**軼事**：每天繞著自家的「沙徑」散步思考（[出處 1](https://en.wikipedia.org/wiki/Down_House)：他向 John Lubbock 租下一塊地種成「沙徑」，每天在那裡散步思考。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -569,14 +603,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 17. 拉馬努金（Srinivasa Ramanujan）
 
-`srinivasa-ramanujan` · 科學／數學家 · 20 世紀 · 男 · 南亞（印度）
+卡片：數學家・19–20 世紀　內部：`srinivasa-ramanujan` · 科學 · 男 · 南亞（印度）
 
-**軼事**：筆記本寫下近 3,900 條結果，多半不附證明（[出處](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan)：他獨立整理近 3,900 個結果，主要是恆等式與方程式。）
+**軼事**：一生整理出近 3,900 條結果，多半不附推導（[出處 1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan)：他一生獨立整理出近 3,900 個結果，主要是恆等式與方程式。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：「徹夜工作」的說法查不到可靠出處，標為未知。 |
-| burst（爆發） | 5 | 中 | [1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan) 短短一生在筆記本裡獨立寫下大量結果。 |
+| burst（爆發） | 5 | 中 | [1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan) 在筆記本裡獨立寫下大量結果。 |
 | volume（產量） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan) 一生獨立整理出近 3,900 個結果。 |
 | iterate（反覆修改） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan) 常直接寫下結果而不附證明，許多由後人證明。 |
 | breadth（跨領域） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Srinivasa_Ramanujan) 專注於數論、級數與連分數。 |
@@ -584,39 +618,39 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 18. 瑪麗安·米爾札哈尼（Maryam Mirzakhani）
 
-`maryam-mirzakhani` · 科學／數學家 · 20–21 世紀 · 女 · 中東（伊朗）
+卡片：數學家・20–21 世紀　內部：`maryam-mirzakhani` · 科學 · 女 · 中東（伊朗）
 
-**軼事**：在大張紙上畫圖，再把公式寫在圖的四周（[出處](https://en.wikipedia.org/wiki/Maryam_Mirzakhani)：解題時會在紙上畫塗鴉，再把數學公式寫在圖的旁邊。）
+**軼事**：在大張紙上畫圖，再把公式寫在圖的四周（[出處 1](https://en.wikipedia.org/wiki/Maryam_Mirzakhani)：解題時會在紙上畫塗鴉，再把數學公式寫在圖的旁邊。；[出處 2](https://phys.org/news/2017-07-maths-genius-maryam-mirzakhani-dies.html)：報導描述她在大張白紙上畫圖思考。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：查過傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。 |
 | burst（爆發） | — | 未知 | **未知原因**：未找到描述其產出節奏的可靠來源，標為未知。 |
-| volume（產量） | — | 未知 | **未知原因**：40 歲過世，論文數量難與其他人比較，標為未知。 |
+| volume（產量） | — | 未知 | **未知原因**：論文數量難以和其他人直接比較，標為未知。 |
 | iterate（反覆修改） | 4 | 低 | [1](https://en.wikipedia.org/wiki/Maryam_Mirzakhani) 自稱是「慢」的數學家，要花力氣才看得見數學的美。<br>**低信心說明**：「慢」描述的是思考方式，未直接說明是否反覆修改，信心低。 |
 | breadth（跨領域） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Maryam_Mirzakhani) 研究集中在雙曲幾何、模空間與動力系統等相近領域。 |
 | collab（協作） | 4 | 高 | [1](https://en.wikipedia.org/wiki/Maryam_Mirzakhani) 與 Alex Eskin、Amir Mohammadi 合作得出「魔杖定理」。 |
 
 ### 19. 莫札特（Wolfgang Amadeus Mozart）
 
-`wolfgang-amadeus-mozart` · 音樂／作曲家 · 18 世紀 · 男 · 歐洲（奧地利）
+卡片：作曲家・18 世紀　內部：`wolfgang-amadeus-mozart` · 音樂 · 男 · 歐洲（奧地利）
 
-**軼事**：35 年的人生，寫下六百多部作品（[出處](https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart)：Köchel 目錄收錄他六百多部作品。）
+**軼事**：35 年的人生，留下超過六百部作品（[出處 1](https://en.wikipedia.org/wiki/K%C3%B6chel_catalogue)：Köchel 目錄依創作順序編號，安魂曲是第 626 號。；[出處 2](https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart)：作品總表收錄六百多部作品。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | 3 | 中 | [1](https://meaningring.com/2015/03/30/daily-rituals-mozart-by-mason-currey) 1782 年給姊姊的信：早上 6 點起床作曲到 9 點，晚上常寫到凌晨 1 點。<br>**註**：早晚都作曲，深夜與清晨的比例相當，取 3。 |
-| burst（爆發） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart) 晚年短時間內寫出最後三部交響曲等大量名作。 |
-| volume（產量） | 5 | 高 | [1](https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart) 35 歲過世前留下六百多部作品。 |
+| burst（爆發） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart) 1780 年代後期接連寫出第 39 到 41 號交響曲等名作。 |
+| volume（產量） | 5 | 高 | [1](https://en.wikipedia.org/wiki/K%C3%B6chel_catalogue) Köchel 目錄依創作順序編號，安魂曲是第 626 號。<br>[2](https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart) 作品總表收錄六百多部作品。 |
 | iterate（反覆修改） | — | 未知 | **未知原因**：「從不修改」屬常見誤傳；草稿存在，但修改程度難以量化，信心低。沒有可直接引用的來源，標為未知。 |
 | breadth（跨領域） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart) 歌劇、交響曲、協奏曲、室內樂各類型都寫。 |
 | collab（協作） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart) 與劇作家 Da Ponte 合作多部歌劇。 |
 
 ### 20. 貝多芬（Ludwig van Beethoven）
 
-`ludwig-van-beethoven` · 音樂／作曲家 · 18–19 世紀 · 男 · 歐洲（德國）
+卡片：作曲家・18–19 世紀　內部：`ludwig-van-beethoven` · 音樂 · 男 · 歐洲（德國）
 
-**軼事**：在草稿上反覆琢磨，連耳聾都寫在草稿邊（[出處](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven)：他曾在草稿上寫下：別再把耳聾當祕密，即使在藝術裡。）
+**軼事**：散步時總帶著鉛筆和樂譜紙，隨時記下樂思（[出處 1](https://meaningring.com/2015/03/31/daily-rituals-beethoven-by-mason-currey)：Currey 記述他午後長時間散步，口袋裡總放著鉛筆和幾張樂譜紙，隨時記下樂思。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -625,13 +659,13 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 | volume（產量） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven) 交響曲九首，作品數量少於莫札特與巴哈。 |
 | iterate（反覆修改） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven) 在草稿上反覆修改主題，留下大量手稿。<br>[2](https://en.wikipedia.org/wiki/Beethoven%27s_musical_style) 作品風格以動機發展與反覆琢磨聞名。 |
 | breadth（跨領域） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven) 專注器樂與少量聲樂作品。 |
-| collab（協作） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven) 失聰後與人以「談話簿」溝通，多半獨自作曲。 |
+| collab（協作） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven) 作曲多半獨自進行，同時與贊助人和出版商往來。 |
 
 ### 21. 克拉拉·舒曼（Clara Schumann）
 
-`clara-schumann` · 音樂／鋼琴家／作曲家 · 19 世紀 · 女 · 歐洲（德國）
+卡片：鋼琴家／作曲家・19 世紀　內部：`clara-schumann` · 音樂 · 女 · 歐洲（德國）
 
-**軼事**：演奏生涯長達 61 年，同時養育八個孩子（[出處](https://en.wikipedia.org/wiki/Clara_Schumann)：她與羅伯特·舒曼育有八名子女，演奏生涯長達 61 年。）
+**軼事**：演奏生涯長達 61 年，同時養育八個孩子（[出處 1](https://en.wikipedia.org/wiki/Clara_Schumann)：她與羅伯特·舒曼育有八名子女，演奏生涯長達 61 年。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -644,14 +678,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 22. 坂本龍一（Ryuichi Sakamoto）
 
-`ryuichi-sakamoto` · 音樂／作曲家 · 20–21 世紀 · 男 · 東亞（日本）
+卡片：作曲家・20–21 世紀　內部：`ryuichi-sakamoto` · 音樂 · 男 · 東亞（日本）
 
-**軼事**：最後一張專輯獨自完成，每首曲名都是日期（[出處](https://en.wikipedia.org/wiki/12_(Ryuichi_Sakamoto_album))：最後一張個人專輯《12》全由他以鋼琴與合成器獨自完成，曲名都是日期。）
+**軼事**：專輯《12》獨自完成，每首曲名都是日期（[出處 1](https://en.wikipedia.org/wiki/12_(Ryuichi_Sakamoto_album))：專輯《12》全由他以鋼琴與合成器獨自完成，曲名都是日期。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：只找到他凌晨錄環境音的記載，不足以代表創作時段，標為未知。 |
-| burst（爆發） | — | 未知 | **未知原因**：缺少產出節奏的直接紀錄，標為未知。 |
+| burst（爆發） | 5 | 中 | [1](https://screenanarchy.com/2016/07/japan-cuts-2016-interview-nagasaki-memories-of-my-son-composer-sakamoto-ryuichi-on-oshima-and-bertol.html) 他說電影配樂常在片子最後才找他；《末代皇帝》原本只給一週，最後兩週內寫完全部配樂。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Ryuichi_Sakamoto) 個人專輯、電影配樂與合作作品眾多。 |
 | iterate（反覆修改） | — | 未知 | **未知原因**：缺少修改習慣的直接紀錄，標為未知。 |
 | breadth（跨領域） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Ryuichi_Sakamoto) 橫跨電子音樂、電影配樂、古典鋼琴，也演出電影。 |
@@ -659,9 +693,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 23. 莉亞·莎隆加（Lea Salonga）
 
-`lea-salonga` · 音樂／歌手／演員 · 20–21 世紀 · 女 · 東南亞（菲律賓）
+卡片：歌手／演員・20–21 世紀　內部：`lea-salonga` · 音樂 · 女 · 東南亞（菲律賓）
 
-**軼事**：十歲錄出第一張專輯，之後舞台、配唱、錄音並行（[出處](https://en.wikipedia.org/wiki/Lea_Salonga)：她十歲以專輯 Small Voice 出道，之後橫跨舞台、電影配唱與錄音。）
+**軼事**：十歲錄出第一張專輯，之後舞台、配唱、錄音並行（[出處 1](https://en.wikipedia.org/wiki/Lea_Salonga)：她十歲以專輯 Small Voice 出道，之後橫跨舞台、電影配唱與錄音。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -674,13 +708,13 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 24. 村上春樹（Haruki Murakami）
 
-`haruki-murakami` · 文學／小說家 · 20–21 世紀 · 男 · 東亞（日本）
+卡片：小說家・20–21 世紀　內部：`haruki-murakami` · 文學 · 男 · 東亞（日本）
 
-**軼事**：清晨四點起床，寫五六小時，下午去跑步（[出處](https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami)：寫長篇時四點起床工作五到六小時，下午跑步或游泳。）
+**軼事**：清晨四點起床，寫五六小時，下午去跑步（[出處 1](https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami)：寫長篇時四點起床工作五到六小時，下午跑步或游泳。；[出處 2](https://openculture.com/2021/07/haruki-murakamis-daily-routine-up-at-400-a-m-5-6-hours-of-writing-then-a-10k-run.html)：整理他的作息：清晨四點起床，寫五到六小時，之後跑步（或游泳）。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
-| night（深夜） | 1 | 高 | [1](https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami) 寫長篇時清晨四點起床，工作五到六小時。<br>**註**：Paris Review 頁面擋自動請求，引文需人工核對。 |
+| night（深夜） | 1 | 高 | [1](https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami) 寫長篇時清晨四點起床，工作五到六小時。<br>[2](https://openculture.com/2021/07/haruki-murakamis-daily-routine-up-at-400-a-m-5-6-hours-of-writing-then-a-10k-run.html) 整理他的作息：清晨四點起床，寫五到六小時，之後跑步（或游泳）。<br>**註**：Paris Review 頁面擋自動請求，原文引用需人工核對；Open Culture 的整理已核對。 |
 | burst（爆發） | 1 | 高 | [1](https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami) 每天重複同樣的作息，把規律當成必要條件。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Haruki_Murakami) 長篇、短篇、隨筆與翻譯作品眾多。 |
 | iterate（反覆修改） | — | 未知 | **未知原因**：訪談提到會改寫多次，但未查到可逐字引用的段落，信心低。沒有可直接引用的來源，標為未知。 |
@@ -689,9 +723,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 25. 維吉尼亞·吳爾芙（Virginia Woolf）
 
-`virginia-woolf` · 文學／小說家 · 20 世紀 · 女 · 歐洲（英國）
+卡片：小說家・19–20 世紀　內部：`virginia-woolf` · 文學 · 女 · 歐洲（英國）
 
-**軼事**：和丈夫在家用手動印刷機印書，創辦出版社（[出處](https://en.wikipedia.org/wiki/Hogarth_Press)：夫妻 1917 年買下手動印刷機，在家手工印書。）
+**軼事**：和丈夫在家用手動印刷機印書，創辦出版社（[出處 1](https://en.wikipedia.org/wiki/Hogarth_Press)：夫妻 1917 年買下手動印刷機，在家手工印書。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -704,13 +738,13 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 26. 童妮·摩里森（Toni Morrison）
 
-`toni-morrison` · 文學／小說家 · 20–21 世紀 · 女 · 北美（美國）
+卡片：小說家・20–21 世紀　內部：`toni-morrison` · 文學 · 女 · 北美（美國）
 
-**軼事**：天還沒亮就起床，看著光線出現開始寫（[出處](https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison)：她說習慣在天亮前起床，迎著光寫作。）
+**軼事**：天還沒亮就起床，看著光線出現開始寫（[出處 1](https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison)：她說習慣在天亮前起床，迎著光寫作。；[出處 2](https://openculture.com/2012/12/toni_morrison_dispenses_writing_wisdom_in_1993_iparis_reviewi_interview.html)：整理 1993 年訪談：她在天亮前、孩子醒來前寫作。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
-| night（深夜） | 1 | 高 | [1](https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison) 習慣天亮前起床，看著光線出現時開始寫。<br>**註**：Paris Review 頁面擋自動請求，引文需人工核對。 |
+| night（深夜） | 1 | 高 | [1](https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison) 習慣天亮前起床，看著光線出現時開始寫。<br>[2](https://openculture.com/2012/12/toni_morrison_dispenses_writing_wisdom_in_1993_iparis_reviewi_interview.html) 整理 1993 年訪談：她在天亮前、孩子醒來前寫作。<br>**註**：Paris Review 頁面擋自動請求，原文引用需人工核對；Open Culture 的整理已核對。 |
 | burst（爆發） | — | 未知 | **未知原因**：缺少產出節奏的直接紀錄，標為未知。 |
 | volume（產量） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Toni_Morrison) 11 部長篇小說，另有評論與童書。 |
 | iterate（反覆修改） | 5 | 中 | [1](https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison) 訪談中談到大量改寫。 |
@@ -719,24 +753,24 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 27. 卡夫卡（Franz Kafka）
 
-`franz-kafka` · 文學／小說家 · 20 世紀 · 男 · 歐洲（奧匈帝國（布拉格））
+卡片：小說家・19–20 世紀　內部：`franz-kafka` · 文學 · 男 · 歐洲（奧匈帝國（布拉格））
 
-**軼事**：一個晚上一口氣寫完〈判決〉（[出處](https://en.wikipedia.org/wiki/Franz_Kafka)：他只用一個晚上就寫完〈判決〉。）
+**軼事**：一個晚上一口氣寫完〈判決〉（[出處 1](https://en.wikipedia.org/wiki/Franz_Kafka)：他只用一個晚上就寫完〈判決〉。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
-| night（深夜） | 5 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 早上 8 點到下午 6 點的工作讓他很難專心寫作；〈判決〉在一夜之間寫成。<br>[2](https://lithub.com/kafka-was-a-terrible-boyfriend/) 1912 年 9 月在一個晚上寫完〈判決〉。 |
+| night（深夜） | 5 | 低 | [1](https://lithub.com/kafka-was-a-terrible-boyfriend/) 1912 年 9 月，他在一個晚上寫完〈判決〉。<br>**低信心說明**：可存取的來源只記載〈判決〉一夜寫成；夜間寫作的習慣常見於他給 Felice Bauer 的書信，但未取得可存取的一手來源，信心低。 |
 | burst（爆發） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 〈判決〉一夜寫成，之後進入高產期。 |
 | volume（產量） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 生前發表的作品不多，多數長篇未完成。 |
-| iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 許多作品未完成，臨終要求友人燒毀手稿。 |
+| iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 許多作品未完成，由友人 Max Brod 整理出版。 |
 | breadth（跨領域） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 專注於小說與短篇。 |
 | collab（協作） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Franz_Kafka) 寫作獨自進行，靠友人 Max Brod 整理出版。 |
 
 ### 28. 巴爾扎克（Honoré de Balzac）
 
-`honore-de-balzac` · 文學／小說家 · 19 世紀 · 男 · 歐洲（法國）
+卡片：小說家・18–19 世紀　內部：`honore-de-balzac` · 文學 · 男 · 歐洲（法國）
 
-**軼事**：午夜起床，靠黑咖啡一路寫到隔天（[出處](https://en.wikipedia.org/wiki/Honor%C3%A9_de_Balzac)：他午夜起床寫作，靠無數杯黑咖啡撐著。）
+**軼事**：午夜起床，靠黑咖啡一路寫到早上（[出處 1](https://en.wikipedia.org/wiki/Honor%C3%A9_de_Balzac)：他午夜起床寫作，靠無數杯黑咖啡撐著。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -749,9 +783,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 29. 紫式部（Murasaki Shikibu）
 
-`murasaki-shikibu` · 文學／作家 · 11 世紀 · 女 · 東亞（日本）
+卡片：作家・10–11 世紀　內部：`murasaki-shikibu` · 文學 · 女 · 東亞（日本）
 
-**軼事**：一邊當宮中女官，一邊寫《源氏物語》（[出處](https://en.wikipedia.org/wiki/Murasaki_Shikibu)：她是平安時代宮廷的女官，以《源氏物語》聞名。）
+**軼事**：一邊當宮中女官，一邊寫《源氏物語》（[出處 1](https://en.wikipedia.org/wiki/Murasaki_Shikibu)：她是平安時代宮廷的女官，以《源氏物語》聞名。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -764,9 +798,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 30. 三毛（Sanmao）
 
-`sanmao` · 文學／作家 · 20 世紀 · 女 · 東亞（臺灣）
+卡片：作家・20 世紀　內部：`sanmao` · 文學 · 女 · 東亞（臺灣）
 
-**軼事**：把撒哈拉沙漠的日常生活，寫成一篇篇散文（[出處](https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6))：1974 年起以撒哈拉沙漠的日常為題材發表作品。）
+**軼事**：把撒哈拉沙漠的日常生活，寫成一篇篇散文（[出處 1](https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6))：1974 年起以撒哈拉沙漠的日常為題材發表作品。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -779,9 +813,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 31. 波赫士（Jorge Luis Borges）
 
-`jorge-luis-borges` · 文學／作家 · 20 世紀 · 男 · 拉丁美洲（阿根廷）
+卡片：作家・19–20 世紀　內部：`jorge-luis-borges` · 文學 · 男 · 拉丁美洲（阿根廷）
 
-**軼事**：和好友共用一個筆名，合寫推理小說（[出處](https://en.wikipedia.org/wiki/Jorge_Luis_Borges)：他與 Bioy Casares 合寫多部作品，部分以筆名 H. Bustos Domecq 發表，包括戲仿推理系列。）
+**軼事**：和好友共用一個筆名，合寫推理小說（[出處 1](https://en.wikipedia.org/wiki/Jorge_Luis_Borges)：他與 Bioy Casares 合寫多部作品，部分以筆名 H. Bustos Domecq 發表，包括戲仿推理系列。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -794,9 +828,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 32. 納吉布·馬哈福茲（Naguib Mahfouz）
 
-`naguib-mahfouz` · 文學／小說家 · 20–21 世紀 · 男 · 非洲（埃及）
+卡片：小說家・20–21 世紀　內部：`naguib-mahfouz` · 文學 · 男 · 非洲（埃及）
 
-**軼事**：一邊當公務員直到退休，一邊寫出一部部長篇（[出處](https://en.wikipedia.org/wiki/Naguib_Mahfouz)：1934 年起在政府部門任職到 1971 年退休，同時持續寫作。）
+**軼事**：一邊當公務員直到退休，一邊寫出一部部長篇（[出處 1](https://en.wikipedia.org/wiki/Naguib_Mahfouz)：1934 年起擔任公務員到 1971 年退休，同時持續寫作。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -809,24 +843,24 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 33. 凱瑟琳·曼斯菲爾（Katherine Mansfield）
 
-`katherine-mansfield` · 文學／作家 · 20 世紀 · 女 · 大洋洲（紐西蘭）
+卡片：短篇小說家・19–20 世紀　內部：`katherine-mansfield` · 文學 · 女 · 大洋洲（紐西蘭）
 
-**軼事**：後來把自己的第一本小說集評為「不成熟」（[出處](https://en.wikipedia.org/wiki/Katherine_Mansfield)：她後來形容第一本小說集《在德國公寓》不成熟。）
+**軼事**：後來把自己的第一本小說集評為「不成熟」（[出處 1](https://en.wikipedia.org/wiki/Katherine_Mansfield)：她後來形容第一本小說集《在德國公寓》不成熟。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：查過傳記、書信與日記的公開摘錄，未找到記載其工作時段的可靠來源，標為未知。 |
 | burst（爆發） | — | 未知 | **未知原因**：未找到描述其產出節奏的可靠來源，標為未知。 |
-| volume（產量） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Katherine_Mansfield) 寫作生涯只有 1908 到 1923 年，34 歲過世，以短篇小說為主。 |
+| volume（產量） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Katherine_Mansfield) 寫作生涯從 1908 到 1923 年，以短篇小說為主。 |
 | iterate（反覆修改） | 4 | 低 | [1](https://en.wikipedia.org/wiki/Katherine_Mansfield) 後來自評第一本小說集《在德國公寓》「不成熟」。<br>**低信心說明**：自評舊作不成熟，只間接反映對作品的修正態度，信心低。 |
 | breadth（跨領域） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Katherine_Mansfield) 以短篇小說與詩為主，也寫評論。 |
 | collab（協作） | — | 未知 | **未知原因**：未找到描述其協作方式的可靠來源，標為未知。 |
 
 ### 34. 達文西（Leonardo da Vinci）
 
-`leonardo-da-vinci` · 藝術／藝術家／發明家 · 15–16 世紀 · 男 · 歐洲（義大利）
+卡片：畫家／發明家・15–16 世紀　內部：`leonardo-da-vinci` · 藝術 · 男 · 歐洲（義大利）
 
-**軼事**：一幅《蒙娜麗莎》，可能斷斷續續畫了十多年（[出處](https://en.wikipedia.org/wiki/Mona_Lisa)：畫作年代標為約 1503–1506，可能延續到約 1517 年。）
+**軼事**：一幅《蒙娜麗莎》，可能斷斷續續畫了十多年（[出處 1](https://en.wikipedia.org/wiki/Mona_Lisa)：畫作年代標為約 1503–1506，可能延續到約 1517 年。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -839,14 +873,14 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 35. 梵谷（Vincent van Gogh）
 
-`vincent-van-gogh` · 藝術／畫家 · 19 世紀 · 男 · 歐洲（荷蘭）
+卡片：畫家・19 世紀　內部：`vincent-van-gogh` · 藝術 · 男 · 歐洲（荷蘭）
 
-**軼事**：最後兩年畫出大半作品，一生約 2,100 件（[出處](https://en.wikipedia.org/wiki/Vincent_van_Gogh)：約 2,100 件作品中，大部分完成於最後兩年。）
+**軼事**：十年多一點畫了約 2,100 件，下筆又快又多（[出處 1](https://en.wikipedia.org/wiki/Vincent_van_Gogh)：十年多一點創作約 2,100 件作品，其中約 860 幅油畫。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：畫過幾幅夜景（例如《隆河上的星夜》），但沒有夜間工作比例的可靠紀錄，標為未知。 |
-| burst（爆發） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Vincent_van_Gogh) 大部分作品都在生命最後兩年完成。 |
+| burst（爆發） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Vincent_van_Gogh) 大部分作品集中在 1888 到 1890 年完成。 |
 | volume（產量） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Vincent_van_Gogh) 十年多一點創作約 2,100 件作品。 |
 | iterate（反覆修改） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Vincent_van_Gogh) 同一題材常畫成系列，例如向日葵與麥田。 |
 | breadth（跨領域） | 1 | 中 | [1](https://en.wikipedia.org/wiki/Vincent_van_Gogh) 專注繪畫。 |
@@ -854,9 +888,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 36. 葛飾北齋（Katsushika Hokusai）
 
-`katsushika-hokusai` · 藝術／浮世繪畫家 · 18–19 世紀 · 男 · 東亞（日本）
+卡片：浮世繪畫家・18–19 世紀　內部：`katsushika-hokusai` · 藝術 · 男 · 東亞（日本）
 
-**軼事**：一生用過至少三十個畫號，畫風跟著變（[出處](https://en.wikipedia.org/wiki/Hokusai)：北齋一生至少用過三十個名號，數量冠於同時代畫家。）
+**軼事**：一生用過至少三十個畫號，畫風跟著變（[出處 1](https://en.wikipedia.org/wiki/Hokusai)：北齋一生至少用過三十個名號，數量冠於同時代畫家。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -869,39 +903,39 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 37. 喬治亞·歐姬芙（Georgia O'Keeffe）
 
-`georgia-okeeffe` · 藝術／畫家 · 20 世紀 · 女 · 北美（美國）
+卡片：畫家・19–20 世紀　內部：`georgia-okeeffe` · 藝術 · 女 · 北美（美國）
 
-**軼事**：同一個主題，常連畫成一整個系列（[出處](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe)：她的作品常以系列呈現，例如日出系列與炭筆抽象系列。）
+**軼事**：同一個主題，常連畫成一整個系列（[出處 1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe)：她的作品常以系列呈現，例如 1915 年的一系列炭筆抽象畫。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | 1 | 中 | [1](https://meaningring.com/2015/05/11/daily-rituals-okeeffe-by-mason-currey) 1966 年受訪時說喜歡黎明起床，認為早上是最好的時間。 |
 | burst（爆發） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 創作生涯長達數十年，持續產出。 |
 | volume（產量） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 留下大量花卉、風景與抽象作品。 |
-| iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 同一主題常畫成系列，例如日出系列與炭筆抽象。 |
+| iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 同一主題常畫成系列，例如 1915 年的一系列炭筆抽象畫。 |
 | breadth（跨領域） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 專注繪畫。 |
 | collab（協作） | 2 | 中 | [1](https://en.wikipedia.org/wiki/Georgia_O%27Keeffe) 與攝影家 Stieglitz 合作展出，創作則獨立。 |
 
 ### 38. 草間彌生（Yayoi Kusama）
 
-`yayoi-kusama` · 藝術／藝術家 · 20–21 世紀 · 女 · 東亞（日本）
+卡片：藝術家・20–21 世紀　內部：`yayoi-kusama` · 藝術 · 女 · 東亞（日本）
 
-**軼事**：自願長住醫院，每天走到附近的工作室創作（[出處](https://www.theartstory.org/artist/kusama-yayoi/)：她自願住在精神病院直到過世，每天在附近自設的工作室創作。）
+**軼事**：數十年如一日，每天走進工作室畫點點（[出處 1](https://www.theartstory.org/artist/kusama-yayoi/)：她數十年來每天都在自設的工作室創作。；[出處 2](https://en.wikipedia.org/wiki/Yayoi_Kusama)：她以圓點與「無限網」等重複圖案聞名。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
 | night（深夜） | — | 未知 | **未知原因**：二手報導說她每天上午 9 點到傍晚 6 點在工作室，但可存取的來源只說她每天創作、從早畫到晚，無法核對時段，標為未知。 |
-| burst（爆發） | 2 | 中 | [1](https://www.theartstory.org/artist/kusama-yayoi/) 長住醫院期間，每天都在附近的工作室創作。 |
+| burst（爆發） | 2 | 中 | [1](https://www.theartstory.org/artist/kusama-yayoi/) 數十年來每天都在自設的工作室創作。 |
 | volume（產量） | 5 | 高 | [1](https://en.wikipedia.org/wiki/Yayoi_Kusama) 作品數量龐大，涵蓋繪畫、雕塑與裝置。 |
 | iterate（反覆修改） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Yayoi_Kusama) 以圓點與「無限網」反覆重複的圖案聞名。 |
 | breadth（跨領域） | 4 | 中 | [1](https://en.wikipedia.org/wiki/Yayoi_Kusama) 繪畫、雕塑、裝置、行為藝術、小說與時尚都有。 |
-| collab（協作） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Yayoi_Kusama) 與 Donald Judd、Eva Hesse 共用工作室大樓，晚年由團隊協助。 |
+| collab（協作） | 3 | 中 | [1](https://en.wikipedia.org/wiki/Yayoi_Kusama) 曾與 Donald Judd、Eva Hesse 共用工作室大樓。 |
 
 ### 39. 朱銘（Ju Ming）
 
-`ju-ming` · 藝術／雕塑家 · 20–21 世紀 · 男 · 東亞（臺灣）
+卡片：雕塑家・20–21 世紀　內部：`ju-ming` · 藝術 · 男 · 東亞（臺灣）
 
-**軼事**：為了做太極系列，先自己去練太極拳（[出處](https://en.wikipedia.org/wiki/Ju_Ming)：1976 年他依楊英風建議練太極，鍛鍊身心紀律。）
+**軼事**：練太極拳磨練身心，後來啟發了太極系列雕塑（[出處 1](https://en.wikipedia.org/wiki/Ju_Ming)：1976 年依楊英風建議練太極以鍛鍊身心，之後開始構思以太極為題的雕塑。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -914,9 +948,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 40. 林懷民（Lin Hwai-min）
 
-`lin-hwai-min` · 藝術／編舞家 · 20–21 世紀 · 男 · 東亞（臺灣）
+卡片：編舞家・20–21 世紀　內部：`lin-hwai-min` · 藝術 · 男 · 東亞（臺灣）
 
-**軼事**：送每位舞者一本書，在排練空檔一起讀書討論（[出處](https://en.wikipedia.org/wiki/Lin_Hwai-min)：他在練習與演出之間送舞者每人一本書，並與他們討論。）
+**軼事**：送每位舞者一本書，在排練空檔一起讀書討論（[出處 1](https://en.wikipedia.org/wiki/Lin_Hwai-min)：他在練習與演出之間送舞者每人一本書，並與他們討論。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -929,9 +963,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 41. 李安（Ang Lee）
 
-`ang-lee` · 藝術／電影導演 · 20–21 世紀 · 男 · 東亞（臺灣）
+卡片：電影導演・20–21 世紀　內部：`ang-lee` · 藝術 · 男 · 東亞（臺灣）
 
-**軼事**：當了六年家庭主夫，在家寫劇本等機會（[出處](https://en.wikipedia.org/wiki/Ang_Lee)：畢業後他在家當了六年家庭主夫，直到拿到新聞局的劇本獎。）
+**軼事**：當了六年家庭主夫，在家寫劇本等機會（[出處 1](https://en.wikipedia.org/wiki/Ang_Lee)：畢業後他在家當了六年家庭主夫，直到拿到新聞局的劇本獎。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
@@ -944,9 +978,9 @@ identical score vectors: [- - 4 - 4 5] ryuichi-sakamoto = lin-hwai-min
 
 ### 42. 艾爾·安納崔（El Anatsui）
 
-`el-anatsui` · 藝術／雕塑家 · 20–21 世紀 · 男 · 非洲（迦納）
+卡片：雕塑家・20–21 世紀　內部：`el-anatsui` · 藝術 · 男 · 非洲（迦納）
 
-**軼事**：最多十四雙手一起縫，一天也只完成半平方英尺（[出處](https://hoodmuseum.dartmouth.edu/node/6646)：他說忙時工作室多達十四雙手，一天大約只能完成半平方英尺。）
+**軼事**：作品極費工，他說一天大概只能完成半平方英尺（[出處 1](https://hoodmuseum.dartmouth.edu/node/6646)：他說製作過程非常費工，一天大約只能完成半平方英尺。）
 
 | 特徵 | 分數 | 信心 | 出處／說明 |
 | --- | ---: | --- | --- |
