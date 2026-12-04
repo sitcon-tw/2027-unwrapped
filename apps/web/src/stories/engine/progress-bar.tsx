@@ -15,24 +15,27 @@ export interface ProgressBarProps {
   current: number
   /** Fill of the current segment, 0..1. */
   fill: MotionValue<number>
-  /** The current story waits for an answer: its segment breathes (§10). */
-  waiting: boolean
+  /**
+   * The current story has waited `interactiveTimeline.breatheAfterMs` for an
+   * answer: its segment breathes (§10). Before that it holds still.
+   */
+  breathing: boolean
   reducedMotion: boolean
 }
 
 function Segment({
   item,
   scaleX,
-  waiting,
+  breathing,
   reducedMotion,
 }: {
   item: StoryItem
   scaleX: number | MotionValue<number>
-  waiting: boolean
+  breathing: boolean
   reducedMotion: boolean
 }) {
   const bg = actBgClass[item.act]
-  const breathe = waiting && !reducedMotion
+  const breathe = breathing && !reducedMotion
   return (
     <m.div
       className="relative h-full flex-1 overflow-hidden rounded-full"
@@ -40,7 +43,7 @@ function Segment({
       animate={
         breathe
           ? { opacity: [progressBar.breatheMax, progressBar.breatheMin, progressBar.breatheMax] }
-          : { opacity: waiting ? progressBar.reducedOpacity : 1 }
+          : { opacity: breathing ? progressBar.reducedOpacity : 1 }
       }
       transition={
         breathe
@@ -58,7 +61,13 @@ function Segment({
  * One segment per story, coloured by act (motion-grammar §8, §10), filled
  * with scaleX from the left. Act cards take no segment.
  */
-export function ProgressBar({ segments, current, fill, waiting, reducedMotion }: ProgressBarProps) {
+export function ProgressBar({
+  segments,
+  current,
+  fill,
+  breathing,
+  reducedMotion,
+}: ProgressBarProps) {
   return (
     <div className="flex h-1 w-full gap-0.5" aria-hidden="true" data-progress-bar>
       {segments.map((item) => (
@@ -66,7 +75,7 @@ export function ProgressBar({ segments, current, fill, waiting, reducedMotion }:
           key={item.key}
           item={item}
           scaleX={item.segment < current ? 1 : item.segment === current ? fill : 0}
-          waiting={waiting && item.segment === current}
+          breathing={breathing && item.segment === current}
           reducedMotion={reducedMotion}
         />
       ))}
