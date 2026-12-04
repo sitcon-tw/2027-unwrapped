@@ -1,0 +1,999 @@
+# Storyboard
+
+這份是實作的依據：**這裡沒列的元素，畫面上不能出現**；要新增，先用 Orca `ask` 問 coordinator。每個元素都寫了「為什麼在這裡」。
+
+- 文案一律寫 copy key（`deck.key`），文字本身在 `packages/content/copy/*.ts`。
+- 動態一律寫 token 名稱，數值在 `docs/design/motion-grammar.md`。
+- 資料欄位用暫定名稱（`git.commits` 這類），正式名稱以 A0 的 `docs/contracts/data-matrix.md` 為準，對照表在 `docs/design/data-needs.md`。
+- 素材（插畫、徽章）的說明在 `docs/design/illustration-briefs.md`。
+
+## 0. 共用規則
+
+### 0.1 位置座標（以 9:16 舞台為準）
+
+story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，置中；比 9:16 更高的手機，上下多出的空間只有宇宙背景。分享框匯出時是同一個 1080×1920 的框，所以畫面上的排版就是卡片的排版。
+
+| 區 | 高度範圍 | 內容 |
+| --- | --- | --- |
+| `chrome` | 0–8% | 進度條、暫停、關閉；不放內容。也是 IG 頂部介面的位置 |
+| `brand` | 8–12% | 只在分享框匯出時出現：`cards.brand` 與標籤膠囊 |
+| `Z1 標題` | 13–24% | 一頁的提問或標籤（kicker） |
+| `Z2 主角` | 24–60% | 主角元素，一頁只有一個 |
+| `Z3 佐證` | 60–78% | 支撐主角的次要數字、清單 |
+| `Z4 線索` | 78–86% | 小字：資料期間、42 線索、免責 |
+| `foot` | 86–100% | 只在分享框匯出時出現：日期、場地、網址、hashtag。手機上是手勢區 |
+
+13% 與 87% 就是 IG 限動的安全線（1920 上下各約 250px）。水平方向左右各留 8%（375 寬時約 30px），文字預設靠左，對齊 CONCEPT.jpg；主角是圖形時置中。
+
+### 0.2 StoryPlayer 介面（每頁都有，不重複列在各頁）
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 |
+| --- | --- | --- | --- |
+| 進度條 | 每張 story 一段，依幕上色 | `chrome` 頂端，safe-area 之下 | 限動的心智模型：知道還有幾張、現在在哪一幕（顏色） |
+| 暫停鈕 | 圖示，無文字 | `chrome` 右側，44px | WCAG 2.2.2；長按以外的明確暫停方式 |
+| 關閉鈕 | 圖示，無文字 | `chrome` 最右，44px | 隨時能離開，不必學手勢 |
+| 分享鈕 | 圖示，無文字 | `Z4` 右下，44px，只在 story 播完 70% 後淡入 | 每個 story 都能分享；太早出現會搶主角 |
+
+手勢、時長、計時規則見 PLAN-impl §2.3-3。互動卡在等作答時，點擊左 1/3 仍可回上一張，但右 2/3 交給互動元素。
+
+### 0.3 共用進退場
+
+- 「整頁退場」= 所有前景元素同時 `duration.exit`、`ease.exit`、`offset.exitY`。各頁元素表的「退場」欄若寫「整頁」，就是這個。
+- 文字元素預設 `KineticText` 逐行（`stagger.line`），進場 `duration.enter`、`ease.enter`、`offset.enterY`。
+- 數字預設 `CountUp`；標籤在數字落定後 +120ms。
+- 主角預設 `duration.enterHero` + `scale.heroFrom`。
+
+### 0.4 分享框（每個 story 共用的框）
+
+每個 story 的分享卡都是「該頁畫面在最後一幀的樣子」加上這個框，9:16 與 4:5 各一張。4:5 版裁掉 `Z4` 以下、`brand` 改放在頂端 6%。
+
+| 元素 | 內容 | 位置 | 為什麼 |
+| --- | --- | --- | --- |
+| 品牌列 | `cards.brand` | `brand` 左 | 沒聽過 SITCON 的人第一眼看到是誰做的 |
+| 標籤膠囊 | 幕的顏色描邊 + story 名 | `brand` 右 | 讓卡片在動態牆上能被分類、比較 |
+| 日期場地 | `cards.footerDate` + `cards.footerInvite` | `foot` 左 | Campaign 三件事：何時、何地、你也能來 |
+| 網址 | `cards.url` + `cards.hashtag` | `foot` 右 | 去哪裡；hashtag 讓所有卡聚在一起 |
+| 042° | `cards.coordinate` | 宇宙某條軌道旁，極小 | 42 線索（見 §E） |
+
+分享網址只帶 `utm_content=story-<id>`，不帶個人資料。story 的標籤膠囊文字用該 story 的 Z1 copy key（例如 1.7 用 `act1.cmdPlaylistLabel`）。
+
+### 0.5 宇宙場景參數詞彙
+
+`UniverseScene` 的正式欄位由 A0 定；這裡用的意圖詞彙：
+
+- **鏡頭**：遠景（看整個星系）、中景、近景（貼近單一星體）、俯角／平視。
+- **粒子**：commit 粒子，一個 commit 一顆；「點亮比例」0–1。
+- **星雲**：背景的柔光密度。
+- **行星**：語言與 repo；大小依占比。
+- **軌道**：agent 與 session；數量、亮度。
+- **黑洞**：大小依問題數；漩渦速度。
+- **調色盤**：依幕（motion-grammar §8）。
+- **焦點**：哪一個星體被打亮，其餘降到 40%。
+
+相鄰 story 的鏡頭移動距離盡量小，換幕時才做大移動：序幕從遠處落進星系，第一幕在星系的盤面上，第二幕拉到一顆行星（你）和它的軌道，第三幕鏡頭轉向星系中心的黑洞。
+
+### 0.6 頁面清單
+
+| # | 畫面 | 幕 | 時長 | 跳過條件（摘要） |
+| --- | --- | --- | --- | --- |
+| F1–F5 | 進入流程 | — | 互動 | — |
+| P0 | 你的 Agent 們運算中 | 序幕 | 5s | 不跳過（問卷版除外） |
+| X1 | 換幕卡 EXPLORE | 一 | 1.6s | 第一幕全空時跳過 |
+| 1.1 | 第一個答案 | 一 | 7s | 無 git 也無 agent |
+| 1.2 | 一年份的答案 | 一 | 8s | commit < 1 |
+| 1.3 | 你的宇宙組成 | 一 | 8s | 語言 < 1 |
+| 1.4 | 技術年齡 | 一 | 7s | 可計分的工具與語言 < 3 |
+| 1.5 | 感情狀態 | 一 | 8s | commit < 30 或無類型達門檻 |
+| 1.6 | 三個答案的旅程 | 一 | 9s | repo < 1 |
+| 1.7 | 年度指令歌單 | 一 | 互動 + 6s | shell 關閉或指令 < 4 種 |
+| 1.8 | 寫 code 地點 | 一 | 8s | 無地點達門檻 |
+| 1.9 | 時光機 | 一 | 7s | 無 GitHub |
+| 1.10 | 最像你的名人 | 一 | 12s | commit < 30 |
+| X2 | 換幕卡 CONNECT | 二 | 1.6s | 沒有 agent 時改播 2.0 |
+| 2.0 | 今年你幾乎都自己來 | 二 | 5s | 只在沒有 agent 時出現 |
+| 2.1 | 你的 Agent 陣容 | 二 | 8s | 沒有 agent |
+| 2.2 | 最常生氣的理由 | 二 | 9s | 語意關閉或不滿訊息 < 10 |
+| 2.3 | 怎麼合作 | 二 | 8s | 語意關閉或 session < 5 |
+| 2.4 | Mostly Harmless? | 二 | 8s | Leak 模組關閉 |
+| 2.5 | 你的 Agent 人格 | 二 | 10s | 人類訊息 < 30 |
+| 2.6 | 你的宇宙雙胞胎 | 二 | 互動或 7s | 後端未宣告、或已拒絕過 |
+| X3 | 換幕卡 QUESTION | 三 | 3.2s | 不跳過 |
+| 3.1 | 三個為什麼 | 三 | 12s | 沒有 agent |
+| 3.2 | Agent 給你的評語 | 三 | 互動 | 語意關閉（沒有評語） |
+| 3.3 | 由你帶著問題來 | 三 | 互動 | 不跳過 |
+| 3.4 | 片尾 | 三 | 8s | 不跳過 |
+| K | 卡片頁 | — | 互動 | — |
+| Q0–Q14 | 問卷 | — | 互動 | — |
+| O1–O6 | /wall、/settings、/me、/privacy、/groups、/admin | — | — | — |
+
+21 個 story = P0 + 1.1–1.10 + 2.1–2.6 + 3.1–3.4。換幕卡（X1–X3）和 2.0 不計入。
+
+---
+
+## F. 進入流程
+
+整段流程宇宙持續存在：鏡頭在星系外的遠景，粒子尚未點亮（還沒有資料）。頁與頁之間不硬切：舊頁前景整頁退場，新頁元素依各自時間進場，宇宙 tween `duration.scene`，鏡頭每一步往星系靠近一點，暗示「越來越接近你的宇宙」。按鈕與輸入元件是 A2 的 KV 風格 Base UI。
+
+### F1 首頁 `/`
+
+- **意圖**：「這是 SITCON 給程式人的年度回顧，三分鐘、資料不離開電腦，我想拆開看看。」
+- **主角**：`flow.homeTitle`（Unwrapped 字標）。
+- **宇宙**：遠景，整個星系在畫面下半部緩慢自轉；粒子未點亮，只剩星雲與 halftone 外輪廓。上一頁：無。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 識別列 | `flow.homeKicker` | Z1 上緣，左 | 回答「這是誰、給誰」：SITCON、2026、程式人 | 0ms | 整頁 |
+| 字標 | `flow.homeTitle` | Z1–Z2 交界，左，最大字級 | 主角；Wrapped 的聯想讓人一秒懂這是年度回顧 | 120ms，hero | 整頁 |
+| 副標 | `flow.homeSubtitle` | 字標下方 | PLAN 指定的開場副標；把 42 的典故留給懂的人，不解釋 | 360ms | 整頁 |
+| 主按鈕 | `flow.homeStart` | Z3 下緣，滿寬，Orbit Blue | 唯一主要行動；「拆開」呼應名稱 | 600ms | `scale.press` 後整頁 |
+| 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
+| 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
+| 隱私連結 | `flow.homePrivacy` → `/privacy` | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮 | 800ms | 整頁 |
+
+- **跳過規則**：無。
+- **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
+- **無障礙**：頁面 `<h1>` 是 `flow.homeTitle`；不用 announce。
+
+### F2 勾選模組 `/start`
+
+- **意圖**：「我知道每個開關讀什麼、送什麼，而且決定權在我。」
+- **主角**：模組清單（6 個開關）。
+- **宇宙**：比 F1 近一步；每打開一個本機模組，星系裡對應的區域亮起一點（git → 盤面粒子、agent → 軌道、shell → 外圈 ASCII 點、semantic → 黑洞輪廓、leaks → 粉紅訊號點），關掉就暗下來。用圖說明「這個開關影響什麼」，不必多寫字。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 步驟點 | 3 個點，第 1 個亮 | Z1 上緣 | 讓人知道只有三步；用點不用字 | 0ms | 整頁 |
+| 標題 | `flow.modulesTitle` | Z1 | 把決定交給使用者的問句 | 80ms | 整頁 |
+| 模組列 ×6 | 名稱（`flow.module*`）+ Switch | Z2–Z3，清單 | 主角；每個模組都能單獨關閉（PLAN） | 160ms 起，`stagger.item` | 整頁 |
+| 讀／送說明 | `flow.module*Reads`、`flow.module*Sends`，收在 `flow.moduleDetails` Collapsible | 每列下方，預設收合 | 想查證的人展開；不想看的人不被文字淹沒 | 跟隨該列 | Collapsible 收合 `duration.exitFast` |
+| GitHub 登入 | `flow.githubLogin`；登入後 `flow.githubLoggedIn` | GitHub 列右側 | GitHub 走 OAuth，不經過字串，所以動作在這裡 | 跟隨該列 | — |
+| 暱稱欄 | `flow.nicknameLabel` | GitHub 關閉或未登入時取代登入鈕 | 卡片上需要一個名字；只在沒有 GitHub 時才問 | GitHub 關閉時 `duration.ui` | `duration.exitFast` |
+| email 欄 | `flow.emailLabel` + `flow.emailHint`；`flow.emailAdd` | 本機 git 列展開區 | collector 用 email 篩 commit；hint 回答「要 email 做什麼」 | 本機 git 開啟時 | git 關閉時收起 |
+| story 數 | `flow.modulesStoryCount` | 下一步按鈕左側 | 把取捨變成數字：關掉模組會少幾張，不用解釋 | 隨開關即時 count | — |
+| 下一步 | `flow.next` | Z4，滿寬 | 唯一前進動作 | 400ms | 整頁 |
+
+- **跳過規則**：「我沒有 agent」入口進來時，語意分析預設關閉並標成不可用（沒有 agent 可判讀）。
+- **分享框**：無。
+- **無障礙**：Switch 的 label 是模組名；切換時 announce `flow.modulesStoryCount`。
+
+### F3 prompt
+
+- **意圖**：「複製、貼給 agent，就這樣。」
+- **主角**：prompt 區塊。
+- **宇宙**：再近一步；星系中心出現一個微弱的閃爍點（之後 collector 跑起來的位置）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 步驟點 | 第 2 個亮 | Z1 上緣 | 同 F2 | 0ms | 整頁 |
+| 標題 | `flow.promptTitle`；沒有 agent 時 `flow.promptTitleNoAgent` | Z1 | 告訴使用者這段字是給誰的 | 80ms | 整頁 |
+| prompt 區塊 | `flow.promptIntro`、`flow.promptRun`（collect）、`flow.promptLabel`（只在語意開啟時）、`flow.promptRun`（finalize）、`flow.promptReport`；沒有 agent 時只有一行 npx | Z2，等寬字、可捲動 | 主角；內容就是要貼的東西，不另外摘要 | 160ms，逐行 | 整頁 |
+| 複製鈕 | `flow.promptCopy`；成功後 Toast `flow.promptCopied` | prompt 區塊右上 | 一鍵複製；Toast 確認不用另外說明 | 400ms | — |
+| 前進鈕 | `flow.promptDone` | Z4，滿寬 | 使用者自己回報「拿到了」，網站不猜 | 480ms，複製後才變主要色 | 整頁 |
+| 上一步 | `flow.back` | Z4 左，文字按鈕 | 改模組 | 480ms | 整頁 |
+
+- **跳過規則**：無。
+- **分享框**：無。
+- **無障礙**：複製成功時 announce `flow.promptCopied`。
+
+### F4 貼上字串
+
+- **意圖**：「貼上就好，錯了它會告訴我怎麼修。」
+- **主角**：貼上框。
+- **宇宙**：貼上的當下，字串開頭的 `SC42` 四個字元化成粒子飛進星系中心（42 線索）；解碼成功時中心亮起。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 步驟點 | 第 3 個亮 | Z1 上緣 | 同 F2 | 0ms | 整頁 |
+| 標題 | `flow.pasteTitle` | Z1 | 一個動作，一句話 | 80ms | 整頁 |
+| 貼上框 | placeholder `flow.pastePlaceholder`；拖放提示 `flow.pasteDrop` | Z2 | 主角；placeholder 直接示範字串長相，拖放提示給拿到 sc42.txt 的人 | 160ms | 成功時 morph 進 F5 |
+| 狀態列 | `flow.pasteChecking`；錯誤 `flow.err*`；警告 `flow.warnNonce` | 貼上框正下方 | 每一種錯誤對應一句「怎麼修」，不說技術原因 | 有狀態時 `duration.ui` | `duration.exitFast` |
+
+- **跳過規則**：無。
+- **分享框**：無。
+- **無障礙**：狀態列是 `role="status"`；錯誤時 announce 對應 `flow.err*`。
+
+### F5 這是你交出的全部資料
+
+- **意圖**：「原來只有這些數字，我放心了。」
+- **主角**：依模組分組的資料清單。
+- **宇宙**：粒子依實際 commit 數一次點亮到 30%（預告），鏡頭停在星系邊緣。按 `flow.dataStart` 時以 `duration.morph` 落進星系，接到 P0。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題 | `flow.dataTitle` | Z1 | PLAN 指定的句子；直接說明這頁的用途 | 0ms | 整頁 |
+| 判讀者 | `flow.dataAgent`（meta 的 agent 名稱） | 標題下方小字 | 讓使用者知道評語是誰寫的 | 120ms | 整頁 |
+| 模組分組 ×n | 組名沿用 `flow.module*`；欄位標籤 `flow.field*`；值為解碼後的數字、字典名稱；每組附 `flow.dataRange` | Z2–Z3，可捲動 | 主角；字典 id 換回名稱，人看得懂 | 200ms 起，`stagger.item` | 整頁 |
+| 原始內容 | `flow.dataRaw` Collapsible，內含解碼後 JSON；第一行是 `SC42.1` 前綴，`42` 微亮 | 清單最後 | 給想逐字檢查的人；`SC42` 是 42 線索 | 跟隨清單 | — |
+| 開始鈕 | `flow.dataStart` | Z4，滿寬，固定在底部 | 開始 story 的唯一入口 | 400ms | morph |
+
+- **跳過規則**：關閉的模組整組不出現。
+- **分享框**：無。
+- **無障礙**：每組是 `<section>`，組名為標題。
+
+### F6 GitHub 回呼 `/auth/github`
+
+- **意圖**：「等一下就好；失敗也有路走。」
+- **主角**：狀態文字。
+- **宇宙**：同 F2，不動。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 狀態 | `flow.authLoading`；失敗 `flow.authFailed` | Z2 中央 | 主角；OAuth 往返有延遲，要讓人知道正在發生什麼 | 0ms | 整頁 |
+| 重試 | `flow.authRetry` | 失敗時，狀態下方 | 最常見的恢復方式 | 失敗時 | — |
+| 改填暱稱 | `flow.authSkip` | 重試旁，文字按鈕 | GitHub 是選填，不能卡住流程 | 失敗時 | — |
+
+- **無障礙**：狀態為 `role="status"`。
+
+---
+
+## P0 序幕：你的 Agent 們運算中
+
+- **意圖**：750 萬年對上 30 秒，主題典故在第一秒就到位；接著「你的宇宙」第一次被點亮。
+- **主角**：進度條。
+- **時長**：5s。
+- **宇宙**：接 F5 的 morph。0–2000ms 粒子全暗、星雲緩慢呼吸；2000ms 時所有 commit 粒子在 900ms 內由中心向外點亮（點亮比例 0→1），調色盤從 cream 轉 Orbit Blue 的前奏。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 進度條 | 0→3% 緩慢爬升，2000ms 時以 `spring.calm` 衝到 100% | Z2 中央，寬 70% | 主角；「看起來要算很久」的視覺笑點 | 120ms | 整頁 |
+| 預估時間 | `act1.etaLong` | 進度條下方 | 典故本身 | 240ms | 2000ms 時 `duration.exit` |
+| 完成句 | `act1.etaDone`（`{seconds}` = collector 實際耗時，沒有就用 30） | 同上位置 | 反轉：真正的運算只花你的 agent 幾十秒 | 2120ms | 整頁 |
+
+- **跳過規則**：不跳過。問卷版（只有問卷的人）不播 stories，所以沒有 P0。
+- **分享框**：進度條停在 100% + `act1.etaDone`；宇宙為全亮的第一幀。標籤膠囊用 `act1.computingAnnounce`。
+- **無障礙**：announce `act1.etaLong`，2000ms 後 announce `act1.etaDone`。
+
+## X1 換幕卡 EXPLORE
+
+- **意圖**：「接下來是你和程式碼的一年。」
+- **主角**：`act1.actKeyword`。
+- **時長**：1.6s（`duration.actCard`）。
+- **宇宙**：`duration.actScene`：調色盤轉 Orbit Blue／Celestial Blue；鏡頭從遠景降到盤面的中景。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 關鍵字 | `act1.actKeyword` | Z2 中央，粗體大字，Orbit Blue | VI 的三個關鍵字，讓人知道換幕了 | 0ms，hero | 1380ms |
+| 幕名 | `act1.actName` | 關鍵字下方 | 對上全篇的「答案」語彙 | 120ms | 1380ms |
+
+- **跳過規則**：第一幕所有 story 都被跳過時，X1 也跳過。
+- **分享框**：無（不計入 21 個 story）。
+- **無障礙**：announce `act1.actName`。
+
+---
+
+## 第一幕 答案（EXPLORE，Orbit Blue）
+
+### 1.1 第一個答案
+
+- **意圖**：「啊，我記得那個晚上。」用一個時間點把人拉回年初。
+- **主角**：第一個 commit 的日期時間（大數字）。
+- **時長**：7s。
+- **宇宙**：接 X1。鏡頭推到近景，只有一顆粒子亮著（第一個 commit），其他粒子降到 15%；第二段時，旁邊出現第一條微弱軌道（第一次請 agent）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 1 | `act1.firstCommitLabel` | Z1 | 說明大數字是什麼 | 120ms | 整頁 |
+| 日期時間 1 | `act1.dateTime` ← `git.firstCommitAt` | Z2 上半，最大字級，`tabular-nums` | 主角；時間（例如 01:13）本身就是故事 | 360ms，hero，時間的分鐘數 count-up | 整頁 |
+| 標籤 2 | `act1.firstAgentLabel` | Z3 | 對照：你什麼時候開始找 agent | 3200ms | 整頁 |
+| 日期 2 | `act1.dateOnly` ← `agent.firstPromptAt` | 標籤 2 下方，中字級 | 第二個時間點；比主角小一級，不搶 | 3440ms | 整頁 |
+
+- **跳過規則**：沒有 git 就以「日期 2」當主角、刪掉 1；沒有 agent 就刪掉標籤 2 與日期 2；兩者皆無則跳過整頁。
+- **分享框**：兩個時間點。
+- **無障礙**：announce `act1.firstCommitLabel` + 日期時間；有第二段時接著 announce `act1.firstAgentLabel` + 日期。
+
+### 1.2 一年份的答案
+
+- **意圖**：「原來我寫了這麼多。」數字和粒子一起長出來。
+- **主角**：commit 數。
+- **時長**：8s。
+- **宇宙**：粒子點亮比例與 commit 數的 count-up 同步，從 15% 到 100%：一個 commit 一顆粒子，數字和畫面說同一件事。鏡頭拉回中景。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| commit 數 | `git.commits`（count-up）+ `act1.yearCommitsUnit` | Z2，最大字級，左 | 主角；全篇第一個「答案」 | 240ms，count-up 約 1500ms | 整頁 |
+| 活躍天數 | `git.activeDays` + `act1.yearActiveDaysUnit` | Z3 左欄 | 補足「頻率」：同樣的數量，天天寫和一次爆發是兩種人 | 主數字落定 +120ms | 整頁 |
+| 改動行數 | `git.linesAdded + git.linesDeleted` + `act1.yearLinesUnit` | Z3 右欄 | 補足「份量」 | 活躍天數 +`stagger.item` | 整頁 |
+| 第 42 個 commit | `act1.year42` ← `git.commit42At` | Z4，小字，40% 不透明 | 42 線索：不解釋，讓看到的人自己發現 | 5200ms | 整頁 |
+
+- **跳過規則**：commit < 1 跳過。commit < 42 時不顯示第 42 個。只有 GitHub 沒有本機 git 時，commit 數改用 GitHub 貢獻數，改動行數不顯示。
+- **分享框**：三個數字；第 42 個 commit 保留（截圖的人會被問「42 是什麼」）。
+- **無障礙**：announce 「{commits} commits、{activeDays} 天有寫 code、{lines} 行改動」，由三個 copy key 加數字組成。
+
+### 1.3 你的宇宙組成
+
+- **意圖**：「這就是我的星系。」
+- **主角**：最大的那顆行星。
+- **時長**：8s。
+- **宇宙**：語言變成行星，依改動行數占比決定大小，沿盤面排開；最大的一顆被打亮（焦點），其他 60%。這一頁的主圖就是宇宙本身，DOM 只放標籤。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 行星數 | `git.languages.length` + `act1.planetsUnit` | Z1，大字 | 回答「幾種」；數字比句子快 | 120ms，count-up | 整頁 |
+| 最大行星標籤 | `act1.planetLabel`（語言名 + 占比） | 貼在最大行星旁（由 renderer 回傳的螢幕座標，經 CSS 變數定位） | 主角的名字；占比讓大小有意義 | 行星長大後，約 1400ms | 整頁 |
+| 其他行星名 | 語言名（字典），無占比 | 各自行星旁，小字 | 認得出是哪些語言就夠；占比已經由大小表達 | 1600ms 起，`stagger.item` | 整頁 |
+| 巴別魚徽章 | 插畫 + `act1.babelFish` | Z3 右下 | 五種語言以上的獎勵，給人截圖的理由 | 3600ms，`spring.calm` | 整頁 |
+
+- **跳過規則**：沒有任何可辨識的語言時跳過。語言 < 5 不出現徽章。行星最多畫 8 顆，其餘合併成一團不標名的小粒子。
+- **分享框**：宇宙 + 標籤 + 徽章。
+- **無障礙**：announce `act1.planetsAnnounce`。
+
+### 1.4 技術年齡
+
+- **意圖**：「我的工具年紀比我大。」帶點自嘲的身分感。
+- **主角**：出生年份。
+- **時長**：7s。
+- **宇宙**：鏡頭微微後退，星光變暗變暖（調色盤往 Celestial Blue 的低亮度偏），暗示「來自過去的光」。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.techAgeLabel` | Z1 | 定義這個數字 | 120ms | 整頁 |
+| 年份 | `derived.techBirthYear` + `act1.techAgeUnit` | Z2，最大字級 | 主角；從 2026 往回數，數字越小越好笑 | 360ms，從 2026 倒數 count-up | 整頁 |
+| 凶手 | `act1.techAgeCulprits` + 兩個膠囊（工具名 + 誕生年，例如 `make 1976`） | Z3 | 給年份一個理由；誕生年讓人一看就懂為什麼 | 年份落定 +120ms，`stagger.item` | 整頁 |
+
+- **跳過規則**：可對到誕生年的工具與語言 < 3 時跳過。
+- **分享框**：年份 + 凶手。
+- **無障礙**：announce「{label} {year}{unit}，{culprits}：{a}、{b}」。
+
+### 1.5 你和程式碼的感情狀態
+
+- **意圖**：「三角戀，太準了。」把行為模式說成關係梗。
+- **主角**：感情狀態徽章（插畫 + 名稱）。
+- **時長**：8s。
+- **宇宙**：對應類型的行星排列：單身＝很多小行星各自分散；穩定交往＝一顆大行星；三角戀＝兩顆行星互相繞；遠距離＝行星分散在盤面兩端；藕斷絲連＝一顆暗行星重新亮起；一言難盡＝行星軌跡打結。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.relationLabel` | Z1 | 設定玩笑的框架 | 120ms | 整頁 |
+| 徽章 | 六型之一的插畫 + `act1.relation*` 名稱 | Z2 中央 | 主角；徽章也出現在 A 卡，這裡先建立記憶 | 600ms，hero，`spring.calm`（不過衝：這不是慶祝型揭曉） | 整頁 |
+| 證據句 | `act1.relation*Why` | Z3 | 一句話的理由，讓梗站得住 | 徽章 +400ms | 整頁 |
+
+- **跳過規則**：commit < 30 或沒有任何類型達門檻時跳過。判定規則與門檻屬於 B3／A4a；一言難盡需要 force push 的次數（見 data-needs 缺口 G-3），沒有時只用 revert 判定，證據句改成只寫 revert（`{force}` 以 0 呈現前先隱藏該段，見 copy-review 的待決事項）。
+- **分享框**：徽章 + 證據句。
+- **無障礙**：announce `act1.relationLabel` + 名稱 + 證據句。
+
+### 1.6 三個答案的旅程
+
+- **意圖**：「這三個 repo 就是我的一年。」
+- **主角**：一條 1–12 月的時間軸，上面三條軌跡。
+- **時長**：9s。
+- **宇宙**：三顆 repo 行星從盤面升起，排成一列，與時間軸三條軌跡左右對齊（行星在左，軌跡往右延伸）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.journeyLabel` | Z1 | PLAN 的 story 名，延續「答案」語彙 | 120ms | 整頁 |
+| 月份刻度 | 1–12（數字，非 copy） | Z2 頂端 | 時間軸的座標；數字不用翻譯 | 240ms | 整頁 |
+| 軌跡 ×3 | 從 `repo.startDate` 畫到年底的線，用 `pathLength` 畫出 | Z2，三列 | 主角；開始日由起點位置表達，不用寫字 | 480ms 起，每條間隔 600ms | 整頁 |
+| repo 名 ×3 | 公開 repo 名，或 `act1.privateRepo` | 每條軌跡左端上方 | 認得出是哪個；私人 repo 不洩漏名稱（PLAN） | 隨軌跡 | 整頁 |
+| 最熱月 | 實心點 + `act1.journeyPeak`（只在第一條標字） | 各軌跡上 | 用一個點標出高峰；字只標一次，其餘靠圖例學會 | 軌跡畫完 +200ms | 整頁 |
+| 最長連續 | 該段軌跡加粗 + `act1.journeyStreak` | 加粗段下方 | 堅持的證據 | 最熱月 +300ms | 整頁 |
+
+- **跳過規則**：repo < 1 跳過；只有 1 或 2 個就畫 1 或 2 條。最長連續 < 3 天不標。
+- **分享框**：時間軸全圖。
+- **無障礙**：每條 announce `act1.journeyAnnounce`。
+
+### 1.7 年度指令歌單（先猜再揭曉）
+
+- **意圖**：「我以為是 git，結果是 cd。」先參與，再被揭曉。
+- **主角**：第一階段是四個選項；第二階段是排行榜。
+- **時長**：互動（等作答）+ 揭曉 6s。
+- **宇宙**：第一階段星系外圈的 ASCII 點緩慢旋轉（shell 的視覺代表）；揭曉時，前 10 名指令變成 10 顆依次數排列的小星，第一名最亮。
+
+第一階段（等作答）：
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 問題 | `act1.cmdGuessQuestion` | Z1 | 互動的指令 | 120ms | 選擇後 `duration.exit` |
+| 選項 ×4 | 第一名 + 第 2–10 名中隨機 3 個；等寬字，44px 以上 | Z2，2×2 格 | 主角；誘答選項取自自己的前 10 名，才有猜的樂趣 | 360ms 起，`stagger.item` | 見下 |
+| 回饋 | 對：`act1.cmdGuessRight`；錯：`act1.cmdGuessWrong`；正確選項描邊，其他降到 40% | 選項下方 | 給結果，不說教；錯了不搖晃（motion-grammar §12） | 選擇後立即 | `duration.holdBeforeAdvance` 後整段退場 |
+
+第二階段（揭曉，從作答後 400ms 起算）：
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.cmdPlaylistLabel` | Z1 | Playlist 的框架 | 0ms | 整頁 |
+| 排行 ×10 | 名次（數字）+ 指令名（等寬字）+ 次數長條（`scaleX`） | Z2–Z3 | 主角；長條讓差距一眼可見，不寫「是第二名的 3 倍」 | 120ms 起，`stagger.item`，第一名最後到並放大 | 整頁 |
+| 打錯字 | `act1.cmdTypo` ← `shell.topTypo` | Z4 | 每個人都有的自嘲時刻，最容易截圖 | 2400ms | 整頁 |
+
+- **跳過規則**：shell 模組關閉或不同指令 < 4 種時跳過。打錯次數 < 3 不顯示打錯字。
+- **分享框**：排行榜 + 打錯字（不含猜題結果）。
+- **無障礙**：選項是 `radiogroup`；揭曉時依序 announce `act1.cmdPlaylistAnnounce`（只播前 3 名，避免太長）。
+- **互動規則**：選項區內停用點擊翻頁；左 1/3 以外的點擊交給選項。8 秒沒作答，進度條呼吸，但不自動前進。
+
+### 1.8 你的寫 code 地點
+
+- **意圖**：「被看穿了。」用一張插畫說出你的生活。
+- **主角**：地點插畫。
+- **時長**：8s。
+- **宇宙**：退到 30% 亮度，讓插畫的 halftone 點陣接手：插畫的點從宇宙的粒子「落下」組成畫面。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.placeLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 插畫 | 8 張之一（見 illustration-briefs） | Z2，滿寬 | 主角；畫面比任何形容詞都準 | 360ms，點陣依 `data-layer` 分層浮現（遠景→主體→細節），每層間隔 300ms | 整頁 |
+| 地點名 | `act1.place*` | Z3 上緣，大字 | 給插畫一個名字 | 插畫完成 +200ms | 整頁 |
+| 證據句 | `act1.place*Why` | 地點名下方 | 為什麼是這裡；讓推測不像算命 | 地點名 +300ms | 整頁 |
+
+- **跳過規則**：沒有地點達到 A4a 的門檻就跳過（PLAN：關聯不夠強就不出現）。只顯示分數最高的一個。
+- **分享框**：插畫 + 地點名 + 證據句。
+- **無障礙**：插畫 `alt` 為地點名；announce 地點名 + 證據句。
+
+### 1.9 時光機
+
+- **意圖**：「我已經寫了八年。」從一年拉長到一生。
+- **主角**：第一個 repo 的年份。
+- **時長**：7s。
+- **宇宙**：鏡頭快速後退到遠景，整個星系縮小成一點，旁邊出現往年的「舊星系」暗點（每年一個），連成一條線。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.timeMachineLabel` | Z1 | 定義年份 | 120ms | 整頁 |
+| 年份 | `github.firstRepoYear` | Z2，最大字級 | 主角 | 360ms，從 2026 倒數 count-up | 整頁 |
+| 第幾年 | `act1.timeMachineYears` | 年份下方 | 把年份換算成有感的數字 | 年份落定 +120ms | 整頁 |
+| 歷年折線 | `github.contributionsByYear` 的小折線，`pathLength` 畫出 | Z3 | 起伏本身就是故事，不寫任何解說 | 2000ms | 整頁 |
+
+- **跳過規則**：沒有 GitHub 或第一個 repo 是 2026 年時跳過。
+- **分享框**：年份 + 第幾年 + 折線。
+- **無障礙**：announce `act1.timeMachineLabel` + 年份 + `act1.timeMachineYears`。
+
+### 1.10 最像你的名人
+
+- **意圖**：「我最像莫札特？！」第一幕的高潮，接到分享卡 A。
+- **主角**：第一名名人卡。
+- **時長**：12s。
+- **宇宙**：三顆星依序亮起並連成星座（星座＝名人的工作風格），第一名那顆最亮；卡片翻面時對應的星閃一下。
+- **參考**：Spotify 的 Top Artist 卡、Trading Cards：卡片背面朝上進場，依序翻面。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act1.celebLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 卡背 ×3 | 星圖紋路，無字 | Z2，扇形疊放 | 製造期待；收藏卡的心智模型 | 360ms，`stagger.item` | 翻面 |
+| 第 3 名卡 | 名字、領域與年代（資料）、相似度 % | 扇形左 | 先揭小的，留住懸念 | 1500ms 翻面 `duration.flip` | 第一名翻面時退到後排 60% |
+| 第 2 名卡 | 同上 | 扇形右 | 同上 | 1500 + `stagger.card` | 同上 |
+| 第 1 名卡 | 名字（最大字級）、領域與年代、相似度 + `act1.celebSimilarity`、兩個理由（`act1.reason*`）、一句軼事（名人資料） | 居中放大 | 主角；理由讓配對可信，也才好分享（PLAN） | 3900ms 翻面，`spring.celebrate` 放大到 1 | 整頁 |
+| 免責 | `act1.celebDisclaimer` | Z4，小字 | PLAN 要求註明只比風格、不代表本人 | 6000ms | 整頁 |
+
+- **跳過規則**：commit < 30 時跳過（六個特徵不可靠）。名人資料要過 G2 才上線；G2 前用占位名單。
+- **分享框**：只放第一名卡（與 A 卡不同：A 卡再加你的數字與感情狀態）。
+- **無障礙**：announce「{celebLabel}：{name}，{celebSimilarity} {pct}%，{reason1}、{reason2}」；第 2、3 名不 announce。
+
+---
+
+## X2 換幕卡 CONNECT
+
+- **意圖**：「接下來是你和 agent。」
+- **主角**：`act2.actKeyword`。
+- **時長**：1.6s。
+- **宇宙**：`duration.actScene`：調色盤轉 Lavender；鏡頭從盤面飛向一顆行星（你），軌道開始出現。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 關鍵字 | `act2.actKeyword` | Z2 中央，Lavender | 同 X1 | 0ms，hero | 1380ms |
+| 幕名 | `act2.actName` | 關鍵字下方 | 同 X1 | 120ms | 1380ms |
+
+- **跳過規則**：沒有 agent 資料時，X2 仍播，後面接 2.0，然後直接進 X3。
+- **無障礙**：announce `act2.actName`。
+
+### 2.0 今年你幾乎都自己來（只在沒有 agent 時）
+
+- **意圖**：「沒有 agent，也是一種答案。」不讓任何人拿到空白的回顧。
+- **主角**：一句話。
+- **時長**：5s。
+- **宇宙**：一顆行星，沒有任何軌道，自己發著光。畫面本身就說明了「沒有軌道」。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 句子 | `act2.soloTitle` | Z3 上緣，大字 | 主角；把缺資料說成一種選擇 | 600ms（先讓人看見沒有軌道的行星） | 整頁 |
+
+- **跳過規則**：有 agent 資料就不出現。
+- **分享框**：行星 + 句子。
+- **無障礙**：announce `act2.soloTitle`。
+
+### 2.1 你的 Agent 陣容
+
+- **意圖**：「我一直在跟這麼多 agent 說話。」
+- **主角**：session 數。
+- **時長**：8s。
+- **宇宙**：你的行星居中，每個 agent 一條軌道，軌道上的亮點＝session（數量多時改用密度）；模型用軌道的線型區分（實線、虛線）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.lineupLabel` | Z1 | 框架 | 120ms | 整頁 |
+| session 數 | `agent.sessions` + `act2.lineupSessionsUnit` | Z2 左上，大字 | 主角；最直觀的「用量」 | 360ms，count-up | 整頁 |
+| agent 名 | 每條軌道旁的 agent 名（字典） | 貼在軌道外緣 | 誰；位置綁軌道，不另做清單 | 軌道畫出時，`stagger.item` | 整頁 |
+| 模型膠囊 | 前 3 個模型名（字典） | Z3 左 | 進階玩家會比較模型 | 主數字 +400ms | 整頁 |
+| 打字數 | `agent.wordsTyped` + `act2.lineupWordsUnit` | Z3 右 | 「你」的投入，和 session 數互補 | 模型 +`stagger.item` | 整頁 |
+| 資料期間 | `act2.lineupRange` | Z4 | 誠實：Claude Code 只保留 30 天，不能假裝是全年（PLAN） | 2400ms | 整頁 |
+| 第 42 則訊息 | `act2.lineup42` | Z4，資料期間下方，40% 不透明 | 42 線索 | 5200ms | 整頁 |
+
+- **跳過規則**：沒有 agent 資料跳過（改播 2.0）。人類訊息 < 42 時不顯示第 42 則。
+- **分享框**：軌道圖 + 數字 + 資料期間。
+- **無障礙**：announce `act2.lineupAnnounce`。
+
+### 2.2 你最常對 Agent 生氣的理由
+
+- **意圖**：「對，我就是一直在說這句。」好笑而不羞辱。
+- **主角**：最常說的不滿（引號大字）+ 百分比。
+- **時長**：9s。
+- **宇宙**：軌道染上一層粉紅雜訊（訊號），但調色盤仍是 Lavender；第二段時鏡頭俯角看整個行星，畫出 24 小時的鐘面環。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.angerLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 不滿引言 | `act2.angerQuote` 包 `act2.anger*`（理由代碼的代表句） | Z2 上半，大字 | 主角；用使用者自己會說的話，而不是分類名稱 | 360ms，逐字（`stagger.grapheme`） | 整頁 |
+| 百分比 | `semantic.anger.top.pct` + `%` | 引言下方右側 | 量化主角 | 引言完成 +120ms，count-up | 整頁 |
+| 24 小時環 | 各時段生氣次數，環上的點陣密度 | Z3，置中，直徑 60% 寬 | 讓人看到「深夜特別暴躁」，不需要文字解釋分布 | 3200ms，`pathLength` 繞一圈 | 整頁 |
+| 高峰句 | `act2.angerPeak` | 環的正下方 | 唯一要點破的數字：倍數 | 環畫完 +200ms | 整頁 |
+| 鬼打牆 | `act2.angerLoop` | Z4 | 最長一次的荒謬感 | 6000ms | 整頁 |
+
+- **跳過規則**：語意分析關閉或不滿訊息 < 10 跳過。高峰倍數 < 1.5 時不顯示環與高峰句。鬼打牆 < 4 輪不顯示。
+- **分享框**：引言 + 百分比 + 高峰句（環也保留）。
+- **無障礙**：announce `act2.angerLabel` + 理由 + 百分比；接著 announce 高峰句。
+
+### 2.3 你和 Agent 們怎麼合作
+
+- **意圖**：「原來我是監工型。」
+- **主角**：最常見型態的百分比 + 名稱。
+- **時長**：8s。
+- **宇宙**：軌道分成 7 段弧，弧長＝各型態占比；最大的一段被打亮（焦點）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.collabLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 百分比 | `semantic.collab.top.pct` + `%` | Z2，最大字級 | 主角 | 360ms，count-up | 整頁 |
+| 型態名 | `act2.collabTypeSuffix` 包 `act2.collab*` | 百分比右側 | 主角的名字 | 落定 +120ms | 整頁 |
+| 一句話 | `act2.collab*Line` | 型態名下方 | 讓沒聽過這個分類的人秒懂 | 型態名 +200ms | 整頁 |
+| 圖例 | 其餘 6 型的名稱（不寫百分比），貼在各自的弧旁 | 宇宙弧上 | 分布已經由弧長表達；標名就夠 | 2400ms，`stagger.item` | 整頁 |
+
+- **跳過規則**：語意分析關閉或判讀的 session < 5 跳過。
+- **分享框**：弧 + 主角百分比 + 型態名 + 一句話。
+- **無障礙**：announce `act2.collabAnnounce` + 一句話。
+
+### 2.4 Mostly Harmless?
+
+- **意圖**：「欸，我真的把 key 貼給它了。」笑著被提醒，最後給一個行動。
+- **主角**：一張逐行印出的收據。
+- **時長**：8s。
+- **宇宙**：暗到 30%；收據從星系中心「印」出來。Signal Pink 只用在警示等級的印章（PLAN 允許 Leak 警示用粉紅）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題 | `act2.leakLabel` | 收據抬頭（Z1） | 典故 + 問號：是不是真的無害？ | 120ms | 整頁 |
+| 總數 | `leaks.total` + `act2.leakTotalUnit` | 收據上段，大字 | 主角的數字 | 360ms，count-up | 整頁 |
+| 來源兩行 | `act2.leakPasted` / `act2.leakRead` + 數字 | 收據中段，左右對齊（收據格式） | 責任分配：你貼的 vs. 它翻到的，這是最有反省價值的區分 | 主數字 +120ms，逐行 `stagger.line` | 整頁 |
+| 類型明細 | 每種密鑰類型（字典名）+ 數量 | 收據中段，逐行 | 收據的細項；具體才會想去輪換 | 來源 +`stagger.line` 逐行，最多 5 行 | 整頁 |
+| 危險等級章 | `act2.leakLevel*` | 收據右下，蓋章 | 一眼看懂嚴重程度 | 3200ms，`scale.heroFrom`（不過衝） | 整頁 |
+| 輪換連結 | `act2.leakRotateLink` | 收據最後一格（Z4） | PLAN：最後一格是輪換金鑰的連結，提醒要能行動 | 4000ms | 整頁 |
+
+- **變體**：總數 0 時，總數換成 `act2.leakZero`，等級章固定 `act2.leakLevelHarmless`，不顯示來源與明細。只出現官方範例 key 時，加上 `act2.leakExampleOnly`，等級章為 Harmless。
+- **跳過規則**：Leak 模組關閉時跳過。
+- **分享框**：收據只保留總數、類型明細、等級章（**不含**來源兩行，避免公開「我親手貼了 key」）；選擇分享時另外提供 Leak 小卡（§K）。
+- **無障礙**：announce `act2.leakAnnounce` + 等級。
+
+### 2.5 你的 Agent 人格
+
+- **意圖**：「我是 HDMI！」第二幕的高潮，身分型卡片（Duolingo 式），接到分享卡 B。
+- **主角**：四字母類型代碼。
+- **時長**：10s。
+- **宇宙**：四條軌道依四軸的位置傾斜；類型揭曉時所有軌道的粒子同時亮一下。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.personaLabel` | Z1 | 和 B 卡同一句，story 與卡片互相認得 | 120ms | 整頁 |
+| 類型代碼 | 四字母（資料） | Z2 上半，最大字級，Lavender | 主角；慶祝型揭曉 | 480ms，逐字母 `stagger.item`，每個字母 `scale.celebrateFrom` + `spring.celebrate` | 整頁 |
+| 暱稱 | `act2.type{CODE}Name` | 代碼下方，大字 | 讓四個字母有意義、好記 | 代碼落定 +200ms | 整頁 |
+| 一句話 | `act2.type{CODE}Line` | 暱稱下方 | 為什麼是這個暱稱 | 暱稱 +200ms | 整頁 |
+| 四軸 ×4 | 左右兩端標 `act2.axis*`，中間的點表示位置；首字母以 Lavender 強調 | Z3 | 揭露組成，讓人看見自己離另一邊多近 | 2800ms 起，`stagger.item`，點從中央滑到位置 | 整頁 |
+| 對照（有問卷結果時） | `act2.personaVsQuiz` + `act2.personaDiff` 或 `act2.personaSame`；不同的字母用 Signal Pink 底線 | Z4 | PLAN：最容易被截圖的反差，呼應「又為什麼相信？」 | 5600ms | 整頁 |
+| 真人 MBTI（有填時） | `act2.personaMbti` | Z4 右，小字 | 「真人 INFP，對 agent 卻是 HDMI」的對比 | 5600ms | 整頁 |
+
+- **跳過規則**：人類訊息 < 30 時跳過。MBTI 在卡片頁填（story 裡不放輸入框，避免和點擊翻頁衝突）；只有在之前填過（例如重看）時才顯示。
+- **分享框**：代碼、暱稱、一句話、四軸；對照句保留。
+- **無障礙**：announce「{personaLabel}：{code}，{name}，{line}」；有對照時接著 announce 對照句。
+
+### 2.6 你的宇宙雙胞胎
+
+- **意圖**：「宇宙裡有個人跟我很像，還送了我一個指令。」
+- **主角**：兩顆星之間的連線。
+- **時長**：未加入時互動；已配對 7s。
+- **宇宙**：你的行星旁邊遠處出現另一顆星，兩者以 `pathLength` 連成星座線（VI：星座與連線代表社群）。
+
+狀態一：尚未加入（只問一次；後端 `meta` 沒有宣告此功能時整頁跳過）
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.twinLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 邀請句 | `optin.twinInvite` | Z2 | 說清楚這是什麼 | 360ms | 整頁 |
+| 年齡勾選 | `optin.twinAdult` | Z3 | PLAN：只限 18 歲以上 | 600ms | 整頁 |
+| 城市 | `optin.twinCityLabel`（Select） | Z3 | 配對只顯示城市 | 600ms | 整頁 |
+| 上傳說明 | `optin.uploads` 包 `optin.twinFields`；`optin.twinNoContact`；`optin.keepUntilEvent` | Z3 下緣，小字 | 勾選前先知道上傳什麼、留多久（PLAN 承諾） | 680ms | 整頁 |
+| 加入／略過 | `optin.twinJoin`（未勾 18 歲時停用）／`optin.decline` | Z4 | 兩個明確的出口 | 760ms | 整頁 |
+
+狀態二：已配對
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.twinLabel` | Z1 | 框架 | 120ms | 整頁 |
+| 連線 | 宇宙中的星座線 | Z2 | 主角；用圖表達「配對」 | 360ms，`pathLength` 900ms | 整頁 |
+| 城市 | `act2.twinFrom` | 另一顆星旁 | 唯一能透露的身分資訊 | 連線完成 +120ms | 整頁 |
+| 禮物 | `act2.twinGift` + 指令名（等寬字，字典內） | Z3 | 「他送你一個他愛用的指令」：讓配對有內容 | 城市 +400ms | 整頁 |
+
+狀態三：已加入但尚未配對：只顯示標籤與 `optin.twinWaiting`，5s。
+
+- **跳過規則**：後端未宣告此功能、使用者曾經拒絕（存在 sessionStorage）、或沒有 agent 資料時跳過。
+- **分享框**：只有狀態二：連線 + 城市 + 禮物指令。
+- **無障礙**：狀態二 announce「{twinLabel}，{twinFrom}，{twinGift}：{command}」。
+
+---
+
+## X3 換幕卡 QUESTION
+
+- **意圖**：從「答案」轉向「問題」。這是主題文案的論點，所以這張比另外兩張多一句。
+- **主角**：`act3.actKeyword`。
+- **時長**：3.2s（`duration.actCardLong`，**待 G1 拍板**；備案是 1.6s 並把轉折句移到 3.1 開頭）。
+- **宇宙**：`duration.actScene`：調色盤轉 Signal Pink；鏡頭從行星轉向星系中心，黑洞第一次出現。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 關鍵字 | `act3.actKeyword` | Z2 上半，Signal Pink | 同 X1 | 0ms，hero | 3000ms |
+| 幕名 | `act3.actName` | 關鍵字下方 | 全篇唯一一次說「問題」 | 120ms | 3000ms |
+| 轉折句 | `act3.actTurnA` + `act3.actTurnB`，中間以「……」連接 | Z3 | PLAN 指定的第三幕轉折；不加任何自己的話 | 900ms，逐行 | 3000ms |
+
+- **跳過規則**：不跳過。
+- **無障礙**：announce `act3.actName` + 轉折句。
+
+## 第三幕 問題（QUESTION，Signal Pink）
+
+### 3.1 三個為什麼
+
+- **意圖**：「我還在追問嗎？」溫和地照鏡子。
+- **主角**：起司（洞＝你問過的「為什麼」）。
+- **時長**：12s，分三段（`stagger.beat` 約 3.6s）。
+- **宇宙**：黑洞在背景緩慢旋轉，亮度 40%；起司插畫浮在前景。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 起司 | 插畫（見 illustration-briefs）；洞的數量 = min(為什麼問句數, 42) | Z2，置中 | 主角；主題文案「起司越多，洞也越多」，洞越多越好 | 120ms 起司出現；第一段開始後洞一個一個打開（每個 40ms） | 整頁 |
+| 問題總數 | `agent.questions` + `act3.whyQuestionsUnit` | Z1，中字級 | 三個數字的分母；也是 C 卡的主數字，先在這裡出現 | 240ms，count-up | 整頁 |
+| 第一段 | `act3.whyKnow` / 百分比 + `act3.whyAskLabel` | Z3 | 主題文案第一問配第一個數字 | 1200ms | 4800ms `duration.exit` |
+| 第二段 | `act3.whyTrust` / 次數 + `act3.timesUnit` + `act3.whyDoubtLabel` | Z3 同位置 | 第二問；你懷疑過 agent 幾次 | 4800ms | 8400ms `duration.exit` |
+| 第三段 | `act3.whyChoose` / 次數 + `act3.timesUnit` + `act3.whyOverrideLabel` | Z3 同位置 | 第三問；你做過幾次自己的決定 | 8400ms | 整頁 |
+| 三數並列 | 三個數字與標籤縮小並排（C 卡的排法） | Z4 | 最後一幀就是 C 卡的中段，讓分享框完整 | 10800ms | 整頁 |
+
+- **跳過規則**：沒有 agent 資料跳過。語意關閉時，三個數字改用詞庫統計（B3）；某一個數字為 0 也照樣顯示（0 本身就是答案）。
+- **分享框**：最後一幀：起司 + 問題總數 + 三數並列。
+- **無障礙**：announce `act3.whyAnnounce`（一次播完，不分段）。
+
+### 3.2 Agent 給你的評語
+
+- **意圖**：「換它評我了。」一整年都是你在評它的答案。
+- **主角**：三句評語卡（三選一）。
+- **時長**：互動（等選擇），選完揭曉 4s。
+- **宇宙**：黑洞亮度升到 100%，漩渦加速；評語卡像從黑洞邊緣被吐出來。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 答案數 | `act3.verdictAnswers`（`{count}` = agent 回覆數，沒有時用 commit 數） | Z1 | PLAN 的鋪陳：你拿了這麼多答案 | 120ms | 2400ms `duration.exit` |
+| 鋪陳 | `act3.verdictListen` | Z1 同位置 | 換它說話的轉場句 | 2400ms | 選擇後 |
+| 來源 | `act3.verdictFrom`（meta 的 agent 名） | Z2 上緣，Signal Pink 小字 | 說清楚是誰評的；也是 C 卡的標題 | 3000ms | 整頁 |
+| 評語 ×3 | `act3.verdictQuote` 包 `semantic.verdicts[i]`（跳脫後顯示） | Z2–Z3，三張可點的卡，垂直排列 | 主角；三選一，選擇權在使用者（PLAN） | 3200ms 起，`stagger.line`，逐字 | 未選的 `duration.exit`；選中的移到中央 |
+| 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 4400ms | 選擇後 |
+
+- **選擇後**：選中的評語以 `spring.calm` 移到 Z2 中央放大（不過衝；評語不是慶祝），400ms 後開始 4s 揭曉，進度條恢復。
+- **跳過規則**：語意關閉（沒有評語）時跳過；C 卡改放 3.3 寫下的問題。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。
+- **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
+- **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。
+
+### 3.3 那麼，就由你帶著問題來吧
+
+- **意圖**：「我要帶什麼問題去？」從線上回顧接到實體年會。
+- **主角**：主題句 `act3.bringQuestion`。
+- **時長**：互動（送出或略過）。
+- **宇宙**：黑洞居中，問題輸入時每打一個字，就有一顆粒子被吸進黑洞（你的問題進入宇宙）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 主題句 | `act3.bringQuestion` | Z1，大字，Signal Pink | 主角；PLAN 指定的結尾行動呼籲 | 120ms，逐字 | 整頁 |
+| 輸入框 | placeholder `act3.questionPlaceholder`；上限 80 字 | Z2 | 讓「帶著問題來」從口號變成動作 | 900ms | 整頁 |
+| 開頭提示 ×3 | `act3.starterWhy`、`act3.starterWhatIf`、`act3.starterShould`（點了插入輸入框） | 輸入框下方，膠囊 | 降低寫第一個字的門檻（PLAN 第 13 題的做法） | 1100ms，`stagger.item` | 開始輸入後 `duration.exitFast` |
+| 上牆勾選 | `act3.wallOptIn`；勾選時展開 `optin.uploads` + `optin.wallFields`、`optin.wallReviewed`、`optin.keepUntilEvent` | 輸入框正下方 | 問題牆把線上接回實體；勾選前先說明上傳什麼 | 有輸入時 `duration.ui` | — |
+| 日期場地 | `cards.footerDateFull` + `cards.footerVenue` | Z3 | 答案已經給完，現在告訴他在哪裡見 | 1400ms | 整頁 |
+| 主行動 | 1/15 23:59（台北）前：`act3.ctaSubmit` + `act3.ctaSubmitDeadline`；之後：`act3.ctaTicket`。Signal Pink 實心 | Z4，滿寬 | 唯一導向 SITCON 的主要按鈕；依日期自動切換（PLAN） | 1600ms | 整頁 |
+| 拿卡 | `act3.ctaCards` | 主行動下方，描邊按鈕 | 播完後去卡片頁的入口；同時送出問題 | 1700ms | morph 到卡片頁 |
+| 送出回饋 | `optin.wallSent`（Toast，只在勾了上牆並送出後） | 底部 | 確認問題已送出，並把「3/13 現場見」再說一次 | 送出時 `duration.ui` | 2s 後 `duration.exitFast` |
+| 略過 | `act3.questionSkip` | 輸入框右上，文字按鈕 | 不想寫也能走 | 1100ms | 整頁 |
+
+- **跳過規則**：不跳過。
+- **分享框**：主題句 + 使用者的問題（有寫時）+ 日期場地；沒寫問題時只有主題句與日期場地。
+- **無障礙**：announce `act3.bringQuestion`；輸入框有可見 label（placeholder 不當 label，label 是 `act3.questionPlaceholder` 的視覺隱藏版）。
+
+### 3.4 片尾
+
+- **意圖**：「So long…」收尾的微笑，給仔細的人一個彩蛋。
+- **主角**：`act3.credits`。
+- **時長**：8s；觸發彩蛋時暫停計時，彩蛋播完 3s 後繼續。
+- **宇宙**：鏡頭慢慢拉遠回到 F1 的遠景，整個星系現在是全亮的（對照首頁的暗）。某條軌道上浮著小小的「42」。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 片尾句 | `act3.credits` | Z2 中央 | 主角；《銀河便車指南》的告別，換成 commits | 360ms，逐詞 | 整頁 |
+| 42 | `act3.creditsClue`，小字，50% 不透明，44px 觸控區 | 宇宙中某條軌道上（Z3 右側） | 線索；PLAN 的「連點 42 十三下」 | 1200ms | 整頁 |
+| 連點回饋 | 每點一下，42 周圍一顆粒子亮起；不顯示次數 | 42 周圍 | 讓人知道有反應，但不洩漏要點幾下 | 點擊時 `duration.press` | — |
+| 彩蛋 1 | `act3.eggMultiply` + `act3.eggMultiplyNote` | Z2，取代片尾句 | 初版文案的算式（PLAN） | 第 13 下後 0ms | 2400ms |
+| 彩蛋 2 | `act3.eggAdd` | 同位置 | 6 + 7 = 13 | 2400ms | 4200ms |
+| 彩蛋 3 | `act3.eggDate` | 同位置，Signal Pink | 定格在 3 月 13 日 | 4200ms | 整頁 |
+
+- **跳過規則**：不跳過。
+- **分享框**：片尾句（彩蛋觸發過則改為彩蛋 3 + 算式）。
+- **無障礙**：announce `act3.credits`；彩蛋觸發時依序 announce 三行。42 的按鈕有 `aria-label` = `act3.creditsClue`。
+
+---
+
+## K. 卡片頁
+
+- **意圖**：「這三張就是我，我要貼出去。」
+- **主角**：C 卡（主卡，campaign 主角）。
+- **宇宙**：從 3.4 以 `duration.morph` 收成卡片的背景：同一個宇宙變成三張卡各自的主體（A 地平線、B 軌道、C 黑洞）。這是 View Transitions 唯一使用的地方（PLAN-impl §2.3）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 卡片輪播 | C、B、A（依序；問卷版只有 B、C），可左右滑；4:5 時同樣 | 畫面中央，卡片佔 80% 寬 | 主角；收藏卡的心智模型；C 放第一張因為它導向 SITCON | morph | — |
+| 頁碼點 | 3 個點 | 輪播下方 | 知道還有幾張，不寫字 | 跟隨 | — |
+| 分享 | `cards.share` | 底部左，主要按鈕 | 在 click handler 裡同步呼叫 `navigator.share({files})` | 600ms | — |
+| 下載 | `cards.download` | 底部右 | 不支援 share 時的主要出口 | 600ms | — |
+| 存圖提示 | `cards.savedHint` | 只在兩者都不支援時，按鈕位置 | iOS 舊版的最後手段 | — | — |
+| 比例切換 | `cards.formatStory` / `cards.formatPost` | 輪播上方，segmented | IG 限動與貼文兩種格式 | 400ms | — |
+| 真人 MBTI | `cards.mbtiLabel` Select（16 型 + `cards.mbtiNone`） | 只在 B 卡被選中時，卡片下方 | B 卡的選填欄位；改了即時重畫 | 輪播到 B 時 `duration.ui` | 離開 B 時 `duration.exitFast` |
+| README 勾選 | `optin.readmeToggle`；展開後 `optin.uploads` 包 `optin.readmeFields`、`optin.readmeVerdict`、`optin.keepUntilDelete`；確認鈕 `optin.agree`／`optin.decline`；完成後 `optin.readmeCopy`、`optin.readmeShortLink`、`optin.deleteLinkLabel` + `optin.deleteLinkHint` | 卡片下方，Collapsible，預設收合 | 長期曝光（PLAN）；預設收合，不打擾只想分享的人 | 800ms | — |
+| Leak 小卡入口 | 第四張卡片（有 Leak 資料且總數 > 0 時） | 輪播最後 | 可選的小卡，不放進三張主卡 | 同輪播 | — |
+| 社群入口 | `cards.toGroups` → `/groups` | 頁尾文字連結 | 跨社群擴散的槓桿；放最後不搶主卡 | 1000ms | — |
+| 重看 | `cards.replay` | 頁尾 | 回到 P0 | 1000ms | — |
+
+- **無障礙**：每張卡的 `alt` 用 `cards.cardAAlt`／`cards.cardBAlt`／`cards.cardCAlt`；輪播可用鍵盤 ←→。
+
+### K-A 程式人格卡（Orbit Blue；依 CONCEPT.jpg A）
+
+| 元素 | 內容 | 位置（1080×1920） | 為什麼 |
+| --- | --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagA` | `brand` | 共用框 |
+| kicker | `cards.aKicker` | Z1 | 定義主角 |
+| 名人名 | 名人資料 | Z1–Z2，最大字級 | 主角：「我最像莫札特」比任何數字都好轉發 |
+| 領域與年代 | 名人資料 | 名字下方 | 讓不認識的人知道他是誰 |
+| 相似度 | 百分比 + `cards.aSimilarity`，Celestial Blue | Z2 | 可比較的數字 |
+| 理由 ×2 | `act1.reason*` | Z2 下半，項目符號 | 有理由才可信 |
+| 三數字 | commits（`cards.aCommits`）、最大語言 %（`cards.aTopLanguage`）、午夜後比例（`cards.aAfterMidnight`） | Z3 | 你的數據，讓卡片不只是名人 |
+| 感情狀態 | `cards.aRelation` + `act1.relation*`，描邊膠囊 | Z3 下緣 | 第二個梗，多一個留言話題 |
+| 免責 | `cards.aDisclaimer` | Z4，極小 | PLAN：註明非本人觀點、非背書 |
+| 底框 | `cards.footerDate`、`cards.footerInvite`、`cards.url`、`cards.hashtag` | `foot` | 共用框 |
+| 主體 | 星球地平線（宇宙離屏渲染） | 下 1/3 | VI 指定 A 卡主體 |
+
+### K-B Agent 人格卡（Lavender；依 CONCEPT.jpg B）
+
+| 元素 | 內容 | 位置 | 為什麼 |
+| --- | --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagB`（問卷版加 `cards.quizEdition`） | `brand` | 共用框；問卷版要誠實標示 |
+| kicker | `cards.bKicker` | Z1 | 定義 |
+| 類型代碼 | 四字母，最大字級 | Z2 上 | 主角，Duolingo 式身分 |
+| 暱稱 + 一句話 | `act2.type{CODE}Name`、`act2.type{CODE}Line` | 代碼下方 | 意義 |
+| 四軸 | `act2.axis*` + 點 | Z3 上 | 組成 |
+| 最常生氣 | `cards.bAnger` | Z3 | 最好笑的一行；問卷版沒有，整行省略 |
+| 最常合作 | `cards.bCollab` | Z3 | 同上 |
+| 真人 MBTI + 資料期間 | `cards.bMbti`（有填才出現）· `cards.bRange` | Z4 | 可比較；誠實標出資料期間 |
+| 底框 | 同 A | `foot` | 共用框 |
+| 主體 | 環繞星球的軌道 | 右側 | VI 指定 B 卡主體 |
+
+### K-C Agent 評語卡（Signal Pink，主卡；依 CONCEPT.jpg C）
+
+| 元素 | 內容 | 位置 | 為什麼 |
+| --- | --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagC`（沒有評語時 `cards.tagQuestion`） | `brand` | 共用框 |
+| kicker | `cards.cKicker`；沒有 agent 時 `cards.cAnswersKicker` | Z1 | 定義主數字 |
+| 主數字 | 問題數（黑洞中央）+ `cards.cQuestionsUnit`；沒有 agent 時 commit 數 + `cards.cAnswersUnit` | Z2，黑洞內 | 主角；黑洞＝尚未解答的問題（VI） |
+| 三個為什麼 | 三數字 + `act3.whyAskLabel`、`act3.whyDoubtLabel`、`act3.whyOverrideLabel`；第一個數字 Signal Pink | Z3 上 | 主題文案的三問；沒有 agent 時省略整列 |
+| 評語標題 | `cards.cFrom`；沒有評語時 `cards.cOwnQuestion` | Z3 | 說清楚是誰說的 |
+| 評語 | 選中的評語（或使用者的問題），粗體大字 | Z3 | 最好回的內容（PLAN） |
+| 行動呼籲 | `cards.cInvite`，Signal Pink | Z3 下緣 | PLAN 指定 |
+| 日期場地 | `cards.footerDateFull`、`cards.footerVenue` | `foot` 左 | C 卡要放完整場地，因為它導向投稿／索票 |
+| 網址、hashtag、QR | `cards.url`、`cards.hashtag`、QR（帶 `utm_content=card-c`） | `foot` 右 | 唯一有 QR 的卡：它是 campaign 主角 |
+| 主體 | 黑洞漩渦 | Z2 | VI 指定 C 卡主體 |
+
+### K-L Leak 小卡（可選）
+
+| 元素 | 內容 | 為什麼 |
+| --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagLeak` | 共用框 |
+| 句子 | `cards.leakCardLine`，`{list}` 由 `cards.leakCardItem` 以頓號串起，最多 3 種 | PLAN 的範例句；只有類型與數量 |
+| 等級章 | `act2.leakLevel*` | 一眼看懂 |
+| 底框 | 同 A | 共用框 |
+
+### K-G 社群卡（`/groups` 產生；滿 10 人）
+
+| 元素 | 內容 | 為什麼 |
+| --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagGroup` | 共用框 |
+| 群組名 | `cards.groupKicker` | 主角：每個群組都想貼自己那張 |
+| 人數 | `cards.groupMembers` | 規模 |
+| 類型分布 | 16 型中出現過的類型，星點大小＝人數 | 「我們社團都是 HDMI」 |
+| 總 commit | 數字 + `cards.groupCommits` | 集體的答案 |
+| 最常問 | `cards.groupTopQuestion` | 集體的問題 |
+| 底框 | 同 A | 共用框 |
+
+### K-R README 卡（495×195 SVG，伺服器產生）
+
+類型代碼、名人名、（勾選時）評語、`cards.readmeEvent`。版面由 B6a 依此清單做，不加其他元素。
+
+---
+
+## Q. 心理測驗（`/quiz`）
+
+宇宙：鏡頭在星系外（使用者沒有資料，所以粒子不點亮）；每答一題，四條軌道中對應的一條往選擇的方向傾斜一點，結果揭曉時成形。調色盤 Lavender。
+
+### Q0 開場
+
+- **意圖**：「42 題？……好吧。」用一個玩笑開場。
+- **主角**：`quiz.introCount`。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 題數 | `quiz.introCount` | Z2，大字 | 主角；PLAN 的「謊稱 42 題」 | 120ms | 整頁 |
+| 標題 | `quiz.introTitle` | Z1 | 說明這是什麼測驗 | 0ms | 整頁 |
+| 開始 | `quiz.introStart` | Z4 | 唯一行動 | 400ms | 整頁 |
+
+### Q1–Q12 題目頁（共用版型）
+
+- **意圖**：「這題就是我。」每題都是一個熟悉的情境。
+- **主角**：四個選項。
+- **時長**：互動；選完 400ms 自動下一題。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 進度 | `quiz.progress`：Q1 顯示 `1 / 42`；Q2 起改成 `{index} / 13` | Z1 上緣 | 玩笑的載體 | 0ms | — |
+| 玩笑註 | `quiz.jokeNote` | 進度旁，小字 | PLAN：答完第一題後揭穿 | 只在 Q2 出現，Q3 起消失 | `duration.exit` |
+| 情境 | `quiz.q{NN}`（`quiz.q01`–`quiz.q12`） | Z1–Z2 | 題目 | 120ms | `duration.exit`，往左 |
+| 選項 ×4 | `quiz.q{NN}{x}`（`quiz.q01a`–`quiz.q12d`），順序每次隨機 | Z2–Z3，垂直清單，每個 ≥ 44px | 主角 | 240ms 起，`stagger.item` | 選中的 `scale.press` 後整頁 |
+| 上一題 | 圖示按鈕 | Z4 左 | 允許改答案 | 400ms | — |
+
+選項字母對應（B3 計分用）：每題 a、b 屬於前一個字母，c、d 屬於後一個字母。Q1–3：H／L；Q4–6：D／A；Q7–9：M／F；Q10–12：J／I。
+
+### Q13 最後一題
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 進度 | `quiz.progress`（13 / 13） | Z1 上緣 | — | 0ms | — |
+| 題目 | `quiz.q13` | Z1–Z2 | 不計分；把測驗接回主題 | 120ms | 整頁 |
+| 輸入框 | placeholder `act3.questionPlaceholder` | Z2 | 寫下問題 | 360ms | 整頁 |
+| 開頭提示 ×3 | `act3.starter*` | 輸入框下方 | 同 3.3 | 480ms | 開始輸入後收起 |
+| 上牆勾選 | `act3.wallOptIn` 與其說明（同 3.3） | 輸入框下方 | PLAN：問卷版的問題也能上牆 | 有輸入時 | — |
+| 送出 | `quiz.submit` | Z4 | 進結果頁 | 480ms | 整頁 |
+| 跳過 | `quiz.q13Skip` | Z4 左，文字按鈕 | 不想寫也能看結果 | 480ms | 整頁 |
+
+### Q14 結果頁
+
+- **意圖**：「我是 LAFJ 許願池，哈。」
+- **主角**：類型代碼（慶祝型揭曉）。
+- **宇宙**：四條軌道成形並亮起。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標籤 | `act2.personaLabel` + `cards.quizEdition` | Z1 | 和 2.5 同一句；誠實標示問卷版 | 120ms | — |
+| 類型代碼 | 四字母 | Z2 | 主角 | 480ms，同 2.5 | — |
+| 暱稱 + 一句話 | `act2.type{CODE}Name`、`act2.type{CODE}Line` | 代碼下方 | 同 2.5 | +200ms | — |
+| 四軸 | 同 2.5（問卷版每軸只有 4 個位置：3:0、2:1、1:2、0:3） | Z3 | 同 2.5 | 2000ms | — |
+| 拿卡 | `quiz.resultToCards` | Z4，主要按鈕 | 問卷版的 B 卡與 C 卡（C 卡放第 13 題的問題） | 2800ms | — |
+| 對照入口 | `quiz.resultHasData` → `/start` | 拿卡下方 | PLAN：先測驗再貼字串，2.5 會出現對照 | 2900ms | — |
+| 重測 | `quiz.resultRetake` | 頁尾文字按鈕 | — | 2900ms | — |
+
+- **無障礙**：announce「{code}，{name}，{line}」。
+
+---
+
+## O. 其他頁面
+
+### O1 問題牆投影 `/wall`（1920×1080）
+
+- **意圖**：會場上的每個人都看見：大家帶來了什麼問題。
+- **主角**：最新一則問題。
+- **規則**：畫面上只有問題本身和 SITCON 標誌，不放其他文字（C7 規格）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 宇宙 | 第三幕調色盤，黑洞居中，全螢幕 | 背景 | 和線上的第三幕同一個畫面，接回體驗 | — | — |
+| 最新問題 | 使用者文字（跳脫、80 字上限），粗體大字 | 中央，寬 60% | 主角 | 粒子從黑洞飛出聚合成字（1600ms，`ease.move`），聚合完成後文字 crossfade 取代粒子 | 10s 後縮小並漂往邊緣 |
+| 舊問題 | 最近 12 則，小字 | 漂浮在黑洞周圍的軌道上 | 讓牆有密度 | 由最新問題縮小而來 | 超過 12 則時最舊的淡出（`duration.exit`） |
+| SITCON 標誌 | LOGO SVG | 右下角 | 唯一的品牌元素 | — | — |
+
+- 防燒屏：整個畫面每 60s 以 `ease.move` 位移 ±8px。
+- 斷線時不顯示任何錯誤文字，保持最後畫面，自動重連。
+- 無障礙：投影頁不需要 announce。
+
+### O2 `/settings`
+
+- **意圖**：「我知道現在連的是哪個後端，也能安全地換。」
+- **主角**：目前的後端與狀態。
+- 入口只在隱私頁頁尾（C1）。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 |
+| --- | --- | --- | --- |
+| 標題 | `flow.settingsTitle` | 頂部 | 頁面目的 |
+| 目前後端 | `flow.settingsCurrent` + host | 標題下 | 主角 |
+| 狀態 | `flow.settingsOnline`／`flow.settingsOffline`（打 `/v1/meta`） | host 旁 | 連不上時明說核心體驗照常 |
+| 自訂欄 | `flow.settingsCustom` + 輸入框 + `flow.settingsApply` | 中段 | 自架後端的人 |
+| 還原 | `flow.settingsReset` | 自訂欄下方 | 回到預設的出口 |
+| 確認 Dialog | `flow.settingsConfirmTitle`、`flow.settingsConfirmBody`、`flow.settingsConfirm`、`flow.cancel` | Dialog | 不在白名單的後端要確認 host，並說明不能登入 GitHub |
+
+- 動態：Dialog 進場 `duration.ui` + `spring.calm`，退場 `duration.exitFast`。
+- 無障礙：狀態為 `role="status"`。
+
+### O3 `/me` 我的上傳
+
+- **意圖**：「我上傳過什麼，都能一鍵刪掉。」
+- **主角**：上傳清單。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 |
+| --- | --- | --- | --- |
+| 標題 | `optin.meTitle` | 頂部 | 頁面目的 |
+| 清單 | 每列：`optin.kind*` + 保存期限（`optin.keepUntilEvent` 或 `optin.keepUntilDelete`）+ `optin.meDelete` | 主體 | 主角；每一項都能刪（PLAN） |
+| 空狀態 | `optin.meEmpty` | 主體 | 沒上傳時明說 |
+| 刪除確認 | `optin.meDeleteConfirm` + `optin.meDelete` / `flow.cancel`（AlertDialog） | Dialog | 不可逆的動作要確認 |
+| 結果 | `optin.meDeleted`／`optin.meDeleteFailed`（Toast） | 底部 | 明確的回饋（C6b） |
+| 其他裝置 | `optin.meOtherDevice` + `optin.meGithubDelete` | 頁尾 | sessionStorage 只記得這次的上傳；換裝置時用 GitHub 證明身分 |
+
+- 打開 `#del=` 連結時，直接進入該項的刪除確認。
+
+### O4 `/privacy` 隱私頁
+
+- **意圖**：「看完就懂，不像法律文件。」
+- **主角**：十條承諾。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 |
+| --- | --- | --- | --- |
+| 標題 | `optin.privacyTitle` | 頂部 | 用一句問句的語氣代替「隱私權政策」 |
+| 引言 | `optin.privacyIntro` | 標題下 | 交代誰、為什麼、可檢查 |
+| 承諾 ×10 | `optin.p*Title`（粗體）+ `optin.p*Body` | 主體，單欄 | 主角；PLAN 的草稿逐條 |
+| 頁尾 | `optin.privacyMyUploads` → `/me`、`optin.privacySettings` → `/settings` | 頁尾 | /settings 的唯一入口（C1）；刪除入口 |
+
+- 宇宙：靜止的遠景，亮度 30%，不干擾閱讀。
+- 不載入 GTM 的頁面：`/auth`、`/settings`、`/me`（PLAN-impl §2.5）。
+
+### O5 `/groups` 社群卡
+
+- **意圖**：「揪我們社團一起。」
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 |
+| --- | --- | --- | --- |
+| 標題 | `optin.groupsTitle` | 頂部 | 頁面目的 |
+| 說明 | `optin.groupsWhy` | 標題下 | 唯一的規則：10 人門檻 |
+| 加入 | `optin.groupCodeLabel` 輸入 + `optin.groupJoin`；錯誤 `optin.groupNotFound` | 主體上段 | 拿到代碼的人最常見的動作 |
+| 建立 | `optin.groupCreate`，展開 `optin.groupNameLabel` | 主體下段 | 發起人 |
+| 登入要求 | `optin.groupNeedLogin` | 建立與加入按鈕上方 | 說明為什麼要登入（去重） |
+| 上傳說明 | `optin.uploads` 包 `optin.groupFields`、`optin.keepUntilEvent` | 按鈕上方 | 勾選前先知道 |
+| 進度 | `optin.groupProgress`，10 格星點逐一點亮 | 已加入時，主體 | 用星點表達還差幾人 |
+| 分享代碼 | `optin.groupShareCode` | 進度下方 | 擴散 |
+| 社群卡 | K-G | 滿 10 人時取代進度 | 成果 |
+
+### O6 `/admin/questions`（工作人員）
+
+| 元素 | 內容 | 為什麼 |
+| --- | --- | --- |
+| token 欄 | `optin.adminTokenLabel` + `optin.adminEnter` | token 只存在記憶體 |
+| 待審數 | `optin.adminPending` | 工作量 |
+| 問題卡 | 一次一則，使用者文字（跳脫） | 快速審核 |
+| 按鈕 | `optin.adminApprove`、`optin.adminReject` | 鍵盤 A／R |
+| 空狀態 | `optin.adminEmpty` | — |
+
+---
+
+## E. 42 彩蛋位置清單
+
+42 是線索不是主角：沒有一處把 42 印成大字，也沒有一處解釋 42。
+
+| # | 彩蛋 | 位置 | 呈現 |
+| --- | --- | --- | --- |
+| 1 | 第 42 個 commit | 1.2 的 Z4 | `act1.year42`，40% 不透明小字 |
+| 2 | 第 42 則訊息 | 2.1 的 Z4 | `act2.lineup42`，40% 不透明小字 |
+| 3 | SC42 字串開頭 | F4 貼上時、F5 原始內容的第一行 | 貼上時 `SC42` 化成粒子；原始內容裡 `42` 微亮 |
+| 4 | 042° 座標 | 每頁宇宙某條軌道旁、每張分享卡角落 | `cards.coordinate`，renderer 依種子決定是哪條軌道 |
+| 5 | 連點 42 十三下 | 3.4 片尾 | 6 × 7 = 42 → 6 + 7 = 13 → 3 月 13 日 |
+| 6 | 謊稱 42 題 | Q0、Q1 | `quiz.introCount`，Q2 揭穿 |
+| 7 | 起司最多 42 個洞 | 3.1 | 洞數上限是 42，不說明 |
+| 8 | 42 位名人 | 1.10 的名單規模 | 不在畫面上說明（G2 的名單規模） |
+| 9 | ASCII 星系 | collector 終端機輸出 | B4 實作 |
