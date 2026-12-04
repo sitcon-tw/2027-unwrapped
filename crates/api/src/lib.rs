@@ -57,16 +57,21 @@ impl AppState {
 /// Composes every feature router under `/v1`, wraps it in the shared layers, and returns the
 /// app with its OpenAPI document.
 pub fn app(state: AppState) -> (Router, OpenApi) {
+    let cards_runtime = Arc::new(cards::CardsRuntime::new());
     let v1 = OpenApiRouter::new()
         .merge(core::router(&state))
         .merge(github::router(&state))
-        .merge(cards::router())
+        .merge(cards::router(&state, &cards_runtime))
         .merge(twins::router(&state))
         .merge(groups::router(&state))
         .merge(questions::router(&state))
         .merge(events::router(&state));
 
-    let (router, mut api) = OpenApiRouter::new().nest("/v1", v1).split_for_parts();
+    // `/s/{id}` lives at the root: its URL is printed on cards.
+    let (router, mut api) = OpenApiRouter::new()
+        .nest("/v1", v1)
+        .merge(cards::share_router(&state, &cards_runtime))
+        .split_for_parts();
     api.info = InfoBuilder::new()
         .title("Unwrapped API")
         .version(env!("CARGO_PKG_VERSION"))

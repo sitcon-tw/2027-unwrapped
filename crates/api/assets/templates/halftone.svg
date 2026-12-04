@@ -1,0 +1,9 @@
+{#- Seeded halftone starfield (see render::halftone). kind 0 = hollow ring, 1 = dot, 2 = leaf. -#}
+<g>
+{%- for d in dots %}
+{%- if d.kind == 0 %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}" fill="none" stroke="{{ d.color }}" stroke-width="{{ stroke }}" opacity="{{ d.opacity }}"/>
+{%- else if d.kind == 1 %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}" fill="{{ d.color }}" opacity="{{ d.opacity }}"/>
+{%- else %}<ellipse cx="{{ d.x }}" cy="{{ d.y }}" rx="{{ d.r }}" ry="{{ d.r2 }}" transform="rotate({{ d.angle }} {{ d.x }} {{ d.y }})" fill="{{ d.color }}" opacity="{{ d.opacity }}"/>
+{%- endif %}
+{%- endfor %}
+</g>

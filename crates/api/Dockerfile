@@ -14,8 +14,11 @@ ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
     CARGO_TERM_COLOR=never
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-# The twin city list is shared with the web picker; crates/api embeds it with include_str!.
-COPY packages/content/data/cities.json ./packages/content/data/cities.json
+# Shared content that crates/api embeds with include_str!: the twin city list, and for the
+# server-rendered cards (B6a) the exported card copy, the celebrity list and the agent names.
+# The card font lives in crates/api/assets and comes with `COPY crates`.
+COPY packages/content/data/cities.json packages/content/data/server-copy.json packages/content/data/celebrities.json ./packages/content/data/
+COPY packages/codec/dict/agents.json ./packages/codec/dict/agents.json
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked -p unwrapped-api \

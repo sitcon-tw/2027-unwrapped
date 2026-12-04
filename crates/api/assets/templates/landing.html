@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ title }}</title>
+{%- if let Some(meta) = meta %}
+<meta name="description" content="{{ meta.description }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ meta.site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ meta.description }}">
+<meta property="og:url" content="{{ meta.share_url }}">
+<meta property="og:image" content="{{ meta.image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ title }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ meta.description }}">
+<meta name="twitter:image" content="{{ meta.image }}">
+{%- endif %}
+<meta http-equiv="refresh" content="0;url={{ target }}">
+</head>
+<body>
+<p><a href="{{ target }}">{{ target }}</a></p>
+<script>{{ script|safe }}</script>
+</body>
+</html>

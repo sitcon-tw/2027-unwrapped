@@ -4,6 +4,7 @@ import { drawFallback } from './canvas2d'
 import { StillCrossfader } from './crossfade'
 import { type DimRect, GlCore, MAX_DIM_RECTS } from './gl-core'
 import { QualityGovernor, QUALITY_TIERS } from './quality'
+import { createProjector } from './layout'
 import { type FrameState, resolveScene } from './state'
 import { DEFAULT_SCENE_DURATION, SceneTween } from './tween'
 
@@ -45,6 +46,40 @@ export interface UniverseStats {
   /** Drawing-buffer size. */
   width: number
   height: number
+}
+
+/** A body of the scene whose screen position stories may ask for. */
+export type SceneBody = { kind: 'planet'; index: number } | { kind: 'blackHole' }
+
+/** An axis-aligned box in CSS px, origin top-left, y down. */
+export interface ScreenRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where a body of `state` falls in a `width`×`height` CSS-px frame: its
+ * bounding box, origin top-left. Same projection as the shaders. Null when
+ * the body is absent (empty planet slot, no black hole).
+ */
+export function bodyRectIn(
+  state: FrameState,
+  body: SceneBody,
+  width: number,
+  height: number,
+): ScreenRect | null {
+  const target =
+    body.kind === 'planet'
+      ? state.planets[body.index]
+      : { x: state.blackHole.x, y: state.blackHole.y, radius: state.blackHole.radius }
+  if (!target || !(target.radius > 0)) return null
+  const projector = createProjector(state, width, height)
+  const [px, py] = projector.toPx(target.x, target.y)
+  const r = target.radius * state.camera.zoom * projector.unit
+  // The projector's y runs bottom-up (gl_FragCoord); CSS runs top-down.
+  return { x: px - r, y: height - py - r, width: 2 * r, height: 2 * r }
 }
 
 export interface OffscreenOptions {
@@ -391,6 +426,17 @@ export class HalftoneUniverse implements UniverseRenderer {
       markLabel: this.markLabel,
       ...opts,
     })
+  }
+
+  /**
+   * Read-only: where a body will sit once the current scene tween lands, as a
+   * box in CSS px relative to the canvas's top-left corner. Stories use it to
+   * place DOM labels next to planets (storyboard 1.3). Null for absent bodies.
+   */
+  bodyScreenRect(body: SceneBody): ScreenRect | null {
+    const width = this.canvas.clientWidth || this.canvas.width
+    const height = this.canvas.clientHeight || this.canvas.height
+    return bodyRectIn(this.tween.targetState, body, width, height)
   }
 
   pause(): void {

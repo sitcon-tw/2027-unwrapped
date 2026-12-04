@@ -158,7 +158,7 @@ paths:
         Only the fields drawn on the card. Text is length-limited, control characters and
         secret-like strings are rejected. Optional `Authorization: GitHub <token>` binds the card
         to HMAC(github id) so it can later be deleted by signing in again.
-      x-rate-limit: { burst: 5, per_second: 0.05 }
+      x-rate-limit: { burst: 30, per_second: 0.5 }
       security:
         - {}
         - githubIdentity: []
@@ -250,7 +250,7 @@ paths:
       operationId: getShareLanding
       summary: Minimal HTML with OG meta that redirects to the frontend with UTM.
       description: |
-        Redirects (meta refresh + JS) to `FRONTEND_URL?utm_source=share&utm_medium=card&utm_content=card-<kind>`.
+        Redirects (meta refresh + JS) to `FRONTEND_URL?utm_source=unwrapped&utm_medium=link&utm_content=card-<kind>`.
         Not under `/v1` because the URL is printed on cards.
       x-rate-limit: { burst: 60, per_second: 10 }
       responses:

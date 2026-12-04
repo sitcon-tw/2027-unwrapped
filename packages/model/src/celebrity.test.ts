@@ -1,3 +1,4 @@
+import celebritiesJson from '@unwrapped/content/data/celebrities.json' with { type: 'json' }
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -8,6 +9,7 @@ import {
   userZ,
   zToScore,
 } from './celebrity'
+
 import { celebrities, type Celebrity } from './data'
 import { CELEBRITY_FEATURES } from './types'
 import { similarityPermille } from './calibration'
@@ -15,12 +17,27 @@ import { similarityPermille } from './calibration'
 const mk = (id: string, s: Partial<Celebrity['scores']>): Celebrity => ({
   id,
   name: id,
-  field: 'f',
+  discipline: 'd',
   era: 'e',
+  anecdote: 'a',
   scores: { night: 3, burst: 3, volume: 3, iterate: 3, breadth: 3, collab: 3, ...s },
 })
 
 describe('celebrity matching (G2 mean-impute)', () => {
+  it('resolves display fields by id from celebrities.json (never country or region)', () => {
+    const raw = new Map(celebritiesJson.celebrities.map((c) => [c.id, c]))
+    for (const c of celebrities) {
+      const r = raw.get(c.id)!
+      expect(c).toMatchObject({
+        name: r.name_zh,
+        discipline: r.discipline,
+        era: r.era,
+        anecdote: r.anecdote,
+      })
+      expect(c).not.toHaveProperty('country')
+      expect(c).not.toHaveProperty('region')
+    }
+  })
   it('the table has 42 celebrities with six scores each', () => {
     expect(celebrities).toHaveLength(42)
     for (const c of celebrities)
