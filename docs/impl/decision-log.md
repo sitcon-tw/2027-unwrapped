@@ -111,3 +111,8 @@
   - 若 SITCON 堅持在 app 內使用 GTM，設定 `gtmId` 即可回到「只在首頁載入、離開時整頁重新載入」的模式。
   - **待使用者確認**：這和 PLAN.md 原本的描述不同。
 - **keepalive 請求**（revoke、events）改用 `text/plain` body，屬於 CORS simple request，不需要 preflight。登入流程不再等待 revoke 的重試，revoke 改在背景完成。
+- **伺服器產圖（B6a）**：
+  - 文案透過 content 產出的 `server-copy.json` 給 Rust 使用（用測試防止它與 copy deck 脫節），不在 Rust 裡解析 TS。名人名稱一律由伺服器依 id 查表，不採用 client 傳來的文字。
+  - README 卡嚴格照 storyboard，只放類型、名人、評語（可關）與「SITCON 2027 · 3.13」；OG 圖才放完整的活動資訊。
+  - 字型使用官方的 NotoSansTC[wght].ttf（約 12MB，授權 OFL），直接放進 git。
+  - LOGO 暫時以文字字標呈現，等最佳化過的 KV 素材到位後再替換（需要使用者提供 KV 檔）。
