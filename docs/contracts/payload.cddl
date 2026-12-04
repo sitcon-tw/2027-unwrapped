@@ -107,7 +107,10 @@ git-repos = {
   3: permille,  ; weeks where top-2 repos both active and >= 80% of commits ("三角戀")
   4: uint,      ; chronological switches between the top-2 repos ("兩個 repo 輪流，換了 N 次")
 }
-repo-journey = [hash: repo-hash, first: day, hottest-month: month, longest-streak: uint, commits: uint]
+repo-journey = [hash: repo-hash, first: day, hottest-month: month, longest-streak: uint,
+                streak-start: day, commits: uint]
+; longest-streak = days in the longest run of consecutive local days with commits (earliest run on ties);
+; streak-start = its first day; end = streak-start + longest-streak - 1. Storyboard 1.6 draws it as a bold segment.
 
 ; ------------------------------------------------------------------ 2 agent
 agent = {

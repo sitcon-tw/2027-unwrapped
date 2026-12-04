@@ -182,7 +182,7 @@ const git = map({
   16: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint, 5: uint, 6: uint }),
   17: array(uint, 53, 53),
   18: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint }),
-  19: all(array(tuple(int(0, 2 ** 48 - 1), uint, month, uint, uint), 0, 3), sortedDesc(4)),
+  19: all(array(tuple(int(0, 2 ** 48 - 1), uint, month, uint, uint, uint), 0, 3), sortedDesc(5)),
   20: uint,
   21: array(uint, 48, 48),
 })
@@ -297,6 +297,14 @@ function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void
     if ((sessions['5'] ?? 0) > (sessions['0'] ?? 0)) fail(out, '/1/16/5', 'crossDayBursts > bursts')
     if ((sessions['6'] ?? 0) > (sessions['2'] ?? 0))
       fail(out, '/1/16/6', 'longestDaytimeMinutes > longestMinutes')
+    const yearEnd = Date.UTC(2026, 11, 31) / 86400000
+    for (const [i, r] of (g['19'] as number[][]).entries()) {
+      const [, first = 0, , streak = 0, start = 0, repoCommits = 0] = r
+      if (streak < 1 || streak > repoCommits)
+        fail(out, `/1/19/${i}/3`, 'longest streak must be 1..commits')
+      if (start < first) fail(out, `/1/19/${i}/4`, 'streak starts before the repo first day')
+      if (start + streak - 1 > yearEnd) fail(out, `/1/19/${i}/4`, 'streak ends after the year')
+    }
     const tz = (g['15'] as number[][]).length
     if (tz <= 1 && (g['20'] as number) > 0) fail(out, '/1/20', 'tzChanges > 0 with a single offset')
     if (sum((g['7'] as number[][]).map((x) => x[1] ?? 0)) > 1000)

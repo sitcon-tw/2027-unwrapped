@@ -130,6 +130,16 @@ describe('validator rejects', () => {
     ;(q['4']!['5'] as string[])[1] = '去 https://example.com 看'
     expect(issues(q)).toContain('/4/5/1')
   })
+  it('a streak that starts before the repo or runs past the year', () => {
+    const p = full()
+    const row = (p['1']!['19'] as number[][])[0]!
+    row[4] = row[1]! - 1
+    expect(issues(p)).toContain('/1/19/0/4')
+    const q = full()
+    const r = (q['1']!['19'] as number[][])[0]!
+    r[4] = Date.UTC(2026, 11, 31) / 86400000
+    expect(issues(q)).toContain('/1/19/0/4')
+  })
   it('the retired force-push key 14', () => {
     const p = full()
     p['1']!['14'] = 3

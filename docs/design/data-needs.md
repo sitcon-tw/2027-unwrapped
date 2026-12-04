@@ -4,7 +4,7 @@
 
 ## 比對狀態
 
-**待比對。** 寫這份文件時（2026-12-04），A0 還沒有合併：`main` 上沒有 `docs/contracts/`，A0 分支也還沒有 commit。所以下表的「欄位」是 A5 提議的暫定名稱，「A0 矩陣」欄一律是「待比對」。A0 合併後，由 coordinator 指派（或回給 A5）逐列填上 A0 的正式欄位名稱，並把 §3 的缺口逐條結案。
+本表已於 2026-12-04 和 A0 的契約（`docs/contracts/`）逐列比對完成，「A0 矩陣」欄是正式的契約路徑或衍生方式。
 
 欄位命名：`meta.*`、`git.*`、`agent.*`、`shell.*`、`semantic.*`、`leaks.*` 對應 payload 的模組 0–5；`github.*` 是 `GitHubSnapshot`；`derived.*` 是 B3 在 view-model 裡算出來的值；`local.*` 是瀏覽器端的使用者輸入或 sessionStorage；`backend.*` 來自後端 API。
 
@@ -33,7 +33,7 @@
 | `git.languages[]` | 語言 id + 改動行數千分比 | 1.3 行星、A 卡最大語言、1.5 遠距離戀愛、巴別魚門檻 | `git 7`（`[語言 id, 千分比]`，前 12）＋ `git 8` 語言數 → VM `universe-composition` |
 | `git.hourWeekHistogram` | 24×7 整數陣列 | 1.8 地點、A 卡「午夜之後」、名人特徵（深夜比例） | `git 4`（`GitKey.hourWeek`，168 格）；另有 `git 21` 半小時分布（48 格）給末班捷運的 23:00–00:30 |
 | `git.afterMidnightPermille` | 千分比 | A 卡 `cards.aAfterMidnight` | `git 10`（`GitKey.lateNight`，00:00–05:59 千分比）→ `CardsVM.A.lateNight` |
-| `git.repos[]` | 加鹽雜湊 id、commit 數、首次 commit 日、每月 commit 數（12 格）、最長連續天數、最後一次 commit 日 | 1.6 旅程、1.5 感情狀態（集中度、輪流、回鍋）、私人 repo 判斷 | `git 19`（前三名：`[雜湊, 開始日, 最熱的月, 最長連續天數, commit 數]`）＋ `git 18`（repo 計數）。不給每月 12 格與最後 commit 日：旅程只用到最熱的月，回鍋已由 collector 算成 `git 18.2` |
+| `git.repos[]` | 加鹽雜湊 id、commit 數、首次 commit 日、每月 commit 數（12 格）、最長連續天數、最後一次 commit 日 | 1.6 旅程、1.5 感情狀態（集中度、輪流、回鍋）、私人 repo 判斷 | `git 19`（前三名：`[雜湊, 開始日, 最熱的月, 最長連續天數, 最長連續的開始日, commit 數]`；結束日 = 開始日 + 天數 − 1）＋ `git 18`（repo 計數）。不給每月 12 格與最後 commit 日：旅程只用到最熱的月，回鍋已由 collector 算成 `git 18.2` |
 | `git.newReposPerWeek` 或 `git.repos[].firstCommitAt` | 由 repos 衍生 | 1.5 單身 | `git 18.1`（`GitReposKey.created`，今年新開的 repo 數）→ `act1.relationSingleWhy` 的 `{count}` |
 | `git.repoSwitches` | 兩個主要 repo 之間依時間序切換的次數 | 1.5 三角戀 `{count}` | `git 18.4`（`GitReposKey.switches`，collector 依時間序計算兩個主要 repo 間的切換） |
 | `git.revivals` | 閒置 ≥ 90 天後又有 commit 的次數 | 1.5 藕斷絲連 `{count}` | `git 18.2`（`GitReposKey.revived`） |
