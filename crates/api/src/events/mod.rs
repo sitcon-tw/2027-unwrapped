@@ -28,6 +28,10 @@ const TIME_ZONE: &str = "Asia/Taipei";
 pub enum EventName {
     ShareClick,
     CardDownload,
+    /// Arrival on the landing page; `card` is the link's `utm_content` or `direct`.
+    Landing,
+    /// Click on a SITCON call to action; `card` is `cfp` or `tickets`.
+    CtaClick,
 }
 
 impl EventName {
@@ -35,6 +39,8 @@ impl EventName {
         match self {
             Self::ShareClick => "share_click",
             Self::CardDownload => "card_download",
+            Self::Landing => "landing",
+            Self::CtaClick => "cta_click",
         }
     }
 }

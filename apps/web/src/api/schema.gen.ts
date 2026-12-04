@@ -493,7 +493,7 @@ export interface components {
   schemas: {
     EventIn: {
       /** @enum {string} */
-      name: 'share_click' | 'card_download'
+      name: 'share_click' | 'card_download' | 'landing' | 'cta_click'
       /** @description Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>. */
       card?: string
     }

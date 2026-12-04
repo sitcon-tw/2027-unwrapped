@@ -753,7 +753,7 @@ components:
       additionalProperties: false
       required: [name]
       properties:
-        name: { type: string, enum: [share_click, card_download] }
+        name: { type: string, enum: [share_click, card_download, landing, cta_click] }
         card:
           type: string
           description: Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>.
