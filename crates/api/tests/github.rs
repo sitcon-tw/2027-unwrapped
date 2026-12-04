@@ -142,15 +142,15 @@ async fn token_exchange_validates_before_calling_github() {
     let router = common::router(github_config(&gh.uri()));
     let cases = [
         (
-            json!({"code": "", "code_verifier": VERIFIER, "redirect_uri": "http://x.test/a"}),
+            json!({"code": "", "code_verifier": VERIFIER, "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code",
         ),
         (
-            json!({"code": "c", "code_verifier": "short", "redirect_uri": "http://x.test/a"}),
+            json!({"code": "c", "code_verifier": "short", "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code_verifier",
         ),
         (
-            json!({"code": "c", "code_verifier": format!("{VERIFIER}!"), "redirect_uri": "http://x.test/a"}),
+            json!({"code": "c", "code_verifier": format!("{VERIFIER}!"), "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code_verifier",
         ),
         (
@@ -267,4 +267,93 @@ async fn identity_returns_only_the_hmac_of_the_user_id() {
     assert_eq!(id, identity_hmac(state.config.hmac_secret.expose(), 583231));
     let err = verify_github_identity(&state, "gho_bad").await.unwrap_err();
     assert_eq!(err.status(), StatusCode::UNAUTHORIZED);
+}
+
+/// A revoke body sent the way `fetch(..., {keepalive: true})` sends a string: `text/plain`.
+fn text_post(uri: &str, content_type: &str, body: &str) -> axum::http::Request<axum::body::Body> {
+    axum::http::Request::post(uri)
+        .header("content-type", content_type)
+        .body(axum::body::Body::from(body.to_owned()))
+        .unwrap()
+}
+
+#[tokio::test]
+async fn revoke_accepts_text_plain_json_without_preflight() {
+    let gh = MockServer::start().await;
+    // json + three text/plain spellings, each revokes once.
+    revoke_mock(204).expect(4).mount(&gh).await;
+    let router = common::router(github_config(&gh.uri()));
+    let res = send(
+        &router,
+        json_post("/v1/github/revoke", &json!({"token": "gho_revoke_me"})),
+    )
+    .await;
+    assert_eq!(
+        res.status(),
+        StatusCode::NO_CONTENT,
+        "application/json still works"
+    );
+    for ct in [
+        "text/plain;charset=UTF-8",
+        "text/plain",
+        "Text/Plain; charset=\"utf-8\"",
+    ] {
+        let res = send(
+            &router,
+            text_post("/v1/github/revoke", ct, r#"{"token":"gho_revoke_me"}"#),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::NO_CONTENT, "{ct}");
+    }
+}
+
+#[tokio::test]
+async fn revoke_text_plain_gets_the_same_validation() {
+    let gh = MockServer::start().await;
+    revoke_mock(204).expect(0).mount(&gh).await;
+    let router = common::router(github_config(&gh.uri()));
+    for body in [
+        "not json",
+        r#"{"token":"#,
+        r#"{"token":""}"#,
+        r#"{"token":"x","extra":1}"#,
+        r#"{"token":12}"#,
+        "",
+    ] {
+        let res = send(
+            &router,
+            text_post("/v1/github/revoke", "text/plain;charset=UTF-8", body),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{body:?}");
+        assert_eq!(problem_slug(res).await, "bad-request", "{body:?}");
+    }
+    // Another charset is refused rather than misread; other content types as before.
+    let res = send(
+        &router,
+        text_post(
+            "/v1/github/revoke",
+            "text/plain;charset=ISO-8859-1",
+            r#"{"token":"t"}"#,
+        ),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let res = send(
+        &router,
+        text_post(
+            "/v1/github/revoke",
+            "application/x-www-form-urlencoded",
+            "token=t",
+        ),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    // github/token stays JSON only.
+    let res = send(
+        &router,
+        text_post("/v1/github/token", "text/plain", r#"{"code":"c"}"#),
+    )
+    .await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }

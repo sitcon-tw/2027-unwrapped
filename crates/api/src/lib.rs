@@ -8,6 +8,7 @@ pub mod cards;
 pub mod config;
 pub mod core;
 pub mod error;
+pub mod events;
 pub mod github;
 pub mod groups;
 pub mod middleware;
@@ -62,7 +63,8 @@ pub fn app(state: AppState) -> (Router, OpenApi) {
         .merge(cards::router())
         .merge(twins::router(&state))
         .merge(groups::router(&state))
-        .merge(questions::router(&state));
+        .merge(questions::router(&state))
+        .merge(events::router(&state));
 
     let (router, mut api) = OpenApiRouter::new().nest("/v1", v1).split_for_parts();
     api.info = InfoBuilder::new()

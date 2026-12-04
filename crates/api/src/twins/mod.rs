@@ -29,6 +29,10 @@ use crate::middleware::rate_limited;
 /// Feature vector length (B3's fixed order).
 pub const VECTOR_LEN: usize = 32;
 
+/// Per-IP limit on joining, sized for the venue NAT: burst 15, then one every 4 s.
+pub const JOIN_BURST: u32 = 15;
+pub const JOIN_PERIOD: Duration = Duration::from_secs(4);
+
 /// Below this many participants nobody is matched yet ("還在等你的雙胞胎").
 pub const MIN_POPULATION: i64 = 20;
 
@@ -372,8 +376,8 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
     // merged into one method router but keep their own layers).
     rate_limited(
         OpenApiRouter::new().routes(routes!(join)),
-        3,
-        Duration::from_secs(50),
+        JOIN_BURST,
+        JOIN_PERIOD,
         trusted,
     )
     .merge(rate_limited(

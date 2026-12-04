@@ -10,6 +10,14 @@
   - `docs/contracts/openapi.yaml`
   - `CONCEPT.jpg`
 
+## 開工前要知道的決定（2026-12-05）
+
+- **rate limit**：會場 NAT 有數百人共用同一個 IP，`POST /v1/cards` 的額度要比照問題（burst 30），細節見 `crates/api/README.md`。
+- **GitHub 身分驗證**：header 用 `Authorization: GitHub <token>`，並使用 A3 的 HMAC helper。
+- **刪除連結**：格式是 `{frontend}/me#del=<id>.<token>`（B8 產生）。後端只存 token 的雜湊。
+- **字型**：Noto Sans TC 授權為 OFL，放在 `crates/api/assets/fonts/`。Docker image 需要包含這個字型；`Dockerfile.dockerignore` 已有前例，請同步更新。
+- **最後一關**：要上卡片的文字，伺服器端一律再檢查一次密鑰樣式、URL、email，有符合就拒收。
+
 ## 你擁有的路徑
 
 - `crates/api/src/cards/**`

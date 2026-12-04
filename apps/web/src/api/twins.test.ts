@@ -3,12 +3,10 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useStoryServices } from '../data/services'
-import { STORAGE_KEYS } from '../data/storage'
 import { initialState, store } from '../data/store'
-import { hydrateUploads } from '../data/uploads'
-import { initBackend } from './backend'
+import { initBackend, resetBackendForTests } from './backend'
 import { allStorage, json, META_ON, mockFetch, type Route } from './mock-backend.test-helper'
-import { declineTwin, hydrateTwin, joinTwin, leaveTwin, refreshTwin, TWIN_PROBLEM } from './twins'
+import { declineTwin, joinTwin, leaveTwin, refreshTwin, TWIN_PROBLEM } from './twins'
 
 const API = 'https://api.unwrapped.test'
 const ID = 'twinAbCdEfGh12'
@@ -43,6 +41,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   store.setState(initialState())
+  resetBackendForTests()
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -69,7 +68,7 @@ describe('joinTwin', () => {
     expect(calls.some((c) => c.url.includes('/v1/twins'))).toBe(false)
   })
 
-  it('not-joined -> joining -> waiting, recording id and token in sessionStorage only', async () => {
+  it('not-joined -> joining -> waiting, keeping id and token in memory only', async () => {
     const { calls } = await setup()
     expect(store.getState().twin.state).toEqual({ status: 'not-joined' })
     const seen: string[] = []
@@ -87,8 +86,8 @@ describe('joinTwin', () => {
     })
     expect(post.credentials).toBe('omit')
     expect(store.getState().uploads.items).toMatchObject([{ id: ID, kind: 'twin' }])
-    expect(sessionStorage.getItem(STORAGE_KEYS.uploads)).toContain(TOKEN)
-    expect(localStorage.length).toBe(0)
+    expect(JSON.stringify(store.getState().uploads)).toContain(TOKEN)
+    expect(allStorage()).not.toContain(TOKEN)
   })
 
   it('goes straight to matched when the server already has a match', async () => {
@@ -207,27 +206,15 @@ describe('refreshTwin and leaveTwin', () => {
   })
 })
 
-describe('session persistence', () => {
-  it('a reload resumes a joined twin as waiting from sessionStorage', async () => {
+describe('persistence', () => {
+  it('a reload forgets the twin: nothing is in Web Storage (F-WEB-2)', async () => {
     await setup()
     await joinTwin(REQ)
-    store.setState(initialState())
-    await initBackend(false)
-    hydrateUploads()
-    hydrateTwin()
-    expect(store.getState().twin.state).toEqual({ status: 'waiting', id: ID })
-    await expect(refreshTwin()).resolves.toMatchObject({ status: 'matched' })
-  })
-
-  it('declined survives a reload and wins over hydration', async () => {
-    await setup()
     declineTwin()
-    expect(store.getState().twin.state).toEqual({ status: 'declined' })
+    expect(allStorage()).toBe('')
     store.setState(initialState())
-    hydrateUploads()
-    hydrateTwin()
-    expect(store.getState().twin.state).toEqual({ status: 'declined' })
-    expect(localStorage.length).toBe(0)
+    expect(store.getState().twin.state).toEqual({ status: 'not-joined' })
+    expect(store.getState().uploads.items).toEqual([])
   })
 })
 

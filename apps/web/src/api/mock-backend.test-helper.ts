@@ -6,6 +6,7 @@ export interface MockCall {
   method: string
   credentials: RequestCredentials
   mode: RequestMode
+  keepalive: boolean
   authorization: string | null
   body: unknown
   /** location.href at the moment the request was sent. */
@@ -48,6 +49,7 @@ export function mockFetch(routes: Record<string, Route>) {
       method: req.method,
       credentials: req.credentials,
       mode: req.mode,
+      keepalive: req.keepalive,
       authorization: req.headers.get('authorization'),
       body,
       locationAtCall: globalThis.location.href,

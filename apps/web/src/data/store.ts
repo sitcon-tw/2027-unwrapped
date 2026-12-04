@@ -1,8 +1,6 @@
 import type { BackendFeatures, StoreState } from '@unwrapped/model'
 import { useSyncExternalStore } from 'react'
 
-import { readItem, STORAGE_KEYS, writeItem } from './storage'
-
 type Listener = () => void
 type Update<S> = Partial<S> | ((state: S) => Partial<S>)
 
@@ -39,8 +37,8 @@ export const NO_FEATURES: BackendFeatures = {
 }
 
 /**
- * Fresh state. `payload.payload` and the ViewModel stay in memory only; the GitHub token is
- * memory only and cleared right after revoke. Only the twin "declined" flag is read back.
+ * Fresh state. Nothing is read back from storage: the payload, uploads, twin and GitHub
+ * token live in memory only and are lost on reload, on purpose (PLAN-impl §2.5).
  */
 export function initialState(): StoreState {
   return {
@@ -58,12 +56,7 @@ export function initialState(): StoreState {
       githubClientId: null,
     },
     uploads: { items: [] },
-    twin: {
-      state:
-        readItem('session', STORAGE_KEYS.twinDeclined) === '1'
-          ? { status: 'declined' }
-          : { status: 'not-joined' },
-    },
+    twin: { state: { status: 'not-joined' } },
   }
 }
 
@@ -95,26 +88,24 @@ export function useStore<T>(selector: (state: StoreState) => T): T {
 }
 
 // ---------------------------------------------------------------------------
-// Payload string persistence (opt-in)
-
-/**
- * Keep the pasted SC42 string across a reload, only when the user allowed it. It is their own
- * data and only goes to sessionStorage; the decoded payload and ViewModel never do.
- */
-export function rememberPayloadRaw(raw: string | null, allowed: boolean): void {
-  writeItem('session', STORAGE_KEYS.payloadRaw, allowed ? raw : null)
-}
-
-/** The string saved by rememberPayloadRaw, if any. The caller decodes it again. */
-export function restorePayloadRaw(): string | null {
-  return readItem('session', STORAGE_KEYS.payloadRaw)
-}
-
-// ---------------------------------------------------------------------------
 // Twin opt-out
 
-/** Remember "no thanks" for this session so replays skip the twin story. */
+/** Remember "no thanks" for this page lifetime so replays skip the twin story. */
 export function declineTwin(): void {
-  writeItem('session', STORAGE_KEYS.twinDeclined, '1')
   store.setState({ twin: { state: { status: 'declined' } } })
+}
+
+/**
+ * True while the page holds personal data in memory (year data, GitHub data or token, upload
+ * credentials, a joined twin). GTM must not load then, even on an allowlisted route.
+ */
+export function holdsPersonalData(state: StoreState = store.getState()): boolean {
+  return (
+    state.payload.raw !== null ||
+    state.payload.payload !== null ||
+    state.github.snapshot !== null ||
+    state.github.token !== null ||
+    state.uploads.items.length > 0 ||
+    'id' in state.twin.state
+  )
 }

@@ -23,6 +23,11 @@ use crate::error::{ApiError, ApiJson, FieldError, Problem, ProblemKind};
 use crate::github::{GithubIdentity, IdentityHmac, verify_github_identity};
 use crate::middleware::rate_limited;
 
+/// Per-IP limit on creating and joining groups, sized for the venue NAT: burst 15, then one
+/// every 4 s. (Creating is also capped at 3 per GitHub identity per day.)
+pub const POST_BURST: u32 = 15;
+pub const POST_PERIOD: Duration = Duration::from_secs(4);
+
 /// A group's aggregate is shown from this many members on.
 pub const MIN_MEMBERS: i64 = 10;
 
@@ -511,8 +516,8 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
     let limited = |r, burst, period| rate_limited(r, burst, period, trusted);
     limited(
         OpenApiRouter::new().routes(routes!(create)),
-        3,
-        Duration::from_secs(100),
+        POST_BURST,
+        POST_PERIOD,
     )
     .merge(limited(
         OpenApiRouter::new().routes(routes!(get)),
@@ -521,8 +526,8 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
     ))
     .merge(limited(
         OpenApiRouter::new().routes(routes!(join)),
-        5,
-        Duration::from_secs(10),
+        POST_BURST,
+        POST_PERIOD,
     ))
     .merge(limited(
         OpenApiRouter::new().routes(routes!(leave)),
