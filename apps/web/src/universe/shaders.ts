@@ -1,0 +1,367 @@
+/**
+ * GLSL ES 3.00 sources. Three passes:
+ *
+ * 1. HALFTONE (internal resolution, into a texture): splits the frame into a
+ *    screen-space grid, evaluates the density field once per cell (nebula
+ *    blobs, planet discs with a horizon arc, black-hole ring and accretion
+ *    disc, orbit bands) and draws one SDF mark per cell: hollow ring in the
+ *    dark, solid dot in the middle, leaf in the light. A soft nebula glow
+ *    sits underneath.
+ * 2. COMPOSITE (full resolution): upscales pass 1 and draws the crisp
+ *    overlay: dashed orbits, `+` / `○` star marks, star-map lines and the
+ *    042° label.
+ * 3. PARTICLES (full resolution): one instanced point per commit.
+ *
+ * Coordinates: world units are half the short side; camera = centre, zoom,
+ * roll. Dim rects are in GL uv (origin bottom-left).
+ */
+
+export const FULLSCREEN_VS = /* glsl */ `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+`
+
+const COMMON = /* glsl */ `
+uniform vec2 uRes;
+uniform vec4 uCam;       // centre.xy, zoom, roll
+uniform vec4 uDim[4];    // uv rect x0, y0, x1, y1
+uniform vec4 uDimAmt;    // strength per rect
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+vec2 toWorld(vec2 px) {
+  vec2 v = (px - 0.5 * uRes) / (0.5 * min(uRes.x, uRes.y));
+  return rot(uCam.w) * v / uCam.z + uCam.xy;
+}
+
+float dimMask(vec2 uv) {
+  float m = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 r = uDim[i];
+    float f = 0.035;
+    vec2 a = smoothstep(r.xy - f, r.xy + f, uv);
+    vec2 b = 1.0 - smoothstep(r.zw - f, r.zw + f, uv);
+    m = max(m, a.x * a.y * b.x * b.y * uDimAmt[i]);
+  }
+  return m;
+}
+`
+
+export const HALFTONE_FS = /* glsl */ `#version 300 es
+precision highp float;
+${COMMON}
+uniform float uCell;
+uniform float uTime;
+uniform vec2 uNoise;
+uniform float uSeedHash;
+uniform vec4 uNeb[6];      // x, y, radius, intensity
+uniform vec3 uNebCol[6];
+uniform vec4 uPlanet[4];   // x, y, radius, halftone
+uniform vec3 uPlanetCol[4];
+uniform vec3 uBH;          // x, y, radius
+uniform vec4 uOrbit;       // centre.xy, base radius, count
+uniform vec2 uOrbitShape;  // cos(tilt), roll
+uniform vec3 uBase;
+uniform vec3 uPrimary;
+uniform vec3 uSecondary;
+uniform vec3 uAccent;
+const vec3 CREAM = vec3(1.0, 0.953, 0.890);
+out vec4 outColor;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1, 0)), u.x),
+             mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { return 0.62 * vnoise(p) + 0.38 * vnoise(p * 2.13 + 7.1); }
+
+float bhMask(vec2 w) {
+  if (uBH.z <= 0.0) return 1.0;
+  return smoothstep(0.92, 1.02, length(w - uBH.xy) / uBH.z);
+}
+
+// Density at a world point; colour is the density-weighted mix of sources.
+float field(vec2 w, out vec3 col) {
+  float d = 0.0;
+  vec3 c = vec3(0.0);
+  float detail = 0.55 + 0.9 * fbm(w * 2.4 + uNoise);
+  for (int i = 0; i < 6; i++) {
+    vec4 n = uNeb[i];
+    vec2 q = w - n.xy;
+    float g = n.w * exp(-dot(q, q) / (n.z * n.z)) * detail;
+    d += g;
+    c += uNebCol[i] * g;
+  }
+  for (int i = 0; i < 6; i++) {
+    float a = clamp(uOrbit.w - float(i), 0.0, 1.0);
+    if (a <= 0.0) break;
+    vec2 q = rot(-uOrbitShape.y) * (w - uOrbit.xy);
+    q.y /= max(uOrbitShape.x, 0.12);
+    float e = length(q) - uOrbit.z * (1.0 + 0.42 * float(i));
+    float g = a * 0.2 * exp(-e * e / 0.0012);
+    d += g;
+    c += uSecondary * g;
+  }
+  for (int i = 0; i < 4; i++) {
+    vec4 p = uPlanet[i];
+    if (p.z <= 0.0) continue;
+    vec2 q = (w - p.xy) / p.z;
+    float r = length(q);
+    if (r < 1.0) {
+      // The planet sits in front: it hides what is behind it.
+      d *= 0.15;
+      c *= 0.15;
+      vec3 n = vec3(q, sqrt(1.0 - r * r));
+      float lam = max(dot(n, normalize(vec3(-0.3, 0.8, 0.5))), 0.0);
+      float body = (0.04 + 0.7 * pow(lam, 1.6)) * mix(0.5, 1.0, p.w);
+      body *= 0.6 + 0.8 * fbm(q * 4.0 + uNoise.yx);
+      d += body;
+      c += mix(uPlanetCol[i], uPrimary, 0.35) * body;
+    }
+    // Horizon arc: a bright limb on the lit side, a thin atmosphere outside.
+    float lit = 0.35 + 0.65 * clamp(q.y / max(r, 1e-3) * 0.8 + 0.4, 0.0, 1.0);
+    float rim = exp(-pow((r - 1.0) / 0.03, 2.0)) * 1.3 * lit;
+    float atmo = r > 1.0 ? exp(-(r - 1.0) / 0.06) * 0.45 * lit : 0.0;
+    d += rim + atmo;
+    c += mix(uPlanetCol[i], CREAM, 0.6) * rim + uPlanetCol[i] * atmo;
+  }
+  if (uBH.z > 0.0) {
+    vec2 q = w - uBH.xy;
+    float r = length(q) / uBH.z;
+    float ring = exp(-pow((r - 1.1) / 0.09, 2.0)) * 1.25;
+    vec2 qd = rot(-uOrbitShape.y) * q;
+    qd.y /= 0.62;
+    float rd = length(qd) / uBH.z;
+    float ang = atan(qd.y, qd.x);
+    float swirl = 0.5 + 0.5 * sin(ang * 3.0 + rd * 4.5 - uTime * 0.7 + 3.0 * fbm(qd * 3.0 + uNoise));
+    float disk = exp(-pow((rd - 1.7) / 0.65, 2.0)) * (0.2 + 0.6 * swirl);
+    d += ring + disk;
+    c += mix(uAccent, CREAM, 0.55) * ring + mix(uPrimary, uAccent, swirl) * disk;
+    float m = bhMask(w);
+    d *= m;
+  }
+  col = c / max(d, 1e-4);
+  return d;
+}
+
+vec3 glow(vec2 w) {
+  vec3 g = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec4 n = uNeb[i];
+    vec2 q = w - n.xy;
+    g += uNebCol[i] * n.w * exp(-dot(q, q) / (n.z * n.z * 2.2));
+  }
+  return g * bhMask(w);
+}
+
+float sdVesica(vec2 p, float r, float d) {
+  p = abs(p);
+  float b = sqrt(r * r - d * d);
+  return ((p.y - b) * d > p.x * b) ? length(p - vec2(0.0, b)) : length(p - vec2(-d, 0.0)) - r;
+}
+
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  vec2 cell = floor(px / uCell);
+  vec2 cc = (cell + 0.5) * uCell;
+  vec3 col;
+  // Compress the raw sum so overlapping sources saturate softly instead of clipping.
+  float dens = 1.0 - exp(-1.25 * field(toWorld(cc), col));
+  float dim = dimMask(cc / uRes);
+  dens *= 1.0 - 0.85 * dim;
+
+  vec2 l = (px - cc) / uCell;
+  float h = hash21(cell + uSeedHash);
+  float sd = 1.0;
+  float bright = 1.0;
+  if (dens > 0.05 && h < 0.3 + dens * 2.2) {
+    if (dens < 0.28) {
+      float r = mix(0.12, 0.2, dens / 0.28);
+      sd = abs(length(l) - r) - 0.05;
+      bright = 0.75;
+    } else if (dens < 0.78) {
+      sd = length(l) - mix(0.15, 0.33, (dens - 0.28) / 0.5);
+    } else {
+      float s = mix(0.86, 1.08, clamp((dens - 0.78) / 0.2, 0.0, 1.0));
+      vec2 lr = rot(0.785398) * l / s;
+      sd = sdVesica(lr, 0.46, 0.3) * s;
+    }
+  }
+  float a = clamp(0.5 - sd * uCell, 0.0, 1.0);
+  vec3 ink = col * mix(0.5, 1.15, dens) * bright;
+  ink = mix(ink, CREAM, smoothstep(0.8, 0.97, dens) * 0.8);
+
+  vec3 bg = uBase * 0.32 + glow(toWorld(px)) * 0.16 * (1.0 - 0.7 * dimMask(px / uRes));
+  outColor = vec4(mix(bg, ink, a), 1.0);
+}
+`
+
+export const COMPOSITE_FS = /* glsl */ `#version 300 es
+precision highp float;
+${COMMON}
+uniform sampler2D uScene;
+uniform sampler2D uLabel;
+uniform float uPx;         // device px per CSS px at a 390px-wide frame
+uniform float uTime;
+uniform vec4 uOrbit;
+uniform vec2 uOrbitShape;
+uniform vec3 uLineCol;
+uniform vec4 uStars[16];   // px.x, px.y, kind (0 plus, 1 ring, 2 spark), size px
+uniform int uStarCount;
+uniform vec4 uLines[6];    // px a.xy, b.xy
+uniform int uLineCount;
+uniform vec4 uMarkRect;    // label rect in px: x0, y0, x1, y1
+uniform vec3 uMarkPt;      // tick px.xy, alpha
+out vec4 outColor;
+
+float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+float sdSeg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+float cover(float sd) { return clamp(0.5 - sd, 0.0, 1.0); }
+
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  vec3 col = texture(uScene, px / uRes).rgb;
+  float fade = 1.0 - 0.75 * dimMask(px / uRes);
+  vec2 w = toWorld(px);
+  float unit = 0.5 * min(uRes.x, uRes.y) * uCam.z;
+
+  // Dashed orbits.
+  float line = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float a = clamp(uOrbit.w - float(i), 0.0, 1.0);
+    if (a <= 0.0) break;
+    vec2 q = rot(-uOrbitShape.y) * (w - uOrbit.xy);
+    q.y /= max(uOrbitShape.x, 0.12);
+    float r = uOrbit.z * (1.0 + 0.42 * float(i));
+    float f = length(q) - r;
+    float dpx = abs(f) / max(fwidth(f), 1e-6);
+    float s = atan(q.y, q.x) * r * unit / uPx + uTime * 2.0;
+    float dash = step(0.42, fract(s / 9.0));
+    line = max(line, cover(dpx - 0.5 * uPx) * dash * a * 0.42);
+  }
+
+  // Star-map lines.
+  for (int i = 0; i < 6; i++) {
+    if (i >= uLineCount) break;
+    float d = sdSeg(px, uLines[i].xy, uLines[i].zw);
+    line = max(line, cover(d - 0.35 * uPx) * 0.16);
+  }
+
+  // Star marks: + and ○, plus small sparks.
+  float mark = 0.0;
+  for (int i = 0; i < 16; i++) {
+    if (i >= uStarCount) break;
+    vec4 st = uStars[i];
+    vec2 p = px - st.xy;
+    float k = st.z;
+    float sz = st.w;
+    float sd;
+    float alpha;
+    if (k < 0.5) {
+      float th = 0.45 * uPx;
+      sd = min(sdBox(p, vec2(sz, th)), sdBox(p, vec2(th, sz)));
+      alpha = 0.7;
+    } else if (k < 1.5) {
+      sd = abs(length(p) - sz) - 0.55 * uPx;
+      alpha = 0.75;
+    } else {
+      sd = length(p) - sz * 0.5;
+      alpha = 0.55 * (0.7 + 0.3 * sin(uTime * 1.7 + float(i) * 2.3));
+    }
+    mark = max(mark, cover(sd) * alpha);
+  }
+
+  // The 042° label and its tick on the orbit.
+  float label = 0.0;
+  if (uMarkPt.z > 0.0) {
+    if (px.x >= uMarkRect.x && px.x <= uMarkRect.z && px.y >= uMarkRect.y && px.y <= uMarkRect.w) {
+      vec2 uv = (px - uMarkRect.xy) / (uMarkRect.zw - uMarkRect.xy);
+      label = texture(uLabel, vec2(uv.x, 1.0 - uv.y)).a * 0.6 * uMarkPt.z;
+    }
+    label = max(label, cover(length(px - uMarkPt.xy) - 1.6 * uPx) * 0.8 * uMarkPt.z);
+  }
+
+  float over = max(max(line, mark), label) * fade;
+  outColor = vec4(mix(col, uLineCol, over), 1.0);
+}
+`
+
+export const PARTICLE_VS = /* glsl */ `#version 300 es
+precision highp float;
+in vec4 aP;               // radius 0..1, angle, jitter 0..1, brightness 0..1
+uniform vec2 uRes;
+uniform vec4 uCam;
+uniform vec4 uOrbit;
+uniform vec2 uOrbitShape;
+uniform vec3 uBH;
+uniform float uTime;
+uniform float uLit;       // particles lit (float)
+uniform float uAgg;       // aggregation: commits per instance beyond the cap, log2
+uniform float uSize;      // base point size in px
+uniform vec3 uPrimary;
+uniform vec3 uAccent;
+out vec3 vCol;
+out float vAlpha;
+const vec3 CREAM = vec3(1.0, 0.953, 0.890);
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+void main() {
+  float lit = clamp(uLit - float(gl_InstanceID), 0.0, 1.0);
+  float r = uOrbit.z * (0.2 + 2.6 * aP.x);
+  float ang = aP.y + uTime * 0.04 / (0.35 + aP.x);
+  vec2 local = vec2(cos(ang), sin(ang)) * r;
+  local += vec2(-sin(ang), cos(ang)) * (aP.z - 0.5) * 0.18 * uOrbit.z;
+  local.y *= max(uOrbitShape.x, 0.12);
+  vec2 w = uOrbit.xy + rot(uOrbitShape.y) * local;
+  float hide = uBH.z > 0.0 ? smoothstep(1.0, 1.25, length(w - uBH.xy) / uBH.z) : 1.0;
+
+  vec2 v = rot(-uCam.w) * (w - uCam.xy) * uCam.z;
+  vec2 px = 0.5 * uRes + v * 0.5 * min(uRes.x, uRes.y);
+  gl_Position = vec4(px / uRes * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = uSize * (0.6 + 0.9 * aP.w) * (1.0 + 0.35 * uAgg);
+
+  bool accent = fract(aP.w * 97.13 + aP.z * 13.7) < 0.08;
+  vCol = accent ? uAccent : mix(uPrimary, CREAM, aP.w * 0.65);
+  float twinkle = 0.8 + 0.2 * sin(uTime * 2.1 + aP.y * 23.0);
+  vAlpha = lit * hide * (0.3 + 0.7 * aP.w) * twinkle;
+  if (vAlpha <= 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}
+`
+
+export const PARTICLE_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform vec4 uDim[4];
+uniform vec4 uDimAmt;
+in vec3 vCol;
+in float vAlpha;
+out vec4 outColor;
+
+float dimMask(vec2 uv) {
+  float m = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 r = uDim[i];
+    float f = 0.035;
+    vec2 a = smoothstep(r.xy - f, r.xy + f, uv);
+    vec2 b = 1.0 - smoothstep(r.zw - f, r.zw + f, uv);
+    m = max(m, a.x * a.y * b.x * b.y * uDimAmt[i]);
+  }
+  return m;
+}
+
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float a = (1.0 - smoothstep(0.55, 1.0, d)) * vAlpha * (1.0 - 0.8 * dimMask(gl_FragCoord.xy / uRes));
+  outColor = vec4(vCol * a, a);
+}
+`
