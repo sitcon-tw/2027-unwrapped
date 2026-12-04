@@ -1,13 +1,16 @@
 // Which backend to talk to, and whether it may be trusted.
 //
-// Order: the /settings choice (localStorage) > deploy-time config.json > build-time
-// VITE_API_BASE. `?api=` is honoured only in a dev build so a crafted link cannot point a
-// production visitor at someone else's server. A base outside the allow-list needs an explicit
-// confirmation before any request, and is never used for GitHub OAuth.
+// Order: `?api=` (dev builds only) > the /settings choice > deploy-time config.json >
+// build-time VITE_API_BASE. A crafted link cannot point a production visitor elsewhere.
+//
+// T1 F-WEB-1: other pages on sitcon.org can write this origin's localStorage. So only an
+// allowlisted base is ever persisted (and a stored non-allowlisted base is ignored); a
+// non-allowlisted base is chosen and confirmed for this page lifetime only, in memory, and
+// must be confirmed again after a reload. It is never used for GitHub OAuth.
 
 import type { BackendSlice } from '@unwrapped/model'
 
-import { readItem, readJson, STORAGE_KEYS, writeItem, writeJson } from '../data/storage'
+import { readJson, STORAGE_KEYS, writeJson } from '../data/storage'
 import { NO_FEATURES, store, updateSlice } from '../data/store'
 import { type ApiClient, call, createApiClient, guardedFetch } from './client'
 
@@ -65,29 +68,40 @@ export async function loadDeployConfig(
   }
 }
 
-/** What /settings saved. `confirmed` is the user's answer to the untrusted-host dialog. */
-export interface BackendSetting {
-  base: string
-  confirmed: boolean
-}
-
-export function readBackendSetting(): BackendSetting | null {
+/** The /settings base found in localStorage. Any other field (e.g. `confirmed`) is ignored. */
+export function readStoredBackend(): string | null {
   const raw = readJson('local', STORAGE_KEYS.backendSetting)
   if (typeof raw !== 'object' || raw === null) return null
-  const r = raw as Record<string, unknown>
-  if (typeof r.base !== 'string') return null
-  return { base: r.base, confirmed: r.confirmed === true }
+  const base = (raw as Record<string, unknown>).base
+  return typeof base === 'string' ? base : null
 }
 
 export interface BackendSources {
-  settings: BackendSetting | null
+  /** localStorage value; used only when it is allowlisted. */
+  stored: string | null
+  /** A /settings choice made in this page lifetime (memory), allowlisted or not. */
+  chosen: string | null
   config: DeployConfig | null
   build: string | undefined
   /** Value of `?api=`; ignored unless `dev`. */
   devQuery: string | null
-  /** sessionStorage confirmation for a non-settings untrusted base. */
-  sessionConfirmed: string | null
+  /** Base the user confirmed in this page lifetime (memory only). */
+  confirmed: string | null
   dev: boolean
+}
+
+/** Allowlisted bases: config.json's allowedBackends plus its apiBase and VITE_API_BASE. */
+export function trustedBackends(
+  config: DeployConfig | null,
+  build: string | undefined,
+  dev: boolean,
+): Set<string> {
+  const trusted = new Set<string>(config?.allowedBackends ?? [])
+  for (const v of [config?.apiBase, build]) {
+    const n = v ? normalizeBackendUrl(v, dev) : null
+    if (n) trusted.add(n)
+  }
+  return trusted
 }
 
 export type BackendSelection = Pick<BackendSlice, 'base' | 'origin' | 'untrusted' | 'confirmed'>
@@ -95,27 +109,21 @@ export type BackendSelection = Pick<BackendSlice, 'base' | 'origin' | 'untrusted
 /** Pure resolution of the sources into the backend to use. */
 export function resolveBackend(src: BackendSources): BackendSelection {
   const { dev } = src
+  const trusted = trustedBackends(src.config, src.build, dev)
+  const stored = src.stored ? normalizeBackendUrl(src.stored, dev) : null
   const candidates: [BackendSlice['origin'], string | null | undefined][] = [
     ['dev-query', dev ? src.devQuery : null],
-    ['settings', src.settings?.base],
+    ['settings', src.chosen],
+    ['settings', stored && trusted.has(stored) ? stored : null],
     ['config', src.config?.apiBase],
     ['build', src.build],
   ]
-  const trusted = new Set<string>(src.config?.allowedBackends ?? [])
-  for (const v of [src.config?.apiBase, src.build]) {
-    const n = v ? normalizeBackendUrl(v, dev) : null
-    if (n) trusted.add(n)
-  }
   for (const [origin, value] of candidates) {
     if (!value) continue
     const base = normalizeBackendUrl(value, dev)
     if (!base) continue
     const untrusted = !trusted.has(base)
-    const confirmed =
-      untrusted &&
-      (origin === 'settings'
-        ? src.settings?.confirmed === true && normalizeBackendUrl(src.settings.base, dev) === base
-        : src.sessionConfirmed === base)
+    const confirmed = untrusted && src.confirmed === base
     return { base, origin, untrusted, confirmed }
   }
   return { base: null, origin: 'build', untrusted: false, confirmed: false }
@@ -142,6 +150,9 @@ let deployConfig: DeployConfig | null = null
 let ready: Promise<void> | null = null
 let configReady: Promise<DeployConfig | null> | null = null
 let client: { base: string; api: ApiClient } | null = null
+/** /settings choice for this page lifetime, and the base the user confirmed. Memory only. */
+let chosenBase: string | null = null
+let confirmedBase: string | null = null
 
 /** config.json as last loaded (null when missing or invalid). */
 export function getDeployConfig(): DeployConfig | null {
@@ -194,11 +205,12 @@ export async function refreshMeta(): Promise<void> {
 
 function sources(dev: boolean): BackendSources {
   return {
-    settings: readBackendSetting(),
+    stored: readStoredBackend(),
+    chosen: chosenBase,
     config: deployConfig,
     build: import.meta.env.VITE_API_BASE,
     devQuery: devQueryParam(dev),
-    sessionConfirmed: readItem('session', STORAGE_KEYS.backendConfirmed),
+    confirmed: confirmedBase,
     dev,
   }
 }
@@ -231,36 +243,48 @@ export function whenBackendReady(): Promise<void> {
 
 /**
  * Save the /settings choice. Pass null to go back to config.json / build defaults. Returns
- * false when the URL is rejected. `confirmed` is the answer to the untrusted-host dialog.
+ * false when the URL is rejected. An allowlisted base is persisted in localStorage; any other
+ * base only for this page lifetime, and it needs confirmBackend() before use.
  */
 export async function saveBackendSetting(
   input: string | null,
-  confirmed = false,
   dev: boolean = import.meta.env.DEV,
 ): Promise<boolean> {
   if (input === null) {
+    chosenBase = null
     writeJson('local', STORAGE_KEYS.backendSetting, null)
   } else {
     const base = normalizeBackendUrl(input, dev)
     if (!base) return false
-    writeJson('local', STORAGE_KEYS.backendSetting, { base, confirmed } satisfies BackendSetting)
+    chosenBase = base
+    const trusted = trustedBackends(deployConfig, import.meta.env.VITE_API_BASE, dev)
+    if (trusted.has(base)) writeJson('local', STORAGE_KEYS.backendSetting, { base })
   }
   apply(resolveBackend(sources(dev)))
   await refreshMeta()
   return true
 }
 
-/** Record the user's confirmation of the current untrusted base (for the C1 dialog). */
+/**
+ * The user confirmed the current non-allowlisted base in the C1 dialog. Kept in memory only:
+ * a reload asks again, and nothing another page writes to storage can stand in for it.
+ */
 export async function confirmBackend(dev: boolean = import.meta.env.DEV): Promise<void> {
   const b = store.getState().backend
   if (!b.base || !b.untrusted) return
-  if (b.origin === 'settings') {
-    writeJson('local', STORAGE_KEYS.backendSetting, { base: b.base, confirmed: true })
-  } else {
-    writeItem('session', STORAGE_KEYS.backendConfirmed, b.base)
-  }
+  confirmedBase = b.base
   apply(resolveBackend(sources(dev)))
   await refreshMeta()
+}
+
+/** Test hook: forget page-lifetime choices, as a reload would. */
+export function resetBackendForTests(): void {
+  chosenBase = null
+  confirmedBase = null
+  client = null
+  ready = null
+  configReady = null
+  deployConfig = null
 }
 
 /** Is a host check pending? C1 shows the dialog when this is true. */
