@@ -51,6 +51,8 @@ export interface paths {
      * Exchange an OAuth code (PKCE) for a GitHub token.
      * @description The server adds `client_secret`, calls GitHub, and returns GitHub's token response
      *     unchanged. The token is never stored or logged. Disabled unless `features.github`.
+     *     `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400 otherwise).
+     *     The limit is sized for conference NAT, where hundreds of users share one IP.
      */
     post: operations['exchangeGithubToken']
     delete?: never
@@ -68,7 +70,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Revoke the grant behind a token right after the snapshot was taken. */
+    /**
+     * Revoke the grant behind a token right after the snapshot was taken.
+     * @description Its own bucket, more lenient than the token exchange, so a retry after a 429 or on pagehide still gets through.
+     */
     post: operations['revokeGithubToken']
     delete?: never
     options?: never

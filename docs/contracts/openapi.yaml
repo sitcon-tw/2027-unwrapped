@@ -31,8 +31,10 @@ info:
       `Cross-Origin-Resource-Policy: cross-origin`; SVG adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`.
 
     ## Rate limits
-    Per client IP via `tower_governor` with `SmartIpKeyExtractor`; forwarded headers are only
-    trusted from `TRUSTED_PROXIES`. Each operation lists its bucket in `x-rate-limit`
+    Per client IP via `tower_governor`. `X-Forwarded-For` is read only when the peer is in
+    `TRUSTED_PROXIES` (required in production; `none` for direct exposure), and the client is its
+    right-most untrusted hop; `X-Real-IP` and `Forwarded` are never read. IPv6 clients are keyed
+    by their /64. Each operation lists its bucket in `x-rate-limit`
     (`burst` requests, refilled at `per_second`). Over the limit the server answers `429`
     with `Retry-After` (seconds). Some operations add a per-identity limit (noted in the description).
 
@@ -100,7 +102,9 @@ paths:
       description: |
         The server adds `client_secret`, calls GitHub, and returns GitHub's token response
         unchanged. The token is never stored or logged. Disabled unless `features.github`.
-      x-rate-limit: { burst: 5, per_second: 0.2 }
+        `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400 otherwise).
+        The limit is sized for conference NAT, where hundreds of users share one IP.
+      x-rate-limit: { burst: 30, per_second: 1 }
       requestBody:
         required: true
         content:
@@ -123,7 +127,8 @@ paths:
       tags: [core]
       operationId: revokeGithubToken
       summary: Revoke the grant behind a token right after the snapshot was taken.
-      x-rate-limit: { burst: 5, per_second: 0.2 }
+      description: Its own bucket, more lenient than the token exchange, so a retry after a 429 or on pagehide still gets through.
+      x-rate-limit: { burst: 60, per_second: 2 }
       requestBody:
         required: true
         content:
