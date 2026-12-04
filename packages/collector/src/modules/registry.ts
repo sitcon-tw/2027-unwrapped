@@ -10,6 +10,8 @@ import type { Payload } from '@unwrapped/codec/node'
 
 import { agentModule } from '../agents'
 import { gitModule } from '../git'
+import { leaksModule } from '../leaks'
+import { semanticModule } from '../semantic'
 import { shellModule } from '../shell'
 import type { CollectContext, ModuleAdapter, ModuleName, ModuleResult, PreviewLine } from './types'
 
@@ -60,6 +62,8 @@ export const MODULES: Partial<Record<ModuleName, PluggableModule>> = {
   agent: agentModule,
   git: gitModule,
   shell: shellModule,
+  semantic: semanticModule,
+  leaks: leaksModule,
 }
 
 /** Register a module (B5: `registerModule(semanticModule)`). */

@@ -22,11 +22,11 @@
   - 帶 OG 預覽的短網址。
   - 一條刪除連結，請使用者自己保存。刪除 token 放在網址的 hash 裡。
 - `/me`
-  - 列出這次 session 上傳過的所有東西（資料來自 sessionStorage）。
+  - 列出這次頁面期間上傳過的所有東西。依 T1 審查後的規則，這份清單只放在記憶體裡，重新整理頁面就會消失；使用者要靠自己保存的刪除連結。畫面上要明確提示「請保存刪除連結」。
   - 打開 `#del=` 連結時，直接進入刪除確認。
   - 提供「用 GitHub 重新登入來刪除」的選項。
   - 每一項都能一鍵刪除，並在畫面上給出明確的結果回饋。
-- 刪除 token **不能存進 localStorage**。
+- 刪除 token **不能存進任何 Web Storage**，localStorage 和 sessionStorage 都不行（PLAN-impl §2.5，T1 F-WEB-2）。
 
 ## DoD 證據
 
