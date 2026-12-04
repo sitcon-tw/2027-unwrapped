@@ -1,0 +1,20 @@
+{
+  "$schema": "./anger-copy.schema.json",
+  "version": 1,
+  "description": "生氣理由代碼（packages/codec/dict/codes.json 的 anger）對應到 story 2.2 與 B 卡的顯示文案（packages/content/copy/act2.ts）。一個代碼 = 一句文案 = rubric 的一個類別。OTHER 不顯示。",
+  "codesVersion": 3,
+  "nonReasonKeys": ["angerLabel", "angerQuote", "angerPeak", "angerLoop"],
+  "reasons": [
+    { "id": 1, "code": "I_DIDNT_ASK", "copyKey": "act2.angerUnchanged" },
+    { "id": 2, "code": "MISUNDERSTOOD", "copyKey": "act2.angerMisread" },
+    { "id": 3, "code": "STILL_BROKEN", "copyKey": "act2.angerBrokeAgain" },
+    { "id": 4, "code": "SAME_MISTAKE", "copyKey": "act2.angerSameMistake" },
+    { "id": 5, "code": "MADE_IT_UP", "copyKey": "act2.angerMadeUp" },
+    { "id": 6, "code": "IGNORED_RULES", "copyKey": "act2.angerIgnoredRules" },
+    { "id": 7, "code": "LAZY", "copyKey": "act2.angerLazy" },
+    { "id": 8, "code": "TOO_WORDY", "copyKey": "act2.angerTooWordy" },
+    { "id": 9, "code": "CONTRADICT", "copyKey": "act2.angerContradict" },
+    { "id": 10, "code": "JUST_DO_IT", "copyKey": "act2.angerJustDoIt" },
+    { "id": 11, "code": "TOO_SLOW", "copyKey": "act2.angerTooSlow" }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "$comment": "Languages. born = year of first public release; used by tech-age (A4a may refine sources). id 0 = other. Append-only.",
-  "version": 1,
+  "$comment": "Languages. born = the year in the Wikipedia infobox \"First appeared\" field (first public release when there is no infobox); see packages/content/data/tech-birth-years.json for sources. Used by tech-age. id 0 = other. Append-only.",
+  "version": 2,
   "entries": [
     {
       "id": 0,
@@ -30,7 +30,7 @@
       "id": 4,
       "key": "rust",
       "name": "Rust",
-      "born": 2010
+      "born": 2012
     },
     {
       "id": 5,
@@ -192,7 +192,7 @@
       "id": 31,
       "key": "lisp",
       "name": "Lisp",
-      "born": 1958
+      "born": 1960
     },
     {
       "id": 32,
@@ -210,7 +210,7 @@
       "id": 34,
       "key": "assembly",
       "name": "Assembly",
-      "born": 1949
+      "born": 1947
     },
     {
       "id": 35,
@@ -228,7 +228,7 @@
       "id": 37,
       "key": "sql",
       "name": "SQL",
-      "born": 1974
+      "born": 1973
     },
     {
       "id": 38,
@@ -372,7 +372,7 @@
       "id": 61,
       "key": "vim-script",
       "name": "Vim script",
-      "born": 1991
+      "born": 1992
     },
     {
       "id": 62,
@@ -420,7 +420,7 @@
       "id": 69,
       "key": "glsl",
       "name": "GLSL",
-      "born": 2004
+      "born": 2002
     },
     {
       "id": 70,
@@ -552,7 +552,7 @@
       "id": 91,
       "key": "rst",
       "name": "reStructuredText",
-      "born": 2002
+      "born": 2001
     },
     {
       "id": 92,

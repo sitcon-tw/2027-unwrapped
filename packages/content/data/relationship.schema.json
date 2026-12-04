@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "relationship.schema.json",
+  "title": "Relationship status",
+  "description": "Rules for the six relationship types (story 1.5).",
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "required": ["formula", "unit"],
+      "properties": {
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["count", "ratio", "minutes"]
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "gate": {
+      "type": "object",
+      "required": ["feature", "op", "value"],
+      "properties": {
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "type": "string",
+          "enum": [">=", "<="]
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scale": {
+      "type": "object",
+      "required": ["feature", "lo", "hi", "weight"],
+      "properties": {
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lo": {
+          "type": "number"
+        },
+        "hi": {
+          "type": "number"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "example": {
+      "type": "object",
+      "required": ["features", "strength"],
+      "properties": {
+        "features": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "additionalProperties": false
+    },
+    "copy": {
+      "type": "object",
+      "required": ["name", "why"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act1\\."
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act1\\."
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": ["object", "null"],
+      "required": ["placeholder", "formula"],
+      "properties": {
+        "placeholder": {
+          "type": "string",
+          "enum": ["pct", "count", "hours", "revert"]
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "scoring": {
+      "type": "object",
+      "required": ["scale", "strength", "gates", "pick"],
+      "properties": {
+        "scale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strength": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gates": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pick": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "$schema",
+    "version",
+    "provisional",
+    "description",
+    "scoring",
+    "minCommits",
+    "minStrength",
+    "minStrengthRule",
+    "features",
+    "types"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "provisional": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scoring": {
+      "$ref": "#/$defs/scoring"
+    },
+    "minCommits": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "minStrength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "minStrengthRule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/feature"
+      }
+    },
+    "types": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "priority",
+          "copy",
+          "evidence",
+          "gates",
+          "scales",
+          "derivation",
+          "examples"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "enum": [1, 2, 3, 4, 5, 6]
+          },
+          "code": {
+            "type": "string",
+            "enum": ["SINGLE", "STEADY", "TRIANGLE", "LONG_DISTANCE", "ON_AND_OFF", "COMPLICATED"]
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "copy": {
+            "$ref": "#/$defs/copy"
+          },
+          "evidence": {
+            "$ref": "#/$defs/evidence"
+          },
+          "gates": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/gate"
+            }
+          },
+          "scales": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/scale"
+            }
+          },
+          "derivation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "examples": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "$ref": "#/$defs/example"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,6 +1,6 @@
 {
   "$comment": "All classification codes. Each section is its own id space; ids are append-only and never reused. `code` is the stable string used in label files and the rubric; `label`/`example` are reference wording only, UI copy lives in packages/content/copy.",
-  "version": 2,
+  "version": 3,
   "anger": {
     "$comment": "Reason behind a frustrated message (semantic task `anger`). id 0 = other / not angry after all.",
     "entries": [
@@ -57,6 +57,24 @@
         "code": "TOO_WORDY",
         "label": "廢話太多",
         "example": "講重點就好"
+      },
+      {
+        "id": 9,
+        "code": "CONTRADICT",
+        "label": "推翻自己剛說過的話",
+        "example": "你剛剛不是這樣說的"
+      },
+      {
+        "id": 10,
+        "code": "JUST_DO_IT",
+        "label": "一直問、不直接動手",
+        "example": "不要問，直接做"
+      },
+      {
+        "id": 11,
+        "code": "TOO_SLOW",
+        "label": "太慢",
+        "example": "太慢了"
       }
     ]
   },

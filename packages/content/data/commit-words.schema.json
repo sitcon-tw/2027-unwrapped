@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "commit-words.schema.json",
+  "title": "Commit message whitelist",
+  "description": "Whitelisted common commit-message words with a category each.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "version",
+    "description",
+    "sources",
+    "categories",
+    "matching",
+    "counters",
+    "words"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "object",
+      "required": ["conventional-commits", "git", "common"],
+      "properties": {
+        "conventional-commits": {
+          "type": "string",
+          "minLength": 1
+        },
+        "git": {
+          "type": "string",
+          "minLength": 1
+        },
+        "common": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "categories": {
+      "type": "object",
+      "required": ["fix", "feature", "chore", "emotion"],
+      "properties": {
+        "fix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chore": {
+          "type": "string",
+          "minLength": 1
+        },
+        "emotion": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "matching": {
+      "type": "object",
+      "required": ["normalize", "en", "zh", "perCommit"],
+      "properties": {
+        "normalize": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "zh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "perCommit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "counters": {
+      "type": "object",
+      "required": ["fixes", "reverts"],
+      "properties": {
+        "fixes": {
+          "type": "object",
+          "required": ["payload", "rule"],
+          "properties": {
+            "payload": {
+              "const": "git 12"
+            },
+            "rule": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "reverts": {
+          "type": "object",
+          "required": ["payload", "rule"],
+          "properties": {
+            "payload": {
+              "const": "git 13"
+            },
+            "rule": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "words": {
+      "type": "array",
+      "minItems": 120,
+      "maxItems": 180,
+      "items": {
+        "type": "object",
+        "required": ["word", "lang", "category", "source"],
+        "properties": {
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "lang": {
+            "type": "string",
+            "enum": ["en", "zh"]
+          },
+          "category": {
+            "type": "string",
+            "enum": ["fix", "feature", "chore", "emotion"]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["conventional-commits", "git", "common"]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

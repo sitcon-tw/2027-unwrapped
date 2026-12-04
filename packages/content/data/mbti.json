@@ -1,0 +1,358 @@
+{
+  "$schema": "./mbti.schema.json",
+  "version": 1,
+  "description": "Agent 人格（story 2.5、B 卡）：16 型的暱稱與一句話、四軸的量測定義與暫定門檻。暱稱與一句話以 copy deck（packages/content/copy/act2.ts）為準，這裡記錄對照與 PLAN 初稿。",
+  "proofreading": "暱稱 16 個與 PLAN.md〈Agent 人格：四個字母〉初稿逐字相同。一句話只有 HDMI 不同：PLAN 初稿「話多、給細節、語氣冷靜、邊做邊改：需求用 4K 畫質一路串流給 agent」前半是四軸的字母說明，copy deck 只留後半（≤ 20 字）；以 copy deck 為準。",
+  "axes": [
+    {
+      "code": "ENERGY",
+      "id": 1,
+      "low": "L",
+      "high": "H",
+      "order": 1,
+      "measure": "每則訊息的長度與每個 session 的訊息數（PLAN：E／I）。",
+      "scales": [
+        {
+          "raw": "agent 14.0",
+          "lo": 10,
+          "hi": 110,
+          "weight": 0.6,
+          "meaning": "每則人類訊息平均 grapheme 數"
+        },
+        {
+          "raw": "agent 14.1",
+          "lo": 20,
+          "hi": 220,
+          "weight": 0.4,
+          "meaning": "每個 session 平均人類訊息數（十分之一為單位：20 = 2.0 則）"
+        }
+      ],
+      "semantic": null,
+      "threshold": {
+        "value": 500,
+        "provisional": true,
+        "derivation": "中點對應每則約 60 字、每個 session 約 12 則；取自 PLAN 第 1、3 題的題意（「五則以內」vs「二三十則」），等 D1 用試玩資料的中位數校準。"
+      }
+    },
+    {
+      "code": "DETAIL",
+      "id": 2,
+      "low": "A",
+      "high": "D",
+      "order": 2,
+      "measure": "訊息裡帶程式碼、路徑、行號、錯誤訊息或網址的比例（PLAN：S／N）。",
+      "scales": [
+        {
+          "raw": "agent 14.2",
+          "lo": 0,
+          "hi": 600,
+          "weight": 1,
+          "meaning": "帶 code／path／行號／錯誤／URL 的訊息千分比"
+        }
+      ],
+      "semantic": null,
+      "threshold": {
+        "value": 500,
+        "provisional": true,
+        "derivation": "中點 = 30% 的訊息帶具體指涉。貼錯誤訊息、檔案路徑是 coding agent 的日常，三成以上才算 Detailed；等 D1 校準。"
+      }
+    },
+    {
+      "code": "TONE",
+      "id": 3,
+      "low": "M",
+      "high": "F",
+      "order": 3,
+      "measure": "謝謝、拜託、哈哈、哭臉、驚嘆號、罵人詞的頻率（PLAN：T／F）；開了語意分析時混入 agent 的 F 判讀。",
+      "scales": [
+        {
+          "raw": "agent 14.3",
+          "lo": 0,
+          "hi": 300,
+          "weight": 1,
+          "meaning": "含情緒標記的訊息千分比"
+        }
+      ],
+      "semantic": {
+        "field": "semantic 6[0]",
+        "weight": 0.5,
+        "rule": "有 semantic 時 position = 0.5 × 資料 + 0.5 × agent 判讀（千分比）。只用在使用者自己的卡片，不拿來跨人比較（PLAN）。"
+      },
+      "threshold": {
+        "value": 500,
+        "provisional": true,
+        "derivation": "中點 = 15% 的訊息帶情緒標記；大部分 coding 指令是中性語氣，一成五已經是明顯有溫度。等 D1 校準。"
+      }
+    },
+    {
+      "code": "PROCESS",
+      "id": 4,
+      "low": "I",
+      "high": "J",
+      "order": 4,
+      "measure": "I：中斷與「改一下」「不對」的短追問；J：plan mode 與第一則訊息就附編號規格（PLAN：J／P）。開了語意分析時混入 agent 的 J 判讀。",
+      "scales": [
+        {
+          "raw": "agent 14.6",
+          "lo": 0,
+          "hi": 400,
+          "weight": 0.5,
+          "meaning": "用 plan mode 的 session 千分比（J）"
+        },
+        {
+          "raw": "agent 14.7",
+          "lo": 0,
+          "hi": 300,
+          "weight": 0.5,
+          "meaning": "第一則訊息是編號規格的 session 千分比（J）"
+        },
+        {
+          "raw": "agent 14.4",
+          "lo": 0,
+          "hi": 300,
+          "weight": -0.5,
+          "meaning": "短追問的訊息千分比（I）"
+        },
+        {
+          "raw": "agent 14.5",
+          "lo": 0,
+          "hi": 200,
+          "weight": -0.5,
+          "meaning": "被中斷的回合 / 人類訊息千分比（I）"
+        }
+      ],
+      "semantic": {
+        "field": "semantic 6[1]",
+        "weight": 0.5,
+        "rule": "同 TONE。"
+      },
+      "threshold": {
+        "value": 500,
+        "provisional": true,
+        "derivation": "J 與 I 訊號各佔一半、互相抵銷：兩邊一樣強時剛好在 500。"
+      }
+    }
+  ],
+  "position": {
+    "scale": "s = clamp((x − lo) / (hi − lo), 0, 1)",
+    "positiveOnly": "所有 weight > 0 時：position = round(1000 × Σ weight × s / Σ weight)。",
+    "signed": "有負 weight 時（PROCESS）：J = Σ_{w>0} w×s / Σ_{w>0} w，I = Σ_{w<0} |w|×s / Σ_{w<0} |w|，position = round(1000 × (0.5 + 0.5 × (J − I)))。",
+    "semantic": "有 semantic 欄位時再與 agent 判讀依 weight 混合，四捨五入成整數千分比。",
+    "letter": "position ≥ threshold 取 high 字母，否則 low 字母（codes.json axis：low 端 < 500‰）。字母依 order 串成四字代碼。",
+    "output": "B3 的 AxisPosition kind: data，value 就是 position（0..1000）。"
+  },
+  "minMessages": {
+    "value": 30,
+    "source": "storyboard 2.5 跳過規則：transcript 訊息（agent 18）< 30 → too-little-data"
+  },
+  "types": [
+    {
+      "code": "HDMI",
+      "nickname": "高畫質傳輸線",
+      "line": "需求用 4K 畫質一路串流給 agent",
+      "copyKeys": {
+        "nickname": "act2.typeHDMIName",
+        "line": "act2.typeHDMILine"
+      },
+      "planDraft": {
+        "nickname": "高畫質傳輸線",
+        "line": "話多、給細節、語氣冷靜、邊做邊改：需求用 4K 畫質一路串流給 agent"
+      }
+    },
+    {
+      "code": "HDMJ",
+      "nickname": "規格書",
+      "line": "開工前先寫好 RFC",
+      "copyKeys": {
+        "nickname": "act2.typeHDMJName",
+        "line": "act2.typeHDMJLine"
+      },
+      "planDraft": {
+        "nickname": "規格書",
+        "line": "開工前先寫好 RFC"
+      }
+    },
+    {
+      "code": "HDFI",
+      "nickname": "實況主",
+      "line": "每一步都配旁白",
+      "copyKeys": {
+        "nickname": "act2.typeHDFIName",
+        "line": "act2.typeHDFILine"
+      },
+      "planDraft": {
+        "nickname": "實況主",
+        "line": "每一步都配旁白"
+      }
+    },
+    {
+      "code": "HDFJ",
+      "nickname": "熱血 PM",
+      "line": "規格和加油打氣一起給",
+      "copyKeys": {
+        "nickname": "act2.typeHDFJName",
+        "line": "act2.typeHDFJLine"
+      },
+      "planDraft": {
+        "nickname": "熱血 PM",
+        "line": "規格和加油打氣一起給"
+      }
+    },
+    {
+      "code": "HAMI",
+      "nickname": "腦力激盪機",
+      "line": "點子一個接一個丟，邊丟邊改",
+      "copyKeys": {
+        "nickname": "act2.typeHAMIName",
+        "line": "act2.typeHAMILine"
+      },
+      "planDraft": {
+        "nickname": "腦力激盪機",
+        "line": "點子一個接一個丟，邊丟邊改"
+      }
+    },
+    {
+      "code": "HAMJ",
+      "nickname": "架構師",
+      "line": "先畫藍圖，再讓 agent 施工",
+      "copyKeys": {
+        "nickname": "act2.typeHAMJName",
+        "line": "act2.typeHAMJLine"
+      },
+      "planDraft": {
+        "nickname": "架構師",
+        "line": "先畫藍圖，再讓 agent 施工"
+      }
+    },
+    {
+      "code": "HAFI",
+      "nickname": "Vibe Coder",
+      "line": "「欸你就照感覺做做看」",
+      "copyKeys": {
+        "nickname": "act2.typeHAFIName",
+        "line": "act2.typeHAFILine"
+      },
+      "planDraft": {
+        "nickname": "Vibe Coder",
+        "line": "「欸你就照感覺做做看」"
+      }
+    },
+    {
+      "code": "HAFJ",
+      "nickname": "夢想家",
+      "line": "願景講得很完整，細節交給 agent",
+      "copyKeys": {
+        "nickname": "act2.typeHAFJName",
+        "line": "act2.typeHAFJLine"
+      },
+      "planDraft": {
+        "nickname": "夢想家",
+        "line": "願景講得很完整，細節交給 agent"
+      }
+    },
+    {
+      "code": "LDMI",
+      "nickname": "grep",
+      "line": "一行指令、一個路徑、一次一件事",
+      "copyKeys": {
+        "nickname": "act2.typeLDMIName",
+        "line": "act2.typeLDMILine"
+      },
+      "planDraft": {
+        "nickname": "grep",
+        "line": "一行指令、一個路徑、一次一件事"
+      }
+    },
+    {
+      "code": "LDMJ",
+      "nickname": "編譯器",
+      "line": "輸入精準，輸出就精準",
+      "copyKeys": {
+        "nickname": "act2.typeLDMJName",
+        "line": "act2.typeLDMJLine"
+      },
+      "planDraft": {
+        "nickname": "編譯器",
+        "line": "輸入精準，輸出就精準"
+      }
+    },
+    {
+      "code": "LDFI",
+      "nickname": "深夜 hotfix",
+      "line": "話不多，但每句都很急",
+      "copyKeys": {
+        "nickname": "act2.typeLDFIName",
+        "line": "act2.typeLDFILine"
+      },
+      "planDraft": {
+        "nickname": "深夜 hotfix",
+        "line": "話不多，但每句都很急"
+      }
+    },
+    {
+      "code": "LDFJ",
+      "nickname": "細心的 reviewer",
+      "line": "字少、點準、會說謝謝",
+      "copyKeys": {
+        "nickname": "act2.typeLDFJName",
+        "line": "act2.typeLDFJLine"
+      },
+      "planDraft": {
+        "nickname": "細心的 reviewer",
+        "line": "字少、點準、會說謝謝"
+      }
+    },
+    {
+      "code": "LAMI",
+      "nickname": "git push -f",
+      "line": "一句話，然後直接衝",
+      "copyKeys": {
+        "nickname": "act2.typeLAMIName",
+        "line": "act2.typeLAMILine"
+      },
+      "planDraft": {
+        "nickname": "git push -f",
+        "line": "一句話，然後直接衝"
+      }
+    },
+    {
+      "code": "LAMJ",
+      "nickname": "cron job",
+      "line": "交代一句，然後準時出現",
+      "copyKeys": {
+        "nickname": "act2.typeLAMJName",
+        "line": "act2.typeLAMJLine"
+      },
+      "planDraft": {
+        "nickname": "cron job",
+        "line": "交代一句，然後準時出現"
+      }
+    },
+    {
+      "code": "LAFI",
+      "nickname": "即興演奏家",
+      "line": "短短幾句，靠感覺一路改",
+      "copyKeys": {
+        "nickname": "act2.typeLAFIName",
+        "line": "act2.typeLAFILine"
+      },
+      "planDraft": {
+        "nickname": "即興演奏家",
+        "line": "短短幾句，靠感覺一路改"
+      }
+    },
+    {
+      "code": "LAFJ",
+      "nickname": "許願池",
+      "line": "一次許好願，然後等它實現",
+      "copyKeys": {
+        "nickname": "act2.typeLAFJName",
+        "line": "act2.typeLAFJLine"
+      },
+      "planDraft": {
+        "nickname": "許願池",
+        "line": "一次許好願，然後等它實現"
+      }
+    }
+  ]
+}

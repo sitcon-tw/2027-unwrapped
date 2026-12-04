@@ -12,6 +12,10 @@
     "./copy/*": {
       "types": "./copy/*.ts",
       "default": "./copy/*.ts"
+    },
+    "./data/*": {
+      "types": "./data/*",
+      "default": "./data/*"
     }
   },
   "publishConfig": {
@@ -23,11 +27,15 @@
       "./copy/*": {
         "types": "./dist/copy/*.d.ts",
         "default": "./dist/copy/*.js"
+      },
+      "./data/*": {
+        "default": "./data/*"
       }
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "data"
   ],
   "scripts": {
     "build": "tsup",

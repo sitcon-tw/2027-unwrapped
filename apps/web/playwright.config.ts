@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const port = 4173
+// PW_PORT lets parallel worktrees run e2e side by side without reusing each other's server.
+const port = Number(process.env.PW_PORT ?? 4173)
 
 // iPhone 15 runs on WebKit. Hosts without WebKit's system libraries can set
 // PW_IPHONE_ENGINE=chromium to keep the iPhone viewport, UA and touch on Chromium.
@@ -23,6 +24,8 @@ export default defineConfig({
     { name: 'Pixel 7', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
+    // VITE_LAB=1 keeps /lab (e.g. /lab/stories) in this test build only; a plain
+    // `pnpm build` drops it (src/stories/engine/demo/lab-build.test.ts).
     command: `VITE_LAB=1 pnpm build && pnpm preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,

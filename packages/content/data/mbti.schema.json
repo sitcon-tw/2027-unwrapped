@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mbti.schema.json",
+  "title": "Agent persona",
+  "description": "Sixteen agent-persona types, four axis measurements and provisional thresholds (story 2.5, card B).",
+  "type": "object",
+  "required": [
+    "$schema",
+    "version",
+    "description",
+    "proofreading",
+    "axes",
+    "position",
+    "minMessages",
+    "types"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proofreading": {
+      "type": "string",
+      "minLength": 1
+    },
+    "axes": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "id",
+          "low",
+          "high",
+          "order",
+          "measure",
+          "scales",
+          "semantic",
+          "threshold"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["ENERGY", "DETAIL", "TONE", "PROCESS"]
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "low": {
+            "type": "string",
+            "enum": ["L", "A", "M", "I"]
+          },
+          "high": {
+            "type": "string",
+            "enum": ["H", "D", "F", "J"]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "measure": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scales": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["raw", "lo", "hi", "weight", "meaning"],
+              "properties": {
+                "raw": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^agent 14\\.[0-7]$"
+                },
+                "lo": {
+                  "type": "number"
+                },
+                "hi": {
+                  "type": "number"
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "meaning": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "semantic": {
+            "type": ["object", "null"],
+            "required": ["field", "weight", "rule"],
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^semantic 6\\[[01]\\]$"
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "threshold": {
+            "type": "object",
+            "required": ["value", "provisional", "derivation"],
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "provisional": {
+                "const": true
+              },
+              "derivation": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "position": {
+      "type": "object",
+      "required": ["scale", "positiveOnly", "signed", "semantic", "letter", "output"],
+      "properties": {
+        "scale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "positiveOnly": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "letter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "minMessages": {
+      "type": "object",
+      "required": ["value", "source"],
+      "properties": {
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "types": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["code", "nickname", "line", "copyKeys", "planDraft"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[HL][DA][MF][IJ]$"
+          },
+          "nickname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "copyKeys": {
+            "type": "object",
+            "required": ["nickname", "line"],
+            "properties": {
+              "nickname": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^act2\\.type[HL][DA][MF][IJ]Name$"
+              },
+              "line": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^act2\\.type[HL][DA][MF][IJ]Line$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "planDraft": {
+            "type": "object",
+            "required": ["nickname", "line"],
+            "properties": {
+              "nickname": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -39,3 +39,27 @@
   - mean-impute 模擬：沒有人超過 15%；第一名是吳爾芙，4.3%；前 10 名合計 35.3%；每一位名人都至少是某個人的第一名。
   - 測試會擋下死亡、疾病、戰爭等用詞。
   - **待使用者手動核對**：兩篇 Paris Review 的引文，以及 phys.org 的 Mirzakhani 報導（皆有 bot 防護）。Open Culture 的佐證已附上並核對過。
+- **SC42 字串長度維持 1,840 字元**（PLAN 原本估約 1,300）：多出來的是 storyboard 需要的欄位，codec 本身已經是最小編碼。這串字是用剪貼簿或拖檔傳遞，不會讓人手打，只占上限的 23%；為了縮短而量化直方圖不值得。另加 2,000 字元的預算測試，防止 payload 繼續變大。
+- **驗證器只保留一份**：model 的 fixture 驗證器改成 re-export codec 的 validate（交給 B3）。評語的密鑰檢查放在 web 解碼之後再做一次（C1），作為 finalize 之外的第二道防線。
+- **`/lab` 子頁自動收集**：放在 `routes/lab/children/*.tsx` 的檔案會被 `import.meta.glob` 自動收集，避免平行任務編輯同一份路由檔。lab 的開關改用編譯期常數 `__LAB__`（`vite dev` 或 `VITE_LAB=1` 時才是 true），production build 已驗證不會包含任何 lab chunk。
+- **A3 後端的 10 項決定全部接受**：
+  - 新增 `FEATURES` 環境變數，控制 meta 的功能旗標。
+  - production 環境下缺少憑證就拒絕啟動。
+  - origin pattern 的 `*` 只匹配一段 DNS label，而且整串錨定。
+  - GitHub OAuth 錯誤回 400，上游錯誤回 502。
+  - CORP 標頭依路徑套用到整個 app。
+  - CORS 已用 curl 驗證：不允許的 origin 不會拿到 ACAO 標頭。
+- **生氣理由分類定稿**：OTHER 之外共 11 類，一類對一句文案、一份 rubric 定義。
+  - 新增 CONTRADICT、JUST_DO_IT、TOO_SLOW；「不要亂加東西」併入 I_DIDNT_ASK（範圍越界）。
+  - 容易混淆的幾組要在 rubric 定義清楚邊界：STILL_BROKEN 與 SAME_MISTAKE、I_DIDNT_ASK 與 IGNORED_RULES、MADE_IT_UP 與 CONTRADICT。
+  - 技術誕生年一律用維基百科 infobox 的 "First appeared"。
+- **B8 資料層**：
+  - 受信任的後端清單由部署方設定：`allowedBackends`、`apiBase`、`VITE_API_BASE`。
+  - 外部 PR 的定義是 `is:pr author:X -user:X`，算 merge 數時再加 `is:merged`。組織 repo 也算外部貢獻，這符合「開源貢獻」的精神。
+  - `StoryServices`（雙胞胎的 API 與狀態）由 B8 負責；app 啟動時的初始化也由 B8 接上。
+  - GTM 的 id 從 `config.json` 的 `gtmId` 讀，沒有這個欄位就不載入 GTM。
+- **StoryPlayer（B2）的 11 項決定**：
+  - 9 項接受，其中包括：往回翻時跳過換幕卡；手機比例比 9:16 更窄長時，stories 填滿整個螢幕，和 IG 一樣；不做 focus trap。
+  - 第 2 項改回 storyboard 的設計：互動頁等待超過 8 秒才讓進度條開始呼吸。先讓人讀題，不催促。
+  - 第 5 項加上 `StoryProps.active`：下一張 story 會先在背景 mount 以預熱，副作用只能在 `active` 時啟動。
+- **`/story` 路由的整合交給 C2a**：VM（B3）、services（B8）、宇宙（B1）與 registry 由它接起來。

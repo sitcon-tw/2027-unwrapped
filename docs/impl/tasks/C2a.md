@@ -27,10 +27,20 @@
 
 ## 要求
 
+- **`/story` 整合由本任務負責**：B2 的 `routes/story/story-page.tsx`（StoryPage）目前是空殼。請接上：
+  - 從 B8 store 讀出 payload、github、quiz，交給 B3 的 `buildViewModel` 算出 VM；
+  - 服務用 B8 的 `useStoryServices()`；
+  - 宇宙用 B1 的 renderer，做成全頁的持續背景；
+  - 故事清單來自 `stories/registry.ts`。
+  - 沒有 payload 時導回首頁。
+  - 這個整合可以修改 `apps/web/src/routes/story/**`。
+
 - 每一頁都實作完整的 `StoryDefinition`：`available`、`scene`、`prepare`、`Component`、`shareFrame`、`announce`，全部照 storyboard 的元素表與時間軸。
 - 頁面內的所有動畫都綁在 `progress` 上；退場要比進場快；往回翻時方向反轉。
 - 數字用 `CountUp`，文字用 `KineticText`。
 - 資料不足時依 storyboard 的跳過規則處理。
+
+- story 元件只能在 `props.active === true` 時啟動副作用（網路、analytics、自動 focus、progress 以外的計時器）。下一張 story 會先在背景 mount，那時 `active` 是 false。
 
 ## DoD 證據
 

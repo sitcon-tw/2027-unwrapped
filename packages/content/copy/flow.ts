@@ -124,4 +124,10 @@ export const flowCopy = defineCopy({
   settingsConfirmBody: { text: '{host} 不在官方清單，不能用來登入 GitHub。', max: 62 },
   settingsConfirm: { text: '仍要使用', max: 4 },
   cancel: { text: '取消', max: 2 },
+
+  // StoryPlayer 介面（storyboard §0.2）：暫停鈕與關閉鈕是圖示，以下只給螢幕閱讀器
+  pause: { text: '暫停', max: 2 },
+  play: { text: '繼續播放', max: 4 },
+  close: { text: '關閉', max: 2 },
+  playerLabel: { text: '年度回顧', max: 4 },
 })
