@@ -1,0 +1,398 @@
+import type { UniverseRenderer, UniverseScene } from '@unwrapped/model'
+
+import { drawFallback } from './canvas2d'
+import { type DimRect, GlCore, MAX_DIM_RECTS } from './gl-core'
+import { QualityGovernor, QUALITY_TIERS } from './quality'
+import { resolveScene } from './state'
+import { DEFAULT_SCENE_DURATION, SceneTween } from './tween'
+
+/** The hidden coordinate. A symbol, not copy: stories and cards pass `cards.coordinate`. */
+export const DEFAULT_MARK_LABEL = '042°'
+
+/** Device-pixel-ratio cap (spec: DPR at most 2). */
+export const MAX_DPR = 2
+
+export interface UniverseRendererOptions {
+  /** First scene, drawn without a tween. */
+  scene: UniverseScene
+  /** Draw one still frame per scene change and never run the render loop. */
+  reducedMotion?: boolean
+  /** Text of the orbit mark; defaults to {@link DEFAULT_MARK_LABEL}. */
+  markLabel?: string
+  /** Regions to dim under text (see {@link DimRect}). */
+  dim?: DimRect[]
+  /** Start in a lower quality tier (0 = full). */
+  initialTier?: number
+  /** Skip WebGL2 and use the Canvas2D fallback (tests, very old browsers). */
+  forceFallback?: boolean
+}
+
+export type UniverseMode = 'webgl2' | 'canvas2d' | 'lost'
+
+export interface UniverseStats {
+  mode: UniverseMode
+  /** Frames drawn since creation. */
+  frames: number
+  /** True while the rAF loop is scheduled. */
+  running: boolean
+  tier: number
+  contextLosses: number
+  contextRestores: number
+  /** Drawing-buffer size. */
+  width: number
+  height: number
+}
+
+export interface OffscreenOptions {
+  dim?: DimRect[]
+  markLabel?: string
+}
+
+type Ctx2D = CanvasRenderingContext2D
+
+function getGl(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  preserve: boolean,
+): WebGL2RenderingContext | null {
+  try {
+    return canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: preserve,
+      powerPreference: 'default',
+    })
+  } catch {
+    return null
+  }
+}
+
+/** GL rows run bottom-up; ImageData rows run top-down. */
+function flipRows(pixels: Uint8ClampedArray, w: number, h: number): ImageData {
+  const out = new Uint8ClampedArray(pixels.length)
+  const row = w * 4
+  for (let y = 0; y < h; y++) {
+    out.set(pixels.subarray(y * row, (y + 1) * row), (h - 1 - y) * row)
+  }
+  return new ImageData(out, w, h)
+}
+
+async function loadLabelFont(text: string): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return
+  try {
+    await document.fonts.load(`500 16px "Noto Sans TC Variable"`, text)
+  } catch {
+    // A missing font only means the label renders in the fallback face.
+  }
+}
+
+/**
+ * Render a still at full resolution for share cards (B7): 1080×1920,
+ * 1080×1350, 1200×630. Same scene and seed always give the same pixels.
+ */
+export async function renderUniverseOffscreen(
+  scene: UniverseScene,
+  width: number,
+  height: number,
+  opts: OffscreenOptions = {},
+): Promise<ImageBitmap> {
+  const w = Math.max(1, Math.round(width))
+  const h = Math.max(1, Math.round(height))
+  const markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
+  await loadLabelFont(markLabel)
+  const state = resolveScene(scene)
+  const canvas: HTMLCanvasElement | OffscreenCanvas =
+    typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(w, h)
+      : document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const gl = getGl(canvas, true)
+  if (gl) {
+    const core = new GlCore(gl)
+    try {
+      core.render(state, {
+        width: w,
+        height: h,
+        time: 0,
+        tier: QUALITY_TIERS[0]!,
+        internalScale: 1,
+        dim: opts.dim ?? [],
+        markLabel,
+      })
+      // Copy the pixels out before the context is released: a bitmap that still
+      // points at the drawing buffer would go blank with it.
+      const pixels = new Uint8ClampedArray(w * h * 4)
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      return await createImageBitmap(flipRows(pixels, w, h))
+    } finally {
+      core.dispose()
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+  }
+  const ctx = canvas.getContext('2d') as Ctx2D | null
+  if (!ctx) throw new Error('universe: no WebGL2 and no Canvas2D for offscreen render')
+  drawFallback(ctx, state, w, h, opts.dim ?? [])
+  return canvas instanceof OffscreenCanvas
+    ? canvas.transferToImageBitmap()
+    : createImageBitmap(canvas)
+}
+
+/**
+ * The full-screen universe behind every story. One canvas for the whole
+ * session: scenes tween, the canvas never remounts.
+ */
+export class HalftoneUniverse implements UniverseRenderer {
+  private readonly canvas: HTMLCanvasElement
+  private readonly tween: SceneTween
+  private readonly governor: QualityGovernor
+  private gl: WebGL2RenderingContext | null = null
+  private core: GlCore | null = null
+  private ctx2d: Ctx2D | null = null
+  private mode: UniverseMode = 'webgl2'
+  private reduced: boolean
+  private markLabel: string
+  private dim: DimRect[]
+  private paused = false
+  private hidden = false
+  private disposed = false
+  private rafId = 0
+  private stillId = 0
+  private lastTs = 0
+  private time = 0
+  private frames = 0
+  private contextLosses = 0
+  private contextRestores = 0
+  private resizeObserver: ResizeObserver | null = null
+  private readonly cleanups: (() => void)[] = []
+
+  constructor(canvas: HTMLCanvasElement, opts: UniverseRendererOptions) {
+    this.canvas = canvas
+    this.tween = new SceneTween(resolveScene(opts.scene))
+    this.governor = new QualityGovernor(opts.initialTier ?? 0)
+    this.reduced = opts.reducedMotion ?? false
+    this.markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
+    this.dim = (opts.dim ?? []).slice(0, MAX_DIM_RECTS)
+
+    if (!opts.forceFallback) this.gl = getGl(canvas, false)
+    if (this.gl) {
+      try {
+        this.core = new GlCore(this.gl)
+      } catch (error) {
+        console.error(error)
+        this.core = null
+        this.gl = null
+      }
+    }
+    if (!this.core) {
+      this.mode = 'canvas2d'
+      this.ctx2d = canvas.getContext('2d')
+    }
+
+    this.listen(canvas, 'webglcontextlost', (e) => {
+      e.preventDefault()
+      this.contextLosses += 1
+      this.mode = 'lost'
+      this.core = null
+      this.stopLoop()
+    })
+    this.listen(canvas, 'webglcontextrestored', () => {
+      if (!this.gl || this.disposed) return
+      try {
+        this.core = new GlCore(this.gl)
+        this.mode = 'webgl2'
+        this.contextRestores += 1
+        this.update()
+      } catch (error) {
+        console.error(error)
+      }
+    })
+    if (typeof document !== 'undefined') {
+      this.hidden = document.visibilityState === 'hidden'
+      this.listen(document, 'visibilitychange', () => {
+        this.hidden = document.visibilityState === 'hidden'
+        this.update()
+      })
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.resize()) this.update(true)
+      })
+      this.resizeObserver.observe(canvas)
+    }
+    this.resize()
+    this.update(true)
+  }
+
+  private listen(target: EventTarget, type: string, fn: (e: Event) => void): void {
+    target.addEventListener(type, fn)
+    this.cleanups.push(() => target.removeEventListener(type, fn))
+  }
+
+  /** Match the drawing buffer to the canvas's CSS size × DPR (capped). True if it changed. */
+  private resize(): boolean {
+    const dpr = Math.min(MAX_DPR, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1)
+    const cssW = this.canvas.clientWidth || this.canvas.width
+    const cssH = this.canvas.clientHeight || this.canvas.height
+    const w = Math.max(1, Math.round(cssW * dpr))
+    const h = Math.max(1, Math.round(cssH * dpr))
+    if (w === this.canvas.width && h === this.canvas.height) return false
+    this.canvas.width = w
+    this.canvas.height = h
+    return true
+  }
+
+  private get canAnimate(): boolean {
+    return !this.disposed && !this.paused && !this.hidden && !this.reduced && this.mode === 'webgl2'
+  }
+
+  /** Start or stop the loop to match the current state; draw a still when it is stopped. */
+  private update(redraw = false): void {
+    if (this.canAnimate) {
+      if (!this.rafId) {
+        this.lastTs = 0
+        this.governor.resetWindow()
+        this.rafId = requestAnimationFrame(this.tick)
+      }
+      return
+    }
+    this.stopLoop()
+    if (redraw) this.requestStill()
+  }
+
+  private stopLoop(): void {
+    if (this.rafId) cancelAnimationFrame(this.rafId)
+    this.rafId = 0
+  }
+
+  /** One static frame on the next animation frame (coalesced). */
+  private requestStill(): void {
+    if (this.disposed || this.stillId || this.mode === 'lost') return
+    if (this.hidden) return
+    this.stillId = requestAnimationFrame((ts) => {
+      this.stillId = 0
+      if (this.canAnimate) return
+      this.draw(ts)
+    })
+  }
+
+  private readonly tick = (ts: number): void => {
+    this.rafId = 0
+    if (!this.canAnimate) return
+    if (this.lastTs) {
+      const delta = ts - this.lastTs
+      this.time += Math.min(delta, 100) / 1000
+      this.governor.sample(delta)
+    }
+    this.lastTs = ts
+    this.draw(ts)
+    this.rafId = requestAnimationFrame(this.tick)
+  }
+
+  private draw(now: number): void {
+    const state = this.tween.at(now)
+    const { width, height } = this.canvas
+    if (this.core) {
+      this.core.render(state, {
+        width,
+        height,
+        time: this.time,
+        tier: this.governor.current,
+        dim: this.dim,
+        markLabel: this.markLabel,
+      })
+    } else if (this.ctx2d) {
+      drawFallback(this.ctx2d, state, width, height, this.dim)
+    } else {
+      return
+    }
+    this.frames += 1
+  }
+
+  setScene(
+    scene: UniverseScene,
+    opts: { duration: number } = { duration: DEFAULT_SCENE_DURATION },
+  ): void {
+    if (this.disposed) return
+    if (this.canAnimate) {
+      this.tween.to(scene, opts.duration ?? DEFAULT_SCENE_DURATION, performance.now())
+    } else {
+      // Reduced motion, paused, hidden or fallback: no tween, one still of the target.
+      this.tween.jump(scene)
+      this.requestStill()
+    }
+  }
+
+  /** Dim regions under text (PLAN: the image under text dims itself). Up to four. */
+  setDimRects(rects: readonly DimRect[]): void {
+    this.dim = rects.slice(0, MAX_DIM_RECTS)
+    this.update(true)
+  }
+
+  setReducedMotion(reduced: boolean): void {
+    if (reduced === this.reduced) return
+    this.reduced = reduced
+    if (reduced) this.tween.jump(this.tween.targetState)
+    this.update(true)
+  }
+
+  setMarkLabel(label: string): void {
+    this.markLabel = label
+    this.update(true)
+  }
+
+  renderOffscreen(
+    scene: UniverseScene,
+    width: number,
+    height: number,
+    opts: OffscreenOptions = {},
+  ): Promise<ImageBitmap> {
+    return renderUniverseOffscreen(scene, width, height, {
+      markLabel: this.markLabel,
+      ...opts,
+    })
+  }
+
+  pause(): void {
+    this.paused = true
+    this.update()
+  }
+
+  resume(): void {
+    this.paused = false
+    this.update(true)
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.stopLoop()
+    if (this.stillId) cancelAnimationFrame(this.stillId)
+    this.resizeObserver?.disconnect()
+    for (const fn of this.cleanups) fn()
+    this.core?.dispose()
+    this.core = null
+  }
+
+  get stats(): UniverseStats {
+    return {
+      mode: this.mode,
+      frames: this.frames,
+      running: this.rafId !== 0,
+      tier: this.governor.tier,
+      contextLosses: this.contextLosses,
+      contextRestores: this.contextRestores,
+      width: this.canvas.width,
+      height: this.canvas.height,
+    }
+  }
+}
+
+export function createUniverseRenderer(
+  canvas: HTMLCanvasElement,
+  opts: UniverseRendererOptions,
+): HalftoneUniverse {
+  return new HalftoneUniverse(canvas, opts)
+}
