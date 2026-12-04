@@ -23,6 +23,7 @@ import { commitWordMatcher } from '../src/git/words'
 import { painter } from '../src/output/ansi'
 import { galaxyGrid, renderGalaxy } from '../src/output/galaxy'
 import { commandName, parseBash, parseFish, parseZsh } from '../src/shell/parse'
+import { isSensitiveName } from '../src/shell/sensitive'
 import { intendedCommand, osaDistance } from '../src/shell/typo'
 import { isoOffset, localTime, weekIndex } from '../src/time'
 
@@ -169,6 +170,27 @@ describe('shell', () => {
     expect(intendedCommand('ll', new Set())).toBeUndefined() // common alias
     expect(intendedCommand('git', new Set())).toBeUndefined()
     expect(intendedCommand('zzzzzz', new Set())).toBeUndefined()
+  })
+})
+
+describe('shell identity filter', () => {
+  const id = {
+    tokens: ['nathan', 'nathan-laptop', 'me', 'sitcon-tw/2027-unwrapped', '2027-unwrapped'],
+  }
+  it('hides names containing identity tokens, case-insensitively', () => {
+    expect(isSensitiveName('Nathan-deploy', id)).toBe(true)
+    expect(isSensitiveName('sync-NATHAN-LAPTOP', id)).toBe(true)
+    expect(isSensitiveName('2027-unwrapped-dev', id)).toBe(true)
+  })
+  it('short tokens match only the whole name', () => {
+    expect(isSensitiveName('me', id)).toBe(true)
+    expect(isSensitiveName('make', id)).toBe(false)
+  })
+  it('hides hex ids of 8+ characters', () => {
+    expect(isSensitiveName('deadbeef', id)).toBe(true)
+    expect(isSensitiveName('run-0123abcd', id)).toBe(true)
+    expect(isSensitiveName('deadbee', id)).toBe(false)
+    expect(isSensitiveName('hermes', id)).toBe(false)
   })
 })
 

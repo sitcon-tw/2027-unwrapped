@@ -1,11 +1,14 @@
 import { execFileSync } from 'node:child_process'
+import { homedir } from 'node:os'
 
 import { parseArgs, USAGE } from './args'
 import { runCollect } from './collect'
 import { runFinalize } from './finalize'
 import { painter } from './output/ansi'
 import { renderGalaxy } from './output/galaxy'
+import { cleanLines, collectLines } from './output/messages'
 import { renderPreview } from './output/preview'
+import { runClean } from './paths'
 import { COLLECTOR_NAME, COLLECTOR_VERSION } from './version'
 
 const out = (s: string) => process.stdout.write(s + '\n')
@@ -42,11 +45,11 @@ async function main(): Promise<number> {
       const r = await runCollect({ ...cmd, emails })
       for (const name of r.unavailable) err(`${name}: not available in this version, skipped`)
       for (const w of r.state.warnings) err(`warning: ${w}`)
-      const found = Object.entries(r.state.results)
-        .map(([k, v]) => `${k} ${v?.data ? 'ok' : 'no data'}`)
-        .join(', ')
-      out(`collected in ${r.seconds}s: ${found}`)
-      out(`next: npx @sitcon/unwrapped finalize`)
+      for (const line of collectLines(r)) out(line)
+      return 0
+    }
+    case 'clean': {
+      for (const line of cleanLines(await runClean(homedir(), cmd.all))) out(line)
       return 0
     }
     case 'finalize': {
