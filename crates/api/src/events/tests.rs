@@ -160,3 +160,56 @@ async fn events_are_rate_limited(pool: PgPool) {
         "{statuses:?}"
     );
 }
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn events_accept_text_plain_json(pool: PgPool) {
+    use axum::body::Body;
+    let app = router(&pool, config(None));
+    let text = |ct: &str, body: &str| {
+        let mut req = axum::http::Request::post("/v1/events")
+            .header("content-type", ct)
+            .body(Body::from(body.to_owned()))
+            .unwrap();
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+                [198, 51, 100, 9],
+                1,
+            ))));
+        req
+    };
+    let send = |req| crate::twins::test_support::send(&app, req);
+    // Both content types count into the same row.
+    let r = call(
+        &app,
+        "POST",
+        "/v1/events",
+        None,
+        Some(&json!({ "name": "share_click", "card": "c" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = send(text(
+        "text/plain;charset=UTF-8",
+        r#"{"name":"share_click","card":"c"}"#,
+    ))
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let count: i64 = sqlx::query_scalar(
+        "select count from event_counts where name = 'share_click' and card = 'c'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 2);
+    // Same validation; malformed text is 400.
+    for body in [
+        "{",
+        "share_click",
+        r#"{"name":"page_view"}"#,
+        r#"{"name":"share_click","card":"C"}"#,
+    ] {
+        let r = send(text("text/plain;charset=UTF-8", body)).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(r.slug(), "bad-request");
+    }
+}

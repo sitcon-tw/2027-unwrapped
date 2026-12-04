@@ -130,9 +130,15 @@ paths:
       description: Its own bucket, more lenient than the token exchange, so a retry after a 429 or on pagehide still gets through.
       x-rate-limit: { burst: 60, per_second: 2 }
       requestBody:
+        description: >-
+          The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is
+          CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight.
+          Same validation; a malformed body is 400.
         required: true
         content:
           application/json:
+            schema: { $ref: '#/components/schemas/GithubRevokeRequest' }
+          text/plain:
             schema: { $ref: '#/components/schemas/GithubRevokeRequest' }
       responses:
         '204':
@@ -535,9 +541,15 @@ paths:
         (day, name, card) -> count. GTM is not loaded on pages that show year data.
       x-rate-limit: { burst: 20, per_second: 2 }
       requestBody:
+        description: >-
+          The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is
+          CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight.
+          Same validation; a malformed body is 400.
         required: true
         content:
           application/json:
+            schema: { $ref: '#/components/schemas/EventIn' }
+          text/plain:
             schema: { $ref: '#/components/schemas/EventIn' }
       responses:
         '204':
