@@ -36,6 +36,9 @@ const NOT_IMPLEMENTED: &[(&str, &str)] = &[
     ("get", "/v1/admin/questions"),
     ("post", "/v1/admin/questions/{id}/approve"),
     ("post", "/v1/admin/questions/{id}/reject"),
+    // A3 follow-up (T1): first-party event counter replacing GTM on data pages.
+    ("post", "/v1/events"),
+    ("get", "/v1/admin/stats"),
 ];
 
 const METHODS: &[&str] = &["get", "put", "post", "delete", "patch", "options", "head"];
