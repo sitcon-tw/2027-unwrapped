@@ -51,7 +51,7 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
     pathDirs: opts.pathDirs ?? (env.PATH ?? '').split(delimiter).filter(Boolean),
     warn: (kind: SourceKind, what: string) => warnings.push(`${kind}: ${what}`),
     agentCwds: new Set(),
-    shared: { humanMessages: [], repoNames: new Set() },
+    shared: { humanMessages: [], sessions: [], repoNames: new Set() },
   }
 
   const results: Partial<Record<ModuleName, ModuleResult>> = {}

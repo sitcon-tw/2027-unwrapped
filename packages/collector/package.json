@@ -16,7 +16,9 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gitleaks": "node vendor/gitleaks/convert.ts",
+    "canaries": "node src/semantic/build-canaries.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
