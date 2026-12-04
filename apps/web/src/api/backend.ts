@@ -140,6 +140,7 @@ export function canUseGithubLogin(
 
 let deployConfig: DeployConfig | null = null
 let ready: Promise<void> | null = null
+let configReady: Promise<DeployConfig | null> | null = null
 let client: { base: string; api: ApiClient } | null = null
 
 /** config.json as last loaded (null when missing or invalid). */
@@ -204,12 +205,23 @@ function sources(dev: boolean): BackendSources {
 
 /** Load config.json, pick the backend, then call /v1/meta. Call once at startup. */
 export function initBackend(dev: boolean = import.meta.env.DEV): Promise<void> {
+  const loading = loadDeployConfig(dev)
+  configReady = loading
   ready = (async () => {
-    deployConfig = await loadDeployConfig(dev)
+    deployConfig = await loading
     apply(resolveBackend(sources(dev)))
     await refreshMeta()
   })()
   return ready
+}
+
+/**
+ * Resolves with config.json once it is loaded (before /v1/meta answers), starting
+ * initBackend if nobody has.
+ */
+export async function whenDeployConfigLoaded(): Promise<DeployConfig | null> {
+  if (!configReady) void initBackend()
+  return (await configReady) ?? null
 }
 
 /** Resolves once initBackend has finished (starting it if nobody has). */
