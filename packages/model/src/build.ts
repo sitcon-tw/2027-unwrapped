@@ -182,7 +182,12 @@ function buildCards(
     const lang = git[GitKey.languages].find(([id]) => id !== 0)
     const rel = s['relationship-status']
     A = ok({
-      celebrity: { name: top.name, field: top.field, era: top.era },
+      celebrity: {
+        name: top.name,
+        discipline: top.discipline,
+        era: top.era,
+        anecdote: top.anecdote,
+      },
       similarity: top.similarity,
       reasons: top.reasons,
       commits: git[GitKey.commits],
