@@ -37,6 +37,8 @@ S0 完成之前，這些指令可能還不存在。如果你就是 S0，負責�
 1. **元素都要有理由。** 畫面上的每個元素都必須出現在 `docs/design/storyboard.md`，並附上「為什麼在這裡」。storyboard 沒列的元素不能加；需要新增時，先 `ask`。
 2. **文案只放在 copy deck。** 文案一律寫在 `packages/content/copy/*.ts`，每條都有字數上限。元件裡不准有 CJK 字面字串，lint 規則 `unwrapped/no-cjk-literal` 會擋下來。能靠版面、圖形或數字表達的就不要寫字，標籤要短，不重複畫面已經表達的資訊。
 3. **樣式只用 token。** 只用 Tailwind `@theme` 的 token，也就是 VI 的六色、字型與動態 token。`@shadcn/lint` 的規則全部是 error：不准用 raw 顏色、arbitrary 值、inline style，也不准動態組 class。只有 `@theme` 檔案（`apps/web/src/styles/theme.css`）由 A2 擁有。
+
+   `style` 只能用來綁定 Motion 的 MotionValue，而且只限這些屬性：`opacity`、`transform`、`transform-origin`、`x`、`y`、`scale`、`scaleX`、`scaleY`、`rotate`、`pathLength`。由資料決定的尺寸、位置，一律透過 CSS custom property（`--*`）傳入，再由 class 使用。lint 會擋下其他屬性。
 4. **動態文法**（細節見 PLAN-impl §2.3）：
    - 只動 transform 與 opacity。
    - 進場慢、退場快。

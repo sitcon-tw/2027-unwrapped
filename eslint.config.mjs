@@ -64,7 +64,27 @@ export default defineConfig([
       'shadcn/no-restyle': 'error',
       'shadcn/no-raw-colors': 'error',
       'shadcn/no-arbitrary-values': 'error',
-      'shadcn/no-inline-styles': 'error',
+      // Motion binds MotionValues through `style`; only compositor-friendly
+      // properties and CSS custom properties are allowed. Colors and layout
+      // values must still come from @theme tokens.
+      'shadcn/no-inline-styles': [
+        'error',
+        {
+          allow: [
+            'opacity',
+            'transform',
+            'transform-origin',
+            'x',
+            'y',
+            'scale',
+            'scaleX',
+            'scaleY',
+            'rotate',
+            'pathLength',
+            '--*',
+          ],
+        },
+      ],
       'shadcn/no-unknown-classes': 'error',
       'shadcn/require-static-classes': 'error',
     },
