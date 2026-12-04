@@ -6,7 +6,6 @@ export type HalftoneMark = [number, number, number, number, number, number, numb
 export interface HalftoneData {
   version: 1
   name: string
-  titleKey: string
   width: number
   height: number
   spacing: number

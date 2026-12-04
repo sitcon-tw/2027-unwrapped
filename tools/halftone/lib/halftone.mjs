@@ -32,7 +32,7 @@ const GLYPH_SCALE = 0.8
 /**
  * @typedef {number | ['linear', number, number, number, number, number, number] | ['radial', number, number, number, number, number]} Brightness
  * @typedef {ColorName | [ColorName, number][]} ColorSpec
- * @typedef {{ n: number, cx: number, cy: number, rx: number, ry: number }} Hole
+ * @typedef {{ n: number, cx: number, cy: number, rx: number, ry: number, edge?: boolean }} Hole
  * @typedef {{
  *   layer: Layer, d?: string, line?: { points: number[][], width: number },
  *   color: ColorSpec, b: Brightness, density?: number, noise?: number, angle?: number,
@@ -42,7 +42,7 @@ const GLYPH_SCALE = 0.8
  * @typedef {{ text: string, x: number, y: number, pitch: number, color: ColorName, layer?: Layer, size?: number, clear?: number }} Digits
  * @typedef {{ layer: Layer, d: string, color: ColorName, width: number, dash?: number[], opacity?: number }} Vector
  * @typedef {{
- *   name: string, titleKey: string, width: number, height: number, cells: number, seed: number,
+ *   name: string, width: number, height: number, cells: number, seed: number,
  *   vignette?: { cx: number, cy: number, r0: number, r1: number },
  *   nebula?: { scale: number, amount: number },
  *   lights?: { cx: number, cy: number, r: number, amount: number }[],
@@ -213,7 +213,9 @@ export function render(scene) {
         if (h) {
           const closed = { ...mark, hole: h.n, state: /** @type {const} */ ('closed') }
           marks.push(closed)
-          if (h.inner) {
+          if (h.inner && h.edge) {
+            // A hole that cuts the silhouette opens onto empty space: a clean notch.
+          } else if (h.inner) {
             marks.push({
               ...mark,
               kind: 'ring',
@@ -271,7 +273,14 @@ function holeFor(
     const rimR = 1 + (holes.rim * s) / Math.min(h.rx, h.ry)
     if (r <= rimR) {
       const len = Math.hypot(x - h.cx, y - h.cy) || 1
-      const cand = { n: h.n, inner: r <= 1, r, ux: (x - h.cx) / len, uy: (y - h.cy) / len }
+      const cand = {
+        n: h.n,
+        edge: !!h.edge,
+        inner: r <= 1,
+        r,
+        ux: (x - h.cx) / len,
+        uy: (y - h.cy) / len,
+      }
       if (!best || (cand.inner && !best.inner) || (cand.inner === best.inner && r < best.r))
         best = cand
     }
@@ -417,8 +426,8 @@ export function toSVG(scene, r) {
     body += `<g data-layer="${layer}">${inner}</g>`
   }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" width="${scene.width}" height="${scene.height}" role="img" aria-labelledby="${p}title" data-illustration="${scene.name}" data-title-key="${scene.titleKey}">` +
-    `<title id="${p}title">${scene.titleKey}</title><defs>${defs.join('')}</defs>${body}</svg>\n`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" width="${scene.width}" height="${scene.height}" aria-hidden="true" focusable="false" data-illustration="${scene.name}">` +
+    `<defs>${defs.join('')}</defs>${body}</svg>\n`
   )
 }
 
@@ -439,7 +448,6 @@ export function toJSON(scene, r) {
   return {
     version: 1,
     name: scene.name,
-    titleKey: scene.titleKey,
     width: scene.width,
     height: scene.height,
     spacing: s,

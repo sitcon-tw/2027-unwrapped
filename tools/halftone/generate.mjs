@@ -17,18 +17,6 @@ const args = process.argv.slice(2)
 const check = args.includes('--check')
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
 
-/** Title keys must name an entry in the copy deck (packages/content/copy/actN.ts). */
-function copyKeyExists(/** @type {string} */ key) {
-  const [file, name] = key.split('.')
-  try {
-    return new RegExp(`^\\s*${name}:`, 'm').test(
-      readFileSync(join(ROOT, 'packages/content/copy', `${file}.ts`), 'utf8'),
-    )
-  } catch {
-    return false
-  }
-}
-
 mkdirSync(OUT, { recursive: true })
 let failed = false
 const rows = []
@@ -55,8 +43,6 @@ for (const scene of [...places, ...objects]) {
       }
     } else writeFileSync(path, content)
   }
-  if (!copyKeyExists(scene.titleKey))
-    console.warn(`warning: ${scene.name} title key ${scene.titleKey} is not in the copy deck`)
   const bytes = Buffer.byteLength(svg)
   if (bytes > LIMIT) failed = true
   rows.push(

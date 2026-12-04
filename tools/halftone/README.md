@@ -44,6 +44,7 @@ Brightness → mark (brief §0): `< 0.3` hollow ring (Ø 0.35 grid), `< 0.75` so
   opacity on those groups. Marks are encoded compactly: dots are zero-length round-capped strokes,
   rings and leaves are SVG markers on move-to vertices, all inside a `scale(spacing)` group, so
   ids are prefixed `ht-<name>-` and do not collide when several SVGs are inlined.
-  `<title>` holds the copy key; replace it with the copy text (or set `aria-label`) when inlining.
+  Illustrations are decorative: the root is `aria-hidden="true" focusable="false"` with no
+  `<title>`; the story's on-screen text and announce carry the meaning.
 - `<name>.json`: the same marks in px for the share-card canvas; draw with `drawHalftone()` from
   `apps/web/src/assets/illustrations/draw.ts` (`openHoles` selects how many cheese holes are open).

@@ -19,7 +19,6 @@ const DIGIT_PITCH = 9 // 5 rows → 45 px tall, under the 60 px limit
 const fastFood = {
   ...base,
   name: 'place-fast-food',
-  titleKey: 'act1.placeFastFood',
   seed: 11,
   lights: [{ cx: 560, cy: 640, r: 420, amount: 0.22 }],
   shapes: [
@@ -109,7 +108,6 @@ const fastFood = {
 const topBunk = {
   ...base,
   name: 'place-top-bunk',
-  titleKey: 'act1.placeTopBunk',
   seed: 22,
   lights: [{ cx: 600, cy: 330, r: 520, amount: 0.3 }],
   shapes: [
@@ -216,7 +214,6 @@ const topBunk = {
 const hackathon = {
   ...base,
   name: 'place-hackathon',
-  titleKey: 'act1.placeHackathon',
   seed: 33,
   lights: [{ cx: 560, cy: 740, r: 380, amount: 0.22 }],
   shapes: [
@@ -299,7 +296,6 @@ const hackathon = {
 const lastTrain = {
   ...base,
   name: 'place-last-train',
-  titleKey: 'act1.placeLastTrain',
   seed: 44,
   lights: [{ cx: 540, cy: 600, r: 360, amount: 0.2 }],
   shapes: [
@@ -399,7 +395,6 @@ const lastTrain = {
 const backRow = {
   ...base,
   name: 'place-back-row',
-  titleKey: 'act1.placeBackRow',
   seed: 55,
   lights: [{ cx: 540, cy: 800, r: 360, amount: 0.2 }],
   shapes: [
@@ -465,7 +460,6 @@ const backRow = {
 const library = {
   ...base,
   name: 'place-library',
-  titleKey: 'act1.placeLibrary',
   seed: 66,
   lights: [{ cx: 380, cy: 640, r: 300, amount: 0.18 }],
   shapes: [
@@ -552,7 +546,6 @@ const library = {
 const airport = {
   ...base,
   name: 'place-airport',
-  titleKey: 'act1.placeAirport',
   seed: 77,
   lights: [{ cx: 680, cy: 700, r: 320, amount: 0.2 }],
   shapes: [
@@ -632,7 +625,6 @@ const airport = {
 const cafe = {
   ...base,
   name: 'place-cafe',
-  titleKey: 'act1.placeCafe',
   seed: 88,
   lights: [{ cx: 470, cy: 600, r: 380, amount: 0.2 }],
   shapes: [

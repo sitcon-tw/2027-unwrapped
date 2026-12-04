@@ -5,6 +5,10 @@
 //   <name>.svg   inline in stories; groups carry data-layer="bg|subject|detail|glow",
 //                cheese holes carry data-hole="1..42" with data-hole-state="closed|open".
 //   <name>.json  the same points for the share-card canvas, drawn by drawHalftone().
+//
+// Every illustration is decorative: the root <svg> is aria-hidden="true" focusable="false"
+// and has no <title>. The story supplies the accessible text (on-screen copy + announce),
+// so inline the markup as-is; with <img>, use alt="".
 import type { HalftoneData } from './draw'
 
 export { drawHalftone } from './draw'

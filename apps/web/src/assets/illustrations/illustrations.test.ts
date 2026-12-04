@@ -36,10 +36,12 @@ describe('halftone illustrations', () => {
     expect(new Set(names).size).toBe(20)
   })
 
-  it.each(names)('%s: SVG is within budget, layered and VI-only', (name) => {
+  it.each(names)('%s: SVG is within budget, decorative, layered and VI-only', (name) => {
     const svg = read(`${name}.svg`)
     expect(new TextEncoder().encode(svg).byteLength).toBeLessThanOrEqual(40 * 1024)
-    expect(svg).toMatch(/<title id="[^"]+">act\d\.\w+<\/title>/)
+    // Decorative: the story pairs every illustration with on-screen text and an announce.
+    expect(svg).toMatch(/^<svg [^>]*aria-hidden="true" focusable="false"/)
+    expect(svg).not.toContain('<title')
     expect(svg).toContain('data-layer="subject"')
     for (const layer of svg.matchAll(/data-layer="([^"]+)"/g))
       expect(['bg', 'subject', 'detail', 'glow']).toContain(layer[1])

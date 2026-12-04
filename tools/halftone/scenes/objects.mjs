@@ -50,71 +50,98 @@ function crossings(/** @type {number[][]} */ pts) {
 
 // ------------------------------------------------------------------ cheese
 
-/** Cheese wedge corners (3/4 top view, tip to the right, centred high). */
-const C = {
-  l1: [110, 150],
-  l2: [330, 370],
-  t: [990, 250],
-  l1b: [110, 380],
-  l2b: [330, 640],
-  tb: [990, 420],
-}
-const TOP = poly([C.l1, C.l2, C.t])
-const FRONT = poly([C.l2, C.t, C.tb, C.l2b])
-const END = poly([C.l1, C.l2, C.l2b, C.l1b])
+/**
+ * Cheese wedge, 3/4 view from above, tip to the right, high in the frame.
+ * a: back corner, b: front corner (rind runs a→b as an arc), t: tip; *b = bottom.
+ */
+const H = 190
+const C = { a: [250, 100], b: [330, 410], t: [930, 330] }
+const RIND_CTRL = [140, 290] // quadratic control: the rind bulges out to the lower left
+// The side face tapers toward the tip, so the wedge reads as a wedge, not a block.
+const down = (/** @type {number[]} */ p) => [p[0], p[1] + (p === C.t ? H * 0.45 : H)]
+const P = (/** @type {number[]} */ p) => `${p[0]} ${p[1]}`
+/** Triangular top face. */
+const TOP = `M${P(C.a)}Q${P(RIND_CTRL)} ${P(C.b)}L${P(C.t)}Z`
+/** Front cut face, running from the rind to the tip. */
+const FRONT = poly([C.b, C.t, down(C.t), down(C.b)])
+/** Curved rind on the wide end. */
+const RIND = `M${P(C.a)}Q${P(RIND_CTRL)} ${P(C.b)}L${P(down(C.b))}Q${P(down(RIND_CTRL))} ${P(down(C.a))}Z`
+/** Outline of the whole wedge. */
+const SILHOUETTE = `M${P(C.a)}L${P(C.t)}L${P(down(C.t))}L${P(down(C.b))}Q${P(down(RIND_CTRL))} ${P(down(C.a))}Z`
 
 /**
  * 42 hole positions: rejection-sampled, non-overlapping, sorted largest first
- * (hole 1 is the biggest, brief §2). Top-face holes are squashed by the 3/4 view.
+ * (hole 1 is the biggest, brief §2). A hole takes the foreshortening of the face its
+ * centre is on. Holes may run past the wedge's outline: those are flagged `edge`
+ * and open as clean round notches in the silhouette.
  */
 function cheeseHoles() {
   const rand = prng(42)
-  const faces = [
-    { key: 'front', rings: flatten(FRONT), squash: 1, weight: 0.62 },
-    { key: 'top', rings: flatten(TOP), squash: 0.5, weight: 0.24 },
-    { key: 'end', rings: flatten(END), squash: 0.9, weight: 0.14 },
-  ]
-  /** @type {(Hole & { face: string })[]} */
+  const faces = {
+    top: { rings: flatten(TOP), sx: 1.15, sy: 0.55 },
+    front: { rings: flatten(FRONT), sx: 0.95, sy: 1 },
+    rind: { rings: flatten(RIND), sx: 0.6, sy: 0.9 },
+  }
+  const sil = flatten(SILHOUETTE)
+  const xs = sil[0].map((p) => p[0]),
+    ys = sil[0].map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  /** @type {Hole[]} */
   const holes = []
   const gap = 15
-  // Radii fall geometrically from 38 to 9 px; each is placed in turn (largest first)
+  // Perimeter sampler: every fourth hole is centred on the outline so it bites the edge.
+  const edges = sil[0].map((p, i) => [p, sil[0][(i + 1) % sil[0].length]])
+  const lens = edges.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]))
+  const total = lens.reduce((a, b) => a + b, 0)
+  const onOutline = () => {
+    let t = rand() * total
+    let i = 0
+    while (t > lens[i]) t -= lens[i++]
+    const [p, q] = edges[i]
+    const u = t / lens[i]
+    return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]
+  }
+  const ring16 = (
+    /** @type {number} */ cx,
+    /** @type {number} */ cy,
+    /** @type {number} */ rx,
+    /** @type {number} */ ry,
+  ) =>
+    Array.from({ length: 16 }, (_, q) => {
+      const a = (q / 16) * Math.PI * 2
+      return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]
+    })
+  // Radii fall geometrically from 40 to 9 px; each is placed in turn (largest first)
   // and shrinks a little whenever it cannot find room.
   for (let k = 0; k < 42; k++) {
-    let r = 38 * (9 / 38) ** (k / 41)
+    let r = 34 * (8 / 34) ** (k / 41)
     let placed = false
-    for (let attempt = 0; !placed && attempt < 4000; attempt++) {
+    for (let attempt = 0; !placed && attempt < 6000; attempt++) {
       if (attempt % 500 === 499) r *= 0.92
-      const pick = rand()
-      const face =
-        pick < faces[0].weight
-          ? faces[0]
-          : pick < faces[0].weight + faces[1].weight
-            ? faces[1]
-            : faces[2]
-      const xs = face.rings[0].map((p) => p[0]),
-        ys = face.rings[0].map((p) => p[1])
-      const x0 = Math.min(...xs),
-        x1 = Math.max(...xs),
-        y0 = Math.min(...ys),
-        y1 = Math.max(...ys)
-      const cx = x0 + rand() * (x1 - x0),
-        cy = y0 + rand() * (y1 - y0)
-      const rx = r * (face.key === 'top' ? 1.15 : 0.9),
-        ry = Math.max(8, r * face.squash)
-      // Whole hole plus a margin must sit on its face.
-      const ok = [0, 1, 2, 3, 4, 5, 6, 7].every((q) => {
-        const a = (q / 8) * Math.PI * 2
-        return inside(
-          face.rings,
-          cx + Math.cos(a) * (rx + gap * 0.7),
-          cy + Math.sin(a) * (ry + gap * 0.7),
-        )
-      })
-      if (!ok) continue
+      const wantEdge = k % 4 === 1 && attempt < 5500
+      let [cx, cy] = wantEdge ? onOutline() : [x0 + rand() * (x1 - x0), y0 + rand() * (y1 - y0)]
+      if (wantEdge) {
+        // Nudge inward so roughly a third of the hole hangs past the edge.
+        const toward = [(x0 + x1) / 2 - cx, (y0 + y1) / 2 - cy]
+        const len = Math.hypot(toward[0], toward[1]) || 1
+        cx += (toward[0] / len) * r * 0.45
+        cy += (toward[1] / len) * r * 0.45
+      }
+      const key = /** @type {const} */ (['top', 'front', 'rind']).find((f) =>
+        inside(faces[f].rings, cx, cy),
+      )
+      if (!key) continue
+      const rx = r * faces[key].sx,
+        ry = Math.max(7, r * faces[key].sy)
+      // At most ~45 % of a hole may hang past the outline, so it still reads as a hole.
+      const pts = ring16(cx, cy, rx * 0.35, ry * 0.35)
+      if (!pts.every(([x, y]) => inside(sil, x, y))) continue
+      const edge = !ring16(cx, cy, rx, ry).every(([x, y]) => inside(sil, x, y))
+      if (wantEdge && !edge) continue
       const d = (/** @type {Hole} */ h) =>
         Math.hypot(h.cx - cx, h.cy - cy) - Math.max(h.rx, h.ry) - Math.max(rx, ry)
-      if (holes.some((h) => d(h) < gap * 1.3)) continue
-      holes.push({ n: 0, cx: f1(cx), cy: f1(cy), rx: f1(rx), ry: f1(ry), face: face.key })
+      if (holes.some((h) => d(h) < gap * 1.2)) continue
+      holes.push({ n: 0, cx: f1(cx), cy: f1(cy), rx: f1(rx), ry: f1(ry), edge })
       placed = true
     }
   }
@@ -124,41 +151,40 @@ function cheeseHoles() {
 }
 
 const HOLES = cheeseHoles()
-const holesOn = (/** @type {string} */ face) => ({
-  list: HOLES.filter((h) => h.face === face),
+const HOLE_SPEC = {
+  list: HOLES,
   openColor: /** @type {const} */ ('lavender'),
   rim: 1.0,
   push: 0.4,
-})
+}
 
 /** @type {Scene} */
 const cheese = {
   name: 'cheese',
-  titleKey: 'act3.cheese',
   width: 1080,
   height: 880,
   cells: 72,
   seed: 31,
   shapes: [
-    // End face in shadow: rings.
+    // Rind: Signal Pink dots darkening into rings toward the base.
     {
       layer: 'subject',
-      d: END,
-      color: 'lavender',
-      b: ['linear', 110, 260, 330, 520, 0.27, 0.12],
-      noise: 0.04,
-      holes: holesOn('end'),
+      d: RIND,
+      color: 'signal',
+      b: ['linear', 0, 150, 0, 560, 0.5, 0.3],
+      noise: 0.05,
+      holes: HOLE_SPEC,
     },
-    // Front cut face: medium solid dots.
+    // Front cut face: medium Cosmic Lavender dots, brighter toward the tip.
     {
       layer: 'subject',
       d: FRONT,
       color: 'lavender',
-      b: ['linear', 330, 640, 990, 250, 0.4, 0.68],
+      b: ['linear', 0, 380, 0, 560, 0.62, 0.36],
       noise: 0.06,
-      holes: holesOn('front'),
+      holes: HOLE_SPEC,
     },
-    // Top face: leaves, cream along the lit edges.
+    // Triangular top: leaves, Starlight Cream along the front edge.
     {
       layer: 'subject',
       d: TOP,
@@ -166,10 +192,10 @@ const cheese = {
         ['signal', 0],
         ['cream', 0.93],
       ],
-      b: ['linear', 330, 370, 700, 200, 0.8, 1],
-      noise: 0.07,
-      angle: -10,
-      holes: holesOn('top'),
+      b: ['linear', 560, 190, 600, 380, 0.8, 1],
+      noise: 0.06,
+      angle: 5,
+      holes: HOLE_SPEC,
     },
   ],
 }
@@ -230,7 +256,6 @@ const babelFish = (() => {
   return {
     ...BADGE,
     name: 'badge-babel-fish',
-    titleKey: 'act1.babelFish',
     seed: 71,
     shapes: [
       f.shape,
@@ -256,7 +281,6 @@ const babelFish = (() => {
 /** @returns {Scene} */
 function relation(
   /** @type {string} */ name,
-  /** @type {string} */ key,
   /** @type {number} */ seed,
   /** @type {Partial<Scene>} */ rest,
 ) {
@@ -264,7 +288,6 @@ function relation(
   return {
     ...BADGE,
     name: `badge-relation-${name}`,
-    titleKey: `act1.relation${key}`,
     seed,
     ...rest,
     shapes: [f.shape, ...(rest.shapes ?? [])],
@@ -283,7 +306,7 @@ const trefoil = curve((t) => [
 const knots = crossings(trefoil)
 
 const relations = [
-  relation('single', 'Single', 81, {
+  relation('single', 81, {
     shapes: [
       planet(240, 240, 58),
       ...[
@@ -302,13 +325,13 @@ const relations = [
       })),
     ],
   }),
-  relation('steady', 'Steady', 82, {
+  relation('steady', 82, {
     shapes: [planet(240, 240, 82)],
     vectors: [
       { layer: 'detail', d: ellipse(240, 240, 168, 58, -18), color: 'celestial', width: 3 },
     ],
   }),
-  relation('triangle', 'Triangle', 83, {
+  relation('triangle', 83, {
     lights: [{ cx: 240, cy: 240, r: 60, amount: 0.6 }],
     shapes: [
       {
@@ -329,7 +352,7 @@ const relations = [
       { layer: 'detail', d: toPath(lemniscate), color: 'celestial', width: 1.5, opacity: 0.6 },
     ],
   }),
-  relation('long-distance', 'LongDistance', 84, {
+  relation('long-distance', 84, {
     shapes: [planet(100, 240, 46), planet(380, 240, 46)],
     vectors: [
       {
@@ -342,7 +365,7 @@ const relations = [
       },
     ],
   }),
-  relation('lingering', 'Lingering', 85, {
+  relation('lingering', 85, {
     shapes: [
       {
         layer: 'subject',
@@ -355,7 +378,7 @@ const relations = [
     ],
     vectors: [{ layer: 'detail', d: 'M207 257Q262 230 302 192', color: 'celestial', width: 1.5 }],
   }),
-  relation('complicated', 'Complicated', 86, {
+  relation('complicated', 86, {
     lights: knots.map(([cx, cy]) => ({ cx, cy, r: 46, amount: 0.55 })),
     shapes: [
       {
@@ -388,7 +411,6 @@ const continents = [
 /** @returns {Scene} */
 function stamp(
   /** @type {string} */ name,
-  /** @type {string} */ key,
   /** @type {number} */ seed,
   /** @type {import('../lib/halftone.mjs').ColorName} */ c,
   /** @type {Shape[]} */ extra = [],
@@ -396,7 +418,6 @@ function stamp(
   return {
     ...BADGE,
     name: `stamp-leak-${name}`,
-    titleKey: `act2.leakLevel${key}`,
     seed,
     shapes: [
       // Uneven ink rim: dense dots with random gaps.
@@ -485,8 +506,8 @@ function rotateArrows() {
 }
 
 const stamps = [
-  stamp('harmless', 'Harmless', 91, 'celestial'),
-  stamp('careful', 'Careful', 92, 'lavender', [
+  stamp('harmless', 91, 'celestial'),
+  stamp('careful', 92, 'lavender', [
     {
       layer: 'detail',
       d: ellipse(240, 118, 16),
@@ -498,7 +519,7 @@ const stamps = [
       lit: false,
     },
   ]),
-  stamp('danger', 'Danger', 93, 'signal', [
+  stamp('danger', 93, 'signal', [
     {
       layer: 'detail',
       d: ellipse(240, 250, 140) + ellipse(240, 250, 118),
@@ -508,7 +529,7 @@ const stamps = [
       lit: false,
     },
   ]),
-  stamp('rotate', 'Rotate', 94, 'signal', rotateArrows()),
+  stamp('rotate', 94, 'signal', rotateArrows()),
 ]
 
 export const objects = [cheese, babelFish, ...relations, ...stamps]
