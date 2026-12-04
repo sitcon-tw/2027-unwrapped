@@ -85,3 +85,6 @@
   - 新的 collect 會先清掉上次殘留的暫存檔；另外新增 `unwrapped clean` 指令。
   - 問句、為什麼、你確定嗎的詞庫放在 collector 內，作為唯一來源。
 - **合成器（B7）合併**：仿 C 卡的版面和 CONCEPT 幾乎一致。iOS 走靜態字重，依 UA 判斷。
+- **語意判讀（B5）**：
+  - Agent 人格的 F 軸與 J 軸改成每軸 5 級的 enum，每一級都有錨點與 canary，不讓 agent 直接自由輸出數字，跨模型才會一致。
+  - Leak 掃描可以讀 tool_result，但只限 leaks 模組內：串流讀取、先用關鍵字預篩，記憶體只保留類型、數量、來源與月份，並用 canary 測試證明 tool_result 的文字不會進入 payload。
