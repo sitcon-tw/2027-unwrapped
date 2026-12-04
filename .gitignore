@@ -1,0 +1,21 @@
+node_modules/
+dist/
+target/
+evidence/
+.env
+*.tsbuildinfo
+coverage/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Vitest browser mode
+__screenshots__/
+.vitest-attachments/
+
+# KV source files (large; fetched from Drive)
+assets/kv/*
+!assets/kv/README.md

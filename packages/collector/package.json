@@ -1,0 +1,27 @@
+{
+  "name": "@sitcon/unwrapped",
+  "version": "0.0.0",
+  "description": "SITCON 2027 Unwrapped local collector",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "unwrapped": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
