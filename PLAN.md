@@ -142,7 +142,7 @@ finalize 依序做五件事：
 4. **轉文字**：base64url（[RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)），去掉結尾的 `=`。
 5. **交付**：接上 `SC42.1.` 與校驗碼，寫進 `~/.sitcon-unwrapped/sc42.txt`、複製到剪貼簿，再印在輸出的最後一行。
 
-meta 記 collector 版本、prompt 裡的 nonce、產生日期、時區、開了哪些模組，以及每個資料來源的實際起訖日。nonce 讓網站確認字串來自這次產生的 prompt；對不上只提醒，不拒收。
+meta 記 collector 版本、執行判讀的 agent（C 卡「來自 [agent] 的評價：」的名字從這裡來）、prompt 裡的 nonce、產生日期、時區、開了哪些模組，以及每個資料來源的實際起訖日。nonce 讓網站確認字串來自這次產生的 prompt；對不上只提醒，不拒收。
 
 網站解碼全部在瀏覽器裡進行：
 
@@ -304,7 +304,7 @@ F 和 J 刻意和 MBTI 同字同義，熟 MBTI 的人不會讀反。窮舉所有
 | --- | --- | --- | --- |
 | A 程式人格卡 | Orbit Blue | 最像你的名人與相似度、兩個理由、你的 commit 數與最大的語言、感情狀態徽章 | 年度回顧首頁 |
 | B Agent 人格卡 | Cosmic Lavender | 四字母類型與暱稱、四條軸的位置、最常生氣的理由、最常見的協作型態、資料期間；選填「真人 MBTI」 | 年度回顧首頁 |
-| C Agent 評語卡 | Signal Pink | 黑洞中央是你這一年問 agent 的問題數、「三個為什麼」的三個數字、你的 agent 對你的一句評語（沒有 agent 時換成自己寫的問題）、「那麼，就由你帶著問題來吧」、3 月 13 日與場地、短網址與 QR code | SITCON 2027 投稿或索票 |
+| C Agent 評語卡 | Signal Pink | 黑洞中央是你這一年問 agent 的問題數、「三個為什麼」的三個數字、標題「來自 [agent] 的評價：」加上你的 agent 對你的一句評語（[agent] 是產生結果的那個 agent，例如 Claude Code 或 Codex；沒有 agent 時換成自己寫的問題）、「那麼，就由你帶著問題來吧」、3 月 13 日與場地、短網址與 QR code | SITCON 2027 投稿或索票 |
 | README 卡 | 依類型 | 類型代碼、最像的名人、Agent 評語（可關）、「SITCON 2027 · 3.13」 | 年度回顧首頁 |
 | 社群卡 | 依社群最多的類型 | 社團、學校或社群的類型分布、總 commit、最常問的問題類型；至少 10 人加入才產生 | 年度回顧首頁 |
 
