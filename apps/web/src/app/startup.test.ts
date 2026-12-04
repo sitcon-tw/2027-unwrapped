@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { resetAnalyticsForTests } from '../analytics'
-import { whenDeployConfigLoaded } from '../api/backend'
+import { gtmLoaded, resetAnalyticsForTests } from '../analytics'
+import { resetBackendForTests, whenDeployConfigLoaded } from '../api/backend'
 import { json, mockFetch } from '../api/mock-backend.test-helper'
 import { initialState, store } from '../data/store'
 import { router } from './router'
@@ -10,8 +10,23 @@ import { startApp } from './startup'
 const GTM = 'GTM-TEST123'
 const gtmScripts = () => document.querySelectorAll('script[src*="googletagmanager.com"]')
 const pageViews = () => (window.dataLayer ?? []).filter((e) => e.event === 'page_view')
+const referrer = () =>
+  document.querySelector<HTMLMetaElement>('meta[name="referrer"]')?.content ?? null
+
+const NON_GTM = [
+  '/auth/github?code=abc&state=xyz',
+  '/settings',
+  '/me',
+  '/story',
+  '/cards',
+  '/groups',
+  '/wall',
+  '/quiz',
+  '/start',
+]
 
 let stop: (() => void) | null = null
+let hardNavigate = vi.fn<(href: string) => void>()
 
 async function boot(path: string) {
   mockFetch({
@@ -21,7 +36,7 @@ async function boot(path: string) {
   })
   history.replaceState(null, '', path)
   router.history.replace(path)
-  stop = startApp(router)
+  stop = startApp(router, { hardNavigate })
   await router.load()
   await whenDeployConfigLoaded()
   await new Promise((r) => setTimeout(r, 0))
@@ -29,9 +44,12 @@ async function boot(path: string) {
 
 beforeEach(() => {
   resetAnalyticsForTests()
+  resetBackendForTests()
   localStorage.clear()
   sessionStorage.clear()
   store.setState(initialState())
+  hardNavigate = vi.fn<(href: string) => void>()
+  document.querySelector('meta[name="referrer"]')?.remove()
 })
 afterEach(() => {
   stop?.()
@@ -41,41 +59,76 @@ afterEach(() => {
 })
 
 describe('startApp', () => {
-  it.each(['/auth/github?code=abc&state=xyz', '/settings', '/me'])(
-    'does not load GTM or count a page view on %s',
-    async (path) => {
-      await boot(path)
-      expect(gtmScripts()).toHaveLength(0)
-      expect(window.dataLayer).toBeUndefined()
-      if (path.startsWith('/auth')) {
-        // Left for C1's completeGitHubLogin(): startup does not touch the callback.
-        expect(location.search).toBe('?code=abc&state=xyz')
-      }
-    },
-  )
-
-  it('loads GTM and counts page views on other routes', async () => {
-    await boot('/')
-    expect(gtmScripts()).toHaveLength(1)
-    expect(pageViews()).toHaveLength(1)
-    await router.navigate({ to: '/settings' })
-    expect(pageViews()).toHaveLength(1)
-    await router.navigate({ to: '/quiz' })
-    expect(pageViews()).toHaveLength(2)
-    expect(gtmScripts()).toHaveLength(1)
+  it.each(NON_GTM)('does not load GTM or touch the dataLayer on %s', async (path) => {
+    await boot(path)
+    expect(gtmScripts()).toHaveLength(0)
+    expect(window.dataLayer).toBeUndefined()
+    if (path.startsWith('/auth')) {
+      // Left for C1's completeGitHubLogin(): startup does not touch the callback.
+      expect(location.search).toBe('?code=abc&state=xyz')
+    }
   })
 
-  it('loads GTM on the first allowed page after landing on a sensitive one', async () => {
+  it.each(['/', '/privacy'])('loads GTM and counts a page view on %s', async (path) => {
+    await boot(path)
+    expect(gtmScripts()).toHaveLength(1)
+    expect(pageViews()).toHaveLength(1)
+  })
+
+  it('leaving a GTM page for another route is a full page load, never a pushState', async () => {
+    await boot('/')
+    const before = window.dataLayer!.length
+    await router.navigate({ to: '/story' })
+    expect(hardNavigate).toHaveBeenCalledWith(`${location.origin}/story`)
+    expect(location.pathname).toBe('/')
+    expect(window.dataLayer).toHaveLength(before)
+    // between GTM routes it stays a normal SPA navigation
+    await router.navigate({ to: '/privacy' })
+    expect(location.pathname).toBe('/privacy')
+    expect(pageViews()).toHaveLength(2)
+    expect(hardNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('back/forward onto a non-GTM route after GTM loaded reloads at once', async () => {
+    await boot('/quiz')
+    await router.navigate({ to: '/' })
+    expect(gtmLoaded()).toBe(true)
+    const before = window.dataLayer!.length
+    router.history.back()
+    await vi.waitFor(() => expect(hardNavigate).toHaveBeenCalledWith(`${location.origin}/quiz`))
+    expect(window.dataLayer).toHaveLength(before)
+  })
+
+  it('without GTM, navigation stays in-app and GTM loads on the first allowed page', async () => {
     await boot('/me')
+    await router.navigate({ to: '/quiz' })
+    expect(hardNavigate).not.toHaveBeenCalled()
     expect(gtmScripts()).toHaveLength(0)
     await router.navigate({ to: '/' })
-    expect(gtmScripts()).toHaveLength(1)
+    expect(gtmLoaded()).toBe(true)
     expect(pageViews()).toHaveLength(1)
   })
 
-  it('hydrates the backend from config.json', async () => {
-    await boot('/')
+  it('does not load GTM on / while the page holds year data', async () => {
+    await boot('/story')
+    store.setState({ payload: { ...store.getState().payload, raw: 'SC42:x' } })
+    await router.navigate({ to: '/' })
+    expect(gtmScripts()).toHaveLength(0)
+    expect(window.dataLayer).toBeUndefined()
+  })
+
+  it('sets no-referrer on /auth/github and the site policy elsewhere (F-WEB-5)', async () => {
+    await boot('/auth/github?code=abc&state=xyz')
+    expect(referrer()).toBe('no-referrer')
+    await router.navigate({ to: '/quiz' })
+    expect(referrer()).toBe('strict-origin-when-cross-origin')
+  })
+
+  it('hydrates the backend from config.json and restores nothing from storage', async () => {
+    sessionStorage.setItem('unwrapped.uploads', '[{"id":"x"}]')
+    await boot('/start')
     await vi.waitFor(() => expect(store.getState().backend.status).toBe('offline'))
     expect(store.getState().backend.base).toBe('https://api.test')
+    expect(store.getState().uploads.items).toEqual([])
   })
 })

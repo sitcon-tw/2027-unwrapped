@@ -1,21 +1,23 @@
 // GitHub OAuth with PKCE (S256) and state, through an allow-listed backend only.
 //
 // The token lives in the store's github slice (memory) for as long as one task needs it,
-// is cleared from memory before revoke is even sent, and is never written to any storage.
+// is cleared from the store before revoke is even sent, and is never written to any storage.
+// revoke.ts keeps it until the backend confirmed the revoke (retries, pagehide).
+// Identity tokens (T1 F-WEB-3) are used once, only on pages where GTM never loads.
 
+import { gtmLoaded, isGtmRoute } from '../analytics'
 import { canUseGithubLogin, getApi, whenBackendReady } from '../api/backend'
 import { call } from '../api/client'
 import { readJson, STORAGE_KEYS, writeJson } from '../data/storage'
 import { store, updateSlice } from '../data/store'
-import { scrubSensitiveUrl } from './scrub'
+import { holdToken, revokeToken } from './revoke'
+import { applyReferrerPolicy, scrubSensitiveUrl } from './scrub'
 import { fetchGitHubSnapshot } from './snapshot'
 
 export const GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
 export const GITHUB_SCOPE = 'read:user user:email'
 /** An unanswered authorization expires after this long. */
 const PENDING_TTL_MS = 10 * 60_000
-/** An identity token nobody used is revoked after this long. */
-export const IDENTITY_TTL_MS = 5 * 60_000
 
 export type AuthPurpose = 'snapshot' | 'identity'
 
@@ -28,6 +30,8 @@ export type AuthErrorCode =
   | 'exchange-failed'
   | 'snapshot-failed'
   | 'no-token'
+  /** Identity tokens are never used where GTM may run (/, /privacy, or once it loaded). */
+  | 'gtm-page'
 
 export class AuthError extends Error {
   constructor(
@@ -144,39 +148,35 @@ export async function startGitHubLogin(options: StartOptions = {}): Promise<void
 
 /**
  * Log in again only to prove who the user is (delete uploads, join a community card). After
- * the callback, use the token through withIdentityToken on the `returnTo` page.
+ * the callback, use the token through withIdentityToken on the `returnTo` page, which must be
+ * a page where GTM never loads (anything but / and /privacy).
  */
 export function reauthForIdentity(
   returnTo: string,
   navigate?: (url: string) => void,
 ): Promise<void> {
+  if (isGtmRoute(new URL(returnTo, globalThis.location.origin).pathname)) {
+    return Promise.reject(new AuthError('gtm-page'))
+  }
   return startGitHubLogin({ purpose: 'identity', returnTo, ...(navigate ? { navigate } : {}) })
 }
 
 // ---------------------------------------------------------------------------
 // Revoke
 
-let identityTimer: ReturnType<typeof setTimeout> | null = null
+/** Backend the current token came through; revoke goes there even if the selection changed. */
+let tokenBase: string | null = null
 
 /**
- * Clear the token from memory, then ask the backend to revoke the grant. Never throws: a
- * failed revoke still leaves nothing in memory.
+ * Clear the token from the store, then revoke it (with retries, see revoke.ts). Never throws.
  */
 export async function revokeAndForget(): Promise<void> {
-  if (identityTimer !== null) {
-    clearTimeout(identityTimer)
-    identityTimer = null
-  }
   const token = store.getState().github.token
   if (token === null) return
   updateSlice('github', { token: null })
-  const api = getApi()
-  if (!api) return
-  try {
-    await call(api.POST('/v1/github/revoke', { body: { token } }))
-  } catch {
-    // Revocation is best effort; GitHub tokens from this app also expire when unused.
-  }
+  const base = tokenBase ?? store.getState().backend.base
+  tokenBase = null
+  if (base !== null) await revokeToken(token, base)
 }
 
 // ---------------------------------------------------------------------------
@@ -193,6 +193,7 @@ export interface CompleteResult {
  * store and the token revoked; for 'identity' the token waits in memory for withIdentityToken.
  */
 export async function completeGitHubLogin(): Promise<CompleteResult> {
+  applyReferrerPolicy('/auth/github')
   const params = scrubSensitiveUrl()
   const pending = readPending()
   writeJson('session', STORAGE_KEYS.oauthPending, null)
@@ -228,10 +229,11 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
       throw new AuthError('exchange-failed', { cause })
     }
     if (!token) throw new AuthError('no-token')
+    tokenBase = pending.backend
+    holdToken(token, pending.backend)
     updateSlice('github', { token })
 
     if (pending.purpose === 'identity') {
-      identityTimer = setTimeout(() => void revokeAndForget(), IDENTITY_TTL_MS)
       updateSlice('github', { status: store.getState().github.snapshot ? 'ready' : 'idle' })
       return { purpose: 'identity', returnTo: pending.returnTo }
     }
@@ -254,16 +256,24 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
 }
 
 /**
- * Run `fn` with the identity token from reauthForIdentity, as an `Authorization` header value
- * (`GitHub <token>`), then revoke it whatever happens. Throws AuthError('no-token') when there
- * is none (expired or never obtained): call reauthForIdentity again.
+ * Run `fn` once with the identity token from reauthForIdentity, as an `Authorization` header
+ * value (`GitHub <token>`). The token leaves the store before `fn` runs and is revoked
+ * afterwards whatever happens. Refused on pages where GTM may run, and when there is no
+ * token: call reauthForIdentity again.
  */
 export async function withIdentityToken<T>(fn: (authorization: string) => Promise<T>): Promise<T> {
+  if (isGtmRoute() || gtmLoaded()) {
+    await revokeAndForget()
+    throw new AuthError('gtm-page')
+  }
   const token = store.getState().github.token
   if (token === null) throw new AuthError('no-token')
+  const base = tokenBase ?? store.getState().backend.base
+  tokenBase = null
+  updateSlice('github', { token: null })
   try {
     return await fn(`GitHub ${token}`)
   } finally {
-    await revokeAndForget()
+    if (base !== null) await revokeToken(token, base)
   }
 }
