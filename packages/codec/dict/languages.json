@@ -1,0 +1,606 @@
+{
+  "$comment": "Languages. born = year of first public release; used by tech-age (A4a may refine sources). id 0 = other. Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 0,
+      "key": "other",
+      "name": "Other",
+      "born": null
+    },
+    {
+      "id": 1,
+      "key": "typescript",
+      "name": "TypeScript",
+      "born": 2012
+    },
+    {
+      "id": 2,
+      "key": "javascript",
+      "name": "JavaScript",
+      "born": 1995
+    },
+    {
+      "id": 3,
+      "key": "python",
+      "name": "Python",
+      "born": 1991
+    },
+    {
+      "id": 4,
+      "key": "rust",
+      "name": "Rust",
+      "born": 2010
+    },
+    {
+      "id": 5,
+      "key": "go",
+      "name": "Go",
+      "born": 2009
+    },
+    {
+      "id": 6,
+      "key": "java",
+      "name": "Java",
+      "born": 1995
+    },
+    {
+      "id": 7,
+      "key": "kotlin",
+      "name": "Kotlin",
+      "born": 2011
+    },
+    {
+      "id": 8,
+      "key": "c",
+      "name": "C",
+      "born": 1972
+    },
+    {
+      "id": 9,
+      "key": "cpp",
+      "name": "C++",
+      "born": 1985
+    },
+    {
+      "id": 10,
+      "key": "csharp",
+      "name": "C#",
+      "born": 2000
+    },
+    {
+      "id": 11,
+      "key": "swift",
+      "name": "Swift",
+      "born": 2014
+    },
+    {
+      "id": 12,
+      "key": "objective-c",
+      "name": "Objective-C",
+      "born": 1984
+    },
+    {
+      "id": 13,
+      "key": "ruby",
+      "name": "Ruby",
+      "born": 1995
+    },
+    {
+      "id": 14,
+      "key": "php",
+      "name": "PHP",
+      "born": 1995
+    },
+    {
+      "id": 15,
+      "key": "perl",
+      "name": "Perl",
+      "born": 1987
+    },
+    {
+      "id": 16,
+      "key": "lua",
+      "name": "Lua",
+      "born": 1993
+    },
+    {
+      "id": 17,
+      "key": "r",
+      "name": "R",
+      "born": 1993
+    },
+    {
+      "id": 18,
+      "key": "julia",
+      "name": "Julia",
+      "born": 2012
+    },
+    {
+      "id": 19,
+      "key": "scala",
+      "name": "Scala",
+      "born": 2004
+    },
+    {
+      "id": 20,
+      "key": "haskell",
+      "name": "Haskell",
+      "born": 1990
+    },
+    {
+      "id": 21,
+      "key": "ocaml",
+      "name": "OCaml",
+      "born": 1996
+    },
+    {
+      "id": 22,
+      "key": "elixir",
+      "name": "Elixir",
+      "born": 2012
+    },
+    {
+      "id": 23,
+      "key": "erlang",
+      "name": "Erlang",
+      "born": 1986
+    },
+    {
+      "id": 24,
+      "key": "clojure",
+      "name": "Clojure",
+      "born": 2007
+    },
+    {
+      "id": 25,
+      "key": "dart",
+      "name": "Dart",
+      "born": 2011
+    },
+    {
+      "id": 26,
+      "key": "zig",
+      "name": "Zig",
+      "born": 2016
+    },
+    {
+      "id": 27,
+      "key": "nim",
+      "name": "Nim",
+      "born": 2008
+    },
+    {
+      "id": 28,
+      "key": "fsharp",
+      "name": "F#",
+      "born": 2005
+    },
+    {
+      "id": 29,
+      "key": "fortran",
+      "name": "Fortran",
+      "born": 1957
+    },
+    {
+      "id": 30,
+      "key": "cobol",
+      "name": "COBOL",
+      "born": 1959
+    },
+    {
+      "id": 31,
+      "key": "lisp",
+      "name": "Lisp",
+      "born": 1958
+    },
+    {
+      "id": 32,
+      "key": "scheme",
+      "name": "Scheme",
+      "born": 1975
+    },
+    {
+      "id": 33,
+      "key": "prolog",
+      "name": "Prolog",
+      "born": 1972
+    },
+    {
+      "id": 34,
+      "key": "assembly",
+      "name": "Assembly",
+      "born": 1949
+    },
+    {
+      "id": 35,
+      "key": "shell",
+      "name": "Shell",
+      "born": 1979
+    },
+    {
+      "id": 36,
+      "key": "powershell",
+      "name": "PowerShell",
+      "born": 2006
+    },
+    {
+      "id": 37,
+      "key": "sql",
+      "name": "SQL",
+      "born": 1974
+    },
+    {
+      "id": 38,
+      "key": "html",
+      "name": "HTML",
+      "born": 1993
+    },
+    {
+      "id": 39,
+      "key": "css",
+      "name": "CSS",
+      "born": 1996
+    },
+    {
+      "id": 40,
+      "key": "scss",
+      "name": "SCSS",
+      "born": 2006
+    },
+    {
+      "id": 41,
+      "key": "vue",
+      "name": "Vue",
+      "born": 2014
+    },
+    {
+      "id": 42,
+      "key": "svelte",
+      "name": "Svelte",
+      "born": 2016
+    },
+    {
+      "id": 43,
+      "key": "astro",
+      "name": "Astro",
+      "born": 2021
+    },
+    {
+      "id": 44,
+      "key": "markdown",
+      "name": "Markdown",
+      "born": 2004
+    },
+    {
+      "id": 45,
+      "key": "tex",
+      "name": "TeX",
+      "born": 1978
+    },
+    {
+      "id": 46,
+      "key": "json",
+      "name": "JSON",
+      "born": 2001
+    },
+    {
+      "id": 47,
+      "key": "yaml",
+      "name": "YAML",
+      "born": 2001
+    },
+    {
+      "id": 48,
+      "key": "toml",
+      "name": "TOML",
+      "born": 2013
+    },
+    {
+      "id": 49,
+      "key": "xml",
+      "name": "XML",
+      "born": 1996
+    },
+    {
+      "id": 50,
+      "key": "graphql",
+      "name": "GraphQL",
+      "born": 2015
+    },
+    {
+      "id": 51,
+      "key": "protobuf",
+      "name": "Protocol Buffers",
+      "born": 2008
+    },
+    {
+      "id": 52,
+      "key": "dockerfile",
+      "name": "Dockerfile",
+      "born": 2013
+    },
+    {
+      "id": 53,
+      "key": "makefile",
+      "name": "Makefile",
+      "born": 1976
+    },
+    {
+      "id": 54,
+      "key": "cmake",
+      "name": "CMake",
+      "born": 2000
+    },
+    {
+      "id": 55,
+      "key": "nix",
+      "name": "Nix",
+      "born": 2003
+    },
+    {
+      "id": 56,
+      "key": "hcl",
+      "name": "HCL",
+      "born": 2014
+    },
+    {
+      "id": 57,
+      "key": "solidity",
+      "name": "Solidity",
+      "born": 2014
+    },
+    {
+      "id": 58,
+      "key": "verilog",
+      "name": "Verilog",
+      "born": 1984
+    },
+    {
+      "id": 59,
+      "key": "vhdl",
+      "name": "VHDL",
+      "born": 1983
+    },
+    {
+      "id": 60,
+      "key": "matlab",
+      "name": "MATLAB",
+      "born": 1984
+    },
+    {
+      "id": 61,
+      "key": "vim-script",
+      "name": "Vim script",
+      "born": 1991
+    },
+    {
+      "id": 62,
+      "key": "elisp",
+      "name": "Emacs Lisp",
+      "born": 1985
+    },
+    {
+      "id": 63,
+      "key": "groovy",
+      "name": "Groovy",
+      "born": 2003
+    },
+    {
+      "id": 64,
+      "key": "crystal",
+      "name": "Crystal",
+      "born": 2014
+    },
+    {
+      "id": 65,
+      "key": "v",
+      "name": "V",
+      "born": 2019
+    },
+    {
+      "id": 66,
+      "key": "gleam",
+      "name": "Gleam",
+      "born": 2016
+    },
+    {
+      "id": 67,
+      "key": "mojo",
+      "name": "Mojo",
+      "born": 2023
+    },
+    {
+      "id": 68,
+      "key": "wgsl",
+      "name": "WGSL",
+      "born": 2021
+    },
+    {
+      "id": 69,
+      "key": "glsl",
+      "name": "GLSL",
+      "born": 2004
+    },
+    {
+      "id": 70,
+      "key": "hlsl",
+      "name": "HLSL",
+      "born": 2002
+    },
+    {
+      "id": 71,
+      "key": "cuda",
+      "name": "CUDA",
+      "born": 2007
+    },
+    {
+      "id": 72,
+      "key": "jupyter",
+      "name": "Jupyter Notebook",
+      "born": 2014
+    },
+    {
+      "id": 73,
+      "key": "arduino",
+      "name": "Arduino",
+      "born": 2005
+    },
+    {
+      "id": 74,
+      "key": "typst",
+      "name": "Typst",
+      "born": 2023
+    },
+    {
+      "id": 75,
+      "key": "racket",
+      "name": "Racket",
+      "born": 1995
+    },
+    {
+      "id": 76,
+      "key": "d",
+      "name": "D",
+      "born": 2001
+    },
+    {
+      "id": 77,
+      "key": "pascal",
+      "name": "Pascal",
+      "born": 1970
+    },
+    {
+      "id": 78,
+      "key": "ada",
+      "name": "Ada",
+      "born": 1980
+    },
+    {
+      "id": 79,
+      "key": "apl",
+      "name": "APL",
+      "born": 1966
+    },
+    {
+      "id": 80,
+      "key": "basic",
+      "name": "BASIC",
+      "born": 1964
+    },
+    {
+      "id": 81,
+      "key": "smalltalk",
+      "name": "Smalltalk",
+      "born": 1972
+    },
+    {
+      "id": 82,
+      "key": "tcl",
+      "name": "Tcl",
+      "born": 1988
+    },
+    {
+      "id": 83,
+      "key": "awk",
+      "name": "AWK",
+      "born": 1977
+    },
+    {
+      "id": 84,
+      "key": "coffeescript",
+      "name": "CoffeeScript",
+      "born": 2009
+    },
+    {
+      "id": 85,
+      "key": "elm",
+      "name": "Elm",
+      "born": 2012
+    },
+    {
+      "id": 86,
+      "key": "purescript",
+      "name": "PureScript",
+      "born": 2013
+    },
+    {
+      "id": 87,
+      "key": "reason",
+      "name": "Reason",
+      "born": 2016
+    },
+    {
+      "id": 88,
+      "key": "haxe",
+      "name": "Haxe",
+      "born": 2005
+    },
+    {
+      "id": 89,
+      "key": "gdscript",
+      "name": "GDScript",
+      "born": 2014
+    },
+    {
+      "id": 90,
+      "key": "mdx",
+      "name": "MDX",
+      "born": 2018
+    },
+    {
+      "id": 91,
+      "key": "rst",
+      "name": "reStructuredText",
+      "born": 2002
+    },
+    {
+      "id": 92,
+      "key": "asciidoc",
+      "name": "AsciiDoc",
+      "born": 2002
+    },
+    {
+      "id": 93,
+      "key": "less",
+      "name": "Less",
+      "born": 2009
+    },
+    {
+      "id": 94,
+      "key": "stylus",
+      "name": "Stylus",
+      "born": 2010
+    },
+    {
+      "id": 95,
+      "key": "bicep",
+      "name": "Bicep",
+      "born": 2020
+    },
+    {
+      "id": 96,
+      "key": "terraform",
+      "name": "Terraform",
+      "born": 2014
+    },
+    {
+      "id": 97,
+      "key": "jsonnet",
+      "name": "Jsonnet",
+      "born": 2014
+    },
+    {
+      "id": 98,
+      "key": "cue",
+      "name": "CUE",
+      "born": 2019
+    },
+    {
+      "id": 99,
+      "key": "starlark",
+      "name": "Starlark",
+      "born": 2015
+    }
+  ]
+}
