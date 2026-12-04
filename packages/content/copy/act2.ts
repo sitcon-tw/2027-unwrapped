@@ -78,7 +78,6 @@ export const act2Copy = defineCopy({
   axisIterative: { text: 'Iterative', max: 9 },
   axisJudging: { text: 'Judging', max: 7 },
   personaVsQuiz: { text: '你以為是 {quizCode}，資料說是 {code}', max: 27 },
-  personaDiff: { text: '四個字母錯了 {count} 個', max: 16 },
   personaSame: { text: '四個字母全對', max: 6 },
   personaMbti: { text: '真人是 {mbti}', max: 10 },
 
