@@ -2,34 +2,47 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unwrapped.sitcon.org/schemas/celebrities.schema.json",
   "title": "Celebrity work-habit profiles",
-  "description": "42 work-habit profiles matched against a user's git behaviour by cosine similarity on z-scores. Describes working style only: no photos, portraits or judgements of talent.",
+  "description": "42 work-habit profiles matched against a user's git behaviour. Matching contract: z-score each trait over the known (non-null) celebrity scores; sim(u,c) is the cosine over only the traits where c's score is not null; exact ties are broken by id ascending. Describes working style only: no photos, portraits or judgements of talent.",
   "type": "object",
   "required": ["version", "celebrities"],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
-    "version": { "const": 1 },
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
     "celebrities": {
       "type": "array",
       "minItems": 42,
       "maxItems": 42,
-      "items": { "$ref": "#/$defs/celebrity" }
+      "items": {
+        "$ref": "#/$defs/celebrity"
+      }
     }
   },
   "$defs": {
     "score": {
-      "description": "Five-level score, 1–5.",
-      "type": "integer",
+      "description": "Five-level score, 1–5, or null when no reliable source documents this trait (confidence must then be unknown).",
+      "type": ["integer", "null"],
       "minimum": 1,
       "maximum": 5
     },
-    "confidence": { "enum": ["high", "medium", "low"] },
+    "confidence": {
+      "description": "high/medium/low for a sourced score; unknown for a null score.",
+      "enum": ["high", "medium", "low", "unknown"]
+    },
     "source": {
       "type": "object",
       "required": ["url", "summary"],
       "additionalProperties": false,
       "properties": {
-        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
         "summary": {
           "description": "One-sentence zh-TW summary of what the source says.",
           "type": "string",
@@ -40,10 +53,12 @@
     },
     "sourceList": {
       "type": "array",
-      "items": { "$ref": "#/$defs/source" }
+      "items": {
+        "$ref": "#/$defs/source"
+      }
     },
     "note": {
-      "description": "Why the score was inferred; required whenever confidence is low.",
+      "description": "Reasoning for a low-confidence score, or why a score is unknown. Required for low and unknown.",
       "type": "string",
       "minLength": 4,
       "maxLength": 200
@@ -69,9 +84,20 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-        "name_zh": { "type": "string", "minLength": 1, "maxLength": 20 },
-        "name_en": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name_zh": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
         "field": {
           "description": "Domain: programming, science, music, literature or art.",
           "enum": ["programming", "science", "music", "literature", "art"]
@@ -87,12 +113,20 @@
           "type": "string",
           "pattern": "^[0-9]{1,2}(–[0-9]{1,2})? 世紀$"
         },
-        "living": { "type": "boolean" },
-        "gender": { "enum": ["female", "male", "nonbinary"] },
+        "living": {
+          "type": "boolean"
+        },
+        "gender": {
+          "enum": ["female", "male", "nonbinary"]
+        },
         "region": {
           "enum": ["東亞", "東南亞", "南亞", "中東", "非洲", "歐洲", "北美", "拉丁美洲", "大洋洲"]
         },
-        "country": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
         "scores": {
           "type": "object",
           "required": ["night", "burst", "volume", "iterate", "breadth", "collab"],
@@ -118,7 +152,10 @@
               "$ref": "#/$defs/score",
               "description": "Specialist (1) to cross-domain (5)."
             },
-            "collab": { "$ref": "#/$defs/score", "description": "Solo (1) to collaborative (5)." }
+            "collab": {
+              "$ref": "#/$defs/score",
+              "description": "Solo (1) to collaborative (5)."
+            }
           }
         },
         "confidence": {
@@ -126,12 +163,24 @@
           "required": ["night", "burst", "volume", "iterate", "breadth", "collab"],
           "additionalProperties": false,
           "properties": {
-            "night": { "$ref": "#/$defs/confidence" },
-            "burst": { "$ref": "#/$defs/confidence" },
-            "volume": { "$ref": "#/$defs/confidence" },
-            "iterate": { "$ref": "#/$defs/confidence" },
-            "breadth": { "$ref": "#/$defs/confidence" },
-            "collab": { "$ref": "#/$defs/confidence" }
+            "night": {
+              "$ref": "#/$defs/confidence"
+            },
+            "burst": {
+              "$ref": "#/$defs/confidence"
+            },
+            "volume": {
+              "$ref": "#/$defs/confidence"
+            },
+            "iterate": {
+              "$ref": "#/$defs/confidence"
+            },
+            "breadth": {
+              "$ref": "#/$defs/confidence"
+            },
+            "collab": {
+              "$ref": "#/$defs/confidence"
+            }
           }
         },
         "sources": {
@@ -139,24 +188,48 @@
           "required": ["night", "burst", "volume", "iterate", "breadth", "collab"],
           "additionalProperties": false,
           "properties": {
-            "night": { "$ref": "#/$defs/sourceList" },
-            "burst": { "$ref": "#/$defs/sourceList" },
-            "volume": { "$ref": "#/$defs/sourceList" },
-            "iterate": { "$ref": "#/$defs/sourceList" },
-            "breadth": { "$ref": "#/$defs/sourceList" },
-            "collab": { "$ref": "#/$defs/sourceList" }
+            "night": {
+              "$ref": "#/$defs/sourceList"
+            },
+            "burst": {
+              "$ref": "#/$defs/sourceList"
+            },
+            "volume": {
+              "$ref": "#/$defs/sourceList"
+            },
+            "iterate": {
+              "$ref": "#/$defs/sourceList"
+            },
+            "breadth": {
+              "$ref": "#/$defs/sourceList"
+            },
+            "collab": {
+              "$ref": "#/$defs/sourceList"
+            }
           }
         },
         "notes": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "night": { "$ref": "#/$defs/note" },
-            "burst": { "$ref": "#/$defs/note" },
-            "volume": { "$ref": "#/$defs/note" },
-            "iterate": { "$ref": "#/$defs/note" },
-            "breadth": { "$ref": "#/$defs/note" },
-            "collab": { "$ref": "#/$defs/note" }
+            "night": {
+              "$ref": "#/$defs/note"
+            },
+            "burst": {
+              "$ref": "#/$defs/note"
+            },
+            "volume": {
+              "$ref": "#/$defs/note"
+            },
+            "iterate": {
+              "$ref": "#/$defs/note"
+            },
+            "breadth": {
+              "$ref": "#/$defs/note"
+            },
+            "collab": {
+              "$ref": "#/$defs/note"
+            }
           }
         },
         "anecdote": {
@@ -165,46 +238,504 @@
           "minLength": 4,
           "maxLength": 30
         },
-        "anecdote_source": { "$ref": "#/$defs/source" }
+        "anecdote_source": {
+          "$ref": "#/$defs/source"
+        }
       },
       "allOf": [
-        { "$ref": "#/$defs/rule_night" },
-        { "$ref": "#/$defs/rule_burst" },
-        { "$ref": "#/$defs/rule_volume" },
-        { "$ref": "#/$defs/rule_iterate" },
-        { "$ref": "#/$defs/rule_breadth" },
-        { "$ref": "#/$defs/rule_collab" }
+        {
+          "$ref": "#/$defs/rule_night"
+        },
+        {
+          "$ref": "#/$defs/rule_burst"
+        },
+        {
+          "$ref": "#/$defs/rule_volume"
+        },
+        {
+          "$ref": "#/$defs/rule_iterate"
+        },
+        {
+          "$ref": "#/$defs/rule_breadth"
+        },
+        {
+          "$ref": "#/$defs/rule_collab"
+        }
       ]
     },
     "rule_night": {
-      "if": { "properties": { "confidence": { "properties": { "night": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["night"] } } },
-      "else": { "properties": { "sources": { "properties": { "night": { "minItems": 1 } } } } }
+      "description": "night: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "night": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "night": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["night"]
+              },
+              "sources": {
+                "properties": {
+                  "night": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "night": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "night": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "night": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["night"]
+              }
+            }
+          }
+        }
+      ]
     },
     "rule_burst": {
-      "if": { "properties": { "confidence": { "properties": { "burst": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["burst"] } } },
-      "else": { "properties": { "sources": { "properties": { "burst": { "minItems": 1 } } } } }
+      "description": "burst: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "burst": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "burst": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["burst"]
+              },
+              "sources": {
+                "properties": {
+                  "burst": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "burst": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "burst": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "burst": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["burst"]
+              }
+            }
+          }
+        }
+      ]
     },
     "rule_volume": {
-      "if": { "properties": { "confidence": { "properties": { "volume": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["volume"] } } },
-      "else": { "properties": { "sources": { "properties": { "volume": { "minItems": 1 } } } } }
+      "description": "volume: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "volume": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "volume": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["volume"]
+              },
+              "sources": {
+                "properties": {
+                  "volume": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "volume": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "volume": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "volume": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["volume"]
+              }
+            }
+          }
+        }
+      ]
     },
     "rule_iterate": {
-      "if": { "properties": { "confidence": { "properties": { "iterate": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["iterate"] } } },
-      "else": { "properties": { "sources": { "properties": { "iterate": { "minItems": 1 } } } } }
+      "description": "iterate: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "iterate": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "iterate": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["iterate"]
+              },
+              "sources": {
+                "properties": {
+                  "iterate": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "iterate": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "iterate": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "iterate": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["iterate"]
+              }
+            }
+          }
+        }
+      ]
     },
     "rule_breadth": {
-      "if": { "properties": { "confidence": { "properties": { "breadth": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["breadth"] } } },
-      "else": { "properties": { "sources": { "properties": { "breadth": { "minItems": 1 } } } } }
+      "description": "breadth: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "breadth": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "breadth": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["breadth"]
+              },
+              "sources": {
+                "properties": {
+                  "breadth": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "breadth": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "breadth": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "breadth": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["breadth"]
+              }
+            }
+          }
+        }
+      ]
     },
     "rule_collab": {
-      "if": { "properties": { "confidence": { "properties": { "collab": { "const": "low" } } } } },
-      "then": { "required": ["notes"], "properties": { "notes": { "required": ["collab"] } } },
-      "else": { "properties": { "sources": { "properties": { "collab": { "minItems": 1 } } } } }
+      "description": "collab: unknown ⇔ null score with a note; any other confidence needs an integer score and at least one source; low also needs a note.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "collab": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "scores": {
+                "properties": {
+                  "collab": {
+                    "type": "null"
+                  }
+                }
+              },
+              "notes": {
+                "required": ["collab"]
+              },
+              "sources": {
+                "properties": {
+                  "collab": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "scores": {
+                "properties": {
+                  "collab": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "sources": {
+                "properties": {
+                  "collab": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "properties": {
+                  "collab": {
+                    "const": "low"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["notes"],
+            "properties": {
+              "notes": {
+                "required": ["collab"]
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
