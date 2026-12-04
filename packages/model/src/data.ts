@@ -125,15 +125,20 @@ export const personaMinMessages: number = mbtiData.minMessages.value
 
 export interface Celebrity {
   id: string
+  /** `name_zh`: the name shown on the card and story 1.10. */
   name: string
-  field: string
+  /** Display label, e.g. 數學家. `field`, `country` and `region` are internal only. */
+  discipline: string
   era: string
+  /** Sourced anecdote (story 1.10). */
+  anecdote: string
   scores: Record<CelebrityFeature, FeatureScore>
 }
 export const celebrities: Celebrity[] = celebritiesData.celebrities.map((c) => ({
   id: c.id,
   name: c.name_zh,
-  field: c.field,
+  discipline: c.discipline,
   era: c.era,
+  anecdote: c.anecdote,
   scores: c.scores as Record<CelebrityFeature, FeatureScore>,
 }))

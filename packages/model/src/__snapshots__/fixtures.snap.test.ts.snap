@@ -321,8 +321,9 @@ exports[`fixture snapshots > full 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
+          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
+          "discipline": "軟體工程師",
           "era": "20–21 世紀",
-          "field": "programming",
           "name": "瑪格麗特·漢彌爾頓",
         },
         "commits": 1337,
@@ -471,10 +472,11 @@ exports[`fixture snapshots > full 1`] = `
     "value": {
       "matches": [
         {
+          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
           "anecdoteId": "margaret-hamilton",
           "celebrityId": "margaret-hamilton",
+          "discipline": "軟體工程師",
           "era": "20–21 世紀",
-          "field": "programming",
           "name": "瑪格麗特·漢彌爾頓",
           "reasons": [
             {
@@ -491,10 +493,11 @@ exports[`fixture snapshots > full 1`] = `
           "similarity": 873,
         },
         {
+          "anecdote": "35 年的人生，留下超過六百部作品",
           "anecdoteId": "wolfgang-amadeus-mozart",
           "celebrityId": "wolfgang-amadeus-mozart",
+          "discipline": "作曲家",
           "era": "18 世紀",
-          "field": "music",
           "name": "莫札特",
           "reasons": [
             {
@@ -511,10 +514,11 @@ exports[`fixture snapshots > full 1`] = `
           "similarity": 766,
         },
         {
+          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
           "anecdoteId": "grace-hopper",
           "celebrityId": "grace-hopper",
+          "discipline": "電腦科學家",
           "era": "20 世紀",
-          "field": "programming",
           "name": "葛麗絲·霍普",
           "reasons": [
             {
@@ -1105,8 +1109,9 @@ exports[`fixture snapshots > no-agent 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
+          "anecdote": "每天繞著自家的「沙徑」散步思考",
+          "discipline": "博物學家",
           "era": "19 世紀",
-          "field": "science",
           "name": "達爾文",
         },
         "commits": 388,
@@ -1149,10 +1154,11 @@ exports[`fixture snapshots > no-agent 1`] = `
     "value": {
       "matches": [
         {
+          "anecdote": "每天繞著自家的「沙徑」散步思考",
           "anecdoteId": "charles-darwin",
           "celebrityId": "charles-darwin",
+          "discipline": "博物學家",
           "era": "19 世紀",
-          "field": "science",
           "name": "達爾文",
           "reasons": [
             {
@@ -1169,10 +1175,11 @@ exports[`fixture snapshots > no-agent 1`] = `
           "similarity": 928,
         },
         {
+          "anecdote": "在改裝的舊棚屋裡，處理數噸礦石找新元素",
           "anecdoteId": "marie-curie",
           "celebrityId": "marie-curie",
+          "discipline": "物理學家／化學家",
           "era": "19–20 世紀",
-          "field": "science",
           "name": "瑪麗·居禮",
           "reasons": [
             {
@@ -1189,10 +1196,11 @@ exports[`fixture snapshots > no-agent 1`] = `
           "similarity": 923,
         },
         {
+          "anecdote": "一邊當宮中女官，一邊寫《源氏物語》",
           "anecdoteId": "murasaki-shikibu",
           "celebrityId": "murasaki-shikibu",
+          "discipline": "作家",
           "era": "10–11 世紀",
-          "field": "literature",
           "name": "紫式部",
           "reasons": [
             {
@@ -1830,8 +1838,9 @@ exports[`fixture snapshots > no-github 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
+          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
+          "discipline": "軟體工程師",
           "era": "20–21 世紀",
-          "field": "programming",
           "name": "瑪格麗特·漢彌爾頓",
         },
         "commits": 1337,
@@ -1980,10 +1989,11 @@ exports[`fixture snapshots > no-github 1`] = `
     "value": {
       "matches": [
         {
+          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
           "anecdoteId": "margaret-hamilton",
           "celebrityId": "margaret-hamilton",
+          "discipline": "軟體工程師",
           "era": "20–21 世紀",
-          "field": "programming",
           "name": "瑪格麗特·漢彌爾頓",
           "reasons": [
             {
@@ -2000,10 +2010,11 @@ exports[`fixture snapshots > no-github 1`] = `
           "similarity": 853,
         },
         {
+          "anecdote": "35 年的人生，留下超過六百部作品",
           "anecdoteId": "wolfgang-amadeus-mozart",
           "celebrityId": "wolfgang-amadeus-mozart",
+          "discipline": "作曲家",
           "era": "18 世紀",
-          "field": "music",
           "name": "莫札特",
           "reasons": [
             {
@@ -2020,10 +2031,11 @@ exports[`fixture snapshots > no-github 1`] = `
           "similarity": 791,
         },
         {
+          "anecdote": "午夜起床，靠黑咖啡一路寫到早上",
           "anecdoteId": "honore-de-balzac",
           "celebrityId": "honore-de-balzac",
+          "discipline": "小說家",
           "era": "18–19 世紀",
-          "field": "literature",
           "name": "巴爾扎克",
           "reasons": [
             {
