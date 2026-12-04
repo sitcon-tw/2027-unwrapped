@@ -41,6 +41,14 @@ use crate::twins::is_upload_id;
 pub const INITIAL_BATCH: i64 = 50;
 /// SSE heartbeat interval.
 pub const HEARTBEAT: Duration = Duration::from_secs(25);
+/// Per-IP limit on submissions, sized for the venue NAT on 3/13 (hundreds of attendees behind
+/// one address): burst 30, then one every 2 s.
+pub const SUBMIT_BURST: u32 = 30;
+pub const SUBMIT_PERIOD: Duration = Duration::from_secs(2);
+/// Identical questions (after [`filter::normalize`]) within this window are refused with 409.
+pub const DUPLICATE_WINDOW_MINUTES: i32 = 10;
+/// Seconds a client is told to wait when the moderation queue is full.
+pub const QUEUE_FULL_RETRY_AFTER: u32 = 60;
 /// Default and maximum page sizes.
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 100;
@@ -211,6 +219,7 @@ impl FromRequestParts<AppState> for Admin {
         (status = 201, description = "Accepted for moderation. `delete_token` is returned only here.", body = QuestionCreated, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "The same question (ignoring case, spacing and punctuation) was submitted in the last 10 minutes.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed (length, secret-like text, URL/email, profanity).", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -229,17 +238,57 @@ async fn submit(
                 detail: r.detail().to_owned(),
             }])
     })?;
+    let key = filter::normalize(&text);
+
+    let mut tx = state.db.begin().await?;
+    // Two identical submissions racing each other: the second waits and then sees the first.
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    // Anti-spam that does not depend on the IP (the venue shares one NAT address).
+    let duplicate: bool = sqlx::query_scalar(
+        "select exists (
+             select 1 from questions
+             where text_key = $1 and created_at > now() - make_interval(mins => $2)
+         )",
+    )
+    .bind(&key)
+    .bind(DUPLICATE_WINDOW_MINUTES)
+    .fetch_one(&mut *tx)
+    .await?;
+    if duplicate {
+        return Err(ApiError::new(ProblemKind::Conflict).with_detail(
+            "Someone just asked this. Try asking it a different way, or wait a few minutes.",
+        ));
+    }
+    let pending: i64 =
+        sqlx::query_scalar("select count(*) from questions where status = 'pending'")
+            .fetch_one(&mut *tx)
+            .await?;
+    if pending >= state.config.questions_pending_max {
+        return Err(ApiError::new(ProblemKind::RateLimited)
+            .with_detail("The question queue is busy. Please try again in a minute.")
+            .with_header(
+                header::RETRY_AFTER,
+                header::HeaderValue::from(QUEUE_FULL_RETRY_AFTER),
+            ));
+    }
+
     let id = new_upload_id();
     let token = DeleteToken::generate();
     sqlx::query(
-        "insert into questions (id, text, source, delete_token_hash) values ($1, $2, $3, $4)",
+        "insert into questions (id, text, text_key, source, delete_token_hash)
+         values ($1, $2, $3, $4, $5)",
     )
     .bind(&id)
     .bind(&text)
+    .bind(&key)
     .bind(req.source)
     .bind(token.hash().as_slice())
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok((
         StatusCode::CREATED,
         Json(QuestionCreated {
@@ -643,8 +692,8 @@ pub fn router_with(state: &AppState, wall: Arc<Wall>) -> OpenApiRouter<AppState>
     let limited = |r, burst, period| rate_limited(r, burst, period, trusted);
     limited(
         OpenApiRouter::new().routes(routes!(submit)),
-        3,
-        Duration::from_secs(50),
+        SUBMIT_BURST,
+        SUBMIT_PERIOD,
     )
     .merge(limited(
         OpenApiRouter::new().routes(routes!(delete)),

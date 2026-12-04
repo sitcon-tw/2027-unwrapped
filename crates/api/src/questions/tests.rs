@@ -804,3 +804,239 @@ fn wall_messages_round_trip_as_tagged_json() {
     // Garbage on the channel is ignored, not a panic.
     Wall::local(HEARTBEAT).dispatch("not json");
 }
+
+// ---------------------------------------------------------------------------------------------
+// 3/13 venue NAT: per-IP limits sized for hundreds of attendees, plus IP-independent anti-spam
+
+/// `req` sent from one fixed address, like every attendee behind the venue NAT.
+fn from_venue(mut req: Request<Body>) -> Request<Body> {
+    req.extensions_mut()
+        .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+            [192, 0, 2, 13],
+            443,
+        ))));
+    req
+}
+
+async fn statuses_from_venue(
+    app: &Router,
+    n: u32,
+    make: impl Fn(u32) -> Request<Body>,
+) -> Vec<StatusCode> {
+    let mut out = Vec::new();
+    for i in 0..n {
+        out.push(
+            crate::twins::test_support::send(app, from_venue(make(i)))
+                .await
+                .status,
+        );
+    }
+    out
+}
+
+fn limited_after(s: &[StatusCode], burst: u32) {
+    let burst = usize::try_from(burst).unwrap();
+    assert!(
+        s[..burst]
+            .iter()
+            .all(|c| *c != StatusCode::TOO_MANY_REQUESTS),
+        "{s:?}"
+    );
+    assert!(
+        s[burst..]
+            .iter()
+            .all(|c| *c == StatusCode::TOO_MANY_REQUESTS),
+        "{s:?}"
+    );
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn venue_nat_gets_room_for_many_attendees(pool: PgPool) {
+    let app = router(&pool, config(None));
+    // Questions: 30 different attendees behind one address get through.
+    let s = statuses_from_venue(&app, SUBMIT_BURST + 2, |i| {
+        request(
+            "POST",
+            "/v1/questions",
+            None,
+            Some(&json!({ "text": format!("第 {i} 個問題？"), "source": "story" })),
+        )
+    })
+    .await;
+    limited_after(&s, SUBMIT_BURST);
+    assert!(s[..30].iter().all(|c| *c == StatusCode::CREATED));
+    // Twins and groups: 15 each (unauthenticated group calls are cheap 401s but still count).
+    let v: Vec<i16> = vec![1; 32];
+    let s = statuses_from_venue(&app, crate::twins::JOIN_BURST + 2, |_| {
+        request(
+            "POST",
+            "/v1/twins",
+            None,
+            Some(&json!({ "vector": v, "age_confirmed": true, "city": "TPE", "gift_command": 1 })),
+        )
+    })
+    .await;
+    limited_after(&s, crate::twins::JOIN_BURST);
+    for uri in ["/v1/groups", "/v1/groups/orbit-blue-01/members"] {
+        let s = statuses_from_venue(&app, crate::groups::POST_BURST + 2, |_| {
+            request("POST", uri, None, Some(&json!({ "name": "x" })))
+        })
+        .await;
+        limited_after(&s, crate::groups::POST_BURST);
+    }
+    assert_eq!(
+        (
+            SUBMIT_BURST,
+            SUBMIT_PERIOD,
+            crate::twins::JOIN_BURST,
+            crate::groups::POST_BURST
+        ),
+        (30, Duration::from_secs(2), 15, 15)
+    );
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn duplicate_questions_within_ten_minutes_are_409(pool: PgPool) {
+    let app = router(&pool, config(None));
+    let (first, first_token) = submit(&app, "為什麼這裡會 race？").await;
+    // Case, spacing, punctuation and emoji do not make it new.
+    for again in [
+        "為什麼這裡會 race？",
+        "  為什麼 這裡會 RACE ?!",
+        "為什麼這裡會race🤔",
+    ] {
+        let r = call(
+            &app,
+            "POST",
+            "/v1/questions",
+            None,
+            Some(&json!({ "text": again, "source": "quiz" })),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{again}");
+        assert_eq!(r.slug(), "conflict");
+        assert_eq!(r.headers["content-type"], "application/problem+json");
+        assert_eq!(
+            r.json["detail"],
+            "Someone just asked this. Try asking it a different way, or wait a few minutes."
+        );
+        assert!(
+            !r.json.to_string().contains("race"),
+            "the text is not echoed"
+        );
+    }
+    submit(&app, "為什麼那裡會 race？").await; // a different question is fine
+
+    // Still a duplicate after a moderator rejects the first copy.
+    let r = call(
+        &app,
+        "POST",
+        &format!("/v1/admin/questions/{first}/reject"),
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = call(
+        &app,
+        "POST",
+        "/v1/questions",
+        None,
+        Some(&json!({ "text": "為什麼這裡會 race？", "source": "story" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+
+    // Ten minutes later it may be asked again.
+    sqlx::query("update questions set created_at = now() - interval '11 minutes' where id = $1")
+        .bind(&first)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (second, _) = submit(&app, "為什麼這裡會 race？").await;
+
+    // Only the owner's token deletes; the stored key is the normalized text.
+    let r = call(
+        &app,
+        "DELETE",
+        &format!("/v1/questions/{second}"),
+        Some(&bearer(&first_token)),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "someone else's token");
+    let stored: Vec<Option<String>> =
+        sqlx::query_scalar("select text_key from questions order by created_at")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert!(stored.iter().all(|k| {
+        k.as_deref()
+            .is_some_and(|k| !k.contains(' ') && k == k.to_lowercase())
+    }));
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn racing_duplicates_store_one_question(pool: PgPool) {
+    let app = router(&pool, config(None));
+    let body = json!({ "text": "同時送出？", "source": "story" });
+    let mut tasks = Vec::new();
+    for _ in 0..8 {
+        let app = app.clone();
+        let body = body.clone();
+        tasks.push(tokio::spawn(async move {
+            call(&app, "POST", "/v1/questions", None, Some(&body))
+                .await
+                .status
+        }));
+    }
+    let mut created = 0;
+    for t in tasks {
+        match t.await.unwrap() {
+            StatusCode::CREATED => created += 1,
+            StatusCode::CONFLICT => {}
+            other => panic!("{other}"),
+        }
+    }
+    assert_eq!(created, 1);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn a_full_moderation_queue_answers_429_with_a_friendly_detail(pool: PgPool) {
+    let mut c = config(None);
+    c.questions_pending_max = 3;
+    let app = router(&pool, c);
+    let mut ids = Vec::new();
+    for i in 0..3 {
+        ids.push(submit(&app, &format!("排隊 {i}？")).await.0);
+    }
+    let r = call(
+        &app,
+        "POST",
+        "/v1/questions",
+        None,
+        Some(&json!({ "text": "排不進去？", "source": "story" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(r.slug(), "rate-limited");
+    assert_eq!(r.headers["retry-after"], "60");
+    assert_eq!(
+        r.json["detail"],
+        "The question queue is busy. Please try again in a minute."
+    );
+
+    // Moderating one frees a slot; approved and rejected questions do not count.
+    approve_id(&app, &ids[0]).await;
+    submit(&app, "排得進去了？").await;
+    let r = call(
+        &app,
+        "POST",
+        "/v1/questions",
+        None,
+        Some(&json!({ "text": "又滿了？", "source": "story" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(crate::config::DEFAULT_QUESTIONS_PENDING_MAX, 300);
+}

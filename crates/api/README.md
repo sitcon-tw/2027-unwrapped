@@ -45,8 +45,25 @@ Limits sized for conference NAT (hundreds of people behind one address at the ve
 | --- | --- | --- | --- |
 | `POST /v1/github/token` | 30 | 1 | One login per attendee; PKCE means a stolen code is useless without its verifier. |
 | `POST /v1/github/revoke` | 60 | 2 | Its own bucket, twice as lenient: a 429 here would leave a grant on the user's account. |
+| `POST /v1/questions` | 30 | 0.5 | Attendees post questions from the venue Wi-Fi on 3/13. Spam is held back by the checks below, not by the IP. |
+| `POST /v1/twins` | 15 | 0.25 | Same venue NAT. |
+| `POST /v1/groups`, `POST /v1/groups/{code}/members` | 15 | 0.25 | Same venue NAT. Creating is also capped at 3 groups per GitHub identity per day. |
 
 Every other operation uses the numbers in the contract's `x-rate-limit`.
+
+## Question wall anti-spam (independent of IP)
+
+- **Duplicates.** A question whose normalized text (lowercase, letters and digits only, so case,
+  spacing, punctuation and emoji are ignored) matches one submitted in the last 10 minutes, in
+  any status, is refused with 409 `conflict`: "Someone just asked this. Try asking it a
+  different way, or wait a few minutes." Identical submissions racing each other are
+  serialized by an advisory lock, so only one is stored.
+- **Queue cap.** While `QUESTIONS_PENDING_MAX` questions (default 300) wait for moderation,
+  new submissions get 429 `rate-limited` with `Retry-After: 60`: "The question queue is busy.
+  Please try again in a minute." Approving or rejecting frees slots.
+
+Both `detail` texts are meant to be shown to the user as is. There is no per-submitter cap:
+submitting needs no credential, so two submissions cannot be linked to one person.
 
 ## CORS origin patterns
 
