@@ -2,20 +2,20 @@
 //
 // Draws N random users whose six trait z-scores are i.i.d. standard normal, z-scores the
 // celebrities with the list's own per-trait mean and standard deviation (over known scores
-// only), and ranks celebrities by the null-aware cosine similarity:
+// only), and ranks celebrities by the G2 matching contract, mean-impute:
 //
-//   sim(u, c) = Σ_{j∈K} z_u,j · z_c,j / (‖z_u,K‖ · ‖z_c,K‖),   K = traits where c's score is not null
+//   a null celebrity score counts as z = 0; the user vector always uses all six traits;
+//   sim(u, c) = z_u · z_c / (‖z_u‖ · ‖z_c‖)
 //
 // Exact ties are broken by celebrity id in ascending order, the same deterministic rule the
 // app must use. Prints how often each celebrity wins (top-1) and appears among the three
 // cards (top-3), flags anyone above the hot-match threshold, and lists identical profiles.
 //
-// A third argument `mean-impute` runs the comparison variant instead: a null counts as the
-// population mean (z = 0), so the user's norm uses all six traits. It is not the contract;
-// it shows how much of the hot-match risk comes from profiles with few known traits.
+// A third argument `null-aware` runs the rejected comparison variant: the cosine uses only
+// the traits the celebrity has, for both vectors.
 //
 // Run from the repo root (Node 24 strips the types itself, no dependencies):
-//   node packages/content/scripts/simulate-matches.ts [users=10000] [seed=42] [null-aware|mean-impute]
+//   node packages/content/scripts/simulate-matches.ts [users=10000] [seed=42] [mean-impute|null-aware]
 
 import { readFileSync } from 'node:fs'
 
@@ -30,7 +30,7 @@ interface Celebrity {
 
 const users = Number(process.argv[2] ?? 10_000)
 const seed = Number(process.argv[3] ?? 42)
-const mode = process.argv[4] ?? 'null-aware'
+const mode = process.argv[4] ?? 'mean-impute'
 if (mode !== 'null-aware' && mode !== 'mean-impute') throw new Error(`unknown mode ${mode}`)
 
 const { celebrities } = JSON.parse(
