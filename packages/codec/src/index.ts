@@ -1,5 +1,12 @@
 // SC42 string format: CBOR, deflate-raw, base64url, CRC-32. Shared by web and collector.
-/** Prefix every SC42 string starts with. */
-export const SC42_PREFIX = 'SC42'
+//
+// This module is platform-neutral (no compression). Import the package root to get the right
+// entry for your platform through conditional exports: `node` resolves to ./node.ts (sync and
+// async API on zlib), `browser` and everything else to ./browser.ts (async API on Compression
+// Streams). `@unwrapped/codec/node` and `@unwrapped/codec/browser` pick one explicitly.
 
+export * from './cbor'
+export * from './core'
 export * from './schema'
+export * from './text'
+export { validatePayloadV1, type Issue } from './validate'

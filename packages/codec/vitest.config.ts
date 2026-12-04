@@ -4,7 +4,7 @@ export default defineProject({
   test: {
     name: 'codec',
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     exclude: ['**/*.browser.test.ts'],
   },
 })

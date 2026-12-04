@@ -6,20 +6,55 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
-    }
+      "node": {
+        "types": "./src/node.ts",
+        "default": "./src/node.ts"
+      },
+      "browser": {
+        "types": "./src/browser.ts",
+        "default": "./src/browser.ts"
+      },
+      "types": "./src/browser.ts",
+      "default": "./src/browser.ts"
+    },
+    "./node": {
+      "types": "./src/node.ts",
+      "default": "./src/node.ts"
+    },
+    "./browser": {
+      "types": "./src/browser.ts",
+      "default": "./src/browser.ts"
+    },
+    "./dict/*.json": "./dict/*.json"
   },
   "publishConfig": {
     "exports": {
       ".": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+        "node": {
+          "types": "./dist/node.d.ts",
+          "default": "./dist/node.js"
+        },
+        "browser": {
+          "types": "./dist/browser.d.ts",
+          "default": "./dist/browser.js"
+        },
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "./dict/*.json": "./dict/*.json"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "dict"
   ],
   "scripts": {
     "build": "tsup",
@@ -30,6 +65,7 @@
     "@types/node": "^24.19.4",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
+    "fast-check": "^4.11.0",
     "playwright": "^1.65.2",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
