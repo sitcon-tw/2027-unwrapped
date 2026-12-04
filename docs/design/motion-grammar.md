@@ -28,7 +28,7 @@ storyboard 裡的「進場時間」「退場方式」都用本檔的 token 名�
 | `duration.actScene` | 1400 | 換幕時宇宙的調色盤與鏡頭 tween |
 | `duration.morph` | 1200 | 「這是你交出的全部資料」→ 第一張 story、最後一張 story → 卡片頁的 morph |
 | `duration.actCard` | 1600 | 換幕卡總長（進 400、停 980、退 220） |
-| `duration.actCardLong` | 3200 | 第三幕換幕卡（多一句主題轉折，見 storyboard；**待 G1 拍板**） |
+| `duration.actCardLong` | 3200 | 第三幕換幕卡（多一句主題轉折句；G1 核准，時間軸見 §8） |
 | `duration.flip` | 560 | 名人卡、分享卡的翻面（rotateY 180°） |
 | `duration.holdBeforeAdvance` | 400 | 互動卡作答後，揭曉開始前的停頓 |
 
@@ -107,7 +107,7 @@ Motion 的 spring 用 stiffness／damping／mass 指定。下表附上阻尼比 
 | 第二幕 你與你的 Agent 們 | Cosmic Lavender | Lavender／Celestial Blue | CONNECT |
 | 第三幕 問題 | Signal Pink | Signal Pink／Lavender | QUESTION |
 
-換幕卡時間軸（`duration.actCard` = 1600ms）：
+第一、二幕換幕卡時間軸（`duration.actCard` = 1600ms）：
 
 | ms | 事件 |
 | --- | --- |
@@ -116,6 +116,17 @@ Motion 的 spring 用 stiffness／damping／mass 指定。下表附上阻尼比 
 | 120–520 | 幕名（例如「答案」）`offset.enterY` 進場 |
 | 400–1380 | 停留 |
 | 1380–1600 | 全部 `duration.exit` 退場 |
+
+第三幕換幕卡 QUESTION 時間軸（`duration.actCardLong` = 3200ms，G1 核准）。前 520ms 與上表相同，多出來的時間全部留給轉折句：
+
+| ms | 事件 |
+| --- | --- |
+| 0 | 宇宙開始 `duration.actScene` 調色盤 tween 到 Signal Pink；黑洞第一次出現 |
+| 0–400 | 關鍵字 QUESTION `scale.heroFrom` + opacity，`ease.enter` |
+| 120–520 | 幕名「問題」`offset.enterY` 進場 |
+| 900–1430 | 轉折句兩行逐行進場（`duration.enter`、`stagger.line`），不逐字，避免拖慢閱讀 |
+| 1430–2980 | 停留，給人讀完約 36 字 |
+| 2980–3200 | 全部 `duration.exit` 退場 |
 
 換幕卡不算在 21 個 story 裡，不能分享；點擊照常可以跳過。
 
