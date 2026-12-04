@@ -311,7 +311,16 @@ export interface paths {
     put?: never
     /**
      * Submit a question for the wall; it starts as `pending`.
-     * @description Rejects secret-like strings, URLs, emails and words on the profanity list.
+     * @description Rejects secret-like strings, URLs, emails and words on the profanity list (422).
+     *     Anti-spam that does not depend on the IP (the venue shares one NAT address on 3/13):
+     *     - 409 `conflict` when the same question, ignoring case, spacing, punctuation and symbols,
+     *       was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
+     *       different way, or wait a few minutes."
+     *     - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
+     *       (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+     *       Please try again in a minute." The per-IP limit also answers 429, with detail
+     *       "Retry in {n} s."
+     *     Both `detail` texts are written to be shown to the user as is.
      */
     post: operations['submitQuestion']
     delete?: never
@@ -768,6 +777,15 @@ export interface components {
     }
     /** @description Body over 16 KB. */
     TooLarge: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
+    /** @description Conflicts with recent data (e.g. a duplicate question). */
+    Conflict: {
       headers: {
         [name: string]: unknown
       }
@@ -1310,6 +1328,7 @@ export interface operations {
       }
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
+      409: components['responses']['Conflict']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }

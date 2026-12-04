@@ -269,7 +269,7 @@ paths:
       tags: [twins]
       operationId: joinTwins
       summary: Join universe-twin matching (18+), get the closest match if any.
-      x-rate-limit: { burst: 3, per_second: 0.02 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       requestBody:
         required: true
         content:
@@ -327,7 +327,7 @@ paths:
       operationId: createGroup
       summary: Create a community group and get a pronounceable code.
       description: Requires a GitHub identity; at most 3 groups per identity per day.
-      x-rate-limit: { burst: 3, per_second: 0.01 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       security:
         - githubIdentity: []
       requestBody:
@@ -372,7 +372,7 @@ paths:
       operationId: joinGroup
       summary: Join (or update membership in) a group.
       description: Deduplicated by HMAC(github id); joining again replaces the stored values.
-      x-rate-limit: { burst: 5, per_second: 0.1 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       security:
         - githubIdentity: []
       requestBody:
@@ -422,8 +422,18 @@ paths:
       tags: [questions]
       operationId: submitQuestion
       summary: Submit a question for the wall; it starts as `pending`.
-      description: Rejects secret-like strings, URLs, emails and words on the profanity list.
-      x-rate-limit: { burst: 3, per_second: 0.02 }
+      description: |
+        Rejects secret-like strings, URLs, emails and words on the profanity list (422).
+        Anti-spam that does not depend on the IP (the venue shares one NAT address on 3/13):
+        - 409 `conflict` when the same question, ignoring case, spacing, punctuation and symbols,
+          was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
+          different way, or wait a few minutes."
+        - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
+          (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+          Please try again in a minute." The per-IP limit also answers 429, with detail
+          "Retry in {n} s."
+        Both `detail` texts are written to be shown to the user as is.
+      x-rate-limit: { burst: 30, per_second: 0.5 }
       requestBody:
         required: true
         content:
@@ -438,6 +448,7 @@ paths:
               schema: { $ref: '#/components/schemas/QuestionCreated' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/FeatureOff' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -705,6 +716,11 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     TooLarge:
       description: Body over 16 KB.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicts with recent data (e.g. a duplicate question).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

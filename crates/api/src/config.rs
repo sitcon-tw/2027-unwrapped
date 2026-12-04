@@ -243,7 +243,13 @@ pub struct Config {
     pub trusted_proxies: Vec<IpNet>,
     pub features: Features,
     pub purge_after: OffsetDateTime,
+    /// `QUESTIONS_PENDING_MAX`: submissions are refused (429) while this many questions wait
+    /// for moderation. IP-independent anti-flood for the 3/13 venue NAT.
+    pub questions_pending_max: i64,
 }
+
+/// Default `QUESTIONS_PENDING_MAX`.
+pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 300;
 
 /// Every problem found while reading the environment.
 #[derive(Debug, thiserror::Error)]
@@ -424,6 +430,19 @@ impl Config {
             );
         }
 
+        let questions_pending_max = match get("QUESTIONS_PENDING_MAX") {
+            None => DEFAULT_QUESTIONS_PENDING_MAX,
+            Some(v) => match v.parse::<i64>() {
+                Ok(n) if (1..=1_000_000).contains(&n) => n,
+                _ => {
+                    errors.push(
+                        "QUESTIONS_PENDING_MAX must be an integer from 1 to 1000000".to_owned(),
+                    );
+                    DEFAULT_QUESTIONS_PENDING_MAX
+                }
+            },
+        };
+
         let (Some(public_base_url), Some(frontend_url)) = (public_base_url, frontend_url) else {
             return Err(ConfigError(errors));
         };
@@ -444,6 +463,7 @@ impl Config {
             trusted_proxies,
             features,
             purge_after: DEFAULT_PURGE_AFTER,
+            questions_pending_max,
         })
     }
 
@@ -470,6 +490,7 @@ impl Config {
                 ..Features::ALL
             },
             purge_after: DEFAULT_PURGE_AFTER,
+            questions_pending_max: DEFAULT_QUESTIONS_PENDING_MAX,
         }
     }
 
@@ -818,6 +839,8 @@ mod tests {
             ("FRONTEND_URL", "not a url", "FRONTEND_URL"),
             ("TRUSTED_PROXIES", "10.0.0.0/33", "TRUSTED_PROXIES"),
             ("FEATURES", "cards,nope", "nope"),
+            ("QUESTIONS_PENDING_MAX", "0", "QUESTIONS_PENDING_MAX"),
+            ("QUESTIONS_PENDING_MAX", "many", "QUESTIONS_PENDING_MAX"),
         ];
         for (key, value, needle) in cases {
             let e = errors(&with(&[(key, value)]));

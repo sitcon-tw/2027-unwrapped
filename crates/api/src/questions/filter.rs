@@ -242,6 +242,12 @@ fn parse_word_list(source: &str) -> WordList {
     list
 }
 
+/// The duplicate-check key of a question: [`squeeze`], so case, spacing, punctuation and emoji
+/// do not make a repeat look new.
+pub fn normalize(text: &str) -> String {
+    squeeze(text)
+}
+
 /// Lowercase with whitespace, punctuation and symbols removed, so "靠 北" and "靠.北" match.
 fn squeeze(text: &str) -> String {
     text.chars()
