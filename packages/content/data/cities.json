@@ -1,0 +1,99 @@
+{
+  "$schema": "./cities.schema.json",
+  "version": 1,
+  "description": "宇宙雙胞胎的城市清單：ISO 3166-2:TW 的 22 個縣市代碼，加上 OVS（海外）。前端選單與後端驗證共用這一份；只能新增，不能改代碼。",
+  "cities": [
+    {
+      "code": "TPE",
+      "name_zh": "臺北市"
+    },
+    {
+      "code": "NWT",
+      "name_zh": "新北市"
+    },
+    {
+      "code": "TAO",
+      "name_zh": "桃園市"
+    },
+    {
+      "code": "TXG",
+      "name_zh": "臺中市"
+    },
+    {
+      "code": "TNN",
+      "name_zh": "臺南市"
+    },
+    {
+      "code": "KHH",
+      "name_zh": "高雄市"
+    },
+    {
+      "code": "KEE",
+      "name_zh": "基隆市"
+    },
+    {
+      "code": "HSZ",
+      "name_zh": "新竹市"
+    },
+    {
+      "code": "HSQ",
+      "name_zh": "新竹縣"
+    },
+    {
+      "code": "MIA",
+      "name_zh": "苗栗縣"
+    },
+    {
+      "code": "CHA",
+      "name_zh": "彰化縣"
+    },
+    {
+      "code": "NAN",
+      "name_zh": "南投縣"
+    },
+    {
+      "code": "YUN",
+      "name_zh": "雲林縣"
+    },
+    {
+      "code": "CYI",
+      "name_zh": "嘉義市"
+    },
+    {
+      "code": "CYQ",
+      "name_zh": "嘉義縣"
+    },
+    {
+      "code": "PIF",
+      "name_zh": "屏東縣"
+    },
+    {
+      "code": "ILA",
+      "name_zh": "宜蘭縣"
+    },
+    {
+      "code": "HUA",
+      "name_zh": "花蓮縣"
+    },
+    {
+      "code": "TTT",
+      "name_zh": "臺東縣"
+    },
+    {
+      "code": "PEN",
+      "name_zh": "澎湖縣"
+    },
+    {
+      "code": "KIN",
+      "name_zh": "金門縣"
+    },
+    {
+      "code": "LIE",
+      "name_zh": "連江縣"
+    },
+    {
+      "code": "OVS",
+      "name_zh": "海外"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+# Question wall profanity list (B6b). One entry per line; `#` starts a comment.
+# ASCII entries match whole words, case-insensitively (so "class" does not hit "ass").
+# Other entries match anywhere after spaces and common separators are removed.
+# Keep entries specific: a bare "幹" would also block "幹嘛".
+
+# 中文
+幹你娘
+幹您娘
+幹你老師
+幹恁娘
+操你媽
+操你妈
+肏你
+屌你
+他媽的
+他妈的
+你媽的
+媽的
+靠北
+靠杯
+靠腰
+雞掰
+機掰
+雞巴
+機車咧
+三小
+白癡
+白痴
+智障
+腦殘
+低能
+北七
+去死
+婊子
+賤人
+賤貨
+王八蛋
+狗娘養
+狗幹
+屁眼
+傻逼
+傻屄
+煞筆
+
+# English
+fuck
+fucker
+fucking
+fucked
+motherfucker
+fck
+fuk
+shit
+shitty
+bullshit
+bitch
+asshole
+cunt
+dick
+dickhead
+bastard
+slut
+whore
+retard
+retarded
+nigger
+nigga
+faggot
+fag
+stfu

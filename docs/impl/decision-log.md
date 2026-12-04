@@ -88,3 +88,32 @@
 - **語意判讀（B5）**：
   - Agent 人格的 F 軸與 J 軸改成每軸 5 級的 enum，每一級都有錨點與 canary，不讓 agent 直接自由輸出數字，跨模型才會一致。
   - Leak 掃描可以讀 tool_result，但只限 leaks 模組內：串流讀取、先用關鍵字預篩，記憶體只保留類型、數量、來源與月份，並用 canary 測試證明 tool_result 的文字不會進入 payload。
+- **T1 前期威脅審查**：2 個 High、4 個 Medium、5 個 Low、4 個 Info。CORS、PKCE、log 遮罩、body 上限都通過。
+  - **根本原因**：sitcon.org 是共用 origin，同源的任何腳本（包括 GTM 的 tag）都能讀到 storage 與頁面 DOM。
+  - **Web Storage 規則**：不放任何敏感值，刪除 token、payload、雙胞胎與身分 token 都只放記憶體，使用者自己保存刪除連結。只有白名單內的後端選擇可以存進 localStorage。
+  - **GTM**：只在 `/` 與 `/privacy` 載入，`/` 仍然量得到 UTM 落地流量。
+  - **分享與下載次數**：改用自家的匿名計數 `/v1/events`，伺服器只累加 (day, name, card)，不存 IP 或識別資訊。
+  - **API 修正**：
+    - client IP 只信任 trusted proxy 傳來的 XFF；production 必須明確設定 `TRUSTED_PROXIES`。
+    - IPv6 以 /64 為單位。
+    - revoke 有獨立的 bucket，額度考慮到會場 NAT。
+    - CORS pattern 拒絕多租戶託管的後綴（用寫死的 denylist，不引入 PSL 依賴）。
+    - redirect_uri 固定為 `FRONTEND_URL`。
+  - **問題牆**：SSE 改成跨實例（Postgres LISTEN/NOTIFY），並新增 `retract` 事件，現場可以撤下已核准的問題。
+  - **建議使用者考慮**：改用獨立子網域（例如 unwrapped.sitcon.org），可以從根本消除同源風險。
+- **會場 NAT 額度**：3/13 會有數百人共用同一個出口 IP。
+  - 問題 POST 的額度提高到 burst 30、約每秒 0.5 次；雙胞胎與群組提高到 burst 15。
+  - 改用不依賴 IP 的防灌水：10 分鐘內出現相同的問題文字就回 409，並限制每個持有者的待審數量。
+- **finalize 遇到不合格的評語直接拒收**，不會偷偷丟掉：跑 finalize 的 agent 可以自己重寫。錯誤訊息要具體，寫清楚第幾句、違反哪條規則、下一步怎麼做。rubric 會隨 npm 套件一起發佈。
+- **app 預設完全不載入 GTM**（推翻原本「只在首頁載入」）：
+  - 原因：GTM 無法卸載。若在首頁載入，離開首頁時只能整頁重新載入，每個使用者按下「開始」時都會失去連續的轉場與持續的宇宙背景。
+  - 替代做法：成效改用第一方匿名計數，`landing` 帶 utm_content，加上 `share_click`、`card_download`、`cta_click`。CTA 連往 sitcon.org 時加上 UTM，讓 sitcon.org 自己的 GTM 量測轉換。
+  - 若 SITCON 堅持在 app 內使用 GTM，設定 `gtmId` 即可回到「只在首頁載入、離開時整頁重新載入」的模式。
+  - **待使用者確認**：這和 PLAN.md 原本的描述不同。
+- **keepalive 請求**（revoke、events）改用 `text/plain` body，屬於 CORS simple request，不需要 preflight。登入流程不再等待 revoke 的重試，revoke 改在背景完成。
+- **伺服器產圖（B6a）**：
+  - 文案透過 content 產出的 `server-copy.json` 給 Rust 使用（用測試防止它與 copy deck 脫節），不在 Rust 裡解析 TS。名人名稱一律由伺服器依 id 查表，不採用 client 傳來的文字。
+  - README 卡嚴格照 storyboard，只放類型、名人、評語（可關）與「SITCON 2027 · 3.13」；OG 圖才放完整的活動資訊。
+  - 字型使用官方的 NotoSansTC[wght].ttf（約 12MB，授權 OFL），直接放進 git。
+  - LOGO 暫時以文字字標呈現，等最佳化過的 KV 素材到位後再替換（需要使用者提供 KV 檔）。
+- **整個 app 只有一個宇宙**：`apps/web/src/universe/host.tsx` 在 root-route 只 mount 一次，各頁面透過 `useUniverse()` 切換場景。資料頁到序幕的交棒是全站最關鍵的轉場，第二個 canvas 會造成硬切，所以由 C1 負責建立 host，C2a 的 `/story` 改用它。

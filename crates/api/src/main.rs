@@ -74,7 +74,9 @@ async fn serve() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let (router, _api) = app(AppState::new(config, db));
+    let state = AppState::new(config, db);
+    unwrapped_api::purge::spawn(state.clone());
+    let (router, _api) = app(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port()));
     let listener = match tokio::net::TcpListener::bind(addr).await {

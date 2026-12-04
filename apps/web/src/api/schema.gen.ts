@@ -51,6 +51,8 @@ export interface paths {
      * Exchange an OAuth code (PKCE) for a GitHub token.
      * @description The server adds `client_secret`, calls GitHub, and returns GitHub's token response
      *     unchanged. The token is never stored or logged. Disabled unless `features.github`.
+     *     `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400 otherwise).
+     *     The limit is sized for conference NAT, where hundreds of users share one IP.
      */
     post: operations['exchangeGithubToken']
     delete?: never
@@ -68,7 +70,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Revoke the grant behind a token right after the snapshot was taken. */
+    /**
+     * Revoke the grant behind a token right after the snapshot was taken.
+     * @description Its own bucket, more lenient than the token exchange, so a retry after a 429 or on pagehide still gets through.
+     */
     post: operations['revokeGithubToken']
     delete?: never
     options?: never
@@ -306,7 +311,16 @@ export interface paths {
     put?: never
     /**
      * Submit a question for the wall; it starts as `pending`.
-     * @description Rejects secret-like strings, URLs, emails and words on the profanity list.
+     * @description Rejects secret-like strings, URLs, emails and words on the profanity list (422).
+     *     Anti-spam that does not depend on the IP (the venue shares one NAT address on 3/13):
+     *     - 409 `conflict` when the same question, ignoring case, spacing, punctuation and symbols,
+     *       was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
+     *       different way, or wait a few minutes."
+     *     - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
+     *       (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+     *       Please try again in a minute." The per-IP limit also answers 429, with detail
+     *       "Retry in {n} s."
+     *     Both `detail` texts are written to be shown to the user as is.
      */
     post: operations['submitQuestion']
     delete?: never
@@ -343,9 +357,16 @@ export interface paths {
     }
     /**
      * Server-sent events of approved questions.
-     * @description On connect sends the latest 50 approved questions, then each newly approved one.
-     *     `event: question` with `id:` = question id and `data:` = `ApprovedQuestion` JSON.
-     *     A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
+     * @description On connect sends the latest 50 approved questions (oldest first), then live changes from
+     *     every API instance (Postgres LISTEN/NOTIFY). Two event types:
+     *     - `event: question`, `id:` = question id, `data:` = `ApprovedQuestion` JSON. Add it to the wall.
+     *     - `event: retract`, no `id:` line, `data:` = `QuestionRetract` JSON (`{"id": "<question id>"}`).
+     *       Sent when an approved question is rejected or deleted by its author; remove it from the wall.
+     *       Ignore ids the wall does not show. It carries no `id:` so `Last-Event-ID` stays on the last question.
+     *     A `: heartbeat` comment every 25 s. The server may end the stream (for example after its
+     *     database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
+     *     the approved questions after that id. A question retracted while the client was disconnected is
+     *     not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
      *     CORS applies the same origin allow-list (EventSource sends `Origin`).
      */
     get: operations['streamQuestions']
@@ -366,6 +387,43 @@ export interface paths {
     }
     /** Paged approved questions for clients without SSE. */
     get: operations['listApprovedQuestions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
+     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data.
+     */
+    post: operations['postEvent']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/admin/stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Daily event counts for the campaign dashboard. */
+    get: operations['getStats']
     put?: never
     post?: never
     delete?: never
@@ -433,6 +491,21 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    EventIn: {
+      /** @enum {string} */
+      name: 'share_click' | 'card_download' | 'landing' | 'cta_click'
+      /** @description Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>. */
+      card?: string
+    }
+    Stats: {
+      days: {
+        /** Format: date */
+        day: string
+        name: string
+        card: string
+        count: number
+      }[]
+    }
     /** @description RFC 9457 problem details. */
     Problem: {
       /**
@@ -623,6 +696,10 @@ export interface components {
       /** Format: date-time */
       approved_at: string
     }
+    /** @description `data:` of an SSE `event: retract`: remove this question from the wall. */
+    QuestionRetract: {
+      id: components['schemas']['UploadId']
+    }
     ApprovedQuestionPage: {
       items: components['schemas']['ApprovedQuestion'][]
       next_cursor: string | null
@@ -700,6 +777,15 @@ export interface components {
     }
     /** @description Body over 16 KB. */
     TooLarge: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
+    /** @description Conflicts with recent data (e.g. a duplicate question). */
+    Conflict: {
       headers: {
         [name: string]: unknown
       }
@@ -849,9 +935,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
+    /** @description The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight. Same validation; a malformed body is 400. */
     requestBody: {
       content: {
         'application/json': components['schemas']['GithubRevokeRequest']
+        'text/plain': components['schemas']['GithubRevokeRequest']
       }
     }
     responses: {
@@ -1242,6 +1330,7 @@ export interface operations {
       }
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
+      409: components['responses']['Conflict']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1320,6 +1409,57 @@ export interface operations {
       }
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
+      429: components['responses']['TooManyRequests']
+    }
+  }
+  postEvent: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight. Same validation; a malformed body is 400. */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventIn']
+        'text/plain': components['schemas']['EventIn']
+      }
+    }
+    responses: {
+      /** @description Counted. */
+      204: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      400: components['responses']['BadRequest']
+      429: components['responses']['TooManyRequests']
+    }
+  }
+  getStats: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Counts per day, name and card. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Stats']
+        }
+      }
+      401: components['responses']['Unauthorized']
+      403: components['responses']['Forbidden']
       429: components['responses']['TooManyRequests']
     }
   }

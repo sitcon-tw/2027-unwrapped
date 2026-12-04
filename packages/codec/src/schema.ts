@@ -473,7 +473,7 @@ export interface SemanticModule {
   [SemanticKey.questions]: readonly CodeCount[]
   /**
    * Up to three one-line verdicts about the user, each <= 40 graphemes. The agent writes three;
-   * finalize drops any it rejects, so 0..3 remain. Untrusted text.
+   * finalize refuses invalid ones so the agent rewrites them; 0..3 remain. Untrusted text.
    */
   [SemanticKey.verdicts]: readonly string[]
   /** The agent's read of the F and J axes. */

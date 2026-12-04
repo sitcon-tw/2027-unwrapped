@@ -31,7 +31,7 @@ beforeAll(async () => {
     pathDirs: [],
     warn: (k, w) => warnings.push(`${k}: ${w}`),
     agentCwds: new Set(),
-    shared: { humanMessages: [], repoNames: new Set() },
+    shared: { humanMessages: [], sessions: [], repoNames: new Set() },
   }
   claude = await claudeCode.read(ctx)
   cx = await codex.read(ctx)

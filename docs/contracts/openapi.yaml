@@ -31,8 +31,10 @@ info:
       `Cross-Origin-Resource-Policy: cross-origin`; SVG adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`.
 
     ## Rate limits
-    Per client IP via `tower_governor` with `SmartIpKeyExtractor`; forwarded headers are only
-    trusted from `TRUSTED_PROXIES`. Each operation lists its bucket in `x-rate-limit`
+    Per client IP via `tower_governor`. `X-Forwarded-For` is read only when the peer is in
+    `TRUSTED_PROXIES` (required in production; `none` for direct exposure), and the client is its
+    right-most untrusted hop; `X-Real-IP` and `Forwarded` are never read. IPv6 clients are keyed
+    by their /64. Each operation lists its bucket in `x-rate-limit`
     (`burst` requests, refilled at `per_second`). Over the limit the server answers `429`
     with `Retry-After` (seconds). Some operations add a per-identity limit (noted in the description).
 
@@ -100,7 +102,9 @@ paths:
       description: |
         The server adds `client_secret`, calls GitHub, and returns GitHub's token response
         unchanged. The token is never stored or logged. Disabled unless `features.github`.
-      x-rate-limit: { burst: 5, per_second: 0.2 }
+        `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400 otherwise).
+        The limit is sized for conference NAT, where hundreds of users share one IP.
+      x-rate-limit: { burst: 30, per_second: 1 }
       requestBody:
         required: true
         content:
@@ -123,11 +127,18 @@ paths:
       tags: [core]
       operationId: revokeGithubToken
       summary: Revoke the grant behind a token right after the snapshot was taken.
-      x-rate-limit: { burst: 5, per_second: 0.2 }
+      description: Its own bucket, more lenient than the token exchange, so a retry after a 429 or on pagehide still gets through.
+      x-rate-limit: { burst: 60, per_second: 2 }
       requestBody:
+        description: >-
+          The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is
+          CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight.
+          Same validation; a malformed body is 400.
         required: true
         content:
           application/json:
+            schema: { $ref: '#/components/schemas/GithubRevokeRequest' }
+          text/plain:
             schema: { $ref: '#/components/schemas/GithubRevokeRequest' }
       responses:
         '204':
@@ -264,7 +275,7 @@ paths:
       tags: [twins]
       operationId: joinTwins
       summary: Join universe-twin matching (18+), get the closest match if any.
-      x-rate-limit: { burst: 3, per_second: 0.02 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       requestBody:
         required: true
         content:
@@ -322,7 +333,7 @@ paths:
       operationId: createGroup
       summary: Create a community group and get a pronounceable code.
       description: Requires a GitHub identity; at most 3 groups per identity per day.
-      x-rate-limit: { burst: 3, per_second: 0.01 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       security:
         - githubIdentity: []
       requestBody:
@@ -367,7 +378,7 @@ paths:
       operationId: joinGroup
       summary: Join (or update membership in) a group.
       description: Deduplicated by HMAC(github id); joining again replaces the stored values.
-      x-rate-limit: { burst: 5, per_second: 0.1 }
+      x-rate-limit: { burst: 15, per_second: 0.25 }
       security:
         - githubIdentity: []
       requestBody:
@@ -417,8 +428,18 @@ paths:
       tags: [questions]
       operationId: submitQuestion
       summary: Submit a question for the wall; it starts as `pending`.
-      description: Rejects secret-like strings, URLs, emails and words on the profanity list.
-      x-rate-limit: { burst: 3, per_second: 0.02 }
+      description: |
+        Rejects secret-like strings, URLs, emails and words on the profanity list (422).
+        Anti-spam that does not depend on the IP (the venue shares one NAT address on 3/13):
+        - 409 `conflict` when the same question, ignoring case, spacing, punctuation and symbols,
+          was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
+          different way, or wait a few minutes."
+        - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
+          (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+          Please try again in a minute." The per-IP limit also answers 429, with detail
+          "Retry in {n} s."
+        Both `detail` texts are written to be shown to the user as is.
+      x-rate-limit: { burst: 30, per_second: 0.5 }
       requestBody:
         required: true
         content:
@@ -433,6 +454,7 @@ paths:
               schema: { $ref: '#/components/schemas/QuestionCreated' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/FeatureOff' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -459,9 +481,16 @@ paths:
       operationId: streamQuestions
       summary: Server-sent events of approved questions.
       description: |
-        On connect sends the latest 50 approved questions, then each newly approved one.
-        `event: question` with `id:` = question id and `data:` = `ApprovedQuestion` JSON.
-        A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
+        On connect sends the latest 50 approved questions (oldest first), then live changes from
+        every API instance (Postgres LISTEN/NOTIFY). Two event types:
+        - `event: question`, `id:` = question id, `data:` = `ApprovedQuestion` JSON. Add it to the wall.
+        - `event: retract`, no `id:` line, `data:` = `QuestionRetract` JSON (`{"id": "<question id>"}`).
+          Sent when an approved question is rejected or deleted by its author; remove it from the wall.
+          Ignore ids the wall does not show. It carries no `id:` so `Last-Event-ID` stays on the last question.
+        A `: heartbeat` comment every 25 s. The server may end the stream (for example after its
+        database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
+        the approved questions after that id. A question retracted while the client was disconnected is
+        not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
         CORS applies the same origin allow-list (EventSource sends `Origin`).
       x-rate-limit: { burst: 10, per_second: 0.1 }
       parameters:
@@ -500,6 +529,52 @@ paths:
               schema: { $ref: '#/components/schemas/ApprovedQuestionPage' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/events:
+    post:
+      tags: [core]
+      operationId: postEvent
+      summary: First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
+      description: >-
+        Increments one counter. The server stores no IP, user agent or identifier: only
+        (day, name, card) -> count. GTM is not loaded on pages that show year data.
+      x-rate-limit: { burst: 20, per_second: 2 }
+      requestBody:
+        description: >-
+          The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is
+          CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight.
+          Same validation; a malformed body is 400.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventIn' }
+          text/plain:
+            schema: { $ref: '#/components/schemas/EventIn' }
+      responses:
+        '204':
+          description: Counted.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/stats:
+    get:
+      tags: [admin]
+      operationId: getStats
+      summary: Daily event counts for the campaign dashboard.
+      x-rate-limit: { burst: 10, per_second: 1 }
+      security:
+        - admin: []
+      responses:
+        '200':
+          description: Counts per day, name and card.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /v1/admin/questions:
@@ -656,6 +731,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicts with recent data (e.g. a duplicate question).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Unprocessable:
       description: Validation failed (length, charset, secret-like text, URL/email, profanity, age gate).
       content:
@@ -680,6 +760,30 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    EventIn:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, enum: [share_click, card_download, landing, cta_click] }
+        card:
+          type: string
+          description: Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>.
+          pattern: '^[a-z0-9-]{1,40}$'
+    Stats:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, name, card, count]
+            properties:
+              day: { type: string, format: date }
+              name: { type: string }
+              card: { type: string }
+              count: { type: integer, minimum: 0 }
     Problem:
       type: object
       description: RFC 9457 problem details.
@@ -932,6 +1036,13 @@ components:
         id: { $ref: '#/components/schemas/UploadId' }
         text: { type: string, description: 'Untrusted text; escape before rendering.' }
         approved_at: { type: string, format: date-time }
+    QuestionRetract:
+      type: object
+      description: '`data:` of an SSE `event: retract`: remove this question from the wall.'
+      required: [id]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/UploadId' }
     ApprovedQuestionPage:
       type: object
       required: [items, next_cursor]

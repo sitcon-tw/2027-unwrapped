@@ -117,8 +117,15 @@ async fn meta(State(state): State<AppState>) -> Json<Meta> {
             .filter(|_| f.github)
             .map(|g| g.client_id.clone()),
         purge_after: c.purge_after,
-        // Filled in by the purge job (B6b) once it records runs.
-        purge_last_run: None,
+        // Metadata must answer quickly even when the database does not.
+        purge_last_run: tokio::time::timeout(
+            Duration::from_secs(1),
+            crate::purge::last_run(&state.db),
+        )
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .flatten(),
     })
 }
 

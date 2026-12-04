@@ -85,7 +85,8 @@ async fn tokens_and_codes_never_reach_the_logs() {
     // Success, then GitHub error, both with sensitive query parameters and an Authorization header.
     for _ in 0..2 {
         let mut req = json_post(
-            "/v1/github/token?code=CANARYQUERYCODE&access_token=CANARYQUERYTOKEN&state=ok",
+            // T1 F-API-5: percent-encoded names (`co%64e`, `access%5Ftoken`) are masked too.
+            "/v1/github/token?code=CANARYQUERYCODE&access_token=CANARYQUERYTOKEN&co%64e=CANARYENCODED1&access%5Ftoken=CANARYENCODED2&state=ok",
             &token_req,
         );
         req.headers_mut()

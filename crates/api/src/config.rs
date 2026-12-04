@@ -78,6 +78,30 @@ pub struct GithubConfig {
     pub client_secret: Secret,
 }
 
+/// Hosting suffixes under which anyone can publish a site. A pattern whose fixed part right
+/// after the last `*` is one of these would admit strangers, so it is refused. Hard-coded on
+/// purpose: no public-suffix-list dependency.
+pub const MULTI_TENANT_SUFFIXES: &[&str] = &[
+    "pages.dev",
+    "github.io",
+    "vercel.app",
+    "netlify.app",
+    "workers.dev",
+    "herokuapp.com",
+    "fly.dev",
+    "onrender.com",
+    "web.app",
+    "firebaseapp.com",
+    "azurestaticapps.net",
+    "cloudfront.net",
+    "amplifyapp.com",
+    "glitch.me",
+    "repl.co",
+    "ngrok.io",
+    "ngrok-free.app",
+    "trycloudflare.com",
+];
+
 /// One entry of `CORS_ALLOWED_ORIGIN_PATTERNS`.
 ///
 /// Syntax: an origin whose host may contain `*`. A `*` matches one or more of `[a-z0-9-]`
@@ -129,6 +153,16 @@ impl OriginPattern {
         if suffix.matches('.').count() < 2 {
             return Err(format!(
                 "origin pattern {raw:?} is too broad; the part after the last `*` must be like .example.org"
+            ));
+        }
+        // `*.pages.dev` has two dots but matches anyone's project (T1 F-API-4).
+        let tail = suffix
+            .trim_start_matches(|c: char| c != '.')
+            .trim_start_matches('.');
+        if let Some(shared) = MULTI_TENANT_SUFFIXES.iter().find(|s| **s == tail) {
+            return Err(format!(
+                "origin pattern {raw:?} is too broad: {shared} hosts other people's sites; \
+                 put your own project name before it, like https://*.myproject.{shared}"
             ));
         }
         Ok(Self {
@@ -209,7 +243,13 @@ pub struct Config {
     pub trusted_proxies: Vec<IpNet>,
     pub features: Features,
     pub purge_after: OffsetDateTime,
+    /// `QUESTIONS_PENDING_MAX`: submissions are refused (429) while this many questions wait
+    /// for moderation. IP-independent anti-flood for the 3/13 venue NAT.
+    pub questions_pending_max: i64,
 }
+
+/// Default `QUESTIONS_PENDING_MAX`.
+pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 300;
 
 /// Every problem found while reading the environment.
 #[derive(Debug, thiserror::Error)]
@@ -317,10 +357,33 @@ impl Config {
         let frontend_url =
             parse_base_url("FRONTEND_URL", get("FRONTEND_URL"), production, &mut errors);
 
+        // Production must say which proxies it sits behind, or `none` for direct exposure:
+        // forgetting it behind a proxy would put every client in one rate-limit bucket.
+        let trusted_raw = get("TRUSTED_PROXIES");
         let mut trusted_proxies = Vec::new();
-        for entry in get("TRUSTED_PROXIES").iter().flat_map(|s| s.split(',')) {
+        match trusted_raw.as_deref() {
+            None if production => errors.push(
+                "TRUSTED_PROXIES is required in production: the reverse proxy's IPs or CIDRs, \
+                 or `none` when clients connect directly"
+                    .to_owned(),
+            ),
+            Some(v)
+                if v.split(',').any(|e| e.trim().eq_ignore_ascii_case("none"))
+                    && !v.trim().eq_ignore_ascii_case("none") =>
+            {
+                errors.push(
+                    "TRUSTED_PROXIES is either `none` or a list of IPs/CIDRs, not both".to_owned(),
+                );
+            }
+            _ => {}
+        }
+        for entry in trusted_raw
+            .iter()
+            .filter(|v| !v.trim().eq_ignore_ascii_case("none"))
+            .flat_map(|s| s.split(','))
+        {
             let entry = entry.trim();
-            if entry.is_empty() {
+            if entry.is_empty() || entry.eq_ignore_ascii_case("none") {
                 continue;
             }
             let parsed =
@@ -367,6 +430,19 @@ impl Config {
             );
         }
 
+        let questions_pending_max = match get("QUESTIONS_PENDING_MAX") {
+            None => DEFAULT_QUESTIONS_PENDING_MAX,
+            Some(v) => match v.parse::<i64>() {
+                Ok(n) if (1..=1_000_000).contains(&n) => n,
+                _ => {
+                    errors.push(
+                        "QUESTIONS_PENDING_MAX must be an integer from 1 to 1000000".to_owned(),
+                    );
+                    DEFAULT_QUESTIONS_PENDING_MAX
+                }
+            },
+        };
+
         let (Some(public_base_url), Some(frontend_url)) = (public_base_url, frontend_url) else {
             return Err(ConfigError(errors));
         };
@@ -387,6 +463,7 @@ impl Config {
             trusted_proxies,
             features,
             purge_after: DEFAULT_PURGE_AFTER,
+            questions_pending_max,
         })
     }
 
@@ -413,6 +490,7 @@ impl Config {
                 ..Features::ALL
             },
             purge_after: DEFAULT_PURGE_AFTER,
+            questions_pending_max: DEFAULT_QUESTIONS_PENDING_MAX,
         }
     }
 
@@ -761,6 +839,8 @@ mod tests {
             ("FRONTEND_URL", "not a url", "FRONTEND_URL"),
             ("TRUSTED_PROXIES", "10.0.0.0/33", "TRUSTED_PROXIES"),
             ("FEATURES", "cards,nope", "nope"),
+            ("QUESTIONS_PENDING_MAX", "0", "QUESTIONS_PENDING_MAX"),
+            ("QUESTIONS_PENDING_MAX", "many", "QUESTIONS_PENDING_MAX"),
         ];
         for (key, value, needle) in cases {
             let e = errors(&with(&[(key, value)]));

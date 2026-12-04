@@ -21,7 +21,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 use crate::config::GithubConfig;
 use crate::core::delete_token::authorization_credentials;
-use crate::error::{ApiError, ApiJson, FieldError, Problem};
+use crate::error::{ApiError, ApiJson, FieldError, Problem, SimpleJson};
 use crate::middleware::rate_limited;
 
 const USER_AGENT: &str = concat!("sitcon-unwrapped-api/", env!("CARGO_PKG_VERSION"));
@@ -103,7 +103,23 @@ fn no_control_chars(s: &str) -> bool {
     !s.chars().any(char::is_control)
 }
 
-fn validate_token_request(req: &GithubTokenRequest) -> Result<(), ApiError> {
+/// The only accepted OAuth `redirect_uri`: `FRONTEND_URL` (with its base path) + `auth/github`.
+///
+/// GitHub matches an OAuth App's callback by path prefix, so without this pin a code could be
+/// sent to any page under the registered prefix, including pages that load GTM (T1 F-API-7).
+pub fn oauth_redirect_uri(frontend_url: &Url) -> String {
+    let base = frontend_url.as_str();
+    if base.ends_with('/') {
+        format!("{base}auth/github")
+    } else {
+        format!("{base}/auth/github")
+    }
+}
+
+fn validate_token_request(
+    req: &GithubTokenRequest,
+    expected_redirect: &str,
+) -> Result<(), ApiError> {
     let mut errors = Vec::new();
     if req.code.is_empty() || req.code.len() > 256 || !no_control_chars(&req.code) {
         errors.push(field("/code", "must be 1-256 characters"));
@@ -124,6 +140,11 @@ fn validate_token_request(req: &GithubTokenRequest) -> Result<(), ApiError> {
             .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some());
     if !uri_ok {
         errors.push(field("/redirect_uri", "must be an absolute http(s) URL"));
+    } else if req.redirect_uri != expected_redirect {
+        errors.push(field(
+            "/redirect_uri",
+            "must be this frontend's auth/github callback",
+        ));
     }
     if errors.is_empty() {
         Ok(())
@@ -157,7 +178,7 @@ async fn exchange_token(
     // Feature check first: a disabled backend answers 404 whatever the body.
     let gh = github_config(&state)?;
     let ApiJson(req) = body?;
-    validate_token_request(&req)?;
+    validate_token_request(&req, &oauth_redirect_uri(&state.config.frontend_url))?;
 
     let url = state
         .config
@@ -239,7 +260,7 @@ async fn exchange_token(
     path = "/github/revoke",
     operation_id = "revokeGithubToken",
     tag = "core",
-    request_body = GithubRevokeRequest,
+    request_body(content((GithubRevokeRequest = "application/json"), (GithubRevokeRequest = "text/plain"))),
     responses(
         (status = 204, description = "Revoked (or already invalid).", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
@@ -250,10 +271,10 @@ async fn exchange_token(
 )]
 async fn revoke_token(
     State(state): State<AppState>,
-    body: Result<ApiJson<GithubRevokeRequest>, ApiError>,
+    body: Result<SimpleJson<GithubRevokeRequest>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
     let gh = github_config(&state)?;
-    let ApiJson(req) = body?;
+    let SimpleJson(req) = body?;
     if req.token.is_empty() || req.token.len() > 256 || !no_control_chars(&req.token) {
         return Err(ApiError::invalid_fields(vec![field(
             "/token",
@@ -394,20 +415,30 @@ impl FromRequestParts<AppState> for GithubIdentity {
     }
 }
 
+/// `github/token` per-IP limit (contract `x-rate-limit: {burst: 30, per_second: 1}`).
+pub const TOKEN_BURST: u32 = 30;
+pub const TOKEN_PERIOD: Duration = Duration::from_secs(1);
+/// `github/revoke` per-IP limit (contract `x-rate-limit: {burst: 60, per_second: 2}`).
+pub const REVOKE_BURST: u32 = 60;
+pub const REVOKE_PERIOD: Duration = Duration::from_millis(500);
+
 pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
     let trusted = &state.config.trusted_proxies;
-    // Contract x-rate-limit: burst 5, 0.2 per second; each route has its own bucket.
-    let every = Duration::from_secs(5);
+    // Sized for conference Wi-Fi, where hundreds of people share one NAT address (T1 F-WEB-4).
+    // Each route has its own bucket, so a burst of logins never blocks the revokes after them.
+    // token: burst 30, 1 per second. Abuse is bounded by PKCE: no verifier, no token.
+    // revoke: burst 60, 2 per second. Revoking only invalidates a token, so it is the more
+    // lenient of the two; a 429 here would leave a grant on the user's account.
     rate_limited(
         OpenApiRouter::new().routes(routes!(exchange_token)),
-        5,
-        every,
+        TOKEN_BURST,
+        TOKEN_PERIOD,
         trusted,
     )
     .merge(rate_limited(
         OpenApiRouter::new().routes(routes!(revoke_token)),
-        5,
-        every,
+        REVOKE_BURST,
+        REVOKE_PERIOD,
         trusted,
     ))
 }

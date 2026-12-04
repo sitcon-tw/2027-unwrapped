@@ -1,13 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { STORAGE_KEYS } from './storage'
 import {
   createStore,
   declineTwin,
+  holdsPersonalData,
   initialState,
-  rememberPayloadRaw,
-  restorePayloadRaw,
   store,
   updateSlice,
   useStore,
@@ -15,8 +13,6 @@ import {
 import {
   deleteTokenOf,
   forgetUpload,
-  hydrateUploads,
-  loadUploads,
   makeDeleteLink,
   parseDeleteHash,
   recordUpload,
@@ -55,22 +51,23 @@ describe('store', () => {
     expect(result.current).toBe('fetching')
   })
 
-  it('keeps the payload in memory; the raw string persists only when allowed', () => {
+  it('keeps the payload string in memory only', () => {
     updateSlice('payload', { raw: 'SC42:abc' })
     expect(sessionStorage.length + localStorage.length).toBe(0)
-    rememberPayloadRaw('SC42:abc', false)
-    expect(restorePayloadRaw()).toBeNull()
-    rememberPayloadRaw('SC42:abc', true)
-    expect(restorePayloadRaw()).toBe('SC42:abc')
-    expect(localStorage.length).toBe(0)
-    rememberPayloadRaw('SC42:abc', false)
-    expect(restorePayloadRaw()).toBeNull()
+    expect(holdsPersonalData()).toBe(true)
+    // a reload starts from scratch: nothing is read back
+    expect(initialState().payload.raw).toBeNull()
   })
 
-  it('remembers a declined twin for the session', () => {
+  it('remembers a declined twin for the page lifetime only', () => {
     declineTwin()
-    expect(sessionStorage.getItem(STORAGE_KEYS.twinDeclined)).toBe('1')
-    expect(initialState().twin.state).toEqual({ status: 'declined' })
+    expect(store.getState().twin.state).toEqual({ status: 'declined' })
+    expect(sessionStorage.length + localStorage.length).toBe(0)
+    expect(initialState().twin.state).toEqual({ status: 'not-joined' })
+  })
+
+  it('holdsPersonalData is false for a fresh page', () => {
+    expect(holdsPersonalData(initialState())).toBe(false)
   })
 })
 
@@ -87,7 +84,7 @@ describe('uploads', () => {
     expect(parseDeleteHash('#del=x.y')).toBeNull()
   })
 
-  it('records uploads in sessionStorage only, and forgets them', () => {
+  it('records uploads in memory only, and forgets them', () => {
     const rec = recordUpload(
       { id: ID, kind: 'card', deleteToken: TOKEN },
       new Date('2026-12-04T00:00:00Z'),
@@ -95,22 +92,10 @@ describe('uploads', () => {
     expect(rec.deleteLink).toBe(`${location.origin}/me#del=${ID}.${TOKEN}`)
     expect(rec.createdAt).toBe('2026-12-04T00:00:00.000Z')
     expect(deleteTokenOf(rec)).toBe(TOKEN)
-    expect(localStorage.length).toBe(0)
-    expect(loadUploads()).toEqual([rec])
-
-    store.setState(initialState())
-    hydrateUploads()
     expect(store.getState().uploads.items).toEqual([rec])
+    expect(localStorage.length + sessionStorage.length).toBe(0)
 
     forgetUpload(ID)
     expect(store.getState().uploads.items).toEqual([])
-    expect(sessionStorage.getItem(STORAGE_KEYS.uploads)).toBeNull()
-  })
-
-  it('ignores malformed stored records', () => {
-    sessionStorage.setItem(STORAGE_KEYS.uploads, JSON.stringify([{ id: '<x>' }, 3, null]))
-    expect(loadUploads()).toEqual([])
-    sessionStorage.setItem(STORAGE_KEYS.uploads, '{not json')
-    expect(loadUploads()).toEqual([])
   })
 })

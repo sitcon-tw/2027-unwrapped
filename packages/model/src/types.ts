@@ -742,8 +742,8 @@ export interface TwinJoinRequest {
 }
 
 /**
- * Twin opt-in state (story 2.6). `declined` is persisted in sessionStorage so the story is
- * skipped on replays; the delete token lives with the upload record, never here.
+ * Twin opt-in state (story 2.6). `declined` is kept in memory so the story is skipped on
+ * replays in this page lifetime; the delete token lives with the upload record, never here.
  */
 export type TwinState =
   | { status: 'not-joined' }
@@ -792,7 +792,7 @@ export interface StoryDefinition {
 // Global store
 
 export interface PayloadSlice {
-  /** Raw SC42 string as pasted (may be restored from sessionStorage if the user allows). */
+  /** Raw SC42 string as pasted. Memory only; lost on reload (PLAN-impl §2.5). */
   raw: string | null
   /** Decoded payload; memory only. */
   payload: Payload | null
@@ -817,7 +817,7 @@ export interface QuizSlice {
   result: QuizResult | null
 }
 
-/** Twin opt-in, see TwinState. Only `declined` is persisted (sessionStorage). */
+/** Twin opt-in, see TwinState. Memory only, `declined` included; lost on reload (PLAN-impl §2.5). */
 export interface TwinSlice {
   state: TwinState
 }
@@ -858,11 +858,14 @@ export type UploadKind = 'card' | 'twin' | 'group' | 'question'
 export interface UploadRecord {
   id: string
   kind: UploadKind
-  /** `{frontend}/me#del=<id>.<token>`; the token lives only in sessionStorage and this link. */
+  /** `{frontend}/me#del=<id>.<token>`; the token lives only in memory and in this link. */
   deleteLink: string
   createdAt: IsoDateTime
 }
-/** sessionStorage only (never localStorage: sitcon.org shares one origin). */
+/**
+ * Memory only, never Web Storage: every script on sitcon.org shares the origin (PLAN-impl §2.5).
+ * Lost on reload; the user keeps the delete link or deletes through a GitHub re-login.
+ */
 export interface UploadsSlice {
   items: UploadRecord[]
 }
@@ -880,6 +883,17 @@ export interface StoreState {
 // ===========================================================================
 // Analytics
 
-/** Whitelisted analytics events. Nothing else may reach GTM or the Pixel. */
+/** Where a CTA link to sitcon.org points. */
+export type CtaKind = 'cfp' | 'tickets'
+
+/**
+ * Whitelisted analytics events. `page_view` goes only to GTM (opt-in, / and /privacy);
+ * the others go only to the first-party counter POST /v1/events as `{name, card}`.
+ */
 export type AnalyticsEvent =
-  { name: 'page_view' } | { name: 'share_click'; card: CardKind | `story-${StoryId}` }
+  | { name: 'page_view' }
+  | { name: 'share_click'; card: CardKind | `story-${StoryId}` }
+  | { name: 'card_download'; card: CardKind | `story-${StoryId}` }
+  /** First load of `/`: the arriving link's utm_content, sanitised to `[a-z0-9-]{1,40}`, or `direct`. */
+  | { name: 'landing'; card: string }
+  | { name: 'cta_click'; card: CtaKind }

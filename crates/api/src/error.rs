@@ -57,6 +57,7 @@ pub enum ProblemKind {
     Forbidden,
     NotFound,
     MethodNotAllowed,
+    Conflict,
     FeatureOff,
     Gone,
     TooLarge,
@@ -76,6 +77,7 @@ impl ProblemKind {
             Self::Forbidden => "forbidden",
             Self::NotFound => "not-found",
             Self::MethodNotAllowed => "method-not-allowed",
+            Self::Conflict => "conflict",
             Self::FeatureOff => "feature-off",
             Self::Gone => "gone",
             Self::TooLarge => "too-large",
@@ -95,6 +97,7 @@ impl ProblemKind {
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound | Self::FeatureOff => StatusCode::NOT_FOUND,
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
+            Self::Conflict => StatusCode::CONFLICT,
             Self::Gone => StatusCode::GONE,
             Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -113,6 +116,7 @@ impl ProblemKind {
             Self::Forbidden => "Not allowed for this resource",
             Self::NotFound => "Not found",
             Self::MethodNotAllowed => "Method not allowed",
+            Self::Conflict => "Conflicts with an existing resource",
             Self::FeatureOff => "Feature disabled on this backend",
             Self::Gone => "Deleted",
             Self::TooLarge => "Request body too large",
@@ -133,6 +137,7 @@ impl ProblemKind {
             StatusCode::FORBIDDEN => Self::Forbidden,
             StatusCode::NOT_FOUND => Self::NotFound,
             StatusCode::METHOD_NOT_ALLOWED => Self::MethodNotAllowed,
+            StatusCode::CONFLICT => Self::Conflict,
             StatusCode::GONE => Self::Gone,
             StatusCode::PAYLOAD_TOO_LARGE => Self::TooLarge,
             StatusCode::UNSUPPORTED_MEDIA_TYPE => Self::UnsupportedMediaType,
@@ -300,6 +305,62 @@ where
     }
 }
 
+/// [`ApiJson`] that also accepts `Content-Type: text/plain` (charset UTF-8 or none), parsed as
+/// the same JSON with the same validation.
+///
+/// `text/plain` is a CORS-safelisted content type, so a browser sends such a request without a
+/// preflight. That matters for `fetch(..., {keepalive: true})` on `pagehide`, where a preflight
+/// is unreliable. Used only by `github/revoke` and `events`, which carry no credentials.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SimpleJson<T>(pub T);
+
+impl<T, S> FromRequest<S> for SimpleJson<T>
+where
+    Json<T>: FromRequest<S, Rejection = JsonRejection>,
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request(mut req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let content_type = req
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        if let Some(utf8) = text_plain_is_utf8(content_type) {
+            if !utf8 {
+                return Err(ApiError::bad_request(
+                    "Send text/plain bodies as UTF-8 JSON.",
+                ));
+            }
+            req.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            );
+        }
+        ApiJson::<T>::from_request(req, state)
+            .await
+            .map(|ApiJson(v)| Self(v))
+    }
+}
+
+/// `None` when `content_type` is not `text/plain`; otherwise whether its charset is UTF-8
+/// (absent counts as UTF-8, the only encoding browsers use for a string body).
+fn text_plain_is_utf8(content_type: &str) -> Option<bool> {
+    let mut parts = content_type.split(';').map(str::trim);
+    if !parts.next()?.eq_ignore_ascii_case("text/plain") {
+        return None;
+    }
+    let charset_ok = parts
+        .filter_map(|p| p.split_once('='))
+        .filter(|(k, _)| k.trim().eq_ignore_ascii_case("charset"))
+        .all(|(_, v)| {
+            let v = v.trim().trim_matches('"');
+            v.eq_ignore_ascii_case("utf-8") || v.eq_ignore_ascii_case("utf8")
+        });
+    Some(charset_ok)
+}
+
 fn json_rejection(rejection: &JsonRejection) -> ApiError {
     match rejection {
         JsonRejection::MissingJsonContentType(_) => {
@@ -315,8 +376,17 @@ fn json_rejection(rejection: &JsonRejection) -> ApiError {
                 .and_then(|(_, rest)| rest.split_once(": "))
                 .map(|(path, _)| path)
                 .filter(|p| p.len() <= 64 && !p.contains(' '));
-            let pointer = path.map_or_else(String::new, |p| format!("/{}", p.replace('.', "/")));
             let mut err = ApiError::bad_request("The body does not match the schema.");
+            // Checked on the whole text: a crafted name containing ": " must not dodge it.
+            if text.contains("unknown field") {
+                // The name is whatever the client sent: never echo it, not even part of it
+                // (T1 F-API-6). The generic pointer is the document root.
+                return err.with_errors(vec![FieldError {
+                    pointer: String::new(),
+                    detail: "unknown field".to_owned(),
+                }]);
+            }
+            let pointer = path.map_or_else(String::new, |p| format!("/{}", p.replace('.', "/")));
             if !pointer.is_empty() && pointer != "/." {
                 err = err.with_errors(vec![FieldError {
                     pointer,

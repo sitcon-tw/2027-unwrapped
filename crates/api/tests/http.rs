@@ -9,6 +9,7 @@ use axum::extract::ConnectInfo;
 use axum::http::{Request, StatusCode};
 use common::{body_json, header, json_post, router, send};
 use unwrapped_api::config::Config;
+use unwrapped_api::github::REVOKE_BURST;
 
 fn app() -> axum::Router {
     router(Config::for_tests())
@@ -184,9 +185,10 @@ async fn malformed_json_is_a_problem() {
     )
     .await;
 
-    let req = Request::post("/v1/github/revoke")
+    // Wrong content type. (revoke and events accept text/plain on purpose; token does not.)
+    let req = Request::post("/v1/github/token")
         .header("content-type", "text/plain")
-        .body(Body::from(r#"{"token":"x"}"#))
+        .body(Body::from(r#"{"code":"x"}"#))
         .unwrap();
     assert_problem(
         send(&router, req).await,
@@ -220,9 +222,9 @@ fn from(peer: &str, xff: Option<&str>) -> Request<Body> {
 
 #[tokio::test]
 async fn rate_limit_is_per_client_ip_with_retry_after() {
-    // github is off: each call is a cheap 404, but still counts (burst 5).
+    // github is off: each call is a cheap 404, but still counts (burst REVOKE_BURST).
     let router = app();
-    for _ in 0..5 {
+    for _ in 0..REVOKE_BURST {
         let res = send(&router, from("203.0.113.1", None)).await;
         assert_eq!(res.status(), StatusCode::NOT_FOUND);
     }
@@ -256,7 +258,7 @@ async fn trusted_proxy_forwarded_client_is_the_key() {
     let mut c = Config::for_tests();
     c.trusted_proxies = vec!["10.0.0.0/8".parse().unwrap()];
     let router = router(c);
-    for _ in 0..5 {
+    for _ in 0..REVOKE_BURST {
         send(&router, from("10.0.0.1", Some("198.51.100.1"))).await;
     }
     let res = send(&router, from("10.0.0.1", Some("198.51.100.1"))).await;
