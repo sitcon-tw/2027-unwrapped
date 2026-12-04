@@ -691,6 +691,12 @@ export interface StoryProps {
   /** Engine timeline 0..1 for this story; every animation binds to it. */
   progress: MotionValue<number>
   paused: boolean
+  /**
+   * True only while this story is the one on screen. False for the next story, which the player
+   * mounts invisibly ahead of time, and for a story that is leaving. Start effects (network,
+   * analytics, focus, timers outside `progress`) only while this is true.
+   */
+  active: boolean
   /** 1 = forward, -1 = going back. */
   direction: Direction
   reducedMotion: boolean
