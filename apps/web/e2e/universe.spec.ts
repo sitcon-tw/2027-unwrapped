@@ -124,6 +124,26 @@ test.describe('universe renderer', () => {
     expect(s.running).toBe(false)
   })
 
+  test('falls back to Canvas2D without WebGL2', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await open(page, '?fallback=1')
+    await expect.poll(async () => (await stats(page)).frames).toBe(1)
+    const s = await stats(page)
+    expect(s.mode).toBe('canvas2d')
+    expect(s.running).toBe(false)
+    // The still is not blank: some cells are well above the background.
+    const lit = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid=universe-canvas]')!
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+      let n = 0
+      for (let i = 0; i < data.length; i += 4) if (data[i]! + data[i + 1]! + data[i + 2]! > 200) n++
+      return n
+    })
+    expect(lit).toBeGreaterThan(1000)
+    expect(errors).toEqual([])
+  })
+
   test('pause() and a hidden tab stop the loop', async ({ page }) => {
     await open(page)
     await expect.poll(async () => (await stats(page)).running).toBe(true)

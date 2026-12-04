@@ -24,9 +24,13 @@ declare global {
   }
 }
 
+/** CPU slowdown; the DoD run uses 4. UNIVERSE_PERF_RATE=1 gives an unthrottled baseline. */
+const RATE = Number(process.env.UNIVERSE_PERF_RATE ?? 4)
+const OUT = process.env.UNIVERSE_PERF_OUT ?? 'perf'
+
 const EVIDENCE = join(import.meta.dirname, '../../../evidence/B1')
 
-test('perf: 10 s of scene switches at 4x CPU throttle', async ({ baseURL }, info) => {
+test('perf: 10 s of scene switches under CPU throttle', async ({ baseURL }, info) => {
   test.skip(process.env.UNIVERSE_PERF !== '1', 'set UNIVERSE_PERF=1')
   test.skip(info.project.name !== 'Pixel 7', 'Pixel 7 profile only')
   test.setTimeout(120_000)
@@ -43,8 +47,8 @@ test('perf: 10 s of scene switches at 4x CPU throttle', async ({ baseURL }, info
     await page.waitForTimeout(1000)
 
     const cdp = await context.newCDPSession(page)
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    const tracePath = join(EVIDENCE, 'perf-trace.json')
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE })
+    const tracePath = join(EVIDENCE, `${OUT}-trace.json`)
     await browser.startTracing(page, { path: tracePath, screenshots: false })
     const report = await page.evaluate(() => window.__universe!.measure(10_000))
     await browser.stopTracing()
@@ -53,14 +57,14 @@ test('perf: 10 s of scene switches at 4x CPU throttle', async ({ baseURL }, info
 
     const out = {
       profile: 'Pixel 7',
-      cpuThrottle: 4,
+      cpuThrottle: RATE,
       renderer: 'headless Chromium, SwiftShader (CPU) WebGL2',
       ...report,
       finalTier: stats.tier,
       drawingBuffer: `${stats.width}x${stats.height}`,
       trace: tracePath,
     }
-    writeFileSync(join(EVIDENCE, 'perf.json'), JSON.stringify(out, null, 2))
+    writeFileSync(join(EVIDENCE, `${OUT}.json`), JSON.stringify(out, null, 2))
     console.log(JSON.stringify(out, null, 2))
     expect(report.frames).toBeGreaterThan(0)
   } finally {

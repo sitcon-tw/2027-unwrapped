@@ -118,6 +118,8 @@ export function UniverseLab() {
     const renderer = createUniverseRenderer(canvas, {
       scene: sceneRef.current,
       reducedMotion: reduced,
+      // ?fallback=1 previews the no-WebGL2 path.
+      forceFallback: query.get('fallback') === '1',
     })
     rendererRef.current = renderer
     const handle: UniverseLabHandle = {
