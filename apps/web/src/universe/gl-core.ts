@@ -384,8 +384,12 @@ export class GlCore {
     const [ocx] = proj.toPx(s.orbitCenter.x, s.orbitCenter.y)
     const [lw, lh] = this.labelSize
     const gap = 5 * uPx
-    const x0 = mx >= ocx ? mx + gap : mx - gap - lw
-    const y0 = my - lh - gap * 0.4
+    // Keep the label inside the frame: flip it to the other side of the tick if needed.
+    let x0 = mx >= ocx ? mx + gap : mx - gap - lw
+    if (x0 + lw > width - gap) x0 = mx - gap - lw
+    if (x0 < gap) x0 = mx + gap
+    let y0 = my - lh - gap * 0.4
+    if (y0 < gap) y0 = my + gap * 0.4
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
     gl.uniform1i(cp.u.uLabel!, 1)

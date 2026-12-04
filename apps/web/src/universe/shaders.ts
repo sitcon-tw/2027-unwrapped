@@ -66,6 +66,8 @@ uniform vec3 uPrimary;
 uniform vec3 uSecondary;
 uniform vec3 uAccent;
 const vec3 CREAM = vec3(1.0, 0.953, 0.890);
+// The hole is a little wider than tall, as in the key visual.
+const float BH_ASPECT = 0.8;
 out vec4 outColor;
 
 float hash21(vec2 p) {
@@ -83,7 +85,8 @@ float fbm(vec2 p) { return 0.62 * vnoise(p) + 0.38 * vnoise(p * 2.13 + 7.1); }
 
 float bhMask(vec2 w) {
   if (uBH.z <= 0.0) return 1.0;
-  return smoothstep(0.92, 1.02, length(w - uBH.xy) / uBH.z);
+  vec2 q = w - uBH.xy;
+  return smoothstep(0.92, 1.02, length(vec2(q.x, q.y / BH_ASPECT)) / uBH.z);
 }
 
 // Density at a world point; colour is the density-weighted mix of sources.
@@ -133,7 +136,7 @@ float field(vec2 w, out vec3 col) {
   }
   if (uBH.z > 0.0) {
     vec2 q = w - uBH.xy;
-    float r = length(q) / uBH.z;
+    float r = length(vec2(q.x, q.y / BH_ASPECT)) / uBH.z;
     float ring = exp(-pow((r - 1.1) / 0.09, 2.0)) * 1.25;
     vec2 qd = rot(-uOrbitShape.y) * q;
     qd.y /= 0.62;
@@ -155,7 +158,7 @@ vec3 glow(vec2 w) {
   for (int i = 0; i < 6; i++) {
     vec4 n = uNeb[i];
     vec2 q = w - n.xy;
-    g += uNebCol[i] * n.w * exp(-dot(q, q) / (n.z * n.z * 2.2));
+    g += uNebCol[i] * n.w * exp(-dot(q, q) / (n.z * n.z * 1.6));
   }
   return g * bhMask(w);
 }
@@ -180,7 +183,7 @@ void main() {
   float h = hash21(cell + uSeedHash);
   float sd = 1.0;
   float bright = 1.0;
-  if (dens > 0.05 && h < 0.3 + dens * 2.2) {
+  if (dens > 0.08 && h < 0.1 + dens * 2.0) {
     if (dens < 0.28) {
       float r = mix(0.12, 0.2, dens / 0.28);
       sd = abs(length(l) - r) - 0.05;
@@ -197,7 +200,7 @@ void main() {
   vec3 ink = col * mix(0.5, 1.15, dens) * bright;
   ink = mix(ink, CREAM, smoothstep(0.8, 0.97, dens) * 0.8);
 
-  vec3 bg = uBase * 0.32 + glow(toWorld(px)) * 0.16 * (1.0 - 0.7 * dimMask(px / uRes));
+  vec3 bg = uBase * 0.3 + glow(toWorld(px)) * 0.4 * (1.0 - 0.7 * dimMask(px / uRes));
   outColor = vec4(mix(bg, ink, a), 1.0);
 }
 `
@@ -234,19 +237,31 @@ void main() {
   vec2 w = toWorld(px);
   float unit = 0.5 * min(uRes.x, uRes.y) * uCam.z;
 
-  // Dashed orbits.
+  // Dashed orbits. Every orbit shares the same transform and gradient, so the
+  // per-orbit work is one subtraction; the dash (atan) only runs next to a line.
   float line = 0.0;
+  vec2 q = rot(-uOrbitShape.y) * (w - uOrbit.xy);
+  q.y /= max(uOrbitShape.x, 0.12);
+  float lq = length(q);
+  float grad = max(fwidth(lq), 1e-6);
+  float near = 1e9;
+  float nearR = 1.0;
+  float nearA = 0.0;
   for (int i = 0; i < 6; i++) {
     float a = clamp(uOrbit.w - float(i), 0.0, 1.0);
     if (a <= 0.0) break;
-    vec2 q = rot(-uOrbitShape.y) * (w - uOrbit.xy);
-    q.y /= max(uOrbitShape.x, 0.12);
     float r = uOrbit.z * (1.0 + 0.42 * float(i));
-    float f = length(q) - r;
-    float dpx = abs(f) / max(fwidth(f), 1e-6);
-    float s = atan(q.y, q.x) * r * unit / uPx + uTime * 2.0;
+    float dpx = abs(lq - r) / grad;
+    if (dpx < near) {
+      near = dpx;
+      nearR = r;
+      nearA = a;
+    }
+  }
+  if (near < 0.5 * uPx + 1.0) {
+    float s = atan(q.y, q.x) * nearR * unit / uPx + uTime * 2.0;
     float dash = step(0.42, fract(s / 9.0));
-    line = max(line, cover(dpx - 0.5 * uPx) * dash * a * 0.42);
+    line = cover(near - 0.5 * uPx) * dash * nearA * 0.42;
   }
 
   // Star-map lines.
@@ -264,6 +279,8 @@ void main() {
     vec2 p = px - st.xy;
     float k = st.z;
     float sz = st.w;
+    float reach = sz + 2.0 * uPx;
+    if (dot(p, p) > reach * reach) continue;
     float sd;
     float alpha;
     if (k < 0.5) {
@@ -323,7 +340,8 @@ void main() {
   local += vec2(-sin(ang), cos(ang)) * (aP.z - 0.5) * 0.18 * uOrbit.z;
   local.y *= max(uOrbitShape.x, 0.12);
   vec2 w = uOrbit.xy + rot(uOrbitShape.y) * local;
-  float hide = uBH.z > 0.0 ? smoothstep(1.0, 1.25, length(w - uBH.xy) / uBH.z) : 1.0;
+  vec2 bq = w - uBH.xy;
+  float hide = uBH.z > 0.0 ? smoothstep(1.0, 1.25, length(vec2(bq.x, bq.y / 0.8)) / uBH.z) : 1.0;
 
   vec2 v = rot(-uCam.w) * (w - uCam.xy) * uCam.z;
   vec2 px = 0.5 * uRes + v * 0.5 * min(uRes.x, uRes.y);

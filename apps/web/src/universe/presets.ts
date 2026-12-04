@@ -28,7 +28,8 @@ export const PRESETS: Record<PresetId, UniverseScene> = {
     particles: 1337,
     palette: { base: 'navy', primary: 'orbit', secondary: 'celestial', accent: 'cream' },
     seed: DEMO_SEED,
-    mark042: { orbit: 0, angle: 42 },
+    // 42° on this wide orbit falls outside a 9:16 frame; 75° keeps the mark on screen.
+    mark042: { orbit: 0, angle: 75 },
   },
   B: {
     camera: { center: { x: 0, y: 0 }, zoom: 1, rotation: 0 },
@@ -50,7 +51,7 @@ export const PRESETS: Record<PresetId, UniverseScene> = {
   C: {
     camera: { center: { x: 0, y: 0 }, zoom: 1, rotation: 0 },
     nebula: [
-      { center: { x: 0, y: 0.78 }, radius: 0.85, intensity: 0.9, color: 'lavender' },
+      { center: { x: 0, y: 0.78 }, radius: 0.62, intensity: 0.85, color: 'lavender' },
       { center: { x: -0.45, y: 0.7 }, radius: 0.45, intensity: 0.7, color: 'orbit' },
       { center: { x: 0.45, y: 0.6 }, radius: 0.4, intensity: 0.65, color: 'signal' },
       { center: { x: 0.65, y: 1.3 }, radius: 0.25, intensity: 0.5, color: 'lavender' },

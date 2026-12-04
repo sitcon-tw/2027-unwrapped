@@ -49,7 +49,7 @@ export function densityAt(s: FrameState, x: number, y: number): { d: number; col
     add(Math.exp(-(((rr - 1) / 0.03) ** 2)) * 1.3 * lit, CREAM)
   }
   if (s.blackHole.radius > 0) {
-    const rr = Math.hypot(x - s.blackHole.x, y - s.blackHole.y) / s.blackHole.radius
+    const rr = Math.hypot(x - s.blackHole.x, (y - s.blackHole.y) / 0.8) / s.blackHole.radius
     add(Math.exp(-(((rr - 1.1) / 0.09) ** 2)) * 1.25, CREAM)
     add(Math.exp(-(((rr - 1.7) / 0.65) ** 2)) * 0.5, s.palette.accent)
     if (rr < 1) d = 0
@@ -96,7 +96,7 @@ export function drawFallback(
       const field = densityAt(s, wx, wy)
       const dens =
         (1 - Math.exp(-1.25 * field.d)) * (1 - 0.85 * dimAt(dim, cx / width, cy / height))
-      if (dens < 0.05 || keep > 0.3 + dens * 2.2) continue
+      if (dens < 0.08 || keep > 0.1 + dens * 2) continue
       const shade = 0.55 + 0.6 * Math.min(1, dens)
       const col: Rgb = [field.col[0] * shade, field.col[1] * shade, field.col[2] * shade]
       ctx.beginPath()
