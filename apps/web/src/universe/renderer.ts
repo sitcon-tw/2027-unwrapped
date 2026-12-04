@@ -1,13 +1,17 @@
 import type { UniverseRenderer, UniverseScene } from '@unwrapped/model'
 
 import { drawFallback } from './canvas2d'
+import { StillCrossfader } from './crossfade'
 import { type DimRect, GlCore, MAX_DIM_RECTS } from './gl-core'
 import { QualityGovernor, QUALITY_TIERS } from './quality'
-import { resolveScene } from './state'
+import { type FrameState, resolveScene } from './state'
 import { DEFAULT_SCENE_DURATION, SceneTween } from './tween'
 
 /** The hidden coordinate. A symbol, not copy: stories and cards pass `cards.coordinate`. */
 export const DEFAULT_MARK_LABEL = '042°'
+
+/** Black-hole swirl in radians per second at vortexSpeed 1. */
+export const VORTEX_RATE = 0.7
 
 /** Device-pixel-ratio cap (spec: DPR at most 2). */
 export const MAX_DPR = 2
@@ -117,6 +121,7 @@ export async function renderUniverseOffscreen(
         width: w,
         height: h,
         time: 0,
+        vortex: 0,
         tier: QUALITY_TIERS[0]!,
         internalScale: 1,
         dim: opts.dim ?? [],
@@ -162,6 +167,11 @@ export class HalftoneUniverse implements UniverseRenderer {
   private stillId = 0
   private lastTs = 0
   private time = 0
+  /** Integrated swirl phase: speed changes never make the vortex jump. */
+  private vortex = 0
+  private litOverride: number | null = null
+  private readonly fader: StillCrossfader
+  private crossfadeNext = false
   private frames = 0
   private contextLosses = 0
   private contextRestores = 0
@@ -175,6 +185,7 @@ export class HalftoneUniverse implements UniverseRenderer {
     this.reduced = opts.reducedMotion ?? false
     this.markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
     this.dim = (opts.dim ?? []).slice(0, MAX_DIM_RECTS)
+    this.fader = new StillCrossfader(canvas)
 
     if (!opts.forceFallback) this.gl = getGl(canvas, false)
     if (this.gl) {
@@ -274,31 +285,44 @@ export class HalftoneUniverse implements UniverseRenderer {
     this.stillId = requestAnimationFrame((ts) => {
       this.stillId = 0
       if (this.canAnimate) return
-      this.draw(ts)
+      // Reduced motion: fade the previous still out over the new one (motion-grammar §9).
+      if (this.crossfadeNext && this.reduced) this.fader.begin()
+      this.crossfadeNext = false
+      this.draw(ts, 0)
+      if (this.reduced) this.fader.capture()
     })
   }
 
   private readonly tick = (ts: number): void => {
     this.rafId = 0
     if (!this.canAnimate) return
+    let dt = 0
     if (this.lastTs) {
       const delta = ts - this.lastTs
-      this.time += Math.min(delta, 100) / 1000
+      dt = Math.min(delta, 100) / 1000
+      this.time += dt
       this.governor.sample(delta)
     }
     this.lastTs = ts
-    this.draw(ts)
+    this.draw(ts, dt)
     this.rafId = requestAnimationFrame(this.tick)
   }
 
-  private draw(now: number): void {
+  private stateAt(now: number): FrameState {
     const state = this.tween.at(now)
+    return this.litOverride === null ? state : { ...state, litRatio: this.litOverride }
+  }
+
+  private draw(now: number, dt: number): void {
+    const state = this.stateAt(now)
+    this.vortex = (this.vortex + dt * VORTEX_RATE * state.vortexSpeed) % (Math.PI * 200)
     const { width, height } = this.canvas
     if (this.core) {
       this.core.render(state, {
         width,
         height,
         time: this.time,
+        vortex: this.vortex,
         tier: this.governor.current,
         dim: this.dim,
         markLabel: this.markLabel,
@@ -316,13 +340,27 @@ export class HalftoneUniverse implements UniverseRenderer {
     opts: { duration: number } = { duration: DEFAULT_SCENE_DURATION },
   ): void {
     if (this.disposed) return
+    // A new scene brings its own lit ratio.
+    this.litOverride = null
     if (this.canAnimate) {
       this.tween.to(scene, opts.duration ?? DEFAULT_SCENE_DURATION, performance.now())
     } else {
       // Reduced motion, paused, hidden or fallback: no tween, one still of the target.
       this.tween.jump(scene)
+      if (this.reduced) this.crossfadeNext = true
       this.requestStill()
     }
+  }
+
+  /**
+   * Set the lit fraction of commit particles (0..1) right away, without a tween:
+   * story 1.2 calls it every frame from its progress. Costs one number per frame.
+   * Cleared by the next setScene.
+   */
+  setLitRatio(ratio: number): void {
+    if (this.disposed) return
+    this.litOverride = Math.min(1, Math.max(0, Number.isFinite(ratio) ? ratio : 1))
+    if (!this.canAnimate) this.requestStill()
   }
 
   /** Dim regions under text (PLAN: the image under text dims itself). Up to four. */
@@ -374,6 +412,7 @@ export class HalftoneUniverse implements UniverseRenderer {
     for (const fn of this.cleanups) fn()
     this.core?.dispose()
     this.core = null
+    this.fader.dispose()
   }
 
   get stats(): UniverseStats {
