@@ -47,29 +47,7 @@ float dimMask(vec2 uv) {
 }
 `
 
-export const HALFTONE_FS = /* glsl */ `#version 300 es
-precision highp float;
-${COMMON}
-uniform float uCell;
-uniform float uTime;
-uniform vec2 uNoise;
-uniform float uSeedHash;
-uniform vec4 uNeb[6];      // x, y, radius, intensity
-uniform vec3 uNebCol[6];
-uniform vec4 uPlanet[4];   // x, y, radius, halftone
-uniform vec3 uPlanetCol[4];
-uniform vec3 uBH;          // x, y, radius
-uniform vec4 uOrbit;       // centre.xy, base radius, count
-uniform vec2 uOrbitShape;  // cos(tilt), roll
-uniform vec3 uBase;
-uniform vec3 uPrimary;
-uniform vec3 uSecondary;
-uniform vec3 uAccent;
-const vec3 CREAM = vec3(1.0, 0.953, 0.890);
-// The hole is a little wider than tall, as in the key visual.
-const float BH_ASPECT = 0.8;
-out vec4 outColor;
-
+const NOISE = /* glsl */ `
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -81,87 +59,149 @@ float vnoise(vec2 p) {
   return mix(mix(hash21(i), hash21(i + vec2(1, 0)), u.x),
              mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), u.x), u.y);
 }
-float fbm(vec2 p) { return 0.62 * vnoise(p) + 0.38 * vnoise(p * 2.13 + 7.1); }
+float fbm(vec2 p) {
+  return 0.5 * vnoise(p) + 0.3 * vnoise(p * 2.13 + 7.1) + 0.2 * vnoise(p * 4.37 + 1.7);
+}
+`
+
+/**
+ * Pass 0: the density field, one texel per halftone cell. RGB = hue × density
+ * (premultiplied), A = density 0..1 (already compressed and dimmed). Mipmapped
+ * afterwards so pass 1 can read a blurred copy for the glow.
+ */
+export const FIELD_FS = /* glsl */ `#version 300 es
+precision highp float;
+${COMMON}
+${NOISE}
+uniform float uCell;
+uniform float uVortex;     // integrated swirl phase (radians)
+uniform vec2 uNoise;
+uniform vec4 uNeb[6];      // x, y, radius, intensity
+uniform vec3 uNebCol[6];
+uniform vec4 uPlanet[4];   // x, y, radius, halftone
+uniform vec3 uPlanetCol[4];
+uniform vec4 uPlanetEmph;  // per planet: 1 = normal, 0.4 = out of focus
+uniform vec3 uBH;          // x, y, radius
+uniform vec4 uOrbit;       // centre.xy, base radius, count
+uniform vec2 uOrbitShape;  // cos(tilt), roll
+uniform vec3 uPrimary;
+uniform vec3 uSecondary;
+uniform vec3 uAccent;
+const vec3 CREAM = vec3(1.0, 0.953, 0.890);
+// The hole is a little wider than tall, as in the key visual.
+const float BH_ASPECT = 0.8;
+out vec4 outColor;
 
 float bhMask(vec2 w) {
   if (uBH.z <= 0.0) return 1.0;
   vec2 q = w - uBH.xy;
-  return smoothstep(0.92, 1.02, length(vec2(q.x, q.y / BH_ASPECT)) / uBH.z);
+  return smoothstep(0.95, 1.01, length(vec2(q.x, q.y / BH_ASPECT)) / uBH.z);
 }
 
-// Density at a world point; colour is the density-weighted mix of sources.
-float field(vec2 w, out vec3 col) {
+void main() {
+  vec2 w = toWorld(gl_FragCoord.xy * uCell);
   float d = 0.0;
   vec3 c = vec3(0.0);
-  float detail = 0.55 + 0.9 * fbm(w * 2.4 + uNoise);
+
+  // Nebulae: gaussian blobs broken up by noise.
+  float detail = 0.4 + 1.1 * fbm(w * 2.4 + uNoise);
+  float neb = 0.0;
   for (int i = 0; i < 6; i++) {
     vec4 n = uNeb[i];
     vec2 q = w - n.xy;
     float g = n.w * exp(-dot(q, q) / (n.z * n.z)) * detail;
-    d += g;
+    neb += g;
     c += uNebCol[i] * g;
   }
+  d = neb;
+
+  // Orbit bands, brighter where they cross a nebula.
+  vec2 oq = rot(-uOrbitShape.y) * (w - uOrbit.xy);
+  oq.y /= max(uOrbitShape.x, 0.12);
+  float lq = length(oq);
   for (int i = 0; i < 6; i++) {
     float a = clamp(uOrbit.w - float(i), 0.0, 1.0);
     if (a <= 0.0) break;
-    vec2 q = rot(-uOrbitShape.y) * (w - uOrbit.xy);
-    q.y /= max(uOrbitShape.x, 0.12);
-    float e = length(q) - uOrbit.z * (1.0 + 0.42 * float(i));
-    float g = a * 0.2 * exp(-e * e / 0.0012);
+    float e = lq - uOrbit.z * (1.0 + 0.42 * float(i));
+    float g = a * 0.28 * exp(-e * e / 0.0015) * (1.0 + 1.6 * neb);
     d += g;
-    c += uSecondary * g;
+    c += mix(uSecondary, CREAM, clamp(neb * 0.5, 0.0, 0.6)) * g;
   }
+
   for (int i = 0; i < 4; i++) {
     vec4 p = uPlanet[i];
     if (p.z <= 0.0) continue;
+    float em = uPlanetEmph[i];
     vec2 q = (w - p.xy) / p.z;
     float r = length(q);
+    // How much of this point faces the light (up and a little left).
+    float lit = clamp(q.y / max(r, 1e-3) * 0.75 + 0.45, 0.0, 1.0);
     if (r < 1.0) {
       // The planet sits in front: it hides what is behind it.
-      d *= 0.15;
-      c *= 0.15;
+      d *= 0.12;
+      c *= 0.12;
       vec3 n = vec3(q, sqrt(1.0 - r * r));
       float lam = max(dot(n, normalize(vec3(-0.3, 0.8, 0.5))), 0.0);
-      float body = (0.04 + 0.7 * pow(lam, 1.6)) * mix(0.5, 1.0, p.w);
-      body *= 0.6 + 0.8 * fbm(q * 4.0 + uNoise.yx);
-      d += body;
-      c += mix(uPlanetCol[i], uPrimary, 0.35) * body;
+      float body = (0.08 + 0.7 * pow(lam, 1.3)) * mix(0.5, 1.0, p.w);
+      body *= 0.55 + 0.9 * fbm(q * 4.0 + uNoise.yx);
+      // Horizon: a hot band just inside the limb on the lit side.
+      float limb = exp(-(1.0 - r) / 0.06) * 2.2 * lit;
+      d += (body + limb) * em;
+      c += (mix(uPlanetCol[i], uPrimary, 0.3) * body + mix(uPlanetCol[i], CREAM, 0.75) * limb) * em;
+    } else {
+      float atmo = exp(-(r - 1.0) / 0.05) * 0.9 * lit * em;
+      d += atmo;
+      c += mix(uPlanetCol[i], CREAM, 0.3) * atmo;
     }
-    // Horizon arc: a bright limb on the lit side, a thin atmosphere outside.
-    float lit = 0.35 + 0.65 * clamp(q.y / max(r, 1e-3) * 0.8 + 0.4, 0.0, 1.0);
-    float rim = exp(-pow((r - 1.0) / 0.03, 2.0)) * 1.3 * lit;
-    float atmo = r > 1.0 ? exp(-(r - 1.0) / 0.06) * 0.45 * lit : 0.0;
-    d += rim + atmo;
-    c += mix(uPlanetCol[i], CREAM, 0.6) * rim + uPlanetCol[i] * atmo;
   }
+
   if (uBH.z > 0.0) {
     vec2 q = w - uBH.xy;
     float r = length(vec2(q.x, q.y / BH_ASPECT)) / uBH.z;
-    float ring = exp(-pow((r - 1.1) / 0.09, 2.0)) * 1.25;
+    // The inner rim of the accretion disc: white-hot at the edge, falling off outwards.
+    float hot = r >= 1.0 ? exp(-(r - 1.0) / 0.14) * 2.6 : 0.0;
     vec2 qd = rot(-uOrbitShape.y) * q;
     qd.y /= 0.62;
     float rd = length(qd) / uBH.z;
     float ang = atan(qd.y, qd.x);
-    float swirl = 0.5 + 0.5 * sin(ang * 3.0 + rd * 4.5 - uTime * 0.7 + 3.0 * fbm(qd * 3.0 + uNoise));
-    float disk = exp(-pow((rd - 1.7) / 0.65, 2.0)) * (0.2 + 0.6 * swirl);
-    d += ring + disk;
-    c += mix(uAccent, CREAM, 0.55) * ring + mix(uPrimary, uAccent, swirl) * disk;
-    float m = bhMask(w);
-    d *= m;
+    float swirl = 0.5 + 0.5 * sin(ang * 3.0 + rd * 4.5 - uVortex + 3.0 * fbm(qd * 3.0 + uNoise));
+    float disk = exp(-pow((rd - 1.6) / 0.7, 2.0)) * (0.25 + 0.75 * swirl);
+    d += hot + disk;
+    c += mix(uAccent, CREAM, 0.85) * hot + mix(uPrimary, uAccent, swirl) * disk;
+    d *= bhMask(w);
   }
-  col = c / max(d, 1e-4);
-  return d;
+
+  vec3 hue = c / max(d, 1e-4);
+  // Compress the raw sum so overlapping sources saturate softly instead of clipping.
+  float dens = (1.0 - exp(-1.1 * d)) * (1.0 - 0.85 * dimMask(gl_FragCoord.xy * uCell / uRes));
+  outColor = vec4(hue * dens, dens);
+}
+`
+
+/**
+ * Pass 1: one mark per cell over a glow (internal resolution). Marks: hollow
+ * ring (mid), filled dot (bright), big dot or leaf (peaks). Colour ramps
+ * navy → hue → light hue → Starlight Cream with density.
+ */
+export const HALFTONE_FS = /* glsl */ `#version 300 es
+precision highp float;
+${COMMON}
+${NOISE}
+uniform sampler2D uField;
+uniform float uCell;
+uniform float uSeedHash;
+uniform float uGlow;
+uniform vec3 uBase;
+const vec3 CREAM = vec3(1.0, 0.953, 0.890);
+out vec4 outColor;
+
+vec3 ramp(vec3 hue, float d) {
+  vec3 c = mix(hue * 0.45 + uBase * 0.25, hue, smoothstep(0.1, 0.5, d));
+  c = mix(c, mix(hue, CREAM, 0.5), smoothstep(0.5, 0.8, d));
+  return mix(c, CREAM, smoothstep(0.8, 0.96, d));
 }
 
-vec3 glow(vec2 w) {
-  vec3 g = vec3(0.0);
-  for (int i = 0; i < 6; i++) {
-    vec4 n = uNeb[i];
-    vec2 q = w - n.xy;
-    g += uNebCol[i] * n.w * exp(-dot(q, q) / (n.z * n.z * 1.6));
-  }
-  return g * bhMask(w);
-}
+vec3 hueOf(vec4 t) { return t.rgb / max(t.a, 1e-3); }
 
 float sdVesica(vec2 p, float r, float d) {
   p = abs(p);
@@ -171,37 +211,36 @@ float sdVesica(vec2 p, float r, float d) {
 
 void main() {
   vec2 px = gl_FragCoord.xy;
-  vec2 cell = floor(px / uCell);
-  vec2 cc = (cell + 0.5) * uCell;
-  vec3 col;
-  // Compress the raw sum so overlapping sources saturate softly instead of clipping.
-  float dens = 1.0 - exp(-1.25 * field(toWorld(cc), col));
-  float dim = dimMask(cc / uRes);
-  dens *= 1.0 - 0.85 * dim;
+  vec2 cf = px / uCell;
+  ivec2 ci = ivec2(floor(cf));
+  vec4 t = texelFetch(uField, ci, 0);
+  float d = t.a;
 
-  vec2 l = (px - cc) / uCell;
-  float h = hash21(cell + uSeedHash);
+  // Glow: the same field blurred (mip levels), in the field's own hue.
+  vec2 uv = cf / vec2(textureSize(uField, 0));
+  vec4 g1 = textureLod(uField, uv, 1.3);
+  vec4 g2 = textureLod(uField, uv, 2.8);
+  vec3 glow = ramp(hueOf(g1), g1.a) * g1.a * g1.a * 0.55 + ramp(hueOf(g2), g2.a) * g2.a * 0.4;
+  vec3 bg = uBase * 0.28 + glow * uGlow;
+
+  vec2 l = cf - vec2(ci) - 0.5;
+  float h = hash21(vec2(ci) + uSeedHash);
   float sd = 1.0;
-  float bright = 1.0;
-  if (dens > 0.08 && h < 0.1 + dens * 2.0) {
-    if (dens < 0.28) {
-      float r = mix(0.12, 0.2, dens / 0.28);
-      sd = abs(length(l) - r) - 0.05;
-      bright = 0.75;
-    } else if (dens < 0.78) {
-      sd = length(l) - mix(0.15, 0.33, (dens - 0.28) / 0.5);
+  if (d > 0.1 && h < 0.15 + d * 3.0) {
+    if (d < 0.45) {
+      float k = (d - 0.1) / 0.35;
+      sd = abs(length(l) - mix(0.17, 0.27, k)) - mix(0.045, 0.065, k);
+    } else if (d < 0.85) {
+      sd = length(l) - mix(0.22, 0.38, (d - 0.45) / 0.4);
+    } else if (fract(h * 7.31) < 0.22) {
+      vec2 lr = rot(0.785398) * l;
+      sd = sdVesica(lr, 0.48, 0.3);
     } else {
-      float s = mix(0.86, 1.08, clamp((dens - 0.78) / 0.2, 0.0, 1.0));
-      vec2 lr = rot(0.785398) * l / s;
-      sd = sdVesica(lr, 0.46, 0.3) * s;
+      sd = length(l) - 0.42;
     }
   }
   float a = clamp(0.5 - sd * uCell, 0.0, 1.0);
-  vec3 ink = col * mix(0.5, 1.15, dens) * bright;
-  ink = mix(ink, CREAM, smoothstep(0.8, 0.97, dens) * 0.8);
-
-  vec3 bg = uBase * 0.3 + glow(toWorld(px)) * 0.4 * (1.0 - 0.7 * dimMask(px / uRes));
-  outColor = vec4(mix(bg, ink, a), 1.0);
+  outColor = vec4(mix(bg, ramp(hueOf(t), d), a), 1.0);
 }
 `
 
@@ -321,7 +360,8 @@ uniform vec4 uOrbit;
 uniform vec2 uOrbitShape;
 uniform vec3 uBH;
 uniform float uTime;
-uniform float uLit;       // particles lit (float)
+uniform float uLit;       // particle instances drawn (float)
+uniform float uLitRatio;  // fraction lit, centre outwards
 uniform float uAgg;       // aggregation: commits per instance beyond the cap, log2
 uniform float uSize;      // base point size in px
 uniform vec3 uPrimary;
@@ -333,7 +373,11 @@ const vec3 CREAM = vec3(1.0, 0.953, 0.890);
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 void main() {
-  float lit = clamp(uLit - float(gl_InstanceID), 0.0, 1.0);
+  // Rank 0..1 by distance from the centre (aP.x = u^1.6, so u = aP.x^(1/1.6)):
+  // lighting a ratio lights the disc from the centre outwards.
+  float rank = pow(aP.x, 0.625);
+  float lit = clamp(uLit - float(gl_InstanceID), 0.0, 1.0)
+    * clamp((uLitRatio * 1.04 - rank) / 0.04, 0.0, 1.0);
   float r = uOrbit.z * (0.2 + 2.6 * aP.x);
   float ang = aP.y + uTime * 0.04 / (0.35 + aP.x);
   vec2 local = vec2(cos(ang), sin(ang)) * r;

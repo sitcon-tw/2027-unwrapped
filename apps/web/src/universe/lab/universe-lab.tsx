@@ -1,4 +1,4 @@
-import type { UniverseScene } from '@unwrapped/model'
+import type { UniverseFocus, UniverseScene } from '@unwrapped/model'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useReducedMotion } from '@/app'
@@ -60,7 +60,12 @@ interface Params {
   particles: number
   blackHole: number
   seed: number
+  litRatio: number
+  vortexSpeed: number
+  focus: UniverseFocus['target']
 }
+
+const FOCI: UniverseFocus['target'][] = ['overview', 'planet', 'blackHole', 'orbits']
 
 function paramsOf(scene: UniverseScene): Params {
   return {
@@ -71,13 +76,25 @@ function paramsOf(scene: UniverseScene): Params {
     particles: scene.particles,
     blackHole: scene.blackHole.radius,
     seed: scene.seed,
+    litRatio: scene.litRatio ?? 1,
+    vortexSpeed: scene.vortexSpeed ?? 1,
+    focus: scene.focus?.target ?? 'overview',
   }
 }
 
 function applyParams(scene: UniverseScene, p: Params): UniverseScene {
+  // Another focus than the preset's: centre the framed body instead of the preset's offset.
+  const ownFocus = (scene.focus?.target ?? 'overview') === p.focus
   return {
     ...scene,
-    camera: { ...scene.camera, zoom: p.zoom, rotation: p.rotation },
+    camera: {
+      center: ownFocus ? scene.camera.center : { x: 0, y: 0 },
+      zoom: p.zoom,
+      rotation: p.rotation,
+    },
+    litRatio: p.litRatio,
+    vortexSpeed: p.vortexSpeed,
+    focus: { target: p.focus },
     orbits: { count: p.orbits, tilt: p.tilt },
     particles: p.particles,
     blackHole: { ...scene.blackHole, radius: p.blackHole },
@@ -85,7 +102,13 @@ function applyParams(scene: UniverseScene, p: Params): UniverseScene {
   }
 }
 
-const SLIDERS: { key: keyof Params; label: string; min: number; max: number; step: number }[] = [
+const SLIDERS: {
+  key: Exclude<keyof Params, 'focus'>
+  label: string
+  min: number
+  max: number
+  step: number
+}[] = [
   { key: 'zoom', label: 'Zoom', min: 0.3, max: 4, step: 0.05 },
   { key: 'rotation', label: 'Roll°', min: -180, max: 180, step: 1 },
   { key: 'orbits', label: 'Orbits', min: 0, max: 6, step: 1 },
@@ -93,6 +116,8 @@ const SLIDERS: { key: keyof Params; label: string; min: number; max: number; ste
   { key: 'particles', label: 'Particles', min: 0, max: 20000, step: 1 },
   { key: 'blackHole', label: 'Black hole', min: 0, max: 0.8, step: 0.01 },
   { key: 'seed', label: 'Seed', min: 0, max: 999999, step: 1 },
+  { key: 'litRatio', label: 'Lit', min: 0, max: 1, step: 0.01 },
+  { key: 'vortexSpeed', label: 'Vortex', min: 0, max: 4, step: 0.05 },
 ]
 
 /** A text area (title block) dimmed for readability, demonstrating DimRect. */
@@ -210,6 +235,18 @@ export function UniverseLab() {
             </Toggle>
           ))}
           <Button onClick={() => void exportStill()}>1080×1920</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {FOCI.map((focus) => (
+            <Toggle
+              key={focus}
+              pressed={params.focus === focus}
+              data-testid={`focus-${focus}`}
+              onPressedChange={() => setParams((p) => ({ ...p, focus }))}
+            >
+              {focus}
+            </Toggle>
+          ))}
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           {SLIDERS.map((s) => (

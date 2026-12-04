@@ -124,6 +124,48 @@ test.describe('universe renderer', () => {
     expect(s.running).toBe(false)
   })
 
+  test('reduced motion crossfades the old still into the new one, then stops', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    await expect.poll(async () => (await stats(page)).frames).toBe(1)
+
+    await page.evaluate(() => window.__universe!.setPreset('C'))
+    await expect.poll(async () => (await stats(page)).frames).toBe(2)
+    // The overlay holds the previous still (not blank) and fades over duration.crossfade.
+    const fade = await page.evaluate(() => {
+      const overlay = document.querySelector<HTMLCanvasElement>('[data-testid=universe-crossfade]')!
+      const [animation] = overlay.getAnimations()
+      const data = overlay.getContext('2d')!.getImageData(0, 0, overlay.width, overlay.height).data
+      let lit = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i]! + data[i + 1]! + data[i + 2]! > 200) lit++
+      return {
+        duration: animation?.effect?.getTiming().duration,
+        state: animation?.playState,
+        lit,
+      }
+    })
+    expect(fade.duration).toBe(300)
+    expect(fade.state).toBe('running')
+    expect(fade.lit).toBeGreaterThan(1000)
+
+    await page.waitForTimeout(700)
+    const after = await page.evaluate(() => {
+      const overlay = document.querySelector<HTMLCanvasElement>('[data-testid=universe-crossfade]')!
+      return getComputedStyle(overlay).opacity
+    })
+    expect(after).toBe('0')
+    const s = await stats(page)
+    expect(s.frames).toBe(2)
+    expect(s.running).toBe(false)
+
+    // Driving the lit ratio under reduced motion still only draws stills.
+    await page.evaluate(() => window.__universe!.renderer.setLitRatio(0.3))
+    await expect.poll(async () => (await stats(page)).frames).toBe(3)
+    await page.waitForTimeout(300)
+    expect((await stats(page)).running).toBe(false)
+  })
+
   test('falls back to Canvas2D without WebGL2', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
