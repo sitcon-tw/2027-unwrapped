@@ -27,6 +27,12 @@ export const interactiveTimeline = {
   showMs: SHOW_MS,
   /** Whole reveal phase: hold + show. */
   revealMs: duration.holdBeforeAdvance + SHOW_MS,
+  /**
+   * Unanswered this long (JS clock, from the story's start), the progress bar
+   * starts breathing. Before that it holds still while the question is read
+   * (storyboard 1.7).
+   */
+  breatheAfterMs: 8000,
 } as const
 
 export type TimelineSpec = { kind: 'timed'; durationMs: number } | { kind: 'interactive' }

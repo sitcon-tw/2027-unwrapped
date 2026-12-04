@@ -78,7 +78,11 @@ function story(id: StoryId, act: 1 | 2, extra: Partial<StoryDefinition> = {}): S
       throw new Error('no universe in this test')
     },
     prepare: () => Promise.resolve(),
-    Component: ({ paused }: StoryProps) => <p data-paused-prop={String(paused)}>{id}</p>,
+    Component: ({ paused, active }: StoryProps) => (
+      <p data-paused-prop={String(paused)} data-active={String(active)}>
+        {id}
+      </p>
+    ),
     announce: () => `announce ${id}`,
     ...extra,
   }
@@ -221,5 +225,45 @@ describe('StoryPlayer', () => {
     p.unmount()
     expect(document.activeElement).toBe(button)
     button.remove()
+  })
+
+  it('marks the pre-mounted next story inactive and activates it when shown', async () => {
+    const p = mount()
+    const doc = p.container.ownerDocument
+    const activeOf = (selector: string) =>
+      doc.querySelector(`${selector} [data-active]`)?.getAttribute('data-active') ?? null
+
+    // On the act card, the first story is mounted invisibly but is not active.
+    expect(doc.querySelector('[data-preload="first-answer"]')).not.toBeNull()
+    expect(activeOf('[data-preload="first-answer"]')).toBe('false')
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await settle()
+    expect(activeOf('[data-page="first-answer"]')).toBe('true')
+    // The story after it is now the pre-mounted one, still inactive.
+    expect(activeOf('[data-preload="tech-age"]')).toBe('false')
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await settle()
+    expect(activeOf('[data-page="tech-age"]')).toBe('true')
+    // A page that is still leaving is never active.
+    const leaving = activeOf('[data-page="first-answer"]')
+    expect(leaving === null || leaving === 'false').toBe(true)
+  })
+
+  it('holds the bar still on an interactive story and breathes only after 8s', async () => {
+    const interactive = story('anger-reasons', 2, { duration: 'interactive' })
+    const p = mount({ list: [interactive] })
+    frames(1700)
+    await settle()
+    expect(p.item()).toBe('anger-reasons')
+    expect(p.root().hasAttribute('data-waiting')).toBe(true)
+    // 8s counts from the story's start on the JS clock.
+    frames(7800)
+    await settle()
+    expect(p.root().hasAttribute('data-breathing')).toBe(false)
+    frames(300)
+    await settle()
+    expect(p.root().hasAttribute('data-breathing')).toBe(true)
   })
 })

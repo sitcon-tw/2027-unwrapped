@@ -115,6 +115,8 @@ interface PageProps {
   services: StoryServices
   progress: MotionValue<number>
   paused: boolean
+  /** The player shows this page now. Combined with presence: a leaving page is never active. */
+  active: boolean
   direction: Direction
   reducedMotion: boolean
   onInteractiveDone: () => void
@@ -127,12 +129,18 @@ function PageContent({
   services,
   progress,
   paused,
+  active,
   direction,
   reducedMotion,
   onInteractiveDone,
   onError,
 }: PageProps) {
   const spec = useMemo(() => timelineOf(item), [item])
+  // AnimatePresence keeps a leaving page's last props, so `active` alone would
+  // stay true while it exits; presence turns it off the moment it starts leaving.
+  // Outside AnimatePresence (the pre-mounted next page) useIsPresent is true.
+  const present = useIsPresent()
+  const isActive = active && present
   return (
     <StoryTimelineProvider
       progress={progress}
@@ -148,6 +156,7 @@ function PageContent({
             vm={vm}
             progress={progress}
             paused={paused}
+            active={isActive}
             direction={direction}
             reducedMotion={reducedMotion}
             onInteractiveDone={onInteractiveDone}
@@ -184,6 +193,9 @@ export function StoryPlayer({
   const [uiHidden, setUiHidden] = useState(false)
   /** Key of the interactive item answered during this visit (cleared on every switch). */
   const [answeredKey, setAnsweredKey] = useState<string | null>(null)
+  /** Key of the interactive item left unanswered for `breatheAfterMs` during this visit. */
+  const [breathingKey, setBreathingKey] = useState<string | null>(null)
+  const breathingKeyRef = useRef<string | null>(null)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const itemsRef = useRef(items)
@@ -249,6 +261,8 @@ export function StoryPlayer({
       }
       if (token !== navToken.current) return
       setAnsweredKey(null)
+      breathingKeyRef.current = null
+      setBreathingKey(null)
       setDirection(dir)
       setIndex(to)
     },
@@ -268,6 +282,16 @@ export function StoryPlayer({
           const { split } = interactiveTimeline
           barFill.set(Math.max(0, (value - split) / (1 - split)))
         } else barFill.set(item?.kind === 'story' ? value : 0)
+        // Unanswered for a while: start breathing (once per visit).
+        const key = currentKey.current
+        if (
+          clock.waitingForAnswer &&
+          clock.elapsedMs >= interactiveTimeline.breatheAfterMs &&
+          breathingKeyRef.current !== key
+        ) {
+          breathingKeyRef.current = key
+          setBreathingKey(key)
+        }
       },
       complete: () => void goRef.current(nextIndex(itemsRef.current, targetRef.current), 1),
     })
@@ -465,6 +489,7 @@ export function StoryPlayer({
   const item = items[index]
   const waiting =
     item?.kind === 'story' && item.story.duration === 'interactive' && answeredKey !== item.key
+  const breathing = waiting && breathingKey === item.key
   const announcement = useMemo(() => announcementFor(item, vm), [item, vm])
   const nextItemIndex = nextIndex(items, index)
   const preload = nextItemIndex === null ? undefined : items[nextItemIndex]
@@ -503,6 +528,7 @@ export function StoryPlayer({
       data-paused={paused || undefined}
       data-ui-hidden={uiHidden || undefined}
       data-waiting={waiting || undefined}
+      data-breathing={breathing || undefined}
     >
       <div aria-live="polite" className="sr-only" data-announcer>
         {announcement}
@@ -530,6 +556,7 @@ export function StoryPlayer({
                 services={services}
                 progress={valueFor(progressValues, item.key)}
                 paused={paused}
+                active
                 direction={direction}
                 reducedMotion={reducedMotion}
                 onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
@@ -553,6 +580,7 @@ export function StoryPlayer({
               services={services}
               progress={valueFor(preloadProgress, preload.key)}
               paused
+              active={false}
               direction={1}
               reducedMotion={reducedMotion}
               onInteractiveDone={noop}
@@ -573,7 +601,7 @@ export function StoryPlayer({
           segments={segments}
           current={currentSegment}
           fill={barFill}
-          waiting={waiting}
+          breathing={breathing}
           reducedMotion={reducedMotion}
         />
         <div className="flex justify-end">
