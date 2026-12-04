@@ -78,3 +78,4 @@
   - 問卷答案的 key 是題號 1–12（從 1 起算），選項 a–d。
   - codec 的 parity 測試改成「同一個函式」的守門測試。
 - **重型 JS 指令也要限制資源**：全 repo 的 type-aware lint 峰值約 1.6GB。新增 `scripts/heavy.sh`：用全機共用的鎖排隊、記憶體上限 3G、Node heap 上限 2G、nice。開發中只跑自己路徑的檢查，全 repo 的指令最後透過 heavy.sh 跑一次。
+- **宇宙雙胞胎的城市清單**：台灣 22 個縣市（ISO 3166-2:TW 代碼），加上 `OVS`（海外），放在共用的 `packages/content/data/cities.json`。後端用 include_str! 嵌入並驗證，前端的選單也讀同一份，避免兩邊不一致。未勾選 18+ 時回 422（以契約為準）。
