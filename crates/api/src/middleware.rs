@@ -15,7 +15,7 @@ use ipnet::IpNet;
 use tower_governor::GovernorError;
 use tower_governor::GovernorLayer;
 use tower_governor::governor::GovernorConfigBuilder;
-use tower_governor::key_extractor::{KeyExtractor, SmartIpKeyExtractor};
+use tower_governor::key_extractor::KeyExtractor;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::request_id::{MakeRequestId, RequestId};
 use tracing::Span;
@@ -106,16 +106,53 @@ pub fn is_sensitive_name(name: &str) -> bool {
 }
 
 /// Masks the values of sensitive query parameters: `code=abc&x=1` → `code=[redacted]&x=1`.
+///
+/// Names are percent-decoded (and `+` read as a space) before the check, so `co%64e=` is masked
+/// like `code=` (T1 F-API-5). The name is logged as sent.
 pub fn redact_query(query: &str) -> String {
     query
         .split('&')
         .map(|pair| match pair.split_once('=') {
-            Some((k, _)) if is_sensitive_name(k) => format!("{k}={REDACTED}"),
+            Some((k, _)) if is_sensitive_name(&percent_decode(k)) => format!("{k}={REDACTED}"),
             Some((k, v)) => format!("{k}={v}"),
             None => pair.to_owned(),
         })
         .collect::<Vec<_>>()
         .join("&")
+}
+
+/// `application/x-www-form-urlencoded` decoding of one name: `%XX` escapes and `+`.
+/// Malformed escapes are kept literally; invalid UTF-8 is replaced.
+pub fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' if i + 2 < bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok();
+                match hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                    Some(b) => {
+                        out.push(b);
+                        i += 3;
+                    }
+                    None => {
+                        out.push(b'%');
+                        i += 1;
+                    }
+                }
+            }
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -212,12 +249,13 @@ pub async fn problem_details(req: Request, next: Next) -> Response {
 // ---------------------------------------------------------------------------------------------
 // Rate limiting
 
-/// Rate-limit key: the client IP.
+/// Rate-limit key: the client IP, IPv6 reduced to its /64 ([`rate_limit_key`]).
 ///
-/// Forwarded headers are trusted only when the TCP peer is in `TRUSTED_PROXIES`; then the client
-/// is the right-most `x-forwarded-for` hop that is not itself a trusted proxy, falling back to
-/// [`SmartIpKeyExtractor`] (`x-real-ip`, `forwarded`) and finally the peer. Any other peer is
-/// keyed by its own address, so a spoofed header changes nothing.
+/// `X-Forwarded-For` is read only when the TCP peer is in `TRUSTED_PROXIES`; then the client is
+/// the right-most hop that is not itself a trusted proxy. Without such a hop the key is the
+/// peer. No other header is ever read: `X-Real-IP` and `Forwarded` are client-controlled when a
+/// proxy does not overwrite them (T1 F-API-1). Any untrusted peer is keyed by its own address,
+/// so a spoofed header changes nothing.
 #[derive(Clone, Debug)]
 pub struct ClientIpKeyExtractor {
     trusted: Arc<[IpNet]>,
@@ -247,9 +285,16 @@ impl KeyExtractor for ClientIpKeyExtractor {
     type Key = IpAddr;
 
     fn extract<T>(&self, req: &axum::http::Request<T>) -> Result<Self::Key, GovernorError> {
+        Ok(rate_limit_key(self.client_ip(req)))
+    }
+}
+
+impl ClientIpKeyExtractor {
+    /// The client address before /64 reduction.
+    pub fn client_ip<T>(&self, req: &axum::http::Request<T>) -> IpAddr {
         let peer = peer_ip(req);
         if !self.is_trusted(peer) {
-            return Ok(peer);
+            return peer;
         }
         let from_xff = req
             .headers()
@@ -263,15 +308,20 @@ impl KeyExtractor for ClientIpKeyExtractor {
             .into_iter()
             .rev()
             .find(|ip| !self.is_trusted(*ip));
-        if let Some(ip) = from_xff {
-            return Ok(ip);
+        from_xff.unwrap_or(peer)
+    }
+}
+
+/// The bucket key for a client address: IPv4 as is, IPv6 masked to its /64, because one
+/// subscriber usually controls a whole /64 and could otherwise rotate through 2^64 buckets
+/// (T1 F-API-2). IPv4-mapped IPv6 is treated as IPv4.
+pub fn rate_limit_key(ip: IpAddr) -> IpAddr {
+    match canonical_ip(ip) {
+        IpAddr::V6(v6) => {
+            let masked = u128::from(v6) & !((1u128 << 64) - 1);
+            IpAddr::V6(masked.into())
         }
-        if !req.headers().contains_key("x-forwarded-for")
-            && let Ok(ip) = SmartIpKeyExtractor.extract(req)
-        {
-            return Ok(canonical_ip(ip));
-        }
-        Ok(peer)
+        v4 => v4,
     }
 }
 
@@ -335,6 +385,62 @@ mod tests {
         assert!(is_sensitive_name("Code_Verifier"));
         assert!(is_sensitive_name("token"));
         assert!(!is_sensitive_name("persona"));
+    }
+
+    #[test]
+    fn query_redaction_decodes_names_first() {
+        // T1 F-API-5 reproduction.
+        assert_eq!(
+            redact_query(
+                "code=CANARY1&access_token=CANARY2&co%64e=CANARY3&access%5Ftoken=CANARY4&state=STATEVAL"
+            ),
+            "code=[redacted]&access_token=[redacted]&co%64e=[redacted]&access%5Ftoken=[redacted]&state=STATEVAL"
+        );
+        assert_eq!(
+            redact_query("CO%44E=x&a+token=y"),
+            "CO%44E=[redacted]&a+token=[redacted]"
+        );
+        assert_eq!(
+            percent_decode("a%zz%4"),
+            "a%zz%4",
+            "malformed escapes stay literal"
+        );
+        assert_eq!(percent_decode("%E7%A2%BC"), "碼");
+    }
+
+    #[test]
+    fn ipv6_is_keyed_by_its_slash_64() {
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert_eq!(rate_limit_key(ip("2001:db8:1:2::1")), ip("2001:db8:1:2::"));
+        assert_eq!(
+            rate_limit_key(ip("2001:db8:1:2:ffff:ffff:ffff:ffff")),
+            rate_limit_key(ip("2001:db8:1:2::7"))
+        );
+        assert_ne!(
+            rate_limit_key(ip("2001:db8:1:2::1")),
+            rate_limit_key(ip("2001:db8:1:3::1"))
+        );
+        assert_eq!(rate_limit_key(ip("203.0.113.9")), ip("203.0.113.9"));
+        assert_eq!(rate_limit_key(ip("::ffff:203.0.113.9")), ip("203.0.113.9"));
+    }
+
+    #[test]
+    fn trusted_peer_without_xff_never_reads_other_headers() {
+        let k = ClientIpKeyExtractor::new(Arc::from(vec!["10.0.0.0/8".parse::<IpNet>().unwrap()]));
+        let mut r = req("10.0.0.2", None);
+        r.headers_mut()
+            .insert("x-real-ip", "1.2.3.4".parse().unwrap());
+        r.headers_mut()
+            .insert("forwarded", "for=5.6.7.8".parse().unwrap());
+        assert_eq!(
+            k.extract(&r).unwrap(),
+            "10.0.0.2".parse::<IpAddr>().unwrap()
+        );
+        // Only trusted hops in XFF: the peer.
+        assert_eq!(
+            k.extract(&req("10.0.0.2", Some("10.0.0.9"))).unwrap(),
+            "10.0.0.2".parse::<IpAddr>().unwrap()
+        );
     }
 
     #[test]
