@@ -1,4 +1,4 @@
-import type { UniverseScene } from '@unwrapped/model'
+import type { UniverseFocus, UniverseScene } from '@unwrapped/model'
 
 import { rgbOf, type Rgb } from './colors'
 
@@ -22,6 +22,8 @@ export interface PlanetState {
   radius: number
   halftone: number
   color: Rgb
+  /** 1 = normal, 0.4 = dimmed because another planet has the focus. */
+  emphasis: number
 }
 
 /**
@@ -40,8 +42,12 @@ export interface FrameState {
   orbitCenter: { x: number; y: number }
   orbitBase: number
   blackHole: { x: number; y: number; radius: number }
-  /** Lit particles as a float (commits). */
+  /** Particles (commits) as a float. */
   particles: number
+  /** Fraction of particles lit, 0..1, from the disc centre outwards. */
+  litRatio: number
+  /** Black-hole swirl rate multiplier. */
+  vortexSpeed: number
   palette: { base: Rgb; primary: Rgb; secondary: Rgb; accent: Rgb }
   /** Orbit index (float) and angle in radians of the 042° mark. */
   mark: { orbit: number; angle: number }
@@ -49,6 +55,42 @@ export interface FrameState {
 }
 
 const DEG = Math.PI / 180
+
+/** Brightness of planets that do not have the focus (storyboard 0.5: the rest drop to 40%). */
+export const FOCUS_DIM = 0.4
+
+/**
+ * Base camera for a focus: the framed body's centre and the zoom that gives it
+ * a fixed on-screen size. The scene's camera is applied on top of it.
+ */
+export function framing(
+  focus: UniverseFocus,
+  planets: readonly PlanetState[],
+  bhRadius: number,
+  bhCenter: { x: number; y: number },
+  orbitCenter: { x: number; y: number },
+  orbitBase: number,
+  orbitCount: number,
+): { x: number; y: number; zoom: number } {
+  switch (focus.target) {
+    case 'planet': {
+      const p = planets[Math.min(MAX_PLANETS - 1, Math.max(0, Math.round(focus.index ?? 0)))]
+      if (!p || p.radius <= 0) break
+      // Radius reads as half of half the short side: a quarter of the frame.
+      return { x: p.x, y: p.y, zoom: clamp(0.5 / p.radius, 0.05, 20) }
+    }
+    case 'blackHole':
+      if (bhRadius <= 0) break
+      return { x: bhCenter.x, y: bhCenter.y, zoom: clamp(0.34 / bhRadius, 0.05, 20) }
+    case 'orbits': {
+      const outer = orbitBase * (1 + 0.42 * Math.max(0, Math.ceil(orbitCount) - 1))
+      return { x: orbitCenter.x, y: orbitCenter.y, zoom: clamp(0.9 / outer, 0.05, 20) }
+    }
+    case 'overview':
+      break
+  }
+  return { x: 0, y: 0, zoom: 1 }
+}
 
 function finite(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback
@@ -86,8 +128,16 @@ export function resolveScene(scene: UniverseScene): FrameState {
             radius: clamp(finite(p.radius, 0), 0, 6),
             halftone: clamp(finite(p.halftone, 0.5), 0, 1),
             color: rgbOf(p.color),
+            emphasis: 1,
           }
-        : { x: 0, y: 0, radius: 0, halftone: 0.5, color: rgbOf(scene.palette.primary) },
+        : {
+            x: 0,
+            y: 0,
+            radius: 0,
+            halftone: 0.5,
+            color: rgbOf(scene.palette.primary),
+            emphasis: 1,
+          },
     )
   }
 
@@ -102,17 +152,35 @@ export function resolveScene(scene: UniverseScene): FrameState {
         : { x: 0, y: 0 }
   const anchor = bhRadius > 0 ? bhRadius * 2.1 : first ? first.radius * 1.35 : 0
   const orbitBase = Math.max(0.3, anchor)
+  const orbitCount = clamp(finite(scene.orbits.count, 0), 0, MAX_ORBITS)
+
+  const focus = scene.focus ?? { target: 'overview' }
+  if (focus.target === 'planet') {
+    const index = clamp(Math.round(finite(focus.index ?? 0, 0)), 0, MAX_PLANETS - 1)
+    if (planets[index]!.radius > 0) {
+      planets.forEach((p, i) => (p.emphasis = i === index ? 1 : FOCUS_DIM))
+    }
+  }
+  const frame = framing(
+    focus,
+    planets,
+    bhRadius,
+    scene.blackHole.center,
+    orbitCenter,
+    orbitBase,
+    orbitCount,
+  )
 
   return {
     camera: {
-      x: finite(scene.camera.center.x, 0),
-      y: finite(scene.camera.center.y, 0),
-      zoom: clamp(finite(scene.camera.zoom, 1), 0.05, 20),
+      x: frame.x + finite(scene.camera.center.x, 0),
+      y: frame.y + finite(scene.camera.center.y, 0),
+      zoom: clamp(frame.zoom * finite(scene.camera.zoom, 1), 0.05, 20),
       rotation: finite(scene.camera.rotation, 0) * DEG,
     },
     nebulae,
     planets,
-    orbitCount: clamp(finite(scene.orbits.count, 0), 0, MAX_ORBITS),
+    orbitCount,
     orbitTilt: clamp(finite(scene.orbits.tilt, 0), 0, 82) * DEG,
     orbitCenter,
     orbitBase,
@@ -122,6 +190,8 @@ export function resolveScene(scene: UniverseScene): FrameState {
       radius: bhRadius,
     },
     particles: Math.max(0, finite(scene.particles, 0)),
+    litRatio: clamp(finite(scene.litRatio ?? 1, 1), 0, 1),
+    vortexSpeed: clamp(finite(scene.vortexSpeed ?? 1, 1), 0, 8),
     palette: {
       base: rgbOf(scene.palette.base),
       primary: rgbOf(scene.palette.primary),
@@ -181,6 +251,7 @@ export function lerpState(a: FrameState, b: FrameState, t: number): FrameState {
       radius: mix(sa.radius, sb.radius, t),
       halftone: mix(sa.halftone, sb.halftone, t),
       color: mixRgb(sa.color, sb.color, t),
+      emphasis: mix(sa.emphasis, sb.emphasis, t),
     }
   })
   const bhA = a.blackHole.radius === 0 ? { ...b.blackHole, radius: 0 } : a.blackHole
@@ -208,6 +279,8 @@ export function lerpState(a: FrameState, b: FrameState, t: number): FrameState {
       radius: mix(bhA.radius, bhB.radius, t),
     },
     particles: mix(a.particles, b.particles, t),
+    litRatio: mix(a.litRatio, b.litRatio, t),
+    vortexSpeed: mix(a.vortexSpeed, b.vortexSpeed, t),
     palette: {
       base: mixRgb(a.palette.base, b.palette.base, t),
       primary: mixRgb(a.palette.primary, b.palette.primary, t),

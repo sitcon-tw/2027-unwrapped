@@ -631,6 +631,20 @@ export const CARD_PIXELS: Record<CardSize, { width: number; height: number }> = 
 /** VI colour names; the only colours a scene may use. */
 export type ViColor = 'navy' | 'cream' | 'orbit' | 'celestial' | 'lavender' | 'signal'
 
+/**
+ * What the camera frames (storyboard 0.5 "focus"). With a focus, `camera.center`
+ * is an offset from the framed body and `camera.zoom` multiplies the framing zoom.
+ */
+export type UniverseFocus =
+  /** The galaxy as composed: camera.center is the look-at point, zoom 1 = default framing. */
+  | { target: 'overview' }
+  /** Planet `index` (default 0) fills about a quarter of the short side; other planets dim to 40%. */
+  | { target: 'planet'; index?: number }
+  /** The black hole, its radius about a sixth of the short side. */
+  | { target: 'blackHole' }
+  /** The whole orbit system around its centre (black hole, else first planet). */
+  | { target: 'orbits' }
+
 /** Normalized coordinates: x, y in -1..1 of the short side, origin at centre, y up. */
 export interface Vec2 {
   x: number
@@ -664,6 +678,17 @@ export interface UniverseScene {
   blackHole: { center: Vec2; radius: number }
   /** One particle per commit (capped by the renderer's quality tier). */
   particles: number
+  /**
+   * Fraction of the commit particles lit, 0..1, lit from the disc centre outwards
+   * (story 1.2 lights them in sync with the count-up). Default 1. Tweens with the
+   * scene; drive it per frame with `setScene(..., { duration: 0 })` or the renderer's
+   * `setLitRatio`.
+   */
+  litRatio?: number
+  /** What the camera frames. Default `{ target: 'overview' }` (camera fields are absolute). */
+  focus?: UniverseFocus
+  /** Black-hole swirl rate: 1 = default, 0 = still, 2 = twice as fast. Default 1. */
+  vortexSpeed?: number
   palette: { base: ViColor; primary: ViColor; secondary: ViColor; accent: ViColor }
   /** Deterministic seed (hash of login or nickname + 2026). */
   seed: number

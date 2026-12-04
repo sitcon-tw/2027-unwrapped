@@ -1,0 +1,6 @@
+{"timestamp":"2026-11-22T02:03:00.000Z","type":"session_meta","payload":{"id":"cx2","thread_source":"subagent","source":{"subagent":{"other":"guardian"}}}}
+{"timestamp":"2026-11-22T02:03:00.000Z","type":"turn_context","payload":{"turn_id":"T5","model":"codex-auto-review"}}
+{"timestamp":"2026-11-22T02:03:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"T5","turn_attribution":null}}
+{"timestamp":"2026-11-22T02:03:00.000Z","type":"event_msg","payload":{"type":"user_message","message":"CANARY_SUBAGENT_PROMPT review this"}}
+{"timestamp":"2026-11-22T02:04:00.000Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"r5","content":[]}}
+{"timestamp":"2026-11-22T02:04:00.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"c5","arguments":"{}"}}

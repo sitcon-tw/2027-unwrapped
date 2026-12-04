@@ -232,16 +232,20 @@
 - 每個環境各一個 OAuth App。
 - 前端拿到 token 只放在記憶體裡，直接查 GitHub GraphQL，查完立刻呼叫 `revoke`。
 
-**sitcon.org 共用 origin 與 GTM 的風險**
+**sitcon.org 共用 origin 與 GTM 的風險**（依 T1 審查修訂，2026-12-05）
 
-- 同 origin 的其他頁面都讀得到 localStorage，所以刪除 token 不存 localStorage。改成兩種刪除方式：
-  - 給使用者一條「刪除連結」自行保存；當次 session 的上傳清單放在 sessionStorage。
-  - 用 GitHub 重新登入，後端以 HMAC(github id) 驗證身分後刪除。
-- GTM 的限制：
-  - 不在 `/auth`、`/settings`、`/me` 載入。
-  - 載入前先用 `replaceState` 清掉網址裡的 `code`、`state`。
-  - 請 SITCON 網站組把 Pixel 的 autoConfig 與自動進階比對關掉，避免它抓到 prompt 產生器裡的 email 欄位。
-  - 只送白名單事件：PageView 與分享點擊。
+sitcon.org 上的任何腳本（包括 GTM、Pixel 的 tag）都能讀取同源的 storage 與頁面 DOM。原則如下：
+
+- **Web Storage 不放任何敏感值**：刪除 token、payload 字串、雙胞胎憑證、身分 token、非白名單後端的確認紀錄，一律只放在記憶體裡。重新整理頁面就會遺失，這是刻意的取捨。
+  - 刪除：給使用者一條刪除連結（token 放在 hash 裡）讓他自己保存，或者用 GitHub 重新登入，由 HMAC(github id) 驗證身分後刪除。
+  - 只有白名單內的後端選擇，可以存進 localStorage。
+- **GTM 只在沒有個人資料的頁面載入**：首頁（`/`）與隱私頁（`/privacy`）。
+  - 載入前先清掉網址參數。
+  - 請 SITCON 網站組把 Pixel 的 autoConfig 與自動進階比對關掉。
+  - 只送 PageView。UTM 落地流量照樣能在首頁量到。
+- **分享點擊與下載次數**：送到我們自己的後端 `POST /v1/events`，內容只有 `{name, card}`。後端只累加計數，不存 IP 或任何識別資訊，並設 rate limit；`GET /v1/admin/stats` 需要 admin token。
+- **referrer**：全站使用 `strict-origin-when-cross-origin`，`/auth/github` 改用 `no-referrer`。
+- **建議（待使用者決定）**：改用獨立子網域，例如 unwrapped.sitcon.org，可以從根本消除同源風險。
 
 ---
 

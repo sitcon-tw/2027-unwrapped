@@ -36,26 +36,50 @@ export function densityAt(s: FrameState, x: number, y: number): { d: number; col
     const qx = (x - p.x) / p.radius
     const qy = (y - p.y) / p.radius
     const rr = Math.hypot(qx, qy)
+    const lit = Math.min(1, Math.max(0, (qy / Math.max(rr, 1e-3)) * 0.75 + 0.45))
     if (rr < 1) {
-      d *= 0.15
-      r *= 0.15
-      g *= 0.15
-      b *= 0.15
+      d *= 0.12
+      r *= 0.12
+      g *= 0.12
+      b *= 0.12
       const z = Math.sqrt(1 - rr * rr)
       const lam = Math.max(0, -0.3 * qx * 0.98 + 0.8 * qy * 0.98 + 0.5 * z * 0.98)
-      add((0.04 + 0.7 * lam ** 1.6) * (0.5 + 0.5 * p.halftone), p.color)
+      add((0.08 + 0.7 * lam ** 1.3) * (0.5 + 0.5 * p.halftone) * p.emphasis, p.color)
+      add(Math.exp(-(1 - rr) / 0.06) * 2.2 * lit * p.emphasis, CREAM)
+    } else {
+      add(Math.exp(-(rr - 1) / 0.05) * 0.9 * lit * p.emphasis, p.color)
     }
-    const lit = 0.35 + 0.65 * Math.min(1, Math.max(0, (qy / Math.max(rr, 1e-3)) * 0.8 + 0.4))
-    add(Math.exp(-(((rr - 1) / 0.03) ** 2)) * 1.3 * lit, CREAM)
   }
   if (s.blackHole.radius > 0) {
     const rr = Math.hypot(x - s.blackHole.x, (y - s.blackHole.y) / 0.8) / s.blackHole.radius
-    add(Math.exp(-(((rr - 1.1) / 0.09) ** 2)) * 1.25, CREAM)
-    add(Math.exp(-(((rr - 1.7) / 0.65) ** 2)) * 0.5, s.palette.accent)
+    if (rr >= 1) add(Math.exp(-(rr - 1) / 0.14) * 2.6, CREAM)
+    add(Math.exp(-(((rr - 1.6) / 0.7) ** 2)) * 0.5, s.palette.accent)
     if (rr < 1) d = 0
   }
   const k = d > 1e-4 ? 1 / d : 0
   return { d, col: [r * k, g * k, b * k] }
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+]
+
+/** Density to colour: navy → hue → light hue → Starlight Cream (same ramp as the shader). */
+export function ramp(hue: Rgb, d: number, base: Rgb): Rgb {
+  const deep: Rgb = [
+    hue[0] * 0.45 + base[0] * 0.25,
+    hue[1] * 0.45 + base[1] * 0.25,
+    hue[2] * 0.45 + base[2] * 0.25,
+  ]
+  let c = mixRgb(deep, hue, smooth(0.1, 0.5, d))
+  c = mixRgb(c, mixRgb(hue, CREAM, 0.5), smooth(0.5, 0.8, d))
+  return mixRgb(c, CREAM, smooth(0.8, 0.96, d))
 }
 
 function dimAt(dim: readonly DimRect[], u: number, v: number): number {
@@ -77,7 +101,7 @@ export function drawFallback(
   dim: readonly DimRect[] = [],
 ): void {
   const base = s.palette.base
-  ctx.fillStyle = css([base[0] * 0.32, base[1] * 0.32, base[2] * 0.32])
+  ctx.fillStyle = css([base[0] * 0.28, base[1] * 0.28, base[2] * 0.28])
   ctx.fillRect(0, 0, width, height)
 
   const proj = createProjector(s, width, height)
@@ -94,20 +118,19 @@ export function drawFallback(
       const wx = (cos * vx - sin * vy) / s.camera.zoom + s.camera.x
       const wy = (sin * vx + cos * vy) / s.camera.zoom + s.camera.y
       const field = densityAt(s, wx, wy)
-      const dens =
-        (1 - Math.exp(-1.25 * field.d)) * (1 - 0.85 * dimAt(dim, cx / width, cy / height))
-      if (dens < 0.08 || keep > 0.1 + dens * 2) continue
-      const shade = 0.55 + 0.6 * Math.min(1, dens)
-      const col: Rgb = [field.col[0] * shade, field.col[1] * shade, field.col[2] * shade]
+      const dens = (1 - Math.exp(-1.1 * field.d)) * (1 - 0.85 * dimAt(dim, cx / width, cy / height))
+      if (dens < 0.1 || keep > 0.15 + dens * 3) continue
+      const col = ramp(field.col, dens, base)
       ctx.beginPath()
-      if (dens < 0.28) {
-        ctx.strokeStyle = css(col, 0.75)
-        ctx.lineWidth = cell * 0.1
-        ctx.arc(cx, cy, cell * 0.16, 0, Math.PI * 2)
+      if (dens < 0.45) {
+        const k = (dens - 0.1) / 0.35
+        ctx.strokeStyle = css(col)
+        ctx.lineWidth = cell * (0.09 + 0.04 * k)
+        ctx.arc(cx, cy, cell * (0.17 + 0.1 * k), 0, Math.PI * 2)
         ctx.stroke()
       } else {
-        ctx.fillStyle = css(dens > 0.85 ? CREAM : col)
-        ctx.arc(cx, cy, cell * Math.min(0.4, 0.15 + 0.3 * (dens - 0.28)), 0, Math.PI * 2)
+        ctx.fillStyle = css(col)
+        ctx.arc(cx, cy, cell * Math.min(0.42, 0.22 + 0.4 * (dens - 0.45)), 0, Math.PI * 2)
         ctx.fill()
       }
     }

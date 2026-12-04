@@ -8,7 +8,14 @@ import {
   type SeedLayout,
 } from './layout'
 import type { QualityTier } from './quality'
-import { COMPOSITE_FS, FULLSCREEN_VS, HALFTONE_FS, PARTICLE_FS, PARTICLE_VS } from './shaders'
+import {
+  COMPOSITE_FS,
+  FIELD_FS,
+  FULLSCREEN_VS,
+  HALFTONE_FS,
+  PARTICLE_FS,
+  PARTICLE_VS,
+} from './shaders'
 import { type FrameState, MAX_NEBULAE, MAX_PLANETS, orbitRoll } from './state'
 
 /**
@@ -31,6 +38,8 @@ export interface FrameParams {
   height: number
   /** Seconds; 0 for stills. */
   time: number
+  /** Integrated black-hole swirl phase in radians (speed × time, summed per frame). */
+  vortex: number
   tier: QualityTier
   /** Override the tier's internal scale (offscreen renders use 1). */
   internalScale?: number
@@ -79,24 +88,24 @@ function link(gl: WebGL2RenderingContext, vs: string, fs: string, names: string[
 }
 
 const COMMON_U = ['uRes', 'uCam', 'uDim', 'uDimAmt']
-const HALFTONE_U = [
+const FIELD_U = [
   ...COMMON_U,
   'uCell',
-  'uTime',
+  'uVortex',
   'uNoise',
-  'uSeedHash',
   'uNeb',
   'uNebCol',
   'uPlanet',
   'uPlanetCol',
+  'uPlanetEmph',
   'uBH',
   'uOrbit',
   'uOrbitShape',
-  'uBase',
   'uPrimary',
   'uSecondary',
   'uAccent',
 ]
+const HALFTONE_U = [...COMMON_U, 'uField', 'uCell', 'uSeedHash', 'uGlow', 'uBase']
 const COMPOSITE_U = [
   ...COMMON_U,
   'uScene',
@@ -123,6 +132,7 @@ const PARTICLE_U = [
   'uBH',
   'uTime',
   'uLit',
+  'uLitRatio',
   'uAgg',
   'uSize',
   'uPrimary',
@@ -130,6 +140,9 @@ const PARTICLE_U = [
 ]
 
 const CREAM: [number, number, number] = [1, 0.953, 0.89]
+
+/** Strength of the glow under the halftone marks. */
+const GLOW = 1.0
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas
 
@@ -174,6 +187,7 @@ function seedFloat(seed: number): number {
  */
 export class GlCore {
   private readonly gl: WebGL2RenderingContext
+  private field!: Program
   private halftone!: Program
   private composite!: Program
   private particlesProg!: Program
@@ -184,6 +198,9 @@ export class GlCore {
   private fbo!: WebGLFramebuffer
   private fboTex!: WebGLTexture
   private fboSize: [number, number] = [0, 0]
+  private fieldFbo!: WebGLFramebuffer
+  private fieldTex!: WebGLTexture
+  private fieldSize: [number, number] = [0, 0]
   private labelTex!: WebGLTexture
   private labelKey = ''
   private labelSize: [number, number] = [1, 1]
@@ -196,6 +213,7 @@ export class GlCore {
 
   private init(): void {
     const gl = this.gl
+    this.field = link(gl, FULLSCREEN_VS, FIELD_FS, FIELD_U)
     this.halftone = link(gl, FULLSCREEN_VS, HALFTONE_FS, HALFTONE_U)
     this.composite = link(gl, FULLSCREEN_VS, COMPOSITE_FS, COMPOSITE_U)
     this.particlesProg = link(gl, PARTICLE_VS, PARTICLE_FS, PARTICLE_U)
@@ -221,6 +239,9 @@ export class GlCore {
     this.fbo = gl.createFramebuffer()
     this.fboTex = gl.createTexture()
     this.fboSize = [0, 0]
+    this.fieldFbo = gl.createFramebuffer()
+    this.fieldTex = gl.createTexture()
+    this.fieldSize = [0, 0]
     this.labelTex = gl.createTexture()
     this.labelKey = ''
     this.layout = null
@@ -249,6 +270,29 @@ export class GlCore {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fboTex, 0)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     this.fboSize = [w, h]
+  }
+
+  /** One texel per halftone cell, mipmapped for the glow. */
+  private ensureField(cols: number, rows: number): void {
+    if (this.fieldSize[0] === cols && this.fieldSize[1] === rows) return
+    const gl = this.gl
+    const levels = Math.floor(Math.log2(Math.max(cols, rows))) + 1
+    if (this.fieldSize[0] !== 0) {
+      // Immutable storage cannot be resized: start from a fresh texture.
+      gl.deleteTexture(this.fieldTex)
+      this.fieldTex = gl.createTexture()
+    }
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
+    gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, cols, rows)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fieldFbo)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fieldTex, 0)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    this.fieldSize = [cols, rows]
   }
 
   private ensureLabel(text: string, fontPx: number): void {
@@ -308,41 +352,62 @@ export class GlCore {
     // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
     this.ensureLabel(f.markLabel, Math.max(8, Math.round(10 * uPx)))
 
-    // Pass 1: halftone into the internal-resolution texture.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo)
-    gl.viewport(0, 0, iw, ih)
+    // Pass 0: the density field, one texel per cell, then its mip chain for the glow.
+    const cell = Math.min(iw, ih) / f.tier.cellsAcross
+    const cols = Math.ceil(iw / cell)
+    const rows = Math.ceil(ih / cell)
+    this.ensureField(cols, rows)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fieldFbo)
+    gl.viewport(0, 0, cols, rows)
     gl.disable(gl.BLEND)
-    const ht = this.halftone
-    gl.useProgram(ht.program)
-    this.setCommon(ht, s, iw, ih, f.dim)
-    gl.uniform1f(ht.u.uCell!, Math.min(iw, ih) / f.tier.cellsAcross)
-    gl.uniform1f(ht.u.uTime!, time)
-    gl.uniform2f(ht.u.uNoise!, layout.noiseOffset[0], layout.noiseOffset[1])
-    gl.uniform1f(ht.u.uSeedHash!, seedFloat(s.seed))
+    const fp = this.field
+    gl.useProgram(fp.program)
+    this.setCommon(fp, s, iw, ih, f.dim)
+    gl.uniform1f(fp.u.uCell!, cell)
+    gl.uniform1f(fp.u.uVortex!, f.vortex)
+    gl.uniform2f(fp.u.uNoise!, layout.noiseOffset[0], layout.noiseOffset[1])
     const neb = new Float32Array(MAX_NEBULAE * 4)
     const nebCol = new Float32Array(MAX_NEBULAE * 3)
     s.nebulae.forEach((n, i) => {
       neb.set([n.x, n.y, n.radius, n.intensity], i * 4)
       nebCol.set(n.color, i * 3)
     })
-    gl.uniform4fv(ht.u.uNeb!, neb)
-    gl.uniform3fv(ht.u.uNebCol!, nebCol)
+    gl.uniform4fv(fp.u.uNeb!, neb)
+    gl.uniform3fv(fp.u.uNebCol!, nebCol)
     const pl = new Float32Array(MAX_PLANETS * 4)
     const plCol = new Float32Array(MAX_PLANETS * 3)
+    const plEmph = new Float32Array(MAX_PLANETS)
     s.planets.forEach((p, i) => {
       pl.set([p.x, p.y, p.radius, p.halftone], i * 4)
       plCol.set(p.color, i * 3)
+      plEmph[i] = p.emphasis
     })
-    gl.uniform4fv(ht.u.uPlanet!, pl)
-    gl.uniform3fv(ht.u.uPlanetCol!, plCol)
-    gl.uniform3f(ht.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
-    gl.uniform4f(ht.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
-    gl.uniform2f(ht.u.uOrbitShape!, tiltCos, roll)
-    gl.uniform3fv(ht.u.uBase!, s.palette.base)
-    gl.uniform3fv(ht.u.uPrimary!, s.palette.primary)
-    gl.uniform3fv(ht.u.uSecondary!, s.palette.secondary)
-    gl.uniform3fv(ht.u.uAccent!, s.palette.accent)
+    gl.uniform4fv(fp.u.uPlanet!, pl)
+    gl.uniform3fv(fp.u.uPlanetCol!, plCol)
+    gl.uniform4fv(fp.u.uPlanetEmph!, plEmph)
+    gl.uniform3f(fp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
+    gl.uniform4f(fp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
+    gl.uniform2f(fp.u.uOrbitShape!, tiltCos, roll)
+    gl.uniform3fv(fp.u.uPrimary!, s.palette.primary)
+    gl.uniform3fv(fp.u.uSecondary!, s.palette.secondary)
+    gl.uniform3fv(fp.u.uAccent!, s.palette.accent)
     gl.bindVertexArray(this.quadVao)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, this.fieldTex)
+    gl.generateMipmap(gl.TEXTURE_2D)
+
+    // Pass 1: one halftone mark per cell over the glow, at internal resolution.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo)
+    gl.viewport(0, 0, iw, ih)
+    const ht = this.halftone
+    gl.useProgram(ht.program)
+    this.setCommon(ht, s, iw, ih, f.dim)
+    gl.uniform1i(ht.u.uField!, 2)
+    gl.uniform1f(ht.u.uCell!, cell)
+    gl.uniform1f(ht.u.uSeedHash!, seedFloat(s.seed))
+    gl.uniform1f(ht.u.uGlow!, GLOW)
+    gl.uniform3fv(ht.u.uBase!, s.palette.base)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     // Pass 2: composite at full resolution with the crisp overlay.
@@ -402,7 +467,7 @@ export class GlCore {
     const cap = f.tier.particleCap
     const lit = Math.min(s.particles, cap)
     const count = Math.ceil(lit)
-    if (count > 0) {
+    if (count > 0 && s.litRatio > 0) {
       const pp = this.particlesProg
       gl.useProgram(pp.program)
       this.setCommon(pp, s, width, height, f.dim)
@@ -411,6 +476,7 @@ export class GlCore {
       gl.uniform3f(pp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
       gl.uniform1f(pp.u.uTime!, time)
       gl.uniform1f(pp.u.uLit!, lit)
+      gl.uniform1f(pp.u.uLitRatio!, s.litRatio)
       gl.uniform1f(pp.u.uAgg!, s.particles > cap ? Math.min(3, Math.log2(s.particles / cap)) : 0)
       gl.uniform1f(pp.u.uSize!, 1.7 * uPx)
       gl.uniform3fv(pp.u.uPrimary!, s.palette.primary)
@@ -427,6 +493,7 @@ export class GlCore {
   dispose(): void {
     const gl = this.gl
     if (gl.isContextLost()) return
+    gl.deleteProgram(this.field.program)
     gl.deleteProgram(this.halftone.program)
     gl.deleteProgram(this.composite.program)
     gl.deleteProgram(this.particlesProg.program)
@@ -436,6 +503,8 @@ export class GlCore {
     gl.deleteVertexArray(this.particleVao)
     gl.deleteFramebuffer(this.fbo)
     gl.deleteTexture(this.fboTex)
+    gl.deleteFramebuffer(this.fieldFbo)
+    gl.deleteTexture(this.fieldTex)
     gl.deleteTexture(this.labelTex)
   }
 }

@@ -1,0 +1,117 @@
+// Module adapter contract. Every data module (git, agent, shell, and B5's semantic and leaks)
+// implements ModuleAdapter: collect(ctx) -> ModuleResult, with its own data range.
+
+import type { SourceRange } from '@unwrapped/codec/node'
+
+export type ModuleName = 'git' | 'agent' | 'shell' | 'semantic' | 'leaks'
+
+/** Top-level payload key per module (codes.json `module`). */
+export const MODULE_KEY: Record<ModuleName, 1 | 2 | 3 | 4 | 5> = {
+  git: 1,
+  agent: 2,
+  shell: 3,
+  semantic: 4,
+  leaks: 5,
+}
+
+export const MODULE_NAMES: readonly ModuleName[] = ['git', 'agent', 'shell', 'semantic', 'leaks']
+
+/** Category of a data source, used in error messages (never a path). */
+export type SourceKind =
+  | 'git'
+  | 'claude-code'
+  | 'claude-history'
+  | 'codex'
+  | 'shell-fish'
+  | 'shell-zsh'
+  | 'shell-bash'
+  | 'other'
+
+export interface CollectContext {
+  /** Home directory to read (os.homedir() in the CLI, a fixture in tests). */
+  home: string
+  /** Year to cover (2026). */
+  year: number
+  /** Lower-cased author emails. */
+  emails: readonly string[]
+  /** Prompt nonce, seeds the repo-hash salt. */
+  nonce: number
+  /** Extra directories to search for git repos. */
+  roots: readonly string[]
+  /** Path prefixes never to enter. */
+  excludes: readonly string[]
+  /** Enabled modules. */
+  modules: ReadonlySet<ModuleName>
+  /** Environment (HISTFILE, HISTSIZE, XDG_*, CLAUDE_CONFIG_DIR, CODEX_HOME, PATH). */
+  env: Readonly<Record<string, string | undefined>>
+  /** Directories searched for executables (typo detection ignores names found there). */
+  pathDirs: readonly string[]
+  /** Records a failed source category. Messages never contain paths. */
+  warn: (kind: SourceKind, what: string) => void
+  /**
+   * Working directories seen in agent transcripts, filled by the agent module and read by git
+   * repo discovery. Kept in memory only.
+   */
+  agentCwds: Set<string>
+  /**
+   * Account and host names for the shell identity filter. Defaults: $USER, $LOGNAME,
+   * os.userInfo(), $HOSTNAME and os.hostname(). Tests pass fixed values.
+   */
+  identity?: { users: readonly string[]; hosts: readonly string[] }
+  /** In-memory hand-off between modules (B5 reads `humanMessages`, `repoNames`). Never serialized into the payload. */
+  shared: SharedData
+}
+
+/** Data one module hands to another inside the collector process. Never enters the payload. */
+export interface SharedData {
+  /** Human-typed agent messages with time and session, for B5's semantic sampling and leak scan. */
+  humanMessages: HumanMessageRef[]
+  /** Repo names ("owner/name" and directory names) for B5's verdict check. */
+  repoNames: Set<string>
+}
+
+export interface HumanMessageRef {
+  agent: number
+  session: string
+  at: number
+  offset: number
+  text: string
+}
+
+/** Short human-readable summary lines for the terminal preview. */
+export interface PreviewLine {
+  label: string
+  value: string
+}
+
+export interface ModuleResult<T = unknown> {
+  /** The module's payload map (number keys), or null when the module found no data at all. */
+  data: T | null
+  /** meta 6 entries: actual first/last day of every source that produced data. */
+  dataRange: SourceRange[]
+  /** Terminal preview lines. */
+  preview: PreviewLine[]
+}
+
+export interface ModuleAdapter<T = unknown> {
+  name: ModuleName
+  collect(ctx: CollectContext): Promise<ModuleResult<T>>
+}
+
+/** Track first/last local day per source. */
+export class RangeTracker {
+  private readonly ranges = new Map<number, [number, number]>()
+  add(source: number, day: number): void {
+    const r = this.ranges.get(source)
+    if (!r) this.ranges.set(source, [day, day])
+    else {
+      if (day < r[0]) r[0] = day
+      if (day > r[1]) r[1] = day
+    }
+  }
+  list(): SourceRange[] {
+    return [...this.ranges.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([s, [f, l]]) => [s, f, l] as const)
+  }
+}
