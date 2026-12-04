@@ -14,7 +14,7 @@
       "region": "歐洲",
       "country": "英國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 4,
         "volume": 2,
         "iterate": 4,
@@ -22,7 +22,7 @@
         "collab": 4
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "medium",
         "iterate": "medium",
@@ -63,7 +63,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。"
       },
       "anecdote": "替一篇譯文寫的註記，長度是原文的三倍",
       "anecdote_source": {
@@ -83,8 +83,8 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": 4,
+        "burst": null,
         "volume": 4,
         "iterate": 4,
         "breadth": 4,
@@ -92,14 +92,19 @@
       },
       "confidence": {
         "night": "low",
-        "burst": "low",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
         "collab": "high"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://agnesscott.edu/lriddle/women/hopper.htm",
+            "summary": "她和助手常需全天 24 小時輪流操作、監看 Mark I。"
+          }
+        ],
         "burst": [],
         "volume": [
           {
@@ -127,8 +132,8 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "night": "來源描述的是機器全天運轉時的輪班，不是個人偏好的工作時段，信心低。"
       },
       "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
       "anecdote_source": {
@@ -148,7 +153,7 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 3,
+        "night": 4,
         "burst": 4,
         "volume": 4,
         "iterate": 5,
@@ -156,7 +161,7 @@
         "collab": 4
       },
       "confidence": {
-        "night": "low",
+        "night": "medium",
         "burst": "medium",
         "volume": "medium",
         "iterate": "medium",
@@ -164,7 +169,12 @@
         "collab": "high"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://www.technologyreview.com/2019/08/16/579/margaret-hamilton/",
+            "summary": "她常在晚上與週末帶著女兒到實驗室工作。"
+          }
+        ],
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
@@ -196,9 +206,6 @@
           }
         ]
       },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
-      },
       "anecdote": "為了和硬體平起平坐，開始使用「軟體工程」一詞",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
@@ -217,18 +224,18 @@
       "region": "歐洲",
       "country": "英國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 3,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 5,
         "collab": 3
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "high",
         "collab": "medium"
       },
@@ -256,9 +263,9 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "需要開會時，曾從布萊切利一路跑到倫敦",
       "anecdote_source": {
@@ -278,7 +285,7 @@
       "region": "歐洲",
       "country": "芬蘭",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 5,
         "iterate": 4,
@@ -286,7 +293,7 @@
         "collab": 5
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "high",
         "iterate": "medium",
@@ -327,7 +334,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "訪談只說工作時數長、工作量隨發布週期起伏，沒有提到時段，標為未知。"
       },
       "anecdote": "工具授權沒了，就自己動手寫出 Git",
       "anecdote_source": {
@@ -347,7 +354,7 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 4,
         "iterate": 5,
@@ -355,7 +362,7 @@
         "collab": 1
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "high",
         "iterate": "high",
@@ -396,7 +403,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "只找到每天下午 1 點到 4 點午睡的記載，無法推出夜間工作比例，標為未知。"
       },
       "anecdote": "1990 年起不用 email，好專心寫書",
       "anecdote_source": {
@@ -416,16 +423,16 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 3,
         "iterate": 4,
         "breadth": 2,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -460,78 +467,13 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "night": "只有二手簡介說他早年常加班到深夜，指的是當時的公司工作，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "設計 Ruby 時，把寫程式的人開不開心放在第一位",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Ruby_(programming_language)",
         "summary": "他說 Ruby 的主要目的是讓程式設計師有生產力、享受寫程式、感到快樂。"
-      }
-    },
-    {
-      "id": "tim-berners-lee",
-      "name_zh": "提姆·柏內茲-李",
-      "name_en": "Tim Berners-Lee",
-      "field": "programming",
-      "discipline": "電腦科學家",
-      "era": "20–21 世紀",
-      "living": true,
-      "gender": "male",
-      "region": "歐洲",
-      "country": "英國",
-      "scores": {
-        "night": 3,
-        "burst": 4,
-        "volume": 3,
-        "iterate": 3,
-        "breadth": 3,
-        "collab": 4
-      },
-      "confidence": {
-        "night": "low",
-        "burst": "medium",
-        "volume": "medium",
-        "iterate": "low",
-        "breadth": "medium",
-        "collab": "high"
-      },
-      "sources": {
-        "night": [],
-        "burst": [
-          {
-            "url": "https://en.wikipedia.org/wiki/WorldWideWeb",
-            "summary": "第一個網頁瀏覽器在約兩個月的開發後、1990 年聖誕節前完成。"
-          }
-        ],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Tim_Berners-Lee",
-            "summary": "做出第一個網頁瀏覽器與伺服器，之後主要投入標準工作。"
-          }
-        ],
-        "iterate": [],
-        "breadth": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Tim_Berners-Lee",
-            "summary": "從軟體開發延伸到網路標準、資料主權與教育。"
-          }
-        ],
-        "collab": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Tim_Berners-Lee",
-            "summary": "創辦 W3C，以委員會方式推動網路標準。"
-          }
-        ]
-      },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
-      },
-      "anecdote": "花兩個月，在 1990 年聖誕節前做出第一個瀏覽器",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/WorldWideWeb",
-        "summary": "他表示第一版在 1990 年 12 月 25 日前完成，開發約兩個月。"
       }
     },
     {
@@ -546,16 +488,16 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 4,
         "iterate": 4,
         "breadth": 4,
         "collab": 5
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "high",
         "iterate": "low",
         "breadth": "medium",
@@ -594,14 +536,83 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
         "iterate": "反覆試玩的說法來自多篇訪談轉述，未找到一手來源，信心低。"
       },
       "anecdote": "把童年探索山林洞穴的經驗，做成遊戲",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Shigeru_Miyamoto",
         "summary": "小時候在京都郊外探索田野與洞穴，啟發了《薩爾達》的探索感。"
+      }
+    },
+    {
+      "id": "andrew-tridgell",
+      "name_zh": "安德魯·崔吉爾",
+      "name_en": "Andrew Tridgell",
+      "field": "programming",
+      "discipline": "軟體工程師",
+      "era": "20–21 世紀",
+      "living": true,
+      "gender": "male",
+      "region": "大洋洲",
+      "country": "澳洲",
+      "scores": {
+        "night": null,
+        "burst": 4,
+        "volume": 4,
+        "iterate": null,
+        "breadth": 4,
+        "collab": 4
+      },
+      "confidence": {
+        "night": "unknown",
+        "burst": "medium",
+        "volume": "medium",
+        "iterate": "unknown",
+        "breadth": "medium",
+        "collab": "medium"
+      },
+      "sources": {
+        "night": [],
+        "burst": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Samba_(software)",
+            "summary": "1991 年 12 月到 1992 年 1 月間做出第一版 Samba，1 月上半就連發 0.1、0.5、1.0 三個版本。"
+          }
+        ],
+        "volume": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Andrew_Tridgell",
+            "summary": "寫出 Samba、rsync、rzip、ccache，並參與 ArduPilot。"
+          }
+        ],
+        "iterate": [],
+        "breadth": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Andrew_Tridgell",
+            "summary": "從網路檔案伺服器、壓縮演算法做到無人機自動駕駛，也在大學教書。"
+          }
+        ],
+        "collab": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Rsync",
+            "summary": "rsync 由他與 Paul Mackerras 合寫。"
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Andrew_Tridgell",
+            "summary": "與 CanberraUAV 團隊合作開發無人機。"
+          }
+        ]
+      },
+      "notes": {
+        "night": "查過傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "iterate": "未找到描述其修改習慣的可靠來源，標為未知。"
+      },
+      "anecdote": "博士生時用封包監聽器分析協定，做出第一版 Samba",
+      "anecdote_source": {
+        "url": "https://en.wikipedia.org/wiki/Samba_(software)",
+        "summary": "他在澳洲國立大學讀博士時，用封包監聽器分析協定，寫出第一版 Samba。"
       }
     },
     {
@@ -616,7 +627,7 @@
       "region": "歐洲",
       "country": "波蘭／法國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 4,
         "iterate": 5,
@@ -624,7 +635,7 @@
         "collab": 4
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "medium",
         "iterate": "high",
@@ -665,7 +676,7 @@
         ]
       },
       "notes": {
-        "night": "常被引述「夜裡回棚屋看鐳發光」，但出自其回憶錄的轉述，未查到可直接引用的來源，取中間值。"
+        "night": "常被引述夜裡回棚屋看鐳發光，但在 Project Gutenberg 版《Pierre Curie》（含自傳筆記）中未找到這段，只見二手轉述，標為未知。"
       },
       "anecdote": "在改裝的解剖棚屋裡，處理數噸礦石找新元素",
       "anecdote_source": {
@@ -685,23 +696,28 @@
       "region": "東亞",
       "country": "中國／美國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": 4,
+        "burst": null,
         "volume": 4,
         "iterate": 5,
         "breadth": 2,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "medium",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
         "collab": "high"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://www.scientificamerican.com/blog/guest-blog/channeling-ada-lovelace-chien-shiung-wu-courageous-hero-of-physics/",
+            "summary": "研究生時就常在實驗室待到凌晨，這個名聲跟了她整個職涯。"
+          }
+        ],
         "burst": [],
         "volume": [
           {
@@ -729,8 +745,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "為了極低溫實驗，到國家標準局借設備合作",
       "anecdote_source": {
@@ -750,16 +765,16 @@
       "region": "東亞",
       "country": "中國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 3,
         "iterate": 5,
         "breadth": 3,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -798,8 +813,8 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "從一部古籍的記載，改用低溫萃取青蒿",
       "anecdote_source": {
@@ -819,7 +834,7 @@
       "region": "歐洲",
       "country": "英國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 3,
         "iterate": 5,
@@ -827,7 +842,7 @@
         "collab": 3
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "medium",
         "iterate": "medium",
@@ -868,7 +883,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。"
       },
       "anecdote": "從煤炭、DNA 到病毒，都用 X 光繞射追根究柢",
       "anecdote_source": {
@@ -888,16 +903,16 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 4,
         "iterate": 4,
         "breadth": 2,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -932,8 +947,8 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "葛倫升空前，指名要她親手驗算電腦的軌道",
       "anecdote_source": {
@@ -953,7 +968,7 @@
       "region": "歐洲",
       "country": "德國／美國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 5,
         "volume": 4,
         "iterate": 4,
@@ -961,7 +976,7 @@
         "collab": 3
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "high",
         "volume": "medium",
         "iterate": "medium",
@@ -1002,7 +1017,7 @@
         ]
       },
       "notes": {
-        "night": "坊間「每天睡十小時」的說法來源不一，未採用，取中間值。"
+        "night": "普林斯頓時期上午走到研究院、午後回家的記載只說明白天行程，沒有晚間工作的紀錄；「每天睡十小時」來源不一。標為未知。"
       },
       "anecdote": "在專利局上班的同一年，發表四篇關鍵論文",
       "anecdote_source": {
@@ -1022,7 +1037,7 @@
       "region": "歐洲",
       "country": "英國",
       "scores": {
-        "night": 2,
+        "night": 1,
         "burst": 1,
         "volume": 4,
         "iterate": 5,
@@ -1030,7 +1045,7 @@
         "collab": 4
       },
       "confidence": {
-        "night": "medium",
+        "night": "high",
         "burst": "high",
         "volume": "medium",
         "iterate": "high",
@@ -1040,8 +1055,8 @@
       "sources": {
         "night": [
           {
-            "url": "https://en.wikipedia.org/wiki/Down_House",
-            "summary": "在唐恩小築以規律的白天作息工作，固定到「沙徑」散步思考。"
+            "url": "https://www.darwinproject.ac.uk/commentary/curious/darwin-and-working-home",
+            "summary": "兒子 Francis 記錄：早上 8 點到 9 點半在書房工作，他認為這是最好的工作時段。"
           }
         ],
         "burst": [
@@ -1093,7 +1108,7 @@
       "region": "南亞",
       "country": "印度",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 5,
         "volume": 5,
         "iterate": 1,
@@ -1101,7 +1116,7 @@
         "collab": 4
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "high",
         "iterate": "medium",
@@ -1142,7 +1157,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "「徹夜工作」的說法查不到可靠出處，標為未知。"
       },
       "anecdote": "筆記本寫下近 3,900 條結果，多半不附證明",
       "anecdote_source": {
@@ -1151,138 +1166,65 @@
       }
     },
     {
-      "id": "nikola-tesla",
-      "name_zh": "尼古拉·特斯拉",
-      "name_en": "Nikola Tesla",
+      "id": "maryam-mirzakhani",
+      "name_zh": "瑪麗安·米爾札哈尼",
+      "name_en": "Maryam Mirzakhani",
       "field": "science",
-      "discipline": "發明家",
-      "era": "19–20 世紀",
-      "living": false,
-      "gender": "male",
-      "region": "歐洲",
-      "country": "塞爾維亞裔美國人",
-      "scores": {
-        "night": 4,
-        "burst": 4,
-        "volume": 4,
-        "iterate": 2,
-        "breadth": 4,
-        "collab": 1
-      },
-      "confidence": {
-        "night": "medium",
-        "burst": "low",
-        "volume": "medium",
-        "iterate": "low",
-        "breadth": "medium",
-        "collab": "medium"
-      },
-      "sources": {
-        "night": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-            "summary": "曾整夜修理 SS Oregon 號的發電機，被愛迪生調侃徹夜未歸。"
-          }
-        ],
-        "burst": [],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-            "summary": "持有大量專利，涵蓋交流電、無線電與照明。"
-          }
-        ],
-        "iterate": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-            "summary": "自傳中稱先在腦中構思到完整才動手。"
-          }
-        ],
-        "breadth": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-            "summary": "研究交流電、無線傳輸、X 光與振盪器。"
-          }
-        ],
-        "collab": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-            "summary": "多半獨自在自己的實驗室工作。"
-          }
-        ]
-      },
-      "notes": {
-        "burst": "缺少產出節奏的可靠紀錄，依其實驗計畫時程推估。",
-        "iterate": "此說出自其自傳，屬自述，信心低。"
-      },
-      "anecdote": "曾整夜修好輪船的發電機，隔天直接上班",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Nikola_Tesla",
-        "summary": "他徹夜修理 SS Oregon 號的發電機，清晨遇到愛迪生與 Batchelor。"
-      }
-    },
-    {
-      "id": "jane-goodall",
-      "name_zh": "珍古德",
-      "name_en": "Jane Goodall",
-      "field": "science",
-      "discipline": "靈長類學家",
+      "discipline": "數學家",
       "era": "20–21 世紀",
       "living": false,
       "gender": "female",
-      "region": "歐洲",
-      "country": "英國",
+      "region": "中東",
+      "country": "伊朗",
       "scores": {
-        "night": 2,
-        "burst": 1,
-        "volume": 3,
-        "iterate": 3,
-        "breadth": 4,
+        "night": null,
+        "burst": null,
+        "volume": null,
+        "iterate": 4,
+        "breadth": 2,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "high",
-        "volume": "medium",
+        "night": "unknown",
+        "burst": "unknown",
+        "volume": "unknown",
         "iterate": "low",
         "breadth": "medium",
-        "collab": "medium"
+        "collab": "high"
       },
       "sources": {
         "night": [],
-        "burst": [
+        "burst": [],
+        "volume": [],
+        "iterate": [
           {
-            "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
-            "summary": "1960 年起在坦尚尼亞岡貝長期觀察黑猩猩。"
+            "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
+            "summary": "自稱是「慢」的數學家，要花力氣才看得見數學的美。"
           }
         ],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
-            "summary": "出版多部研究著作與科普書。"
-          }
-        ],
-        "iterate": [],
         "breadth": [
           {
-            "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
-            "summary": "從田野研究延伸到保育、教育與寫作。"
+            "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
+            "summary": "研究集中在雙曲幾何、模空間與動力系統等相近領域。"
           }
         ],
         "collab": [
           {
-            "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
-            "summary": "在 Louis Leakey 指導下開始研究，之後成立研究所與保育組織。"
+            "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
+            "summary": "與 Alex Eskin、Amir Mohammadi 合作得出「魔杖定理」。"
           }
         ]
       },
       "notes": {
-        "night": "野外觀察依動物作息在白天進行，屬推論，信心低。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "查過傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "未找到描述其產出節奏的可靠來源，標為未知。",
+        "volume": "40 歲過世，論文數量難與其他人比較，標為未知。",
+        "iterate": "「慢」描述的是思考方式，未直接說明是否反覆修改，信心低。"
       },
-      "anecdote": "在岡貝觀察黑猩猩，一看就是數十年",
+      "anecdote": "在大張紙上畫圖，再把公式寫在圖的四周",
       "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
-        "summary": "她自 1960 年開始岡貝研究，回憶錄名為《與黑猩猩的三十年》。"
+        "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
+        "summary": "解題時會在紙上畫塗鴉，再把數學公式寫在圖的旁邊。"
       }
     },
     {
@@ -1297,23 +1239,28 @@
       "region": "歐洲",
       "country": "奧地利",
       "scores": {
-        "night": 4,
+        "night": 3,
         "burst": 4,
         "volume": 5,
-        "iterate": 2,
+        "iterate": null,
         "breadth": 3,
         "collab": 3
       },
       "confidence": {
-        "night": "low",
+        "night": "medium",
         "burst": "medium",
         "volume": "high",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "medium"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://meaningring.com/2015/03/30/daily-rituals-mozart-by-mason-currey",
+            "summary": "1782 年給姊姊的信：早上 6 點起床作曲到 9 點，晚上常寫到凌晨 1 點。"
+          }
+        ],
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart",
@@ -1341,82 +1288,13 @@
         ]
       },
       "notes": {
-        "night": "常被引述他給父親的信描述寫到深夜，但未查到可直接引用的一手來源。《唐喬望尼》序曲「首演前一夜寫成」屬軼聞，未採用。",
-        "iterate": "「從不修改」屬常見誤傳；草稿存在，但修改程度難以量化，信心低。"
+        "iterate": "「從不修改」屬常見誤傳；草稿存在，但修改程度難以量化，信心低。沒有可直接引用的來源，標為未知。",
+        "night": "早晚都作曲，深夜與清晨的比例相當，取 3。"
       },
       "anecdote": "35 年的人生，寫下六百多部作品",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart",
         "summary": "Köchel 目錄收錄他六百多部作品。"
-      }
-    },
-    {
-      "id": "johann-sebastian-bach",
-      "name_zh": "巴哈",
-      "name_en": "Johann Sebastian Bach",
-      "field": "music",
-      "discipline": "作曲家",
-      "era": "18 世紀",
-      "living": false,
-      "gender": "male",
-      "region": "歐洲",
-      "country": "德國",
-      "scores": {
-        "night": 3,
-        "burst": 1,
-        "volume": 5,
-        "iterate": 3,
-        "breadth": 2,
-        "collab": 4
-      },
-      "confidence": {
-        "night": "low",
-        "burst": "high",
-        "volume": "high",
-        "iterate": "medium",
-        "breadth": "medium",
-        "collab": "medium"
-      },
-      "sources": {
-        "night": [],
-        "burst": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-            "summary": "萊比錫教會每個主日與節日都需要新的清唱劇。"
-          }
-        ],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-            "summary": "BWV 目錄收錄上千首作品。"
-          }
-        ],
-        "iterate": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-            "summary": "常改編、重用自己的舊作。"
-          }
-        ],
-        "breadth": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-            "summary": "以教會音樂與鍵盤音樂為核心。"
-          }
-        ],
-        "collab": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-            "summary": "帶領合唱團與學生演出，家族也多是音樂家。"
-          }
-        ]
-      },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
-      },
-      "anecdote": "在萊比錫，幾乎每個主日都要交出新清唱劇",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach",
-        "summary": "萊比錫教會在主日與節日都需要清唱劇。"
       }
     },
     {
@@ -1431,7 +1309,7 @@
       "region": "歐洲",
       "country": "德國",
       "scores": {
-        "night": 3,
+        "night": 1,
         "burst": 3,
         "volume": 3,
         "iterate": 5,
@@ -1439,7 +1317,7 @@
         "collab": 1
       },
       "confidence": {
-        "night": "low",
+        "night": "medium",
         "burst": "medium",
         "volume": "medium",
         "iterate": "high",
@@ -1447,7 +1325,12 @@
         "collab": "medium"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://meaningring.com/2015/03/31/daily-rituals-beethoven-by-mason-currey",
+            "summary": "黎明即起，馬上開始工作；午餐後散步度過大半個下午。"
+          }
+        ],
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Ludwig_van_Beethoven",
@@ -1484,7 +1367,7 @@
         ]
       },
       "notes": {
-        "night": "「黎明即起」的作息出自傳記作者 Schindler 的轉述，可靠性有爭議，取中間值。"
+        "night": "作息描述主要出自 Schindler，其可靠性有爭議，信心中。"
       },
       "anecdote": "在草稿上反覆琢磨，連耳聾都寫在草稿邊",
       "anecdote_source": {
@@ -1504,18 +1387,18 @@
       "region": "歐洲",
       "country": "德國",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 4,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 3,
         "collab": 5
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "high"
       },
@@ -1548,74 +1431,13 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "演奏生涯長達 61 年，同時養育八個孩子",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Clara_Schumann",
         "summary": "她與羅伯特·舒曼育有八名子女，演奏生涯長達 61 年。"
-      }
-    },
-    {
-      "id": "hildegard-of-bingen",
-      "name_zh": "賀德佳",
-      "name_en": "Hildegard of Bingen",
-      "field": "music",
-      "discipline": "作曲家／修女",
-      "era": "12 世紀",
-      "living": false,
-      "gender": "female",
-      "region": "歐洲",
-      "country": "德國",
-      "scores": {
-        "night": 3,
-        "burst": 3,
-        "volume": 4,
-        "iterate": 3,
-        "breadth": 5,
-        "collab": 3
-      },
-      "confidence": {
-        "night": "low",
-        "burst": "low",
-        "volume": "medium",
-        "iterate": "low",
-        "breadth": "high",
-        "collab": "medium"
-      },
-      "sources": {
-        "night": [],
-        "burst": [],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Hildegard_of_Bingen",
-            "summary": "留下聖歌、神學、醫學與自然史著作。"
-          }
-        ],
-        "iterate": [],
-        "breadth": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Hildegard_of_Bingen",
-            "summary": "興趣涵蓋神祕神學、醫學、植物學與音樂。"
-          }
-        ],
-        "collab": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Hildegard_of_Bingen",
-            "summary": "修道院中由秘書協助記錄她的異象與著作。"
-          }
-        ]
-      },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "12 世紀資料有限，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
-      },
-      "anecdote": "還自創了一套語言 Lingua Ignota",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Hildegard_of_Bingen",
-        "summary": "她以發明人工語言 Lingua Ignota 聞名。"
       }
     },
     {
@@ -1630,18 +1452,18 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 4,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 4,
         "collab": 5
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "high"
       },
@@ -1669,14 +1491,75 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "只找到他凌晨錄環境音的記載，不足以代表創作時段，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "最後一張專輯獨自完成，每首曲名都是日期",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/12_(Ryuichi_Sakamoto_album)",
         "summary": "最後一張個人專輯《12》全由他以鋼琴與合成器獨自完成，曲名都是日期。"
+      }
+    },
+    {
+      "id": "lea-salonga",
+      "name_zh": "莉亞·莎隆加",
+      "name_en": "Lea Salonga",
+      "field": "music",
+      "discipline": "歌手／演員",
+      "era": "20–21 世紀",
+      "living": true,
+      "gender": "female",
+      "region": "東南亞",
+      "country": "菲律賓",
+      "scores": {
+        "night": null,
+        "burst": null,
+        "volume": 4,
+        "iterate": null,
+        "breadth": 4,
+        "collab": 4
+      },
+      "confidence": {
+        "night": "unknown",
+        "burst": "unknown",
+        "volume": "medium",
+        "iterate": "unknown",
+        "breadth": "medium",
+        "collab": "medium"
+      },
+      "sources": {
+        "night": [],
+        "burst": [],
+        "volume": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
+            "summary": "十歲發行第一張金唱片，之後持續演出舞台劇、電影並發行專輯。"
+          }
+        ],
+        "iterate": [],
+        "breadth": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
+            "summary": "舞台劇、電影、動畫配唱、電視節目導師與錄音都有。"
+          }
+        ],
+        "collab": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
+            "summary": "主要在百老匯與西區的劇團製作中演出，並為迪士尼動畫配唱。"
+          }
+        ]
+      },
+      "notes": {
+        "night": "查過傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "未找到描述其產出節奏的可靠來源，標為未知。",
+        "iterate": "未找到描述其修改或排練習慣的可靠來源，標為未知。"
+      },
+      "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+      "anecdote_source": {
+        "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
+        "summary": "她十歲以專輯 Small Voice 出道，之後橫跨舞台、電影配唱與錄音。"
       }
     },
     {
@@ -1694,7 +1577,7 @@
         "night": 1,
         "burst": 1,
         "volume": 4,
-        "iterate": 4,
+        "iterate": null,
         "breadth": 3,
         "collab": 1
       },
@@ -1702,7 +1585,7 @@
         "night": "high",
         "burst": "high",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "medium"
       },
@@ -1740,77 +1623,13 @@
         ]
       },
       "notes": {
-        "iterate": "訪談提到會改寫多次，但未查到可逐字引用的段落，信心低。"
+        "iterate": "訪談提到會改寫多次，但未查到可逐字引用的段落，信心低。沒有可直接引用的來源，標為未知。",
+        "night": "Paris Review 頁面擋自動請求，引文需人工核對。"
       },
       "anecdote": "清晨四點起床，寫五六小時，下午去跑步",
       "anecdote_source": {
         "url": "https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami",
         "summary": "寫長篇時四點起床工作五到六小時，下午跑步或游泳。"
-      }
-    },
-    {
-      "id": "agatha-christie",
-      "name_zh": "阿嘉莎·克莉絲蒂",
-      "name_en": "Agatha Christie",
-      "field": "literature",
-      "discipline": "小說家",
-      "era": "20 世紀",
-      "living": false,
-      "gender": "female",
-      "region": "歐洲",
-      "country": "英國",
-      "scores": {
-        "night": 3,
-        "burst": 2,
-        "volume": 5,
-        "iterate": 3,
-        "breadth": 3,
-        "collab": 1
-      },
-      "confidence": {
-        "night": "low",
-        "burst": "medium",
-        "volume": "high",
-        "iterate": "low",
-        "breadth": "medium",
-        "collab": "medium"
-      },
-      "sources": {
-        "night": [],
-        "burst": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Agatha_Christie",
-            "summary": "出版社長年以「聖誕節的克莉絲蒂」為行銷，約每年一本。"
-          }
-        ],
-        "volume": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Agatha_Christie",
-            "summary": "寫出 66 部推理小說與 14 部短篇集。"
-          }
-        ],
-        "iterate": [],
-        "breadth": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Agatha_Christie",
-            "summary": "除了推理，也寫劇本，並以筆名寫愛情小說。"
-          }
-        ],
-        "collab": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Agatha_Christie",
-            "summary": "作品幾乎都獨立完成。"
-          }
-        ]
-      },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
-      },
-      "anecdote": "每年一本，被做成「聖誕節的克莉絲蒂」",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Agatha_Christie",
-        "summary": "HarperCollins 以「A Christie for Christmas」行銷她的新書。"
       }
     },
     {
@@ -1825,23 +1644,28 @@
       "region": "歐洲",
       "country": "英國",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": 1,
+        "burst": null,
         "volume": 4,
         "iterate": 4,
         "breadth": 4,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "medium",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
         "collab": "high"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://charlottepeacock.co.uk/2021/01/02/where-writers-write-virginia-woolfs-writing-room/",
+            "summary": "在 Monk's House 每天早餐後就構思場景，在花園的寫作小屋寫作。"
+          }
+        ],
         "burst": [],
         "volume": [
           {
@@ -1869,8 +1693,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "和丈夫在家用手動印刷機印書，創辦出版社",
       "anecdote_source": {
@@ -1891,7 +1714,7 @@
       "country": "美國",
       "scores": {
         "night": 1,
-        "burst": 3,
+        "burst": null,
         "volume": 3,
         "iterate": 5,
         "breadth": 3,
@@ -1899,7 +1722,7 @@
       },
       "confidence": {
         "night": "high",
-        "burst": "low",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -1939,7 +1762,8 @@
         ]
       },
       "notes": {
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "night": "Paris Review 頁面擋自動請求，引文需人工核對。"
       },
       "anecdote": "天還沒亮就起床，看著光線出現開始寫",
       "anecdote_source": {
@@ -1978,7 +1802,11 @@
         "night": [
           {
             "url": "https://en.wikipedia.org/wiki/Franz_Kafka",
-            "summary": "白天在保險公司上班，寫作只能利用下班後的時間。"
+            "summary": "早上 8 點到下午 6 點的工作讓他很難專心寫作；〈判決〉在一夜之間寫成。"
+          },
+          {
+            "url": "https://lithub.com/kafka-was-a-terrible-boyfriend/",
+            "summary": "1912 年 9 月在一個晚上寫完〈判決〉。"
           }
         ],
         "burst": [
@@ -2101,24 +1929,29 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": 2,
         "volume": 4,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 3,
-        "collab": 3
+        "collab": null
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "medium",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
-        "collab": "low"
+        "collab": "unknown"
       },
       "sources": {
         "night": [],
-        "burst": [],
+        "burst": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Murasaki_Shikibu",
+            "summary": "《源氏物語》約在 1000 到 1012 年間寫成，前後十多年。"
+          }
+        ],
         "volume": [
           {
             "url": "https://en.wikipedia.org/wiki/Murasaki_Shikibu",
@@ -2135,10 +1968,9 @@
         "collab": []
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "平安時代資料有限，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。",
-        "collab": "宮中作品在女官間傳閱，但缺少協作的直接證據，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。",
+        "collab": "宮中作品在女官間傳閱，但缺少協作的直接證據，標為未知。"
       },
       "anecdote": "一邊當宮中女官，一邊寫《源氏物語》",
       "anecdote_source": {
@@ -2158,24 +1990,29 @@
       "region": "東亞",
       "country": "臺灣",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": 4,
         "volume": 4,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 4,
-        "collab": 2
+        "collab": null
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "medium",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
-        "collab": "low"
+        "collab": "unknown"
       },
       "sources": {
         "night": [],
-        "burst": [],
+        "burst": [
+          {
+            "url": "https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6)",
+            "summary": "1976–77 兩年間連續出版《撒哈拉的故事》《雨季不再來》《稻草人手記》《哭泣的駱駝》。"
+          }
+        ],
         "volume": [
           {
             "url": "https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6)",
@@ -2192,10 +2029,9 @@
         "collab": []
       },
       "notes": {
-        "night": "常被說是夜間寫作，但未查到可靠出處，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。",
-        "collab": "以個人散文為主，劇本有合作，屬推論。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。",
+        "collab": "以個人散文為主，劇本有合作，屬推論。沒有可直接引用的來源，標為未知。"
       },
       "anecdote": "把撒哈拉沙漠的日常生活，寫成一篇篇散文",
       "anecdote_source": {
@@ -2215,18 +2051,18 @@
       "region": "拉丁美洲",
       "country": "阿根廷",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 3,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 4,
         "collab": 4
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "high"
       },
@@ -2254,14 +2090,137 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "和好友共用一個筆名，合寫推理小說",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Jorge_Luis_Borges",
         "summary": "他與 Bioy Casares 合寫多部作品，部分以筆名 H. Bustos Domecq 發表，包括戲仿推理系列。"
+      }
+    },
+    {
+      "id": "naguib-mahfouz",
+      "name_zh": "納吉布·馬哈福茲",
+      "name_en": "Naguib Mahfouz",
+      "field": "literature",
+      "discipline": "小說家",
+      "era": "20–21 世紀",
+      "living": false,
+      "gender": "male",
+      "region": "非洲",
+      "country": "埃及",
+      "scores": {
+        "night": null,
+        "burst": 2,
+        "volume": 5,
+        "iterate": null,
+        "breadth": 4,
+        "collab": null
+      },
+      "confidence": {
+        "night": "unknown",
+        "burst": "medium",
+        "volume": "high",
+        "iterate": "unknown",
+        "breadth": "medium",
+        "collab": "unknown"
+      },
+      "sources": {
+        "night": [],
+        "burst": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
+            "summary": "創作生涯約 70 年，從 1930 年代寫到 2004 年。"
+          }
+        ],
+        "volume": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
+            "summary": "出版 35 部長篇、350 多篇短篇、26 部劇本與七齣舞台劇。"
+          }
+        ],
+        "iterate": [],
+        "breadth": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
+            "summary": "小說、短篇、電影劇本、報紙專欄與舞台劇都寫。"
+          }
+        ],
+        "collab": []
+      },
+      "notes": {
+        "night": "Paris Review 訪談（第 129 號）據說提到他退休前都在夜裡寫作，但該頁擋自動請求，無法核對；其他來源說法不一，標為未知。",
+        "iterate": "未找到描述其修改習慣的可靠來源，標為未知。",
+        "collab": "寫過電影劇本，但未找到描述其協作方式的可靠來源，標為未知。"
+      },
+      "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
+      "anecdote_source": {
+        "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
+        "summary": "1934 年起在政府部門任職到 1971 年退休，同時持續寫作。"
+      }
+    },
+    {
+      "id": "katherine-mansfield",
+      "name_zh": "凱瑟琳·曼斯菲爾",
+      "name_en": "Katherine Mansfield",
+      "field": "literature",
+      "discipline": "作家",
+      "era": "20 世紀",
+      "living": false,
+      "gender": "female",
+      "region": "大洋洲",
+      "country": "紐西蘭",
+      "scores": {
+        "night": null,
+        "burst": null,
+        "volume": 2,
+        "iterate": 4,
+        "breadth": 2,
+        "collab": null
+      },
+      "confidence": {
+        "night": "unknown",
+        "burst": "unknown",
+        "volume": "medium",
+        "iterate": "low",
+        "breadth": "medium",
+        "collab": "unknown"
+      },
+      "sources": {
+        "night": [],
+        "burst": [],
+        "volume": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
+            "summary": "寫作生涯只有 1908 到 1923 年，34 歲過世，以短篇小說為主。"
+          }
+        ],
+        "iterate": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
+            "summary": "後來自評第一本小說集《在德國公寓》「不成熟」。"
+          }
+        ],
+        "breadth": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
+            "summary": "以短篇小說與詩為主，也寫評論。"
+          }
+        ],
+        "collab": []
+      },
+      "notes": {
+        "night": "查過傳記、書信與日記的公開摘錄，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "未找到描述其產出節奏的可靠來源，標為未知。",
+        "iterate": "自評舊作不成熟，只間接反映對作品的修正態度，信心低。",
+        "collab": "未找到描述其協作方式的可靠來源，標為未知。"
+      },
+      "anecdote": "後來把自己的第一本小說集評為「不成熟」",
+      "anecdote_source": {
+        "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
+        "summary": "她後來形容第一本小說集《在德國公寓》不成熟。"
       }
     },
     {
@@ -2276,7 +2235,7 @@
       "region": "歐洲",
       "country": "義大利",
       "scores": {
-        "night": 3,
+        "night": 2,
         "burst": 4,
         "volume": 2,
         "iterate": 5,
@@ -2292,7 +2251,12 @@
         "collab": "medium"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://www.ebsco.com/research-starters/history/leonardo-da-vinci-paints-last-supper",
+            "summary": "Bandello 記述他畫《最後的晚餐》時，有時從日出畫到日落不休息。"
+          }
+        ],
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Leonardo_da_Vinci",
@@ -2325,7 +2289,7 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "只有《最後的晚餐》這件作品的白天工作紀錄，信心低。"
       },
       "anecdote": "一幅《蒙娜麗莎》，可能斷斷續續畫了十多年",
       "anecdote_source": {
@@ -2345,7 +2309,7 @@
       "region": "歐洲",
       "country": "荷蘭",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 5,
         "volume": 5,
         "iterate": 3,
@@ -2353,7 +2317,7 @@
         "collab": 2
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "high",
         "volume": "high",
         "iterate": "medium",
@@ -2394,7 +2358,7 @@
         ]
       },
       "notes": {
-        "night": "畫過星夜與夜間咖啡館，但沒有夜間工作比例的可靠紀錄，取中間值。"
+        "night": "畫過幾幅夜景（例如《隆河上的星夜》），但沒有夜間工作比例的可靠紀錄，標為未知。"
       },
       "anecdote": "最後兩年畫出大半作品，一生約 2,100 件",
       "anecdote_source": {
@@ -2414,16 +2378,16 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 5,
         "iterate": 4,
         "breadth": 4,
         "collab": 3
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "high",
         "iterate": "medium",
         "breadth": "medium",
@@ -2458,8 +2422,8 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "一生用過至少三十個畫號，畫風跟著變",
       "anecdote_source": {
@@ -2479,7 +2443,7 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 3,
+        "night": 1,
         "burst": 2,
         "volume": 4,
         "iterate": 4,
@@ -2487,7 +2451,7 @@
         "collab": 2
       },
       "confidence": {
-        "night": "low",
+        "night": "medium",
         "burst": "medium",
         "volume": "medium",
         "iterate": "medium",
@@ -2495,7 +2459,12 @@
         "collab": "medium"
       },
       "sources": {
-        "night": [],
+        "night": [
+          {
+            "url": "https://meaningring.com/2015/05/11/daily-rituals-okeeffe-by-mason-currey",
+            "summary": "1966 年受訪時說喜歡黎明起床，認為早上是最好的時間。"
+          }
+        ],
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Georgia_O%27Keeffe",
@@ -2527,9 +2496,6 @@
           }
         ]
       },
-      "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
-      },
       "anecdote": "同一個主題，常連畫成一整個系列",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Georgia_O%27Keeffe",
@@ -2548,7 +2514,7 @@
       "region": "東亞",
       "country": "日本",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 5,
         "iterate": 4,
@@ -2556,7 +2522,7 @@
         "collab": 3
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "high",
         "iterate": "medium",
@@ -2567,8 +2533,8 @@
         "night": [],
         "burst": [
           {
-            "url": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
-            "summary": "自 1977 年起長住醫院，持續在附近工作室穩定創作。"
+            "url": "https://www.theartstory.org/artist/kusama-yayoi/",
+            "summary": "長住醫院期間，每天都在附近的工作室創作。"
           }
         ],
         "volume": [
@@ -2597,12 +2563,12 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。"
+        "night": "二手報導說她每天上午 9 點到傍晚 6 點在工作室，但可存取的來源只說她每天創作、從早畫到晚，無法核對時段，標為未知。"
       },
-      "anecdote": "長住醫院，把創作當成每天面對病的方法",
+      "anecdote": "自願長住醫院，每天走到附近的工作室創作",
       "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
-        "summary": "她自 1977 年起自願住在東京的精神病院，稱藝術是她主要的因應方式。"
+        "url": "https://www.theartstory.org/artist/kusama-yayoi/",
+        "summary": "她自願住在精神病院直到過世，每天在附近自設的工作室創作。"
       }
     },
     {
@@ -2617,16 +2583,16 @@
       "region": "東亞",
       "country": "臺灣",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 4,
         "iterate": 4,
         "breadth": 3,
         "collab": 3
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -2661,8 +2627,8 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "為了做太極系列，先自己去練太極拳",
       "anecdote_source": {
@@ -2682,18 +2648,18 @@
       "region": "東亞",
       "country": "臺灣",
       "scores": {
-        "night": 3,
-        "burst": 3,
+        "night": null,
+        "burst": null,
         "volume": 4,
-        "iterate": 3,
+        "iterate": null,
         "breadth": 4,
         "collab": 5
       },
       "confidence": {
-        "night": "low",
-        "burst": "low",
+        "night": "unknown",
+        "burst": "unknown",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "high"
       },
@@ -2721,14 +2687,14 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "burst": "缺少產出節奏的直接紀錄，取中間值 3。",
-        "iterate": "缺少修改習慣的直接紀錄，取中間值 3。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "burst": "缺少產出節奏的直接紀錄，標為未知。",
+        "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
-      "anecdote": "先寫小說成名，才轉身去編舞",
+      "anecdote": "送每位舞者一本書，在排練空檔一起讀書討論",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Lin_Hwai-min",
-        "summary": "1969 年小說〈蟬〉廣受年輕讀者歡迎，1973 年創辦雲門。"
+        "summary": "他在練習與演出之間送舞者每人一本書，並與他們討論。"
       }
     },
     {
@@ -2743,18 +2709,18 @@
       "region": "東亞",
       "country": "臺灣",
       "scores": {
-        "night": 3,
+        "night": null,
         "burst": 2,
         "volume": 3,
-        "iterate": 4,
+        "iterate": null,
         "breadth": 5,
         "collab": 5
       },
       "confidence": {
-        "night": "low",
+        "night": "unknown",
         "burst": "medium",
         "volume": "medium",
-        "iterate": "low",
+        "iterate": "unknown",
         "breadth": "medium",
         "collab": "high"
       },
@@ -2787,13 +2753,74 @@
         ]
       },
       "notes": {
-        "night": "未見可靠的作息紀錄，取中間值 3。",
-        "iterate": "常被形容反覆打磨劇本，但未找到可靠的一手來源，信心低。"
+        "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
+        "iterate": "常被形容反覆打磨劇本，但未找到可靠的一手來源，信心低。沒有可直接引用的來源，標為未知。"
       },
       "anecdote": "當了六年家庭主夫，在家寫劇本等機會",
       "anecdote_source": {
         "url": "https://en.wikipedia.org/wiki/Ang_Lee",
         "summary": "畢業後他在家當了六年家庭主夫，直到拿到新聞局的劇本獎。"
+      }
+    },
+    {
+      "id": "el-anatsui",
+      "name_zh": "艾爾·安納崔",
+      "name_en": "El Anatsui",
+      "field": "art",
+      "discipline": "雕塑家",
+      "era": "20–21 世紀",
+      "living": true,
+      "gender": "male",
+      "region": "非洲",
+      "country": "迦納",
+      "scores": {
+        "night": null,
+        "burst": 1,
+        "volume": null,
+        "iterate": null,
+        "breadth": 3,
+        "collab": 5
+      },
+      "confidence": {
+        "night": "unknown",
+        "burst": "medium",
+        "volume": "unknown",
+        "iterate": "unknown",
+        "breadth": "medium",
+        "collab": "high"
+      },
+      "sources": {
+        "night": [],
+        "burst": [
+          {
+            "url": "https://hoodmuseum.dartmouth.edu/node/6646",
+            "summary": "他說作品製作非常費工，一天大約只能完成半平方英尺。"
+          }
+        ],
+        "volume": [],
+        "iterate": [],
+        "breadth": [
+          {
+            "url": "https://en.wikipedia.org/wiki/El_Anatsui",
+            "summary": "1970 年代以木材為主，70 年代末轉向陶土，後來用回收鋁蓋。"
+          }
+        ],
+        "collab": [
+          {
+            "url": "https://hoodmuseum.dartmouth.edu/node/6646",
+            "summary": "除了全職工作室人員，還有學生與附近青年協助，忙時多達十四雙手。"
+          }
+        ]
+      },
+      "notes": {
+        "night": "查過訪談與展覽資料，未找到記載其工作時段的可靠來源，標為未知。",
+        "volume": "單件作品耗時，但未找到可比較的作品總量紀錄，標為未知。",
+        "iterate": "未找到描述其修改習慣的可靠來源，標為未知。"
+      },
+      "anecdote": "最多十四雙手一起縫，一天也只完成半平方英尺",
+      "anecdote_source": {
+        "url": "https://hoodmuseum.dartmouth.edu/node/6646",
+        "summary": "他說忙時工作室多達十四雙手，一天大約只能完成半平方英尺。"
       }
     }
   ]

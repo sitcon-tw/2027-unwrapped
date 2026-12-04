@@ -1,0 +1,139 @@
+{
+  "$comment": "Agent tool names folded into ids. match = exact names or globs (mcp__* catch-all is last). Only the tool name is read, never its input or result. Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 0,
+      "key": "other",
+      "name": "Other",
+      "group": null,
+      "match": []
+    },
+    {
+      "id": 1,
+      "key": "bash",
+      "name": "Bash",
+      "group": "shell",
+      "match": ["Bash", "shell", "exec_command", "local_shell", "run_shell_command"]
+    },
+    {
+      "id": 2,
+      "key": "read",
+      "name": "Read",
+      "group": "read",
+      "match": ["Read", "read_file", "view"]
+    },
+    {
+      "id": 3,
+      "key": "edit",
+      "name": "Edit",
+      "group": "edit",
+      "match": ["Edit", "MultiEdit", "replace", "str_replace"]
+    },
+    {
+      "id": 4,
+      "key": "write",
+      "name": "Write",
+      "group": "edit",
+      "match": ["Write", "write_file", "create_file"]
+    },
+    {
+      "id": 5,
+      "key": "apply-patch",
+      "name": "apply_patch",
+      "group": "edit",
+      "match": ["apply_patch"]
+    },
+    {
+      "id": 6,
+      "key": "glob",
+      "name": "Glob",
+      "group": "search",
+      "match": ["Glob", "glob", "list_directory", "LS"]
+    },
+    {
+      "id": 7,
+      "key": "grep",
+      "name": "Grep",
+      "group": "search",
+      "match": ["Grep", "grep", "search_file_content"]
+    },
+    {
+      "id": 8,
+      "key": "web-fetch",
+      "name": "WebFetch",
+      "group": "web",
+      "match": ["WebFetch", "web_fetch"]
+    },
+    {
+      "id": 9,
+      "key": "web-search",
+      "name": "WebSearch",
+      "group": "web",
+      "match": ["WebSearch", "web_search", "google_web_search"]
+    },
+    {
+      "id": 10,
+      "key": "task",
+      "name": "Task / subagent",
+      "group": "delegate",
+      "match": ["Task", "Agent", "spawn_agent"]
+    },
+    {
+      "id": 11,
+      "key": "todo",
+      "name": "TodoWrite / plan",
+      "group": "plan",
+      "match": ["TodoWrite", "update_plan", "TaskCreate", "TaskUpdate"]
+    },
+    {
+      "id": 12,
+      "key": "notebook",
+      "name": "NotebookEdit",
+      "group": "edit",
+      "match": ["NotebookEdit"]
+    },
+    {
+      "id": 13,
+      "key": "plan-exit",
+      "name": "ExitPlanMode",
+      "group": "plan",
+      "match": ["ExitPlanMode", "EnterPlanMode"]
+    },
+    {
+      "id": 14,
+      "key": "ask-user",
+      "name": "AskUserQuestion",
+      "group": "plan",
+      "match": ["AskUserQuestion", "request_user_input"]
+    },
+    {
+      "id": 15,
+      "key": "skill",
+      "name": "Skill",
+      "group": "delegate",
+      "match": ["Skill"]
+    },
+    {
+      "id": 16,
+      "key": "view-image",
+      "name": "view_image",
+      "group": "read",
+      "match": ["view_image"]
+    },
+    {
+      "id": 17,
+      "key": "browser",
+      "name": "Browser",
+      "group": "web",
+      "match": ["mcp__*playwright*", "mcp__*chrome*", "mcp__*browser*"]
+    },
+    {
+      "id": 18,
+      "key": "mcp",
+      "name": "MCP (other)",
+      "group": "mcp",
+      "match": ["mcp__*"]
+    }
+  ]
+}

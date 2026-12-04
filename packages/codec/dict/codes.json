@@ -1,0 +1,584 @@
+{
+  "$comment": "All classification codes. Each section is its own id space; ids are append-only and never reused. `code` is the stable string used in label files and the rubric; `label`/`example` are reference wording only, UI copy lives in packages/content/copy.",
+  "version": 2,
+  "anger": {
+    "$comment": "Reason behind a frustrated message (semantic task `anger`). id 0 = other / not angry after all.",
+    "entries": [
+      {
+        "id": 0,
+        "code": "OTHER",
+        "label": "其他",
+        "example": null
+      },
+      {
+        "id": 1,
+        "code": "I_DIDNT_ASK",
+        "label": "改了沒叫它改的",
+        "example": "我沒叫你改那個"
+      },
+      {
+        "id": 2,
+        "code": "MISUNDERSTOOD",
+        "label": "誤會需求",
+        "example": "我不是這個意思"
+      },
+      {
+        "id": 3,
+        "code": "STILL_BROKEN",
+        "label": "說修好了其實沒有",
+        "example": "還是壞的啊"
+      },
+      {
+        "id": 4,
+        "code": "SAME_MISTAKE",
+        "label": "同一個錯一犯再犯",
+        "example": "你剛剛也是這樣錯"
+      },
+      {
+        "id": 5,
+        "code": "MADE_IT_UP",
+        "label": "編造不存在的東西",
+        "example": "這個 API 根本不存在"
+      },
+      {
+        "id": 6,
+        "code": "IGNORED_RULES",
+        "label": "無視明講的規則",
+        "example": "我說過不要用 any"
+      },
+      {
+        "id": 7,
+        "code": "LAZY",
+        "label": "偷懶留 TODO 或刪測試",
+        "example": "不要把測試刪掉讓它過"
+      },
+      {
+        "id": 8,
+        "code": "TOO_WORDY",
+        "label": "廢話太多",
+        "example": "講重點就好"
+      }
+    ]
+  },
+  "collab": {
+    "$comment": "Collaboration style of a sampled session (semantic task `sessions`). One code per session.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "OUTSOURCE",
+        "label": "外包",
+        "description": "丟一句需求，等成品"
+      },
+      {
+        "id": 2,
+        "code": "SUPERVISOR",
+        "label": "監工",
+        "description": "每一步都盯著、頻繁糾正"
+      },
+      {
+        "id": 3,
+        "code": "PAIR",
+        "label": "結對",
+        "description": "來回討論、一起改"
+      },
+      {
+        "id": 4,
+        "code": "APPRENTICE",
+        "label": "學徒",
+        "description": "請 agent 解釋、自己學"
+      },
+      {
+        "id": 5,
+        "code": "FIREFIGHTER",
+        "label": "救火",
+        "description": "貼錯誤、急著修好"
+      },
+      {
+        "id": 6,
+        "code": "PLANNER",
+        "label": "規劃",
+        "description": "先討論計畫或規格再動工"
+      },
+      {
+        "id": 7,
+        "code": "RUBBER_DUCK",
+        "label": "橡皮鴨",
+        "description": "主要在說給自己聽、整理思緒"
+      }
+    ]
+  },
+  "question": {
+    "$comment": "Type of a question the user asked (semantic task `questions`).",
+    "entries": [
+      {
+        "id": 0,
+        "code": "OTHER",
+        "label": "其他",
+        "example": null
+      },
+      {
+        "id": 1,
+        "code": "WHY",
+        "label": "為什麼",
+        "example": "為什麼這裡會 race？"
+      },
+      {
+        "id": 2,
+        "code": "HOW",
+        "label": "怎麼做",
+        "example": "這要怎麼部署？"
+      },
+      {
+        "id": 3,
+        "code": "WHAT",
+        "label": "是什麼",
+        "example": "這個 flag 是做什麼的？"
+      },
+      {
+        "id": 4,
+        "code": "CONFIRM",
+        "label": "反問確認",
+        "example": "你確定嗎？"
+      },
+      {
+        "id": 5,
+        "code": "OVERRIDE",
+        "label": "推翻提議",
+        "example": "不要用 Redux，改成…可以嗎？"
+      },
+      {
+        "id": 6,
+        "code": "COMPARE",
+        "label": "比較取捨",
+        "example": "A 和 B 哪個比較好？"
+      },
+      {
+        "id": 7,
+        "code": "WHERE",
+        "label": "在哪裡",
+        "example": "設定檔在哪？"
+      }
+    ]
+  },
+  "leakLevel": {
+    "$comment": "Leak danger level, lowest first. Mostly Harmless is the floor (also used for official example keys).",
+    "entries": [
+      {
+        "id": 1,
+        "code": "MOSTLY_HARMLESS",
+        "label": "Mostly Harmless",
+        "description": "範例 key、測試用 key、已知無效的格式"
+      },
+      {
+        "id": 2,
+        "code": "MILD",
+        "label": "有點危險",
+        "description": "低權限 token、可輕易撤銷"
+      },
+      {
+        "id": 3,
+        "code": "DANGEROUS",
+        "label": "危險",
+        "description": "可存取付費 API 或私人程式碼"
+      },
+      {
+        "id": 4,
+        "code": "DONT_PANIC",
+        "label": "DON'T PANIC",
+        "description": "雲端 root、私鑰、正式環境資料庫"
+      }
+    ]
+  },
+  "leakType": {
+    "$comment": "Secret category folded from gitleaks rule ids (B5 owns the rule->type table). defaultLevel is the level when no extra signal applies.",
+    "entries": [
+      {
+        "id": 0,
+        "code": "OTHER",
+        "label": "其他密鑰",
+        "defaultLevel": 2
+      },
+      {
+        "id": 1,
+        "code": "AWS",
+        "label": "AWS access key",
+        "defaultLevel": 4
+      },
+      {
+        "id": 2,
+        "code": "GCP",
+        "label": "Google Cloud key",
+        "defaultLevel": 4
+      },
+      {
+        "id": 3,
+        "code": "AZURE",
+        "label": "Azure key",
+        "defaultLevel": 4
+      },
+      {
+        "id": 4,
+        "code": "GITHUB",
+        "label": "GitHub token",
+        "defaultLevel": 3
+      },
+      {
+        "id": 5,
+        "code": "GITLAB",
+        "label": "GitLab token",
+        "defaultLevel": 3
+      },
+      {
+        "id": 6,
+        "code": "OPENAI",
+        "label": "OpenAI key",
+        "defaultLevel": 3
+      },
+      {
+        "id": 7,
+        "code": "ANTHROPIC",
+        "label": "Anthropic key",
+        "defaultLevel": 3
+      },
+      {
+        "id": 8,
+        "code": "GOOGLE_AI",
+        "label": "Gemini / Google AI key",
+        "defaultLevel": 3
+      },
+      {
+        "id": 9,
+        "code": "SLACK",
+        "label": "Slack token",
+        "defaultLevel": 2
+      },
+      {
+        "id": 10,
+        "code": "DISCORD",
+        "label": "Discord token",
+        "defaultLevel": 2
+      },
+      {
+        "id": 11,
+        "code": "TELEGRAM",
+        "label": "Telegram bot token",
+        "defaultLevel": 2
+      },
+      {
+        "id": 12,
+        "code": "STRIPE",
+        "label": "Stripe key",
+        "defaultLevel": 4
+      },
+      {
+        "id": 13,
+        "code": "PRIVATE_KEY",
+        "label": "私鑰",
+        "defaultLevel": 4
+      },
+      {
+        "id": 14,
+        "code": "JWT",
+        "label": "JWT",
+        "defaultLevel": 2
+      },
+      {
+        "id": 15,
+        "code": "DB_URL",
+        "label": "含密碼的資料庫連線字串",
+        "defaultLevel": 4
+      },
+      {
+        "id": 16,
+        "code": "NPM",
+        "label": "npm token",
+        "defaultLevel": 3
+      },
+      {
+        "id": 17,
+        "code": "HUGGINGFACE",
+        "label": "Hugging Face token",
+        "defaultLevel": 2
+      },
+      {
+        "id": 18,
+        "code": "GENERIC",
+        "label": "通用 API key",
+        "defaultLevel": 2
+      }
+    ]
+  },
+  "leakSource": {
+    "$comment": "Where a leak was seen.",
+    "entries": [
+      {
+        "id": 0,
+        "code": "PASTED",
+        "label": "你貼給 agent 的"
+      },
+      {
+        "id": 1,
+        "code": "AGENT_READ",
+        "label": "agent 在工具結果裡讀到的"
+      },
+      {
+        "id": 2,
+        "code": "SHELL",
+        "label": "shell history"
+      }
+    ]
+  },
+  "source": {
+    "$comment": "Data sources with their own date range in meta.ranges.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "GIT",
+        "label": "本機 git"
+      },
+      {
+        "id": 2,
+        "code": "CLAUDE_TRANSCRIPTS",
+        "label": "Claude Code transcripts（約 30 天）"
+      },
+      {
+        "id": 3,
+        "code": "CLAUDE_HISTORY",
+        "label": "Claude Code history.jsonl（只讀時間）"
+      },
+      {
+        "id": 4,
+        "code": "CODEX",
+        "label": "Codex sessions"
+      },
+      {
+        "id": 5,
+        "code": "SHELL_FISH",
+        "label": "fish history"
+      },
+      {
+        "id": 6,
+        "code": "SHELL_ZSH",
+        "label": "zsh history"
+      },
+      {
+        "id": 7,
+        "code": "SHELL_BASH",
+        "label": "bash history"
+      },
+      {
+        "id": 8,
+        "code": "OTHER_AGENT",
+        "label": "其他 agent adapter"
+      }
+    ]
+  },
+  "module": {
+    "$comment": "Payload modules (top-level keys).",
+    "entries": [
+      {
+        "id": 1,
+        "code": "GIT",
+        "label": "git"
+      },
+      {
+        "id": 2,
+        "code": "AGENT",
+        "label": "agent"
+      },
+      {
+        "id": 3,
+        "code": "SHELL",
+        "label": "shell"
+      },
+      {
+        "id": 4,
+        "code": "SEMANTIC",
+        "label": "semantic"
+      },
+      {
+        "id": 5,
+        "code": "LEAKS",
+        "label": "leaks"
+      }
+    ]
+  },
+  "relationship": {
+    "$comment": "感情狀態 (derived in the web by B3; codes shared with cards and uploads).",
+    "entries": [
+      {
+        "id": 1,
+        "code": "SINGLE",
+        "label": "單身"
+      },
+      {
+        "id": 2,
+        "code": "STEADY",
+        "label": "穩定交往"
+      },
+      {
+        "id": 3,
+        "code": "TRIANGLE",
+        "label": "三角戀"
+      },
+      {
+        "id": 4,
+        "code": "LONG_DISTANCE",
+        "label": "遠距離戀愛"
+      },
+      {
+        "id": 5,
+        "code": "ON_AND_OFF",
+        "label": "藕斷絲連"
+      },
+      {
+        "id": 6,
+        "code": "COMPLICATED",
+        "label": "一言難盡"
+      }
+    ]
+  },
+  "place": {
+    "$comment": "寫 code 地點 (derived by B3 with A4a rules). The eight scenes approved in G1 decision 5 are ids 1-7 and 9; id 8 is deprecated.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "FAST_FOOD_3AM",
+        "label": "凌晨三點的 24 小時速食店"
+      },
+      {
+        "id": 2,
+        "code": "DORM_BUNK",
+        "label": "宿舍上鋪"
+      },
+      {
+        "id": 3,
+        "code": "HACKATHON_FLOOR",
+        "label": "黑客松會場地板"
+      },
+      {
+        "id": 4,
+        "code": "LAST_METRO",
+        "label": "末班捷運"
+      },
+      {
+        "id": 5,
+        "code": "CAFE",
+        "label": "週末咖啡廳"
+      },
+      {
+        "id": 6,
+        "code": "LECTURE_BACKROW",
+        "label": "教室最後一排"
+      },
+      {
+        "id": 7,
+        "code": "AIRPORT_GATE",
+        "label": "機場登機門"
+      },
+      {
+        "id": 8,
+        "code": "OFFICE_DESK",
+        "label": "辦公桌",
+        "deprecated": true
+      },
+      {
+        "id": 9,
+        "code": "LIBRARY_WINDOW",
+        "label": "圖書館靠窗座位"
+      }
+    ]
+  },
+  "shell": {
+    "$comment": "Shell flavours.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "FISH",
+        "label": "fish"
+      },
+      {
+        "id": 2,
+        "code": "ZSH",
+        "label": "zsh"
+      },
+      {
+        "id": 3,
+        "code": "BASH",
+        "label": "bash"
+      }
+    ]
+  },
+  "axis": {
+    "$comment": "Agent persona axes; letter0 is the low end (value <500‰ after thresholds), letter1 the high end.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "ENERGY",
+        "low": "L",
+        "high": "H",
+        "lowName": "Lurker",
+        "highName": "Hyper-chatty"
+      },
+      {
+        "id": 2,
+        "code": "DETAIL",
+        "low": "A",
+        "high": "D",
+        "lowName": "Abstract",
+        "highName": "Detailed"
+      },
+      {
+        "id": 3,
+        "code": "TONE",
+        "low": "M",
+        "high": "F",
+        "lowName": "Mechanical",
+        "highName": "Feeling"
+      },
+      {
+        "id": 4,
+        "code": "PROCESS",
+        "low": "I",
+        "high": "J",
+        "lowName": "Iterative",
+        "highName": "Judging"
+      }
+    ]
+  },
+  "cardKind": {
+    "$comment": "Share card kinds.",
+    "entries": [
+      {
+        "id": 1,
+        "code": "A",
+        "label": "程式人格卡"
+      },
+      {
+        "id": 2,
+        "code": "B",
+        "label": "Agent 人格卡"
+      },
+      {
+        "id": 3,
+        "code": "C",
+        "label": "Agent 評語卡"
+      },
+      {
+        "id": 4,
+        "code": "README",
+        "label": "README 卡"
+      },
+      {
+        "id": 5,
+        "code": "GROUP",
+        "label": "社群卡"
+      },
+      {
+        "id": 6,
+        "code": "LEAK",
+        "label": "Leak 小卡"
+      }
+    ]
+  }
+}

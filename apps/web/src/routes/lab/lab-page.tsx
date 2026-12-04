@@ -3,7 +3,8 @@ import { Field, FieldRow, Switch } from '@/ui'
 
 import { ComponentGallery } from './components'
 import { MotionDemo } from './motion-demo'
-import { ColorTokens, MotionTokens, TypeTokens } from './tokens'
+import { MotionTokens } from './motion-tokens'
+import { ColorTokens, TypeTokens } from './tokens'
 
 export function LabPage() {
   const { reduced, systemReduced, setOverride } = useReducedMotionControl()

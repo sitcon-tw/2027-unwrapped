@@ -1,0 +1,11 @@
+{
+  "votes": {
+    "energy": [3, 0],
+    "detail": [2, 1],
+    "tone": [1, 2],
+    "process": [1, 2]
+  },
+  "type": "LAFJ",
+  "question": "如果答案都能問到，我還需要記住什麼？",
+  "seed": 1337
+}

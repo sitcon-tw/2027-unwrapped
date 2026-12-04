@@ -28,8 +28,8 @@ function ScrollBar({ className, ...props }: ScrollAreaPrimitive.Scrollbar.Props)
     <ScrollAreaPrimitive.Scrollbar
       data-slot="scroll-area-scrollbar"
       className={cn(
-        'flex touch-none p-0.5 opacity-0 transition-opacity duration-exit ease-exit select-none',
-        'data-hovering:opacity-100 data-scrolling:opacity-100 data-scrolling:duration-micro',
+        'flex touch-none p-0.5 opacity-0 transition-opacity duration-exit-fast ease-exit select-none',
+        'data-hovering:opacity-100 data-scrolling:opacity-100 data-scrolling:duration-press',
         'data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:w-2',
         className,
       )}

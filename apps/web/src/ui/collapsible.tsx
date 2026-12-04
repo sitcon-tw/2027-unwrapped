@@ -18,7 +18,7 @@ function CollapsibleTrigger({ className, children, ...props }: CollapsiblePrimit
       {...props}
     >
       {children}
-      <ChevronIcon className="size-5 shrink-0 text-cream-muted transition-transform duration-enter ease-enter group-data-panel-open:rotate-180" />
+      <ChevronIcon className="size-5 shrink-0 text-cream-muted transition-transform duration-ui ease-enter group-data-panel-open:rotate-180" />
     </CollapsiblePrimitive.Trigger>
   )
 }

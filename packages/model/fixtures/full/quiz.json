@@ -1,0 +1,11 @@
+{
+  "votes": {
+    "energy": [2, 1],
+    "detail": [1, 2],
+    "tone": [2, 1],
+    "process": [1, 2]
+  },
+  "type": "LDMJ",
+  "question": "為什麼我總是在凌晨才寫得出 code？",
+  "seed": 4213
+}

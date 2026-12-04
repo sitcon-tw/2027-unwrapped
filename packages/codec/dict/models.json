@@ -1,0 +1,166 @@
+{
+  "$comment": "Model families. match = glob patterns tried in order against the lower-cased model id; more specific families are listed before broader ones only by priority field. Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 0,
+      "key": "other",
+      "name": "Other",
+      "vendor": "other",
+      "match": [],
+      "priority": 0
+    },
+    {
+      "id": 1,
+      "key": "claude-opus",
+      "name": "Claude Opus",
+      "vendor": "anthropic",
+      "match": ["claude-opus-*", "claude-*-opus-*", "opus"],
+      "priority": 0
+    },
+    {
+      "id": 2,
+      "key": "claude-sonnet",
+      "name": "Claude Sonnet",
+      "vendor": "anthropic",
+      "match": ["claude-sonnet-*", "claude-*-sonnet-*", "sonnet"],
+      "priority": 0
+    },
+    {
+      "id": 3,
+      "key": "claude-haiku",
+      "name": "Claude Haiku",
+      "vendor": "anthropic",
+      "match": ["claude-haiku-*", "claude-*-haiku-*", "haiku"],
+      "priority": 0
+    },
+    {
+      "id": 4,
+      "key": "claude-fable",
+      "name": "Claude Fable",
+      "vendor": "anthropic",
+      "match": ["claude-fable-*"],
+      "priority": 0
+    },
+    {
+      "id": 5,
+      "key": "gpt-5",
+      "name": "GPT-5",
+      "vendor": "openai",
+      "match": ["gpt-5*"],
+      "priority": 0
+    },
+    {
+      "id": 6,
+      "key": "gpt-5-codex",
+      "name": "GPT-5 Codex",
+      "vendor": "openai",
+      "match": ["gpt-5*-codex*", "codex-*"],
+      "priority": 10
+    },
+    {
+      "id": 7,
+      "key": "gpt-4",
+      "name": "GPT-4 family",
+      "vendor": "openai",
+      "match": ["gpt-4*"],
+      "priority": 0
+    },
+    {
+      "id": 8,
+      "key": "o-series",
+      "name": "OpenAI o-series",
+      "vendor": "openai",
+      "match": ["o1*", "o3*", "o4*"],
+      "priority": 0
+    },
+    {
+      "id": 9,
+      "key": "gpt-oss",
+      "name": "gpt-oss",
+      "vendor": "openai",
+      "match": ["gpt-oss-*"],
+      "priority": 0
+    },
+    {
+      "id": 10,
+      "key": "gemini-pro",
+      "name": "Gemini Pro",
+      "vendor": "google",
+      "match": ["gemini-*-pro*"],
+      "priority": 0
+    },
+    {
+      "id": 11,
+      "key": "gemini-flash",
+      "name": "Gemini Flash",
+      "vendor": "google",
+      "match": ["gemini-*-flash*"],
+      "priority": 0
+    },
+    {
+      "id": 12,
+      "key": "grok",
+      "name": "Grok",
+      "vendor": "xai",
+      "match": ["grok-*"],
+      "priority": 0
+    },
+    {
+      "id": 13,
+      "key": "deepseek",
+      "name": "DeepSeek",
+      "vendor": "deepseek",
+      "match": ["deepseek-*"],
+      "priority": 0
+    },
+    {
+      "id": 14,
+      "key": "qwen",
+      "name": "Qwen",
+      "vendor": "alibaba",
+      "match": ["qwen*"],
+      "priority": 0
+    },
+    {
+      "id": 15,
+      "key": "kimi",
+      "name": "Kimi",
+      "vendor": "moonshot",
+      "match": ["kimi-*", "moonshot-*"],
+      "priority": 0
+    },
+    {
+      "id": 16,
+      "key": "glm",
+      "name": "GLM",
+      "vendor": "zhipu",
+      "match": ["glm-*"],
+      "priority": 0
+    },
+    {
+      "id": 17,
+      "key": "llama",
+      "name": "Llama",
+      "vendor": "meta",
+      "match": ["llama*"],
+      "priority": 0
+    },
+    {
+      "id": 18,
+      "key": "mistral",
+      "name": "Mistral",
+      "vendor": "mistral",
+      "match": ["mistral-*", "codestral-*", "devstral-*"],
+      "priority": 0
+    },
+    {
+      "id": 19,
+      "key": "local",
+      "name": "Local model",
+      "vendor": "local",
+      "match": [],
+      "priority": 0
+    }
+  ]
+}
