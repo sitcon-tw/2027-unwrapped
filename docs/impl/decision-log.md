@@ -124,3 +124,7 @@
 - **伺服器產圖（B6a）合併**：README 卡與 OG 圖都很完整。文字一律轉成 path，camo 不需要字型就能顯示。刪除後回 410，並且讓快取失效。
   - 若前面有 CDN，刪除後需要 purge（已寫進 D4 部署文件）。
   - Docker image 只在 CI 上 build。
+- **卡片模板（C6a）合併**：A、B、C 在 9:16 與 4:5 都和 CONCEPT 幾乎一致。
+  - 修正：使用者寫的問題（上限 80 字）在自己的卡上絕不截斷，改成自動縮字、可以多行；評語與名人名稱比照辦理。pill 要有保證的對比底色（≥4.5:1）。
+  - UTM 統一：`utm_source=unwrapped`；medium 分成 `card`（圖片或 QR）、`link`（/s 連結預覽）、`readme`；`utm_content=card-<kind>`。伺服器的轉址也已改成這組。
+  - 片尾到卡片頁的 morph 由 C4 接上（`cardsNavigation()` 與 view transition，不支援時改用 crossfade）。
