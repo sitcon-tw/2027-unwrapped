@@ -239,7 +239,9 @@ sitcon.org 上的任何腳本（包括 GTM、Pixel 的 tag）都能讀取同源�
 - **Web Storage 不放任何敏感值**：刪除 token、payload 字串、雙胞胎憑證、身分 token、非白名單後端的確認紀錄，一律只放在記憶體裡。重新整理頁面就會遺失，這是刻意的取捨。
   - 刪除：給使用者一條刪除連結（token 放在 hash 裡）讓他自己保存，或者用 GitHub 重新登入，由 HMAC(github id) 驗證身分後刪除。
   - 只有白名單內的後端選擇，可以存進 localStorage。
-- **GTM 只在沒有個人資料的頁面載入**：首頁（`/`）與隱私頁（`/privacy`）。
+- **預設不載入 GTM**（coordinator 決定）：`config.json` 不設 `gtmId`。GTM 無法卸載，若在首頁載入，離開首頁時只能整頁重新載入，會破壞首頁到開始流程的連續轉場。若 SITCON 堅持要用 GTM，設定 `gtmId` 後只會在 `/` 與 `/privacy` 載入，代價是離開這兩頁時整頁重新載入。
+- **成效改用第一方計數**：`landing`（帶 utm_content）、`share_click`、`card_download`、`cta_click`。CTA 連到 sitcon.org 時加上 UTM，轉換由 sitcon.org 自己的 GTM 在它的頁面上量測。keepalive 請求用 `text/plain`，屬於 CORS simple request，不需要 preflight。
+- **（若啟用 GTM）只在沒有個人資料的頁面載入**：首頁（`/`）與隱私頁（`/privacy`）。
   - 載入前先清掉網址參數。
   - 請 SITCON 網站組把 Pixel 的 autoConfig 與自動進階比對關掉。
   - 只送 PageView。UTM 落地流量照樣能在首頁量到。
