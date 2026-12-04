@@ -106,6 +106,7 @@ export const MetaKey = {
   ranges: 6,
   dicts: 7,
   year: 8,
+  collectSeconds: 9,
 } as const
 
 /** `[source, firstDay, lastDay]`: actual data range of one source (codes.json `source`). */
@@ -141,6 +142,8 @@ export interface Meta {
   [MetaKey.dicts]: DictVersions
   /** Year covered; 2026 for this edition. */
   [MetaKey.year]: Uint
+  /** Wall-clock seconds from `collect` start to `finalize` end (prologue "花了 {seconds} 秒"). */
+  [MetaKey.collectSeconds]: Uint
 }
 
 // ---------------------------------------------------------------------------
@@ -161,12 +164,14 @@ export const GitKey = {
   burstiness: 11,
   fixes: 12,
   reverts: 13,
-  forcePushes: 14,
+  // 14 is retired (was forcePushes; dropped by G1 decision 2). Never reuse it.
   tzOffsets: 15,
   sessions: 16,
   weekly: 17,
   repos: 18,
   topRepos: 19,
+  tzChanges: 20,
+  halfHours: 21,
 } as const
 
 /** `[language, permille of changed lines]`. */
@@ -180,6 +185,8 @@ export const GitSessionKey = {
   longestMinutes: 2,
   weekend: 3,
   count: 4,
+  crossDayBursts: 5,
+  longestDaytimeMinutes: 6,
 } as const
 
 /** Coding sessions: consecutive commits no more than 2 hours apart. Inputs to coding-place. */
@@ -194,6 +201,10 @@ export interface GitSessions {
   [GitSessionKey.weekend]: Permille
   /** Number of sessions. */
   [GitSessionKey.count]: Uint
+  /** Sessions that are a burst (>= 5 commits in 30 min) and cross local midnight ("一天之內爆發又跨日"). */
+  [GitSessionKey.crossDayBursts]: Uint
+  /** Longest session that starts Mon-Fri 08:00-17:59 local, in minutes ("平日白天，一坐就是 N 小時"). */
+  [GitSessionKey.longestDaytimeMinutes]: Uint
 }
 
 export const GitReposKey = {
@@ -201,6 +212,7 @@ export const GitReposKey = {
   created: 1,
   revived: 2,
   alternation: 3,
+  switches: 4,
 } as const
 
 /** Repo-level counters for relationship-status. */
@@ -213,6 +225,11 @@ export interface GitRepos {
   [GitReposKey.revived]: Uint
   /** Share of active weeks where the top two repos both had commits and together made >= 80%. */
   [GitReposKey.alternation]: Permille
+  /**
+   * Chronological switches between the top two repos: walk the user's commits to those two repos
+   * in time order and count how often consecutive commits change repo ("兩個 repo 輪流，換了 N 次").
+   */
+  [GitReposKey.switches]: Uint
 }
 
 /** One of the top-3 repos by commits: `[hash, firstDay, hottestMonth, longestStreakDays, commits]`. */
@@ -253,8 +270,6 @@ export interface GitModule {
   [GitKey.fixes]: Uint
   /** Revert commits. */
   [GitKey.reverts]: Uint
-  /** Force pushes inferred from reflogs; null when no reflog was readable. */
-  [GitKey.forcePushes]: Uint | null
   /** Commits per UTC offset, descending by commits, at most 8. */
   [GitKey.tzOffsets]: readonly OffsetCount[]
   /** Session features for coding-place. */
@@ -265,6 +280,10 @@ export interface GitModule {
   [GitKey.repos]: GitRepos
   /** Top repos by commits, at most 3, descending. */
   [GitKey.topRepos]: readonly RepoJourney[]
+  /** Times the UTC offset changed between chronologically consecutive commits. */
+  [GitKey.tzChanges]: Uint
+  /** Commits per local half hour (00:00, 00:30, ... 23:30), all weekdays, 48 entries. */
+  [GitKey.halfHours]: readonly Uint[]
 }
 
 // ---------------------------------------------------------------------------
@@ -446,8 +465,11 @@ export interface SemanticModule {
   [SemanticKey.collab]: readonly CodeCount[]
   /** Question types among sampled questions (codes.json `question`), descending. */
   [SemanticKey.questions]: readonly CodeCount[]
-  /** Exactly three one-line verdicts about the user, each <= 40 graphemes. Untrusted text. */
-  [SemanticKey.verdicts]: readonly [string, string, string]
+  /**
+   * Up to three one-line verdicts about the user, each <= 40 graphemes. The agent writes three;
+   * finalize drops any it rejects, so 0..3 remain. Untrusted text.
+   */
+  [SemanticKey.verdicts]: readonly string[]
   /** The agent's read of the F and J axes. */
   [SemanticKey.axes]: SemanticAxes
   /** How many items each task had. */
@@ -507,6 +529,8 @@ export const LIMITS = {
   hourWeek: 168,
   weeks: 53,
   hours: 24,
+  halfHours: 48,
+  verdicts: 3,
   angerBuckets: 6,
   maxNonce: 4294967295,
   maxRepoHash: 2 ** 48 - 1,

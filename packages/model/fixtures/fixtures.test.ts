@@ -77,6 +77,10 @@ describe('fixtures', () => {
     expect(items.filter((i) => i[1] === 0).reduce((a, i) => a + i[4]!, 0)).toBe(7)
     expect(items.filter((i) => i[1] === 1).reduce((a, i) => a + i[4]!, 0)).toBe(16)
     expect((shell['2'] as unknown[][])[0]).toEqual(['gti', 1, 31])
+    expect(p['0']!['9']).toBe(30) // "花了 30 秒"
+    expect((git['18'] as Record<string, number>)['4']).toBeGreaterThan(0) // triangle switches
+    expect(git['14']).toBeUndefined() // force pushes retired (G1 decision 2)
+    expect(p['0']!['2']).toBeGreaterThanOrEqual(10_000_000) // nonce has >= 8 digits
   })
 
   it('repo hashes in full match the public repo and hide the private one', async () => {
@@ -125,6 +129,25 @@ describe('validator rejects', () => {
     const q = full()
     ;(q['4']!['5'] as string[])[1] = '去 https://example.com 看'
     expect(issues(q)).toContain('/4/5/1')
+  })
+  it('the retired force-push key 14', () => {
+    const p = full()
+    p['1']!['14'] = 3
+    expect(issues(p)).toContain('/1/14')
+  })
+  it('half-hour histogram that disagrees with hourWeek', () => {
+    const p = full()
+    const half = p['1']!['21'] as number[]
+    half[0] = half[0]! + 1
+    expect(issues(p)).toContain('/1/21/0')
+  })
+  it('accepts 0..3 verdicts but not 4', () => {
+    const p = full()
+    p['4']!['5'] = []
+    expect(validatePayloadJson(p)).toEqual([])
+    const q = full()
+    q['4']!['5'] = ['一', '二', '三', '四']
+    expect(issues(q)).toContain('/4/5')
   })
   it('overlong out-of-dictionary command names', () => {
     const p = full()

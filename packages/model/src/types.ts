@@ -86,6 +86,12 @@ export interface GitHubSnapshot {
   name: string | null
   /** Avatar URL (not drawn on cards; reserved for the settings page). */
   avatarUrl: string
+  /**
+   * Verified emails from `user:email`, primary first, always including the
+   * `…@users.noreply.github.com` address. Only used to prefill the prompt's `--emails`
+   * (F2/F3); memory only, never uploaded or persisted.
+   */
+  emails: string[]
   /** Year the calendar covers (2026). */
   year: number
   /** Contribution calendar of `year`: one count per day starting at `firstDay`. */
@@ -199,6 +205,11 @@ export interface ViewModelMeta {
   }
   /** "答案數": agent replies when agent data exists, else commits; null when neither. */
   answers: { count: number; source: 'agent' | 'git' } | null
+  /**
+   * Interlude 2.0 "今年你幾乎都自己來": true when there is a payload but no agent module.
+   * Not one of the 21 stories; the player inserts it after X2 and then jumps to X3.
+   */
+  soloInterlude: boolean
 }
 
 export interface FirstAnswerVM {
@@ -209,10 +220,14 @@ export interface FirstAnswerVM {
 }
 
 export interface YearInAnswersVM {
+  /** Local git commits, or GitHub contributions when there is no git module (see `source`). */
   commits: number
-  activeDays: number
-  linesAdded: number
-  linesDeleted: number
+  source: 'git' | 'github'
+  /** null when source is 'github'. */
+  activeDays: number | null
+  /** null when source is 'github' (storyboard 1.2: lines are not shown). */
+  linesAdded: number | null
+  linesDeleted: number | null
   /** Easter egg; null when fewer than 42 commits. */
   commit42: LocalMoment | null
   /** Easter egg; null when fewer than 42 agent messages or no agent. */
@@ -240,6 +255,8 @@ export interface TechAgeVM {
   birthYear: number
   /** The two oldest heavy contributors, e.g. make and vim. */
   culprits: [{ name: string; born: number }, { name: string; born: number }]
+  /** How many tools and languages had a birth year (skip below 3). */
+  scored: number
 }
 
 export type RelationshipCode =
@@ -247,10 +264,13 @@ export type RelationshipCode =
 export interface RelationshipVM {
   code: RelationshipCode
   /** The raw signal that decided it, for the one-line explanation. */
-  evidence: {
-    kind: 'created' | 'alternation' | 'languages' | 'revived' | 'force-revert' | 'steady'
-    value: number
-  }
+  evidence:
+    | { kind: 'created'; count: number } // SINGLE: git 18.1
+    | { kind: 'top-repo-share'; pct: number } // STEADY: topRepos[0].commits / commits, percent
+    | { kind: 'switches'; count: number } // TRIANGLE: git 18.4
+    | { kind: 'languages'; count: number } // LONG_DISTANCE: git 8
+    | { kind: 'revived'; count: number } // ON_AND_OFF: git 18.2
+    | { kind: 'reverts'; revert: number } // COMPLICATED: git 13 (revert only, G1 decision 2)
 }
 
 export interface RepoJourneyVM {
@@ -278,7 +298,7 @@ export interface CommandPlaylistVM {
   top: CommandVM[]
   /** Four options for the guess quiz: the true #1 plus three others from the top 10, shuffled by seed. */
   guessOptions: CommandVM[]
-  /** Biggest typo, e.g. gti -> git 31 times; null when none. */
+  /** Biggest typo, e.g. gti -> git 31 times; null when none or fewer than 3. */
   topTypo: { typed: string; intended: string; count: number } | null
   typoTotal: number
   /** History limits to footnote. */
@@ -293,13 +313,20 @@ export type PlaceCode =
   | 'CAFE'
   | 'LECTURE_BACKROW'
   | 'AIRPORT_GATE'
-  | 'OFFICE_DESK'
+  | 'LIBRARY_WINDOW'
+/** The eight scenes of G1 decision 5 (codes.json `place`; id 8 OFFICE_DESK is deprecated). */
 export interface CodingPlaceVM {
   code: PlaceCode
   /** Strength of the association, 0..1000; the section is missing ('weak-signal') below the A4a threshold. */
   strength: Permille
-  /** Which feature carried it, e.g. hour 3 or tz change. */
-  because: 'hour' | 'weekday' | 'tz-change' | 'burst' | 'cross-midnight'
+  /**
+   * Value for the evidence sentence, by place:
+   * FAST_FOOD_3AM pct (halfHours 02..09), HACKATHON_FLOOR count (sessions.crossDayBursts),
+   * LAST_METRO pct (halfHours 46,47,0), LIBRARY_WINDOW hours (sessions.longestDaytimeMinutes / 60),
+   * AIRPORT_GATE count (tzOffsets.length - 1), CAFE pct (weekend 12:00-17:59 from hourWeek);
+   * DORM_BUNK and LECTURE_BACKROW sentences have no number.
+   */
+  evidence: { pct: number } | { count: number } | { hours: number } | null
 }
 
 export interface TimeMachineVM {
@@ -310,30 +337,56 @@ export interface TimeMachineVM {
   byYear: { year: number; total: number }[]
 }
 
-/** The six celebrity features, user side, raw then standardized. */
-export type CelebrityFeature =
-  'lateNight' | 'burstiness' | 'volume' | 'revision' | 'breadth' | 'collaboration'
+/** The six celebrity features; names match packages/content/data/celebrities.json `scores`. */
+export type CelebrityFeature = 'night' | 'burst' | 'volume' | 'iterate' | 'breadth' | 'collab'
+export const CELEBRITY_FEATURES = ['night', 'burst', 'volume', 'iterate', 'breadth', 'collab'] as const
+
+/** Five-level score 1..5, or null when unknown (no source found, or no data on the user side). */
+export type FeatureScore = 1 | 2 | 3 | 4 | 5 | null
+/** Six scores; null dimensions are skipped by the matcher. */
+export type FeatureScores = Record<CelebrityFeature, FeatureScore>
+
+/**
+ * A reason on the A card / story 1.10. Only features where BOTH the user and the celebrity
+ * have a score can be reasons, so `feature` never refers to a null dimension.
+ */
+export interface CelebrityReason {
+  feature: CelebrityFeature
+  /** Shared direction: both z-scores high or both low. */
+  direction: 'high' | 'low'
+}
+
+export interface CelebrityMatch {
+  celebrityId: string
+  name: string
+  field: string
+  era: string
+  /**
+   * Cosine similarity over the dimensions both sides have, mapped to 0..1000 ("87%").
+   * Requires at least 3 shared dimensions; otherwise the celebrity is not ranked.
+   */
+  similarity: Permille
+  /** Dimensions used for this pair (non-null on both sides). */
+  dimensions: CelebrityFeature[]
+  /** The two shared dimensions with the largest z(u,j)·z(c,j). */
+  reasons: [CelebrityReason, CelebrityReason]
+  /** Sourced anecdote id from the celebrity table. */
+  anecdoteId: string
+}
+
 export interface CelebrityMatchVM {
-  /** Raw user features (data-matrix rows M-G10, M-G11, M-G1, M-G12/M-G13, M-G9, M-H6). */
+  /**
+   * User raw features (data-matrix rows M-G10, M-G11, M-G1, M-G12/M-G13, M-G9, M-H6);
+   * `collab` is null without GitHub.
+   */
   raw: Record<CelebrityFeature, number | null>
+  /** User five-level scores after calibration; null where raw is null. */
+  scores: FeatureScores
   /** Top 3 matches, descending. */
-  matches: {
-    celebrityId: string
-    name: string
-    field: string
-    era: string
-    /** Cosine similarity mapped to 0..1000 for display ("87%"). */
-    similarity: Permille
-    /** Two features with the largest z(u)·z(c). */
-    reasons: [CelebrityFeature, CelebrityFeature]
-    /** Sourced anecdote id from the celebrity table. */
-    anecdoteId: string
-  }[]
+  matches: CelebrityMatch[]
 }
 
 export interface AgentLineupVM {
-  /** 'solo' = no agent data: the single "今年你幾乎都自己來" page. */
-  mode: 'agents' | 'solo'
   agents: { id: number; name: string; sessions: number; messages: number; replies: number }[]
   models: { id: number; name: string; replies: number }[]
   sessions: number
@@ -345,11 +398,14 @@ export interface AgentLineupVM {
 export interface AngerReasonsVM {
   /** Reasons descending; share of sampled angry messages. */
   reasons: { code: string; id: number; share: Permille; count: number }[]
-  /** Peak 2-hour window and its rate relative to daytime (10-18), e.g. 3.0x; null when flat. */
+  /**
+   * Peak 2-hour window and its anger rate (angry / messages per hour) relative to daytime,
+   * defined by B3 as 10:00-17:59 local; null when the ratio is below 1.5.
+   */
   peak: { fromHour: number; toHour: number; ratio: number } | null
   /** Reason x bucket for the optional cross chart. */
   cross: { id: number; buckets: number[] }[]
-  /** Longest "鬼打牆" run; null without agent module. */
+  /** Longest "鬼打牆" run; null without agent module or below 4. */
   longestLoop: number | null
   sampleSize: number
 }
@@ -375,10 +431,19 @@ export interface MostlyHarmlessVM {
   months: number[]
 }
 
+/**
+ * Where the dot sits on one axis. Data-derived positions are continuous permille;
+ * quiz-derived positions are one of four steps given by the number of high-letter votes
+ * (0 = 3:0 low, 1 = 2:1, 2 = 1:2, 3 = 0:3 high). Draw quiz steps at 125/375/625/875‰.
+ */
+export type AxisPosition =
+  | { kind: 'data'; permille: Permille }
+  | { kind: 'quiz'; highVotes: 0 | 1 | 2 | 3 }
+
 export interface AxisVM {
   axis: AxisKey
-  /** Position 0..1000 from the low letter (L/A/M/I) to the high letter (H/D/F/J). */
-  position: Permille
+  /** From the low letter (L/A/M/I) to the high letter (H/D/F/J). */
+  position: AxisPosition
   letter: 'H' | 'L' | 'D' | 'A' | 'M' | 'F' | 'I' | 'J'
   /** Raw inputs that fed it, for debugging and the calibration report. */
   inputs: Record<string, number>
@@ -392,33 +457,40 @@ export interface AgentPersonaVM {
   axes: [AxisVM, AxisVM, AxisVM, AxisVM]
   /** Quiz result when both exist, with the letters that differ. */
   quizCompare: { quizCode: PersonaCode; differing: AxisKey[] } | null
-  /** Self-reported MBTI from selections; null if not given. */
+  /** Self-reported MBTI from selections (entered on the card page only); null if not given. */
   selfMbti: string | null
 }
 
+/**
+ * What the view-model knows about the twin story: only the vector to upload. Live state
+ * (joined, waiting, matched, declined) comes from `StoryServices.twin` at render time.
+ */
 export interface UniverseTwinVM {
-  /** Feature vector the user may upload (i16 values). */
+  /** Feature vector to upload, 32 x i16 (order defined by B3). */
   vector: number[]
-  /** Match from the backend once joined; null while waiting or not joined. */
-  match: { city: string; giftCommand: string; similarity: Permille } | null
-  status: 'not-joined' | 'waiting' | 'matched'
+  /** Gift command suggestion: the user's own top command id from commands.json; null without shell. */
+  giftCommand: number | null
 }
 
 export interface ThreeWhysVM {
-  /** Questions asked (C card centre). */
+  /** Questions asked (C card centre), agent 5. */
   questions: number
-  /** Share of "why" questions; semantic sample if available, else lexicon. */
-  why: { share: Permille; source: 'semantic' | 'lexicon' }
-  /** "你確定嗎" count. */
+  /**
+   * "Why" questions. semantic: share = WHY / sample (semantic 4, 7.2); lexicon fallback:
+   * share = whyLex / questions (agent 15, 5). `count` = round(share × questions) drives the
+   * cheese holes (min(count, 42)).
+   */
+  why: { share: Permille; count: number; source: 'semantic' | 'lexicon' }
+  /** "你確定嗎" count: lexicon only (agent 16), same with or without semantic. */
   confirms: number
-  /** Overrides of the agent's proposal. */
+  /** Overrides of the agent's proposal: lexicon only (agent 17), same with or without semantic. */
   overrides: number
 }
 
 export interface AgentVerdictVM {
   /** 'agent' = three verdicts to choose from; 'own-question' = no agent, use the user's question. */
   mode: 'agent' | 'own-question'
-  /** Exactly three when mode is 'agent'. Untrusted text: render escaped. */
+  /** 1..3 when mode is 'agent' (finalize may have dropped some). Untrusted text: render escaped. */
   verdicts: string[]
   answers: { count: number; source: 'agent' | 'git' } | null
   agentName: string | null
@@ -434,7 +506,8 @@ export interface BringYourQuestionVM {
 /** Everything every story and card needs, grouped by story. */
 export interface ViewModel {
   meta: ViewModelMeta
-  'prologue-computing': Section<{ seconds: number }>
+  /** seconds = meta.collectSeconds, or 30 with source 'default' when there is none. */
+  'prologue-computing': Section<{ seconds: number; source: 'collector' | 'default' }>
   'first-answer': Section<FirstAnswerVM>
   'year-in-answers': Section<YearInAnswersVM>
   'universe-composition': Section<UniverseCompositionVM>
@@ -469,7 +542,8 @@ export interface CardsVM {
   A: Section<{
     celebrity: { name: string; field: string; era: string }
     similarity: Permille
-    reasons: [CelebrityFeature, CelebrityFeature]
+    /** Never a null dimension (see CelebrityReason). */
+    reasons: [CelebrityReason, CelebrityReason]
     commits: number
     topLanguage: { name: string; share: Permille } | null
     lateNight: Permille
@@ -609,6 +683,44 @@ export interface StoryProps {
   reducedMotion: boolean
   /** Interactive stories call this when the user finished (advances the player). */
   onInteractiveDone(): void
+  /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
+  services: StoryServices
+}
+
+/** Request body of POST /v1/twins (openapi `TwinJoin`). */
+export interface TwinJoinRequest {
+  vector: number[]
+  ageConfirmed: true
+  /** City code from the fixed list (three uppercase letters). */
+  city: string
+  /** commands.json id the user gifts. */
+  giftCommand: number
+}
+
+/**
+ * Twin opt-in state (story 2.6). `declined` is persisted in sessionStorage so the story is
+ * skipped on replays; the delete token lives with the upload record, never here.
+ */
+export type TwinState =
+  | { status: 'not-joined' }
+  | { status: 'declined' }
+  | { status: 'joining' }
+  | { status: 'waiting'; id: string }
+  | { status: 'matched'; id: string; match: { city: string; giftCommand: number; similarity: Permille } }
+  | { status: 'error'; problem: string }
+
+/** What stories may use beyond the ViewModel. Read-only state plus a few actions. */
+export interface StoryServices {
+  /** From /v1/meta; all false when offline. */
+  features: BackendFeatures
+  backendStatus: BackendSlice['status']
+  twin: TwinState
+  /** POST /v1/twins; records the upload in the uploads slice. Resolves with the new state. */
+  joinTwin(req: TwinJoinRequest): Promise<TwinState>
+  /** Remember "no thanks" for this session. */
+  declineTwin(): void
+  /** GET /v1/twins/{id} to re-check a waiting twin. */
+  refreshTwin(): Promise<TwinState>
 }
 
 export interface StoryDefinition {
@@ -638,7 +750,7 @@ export interface PayloadSlice {
   payload: Payload | null
   /** Decode error kind from the codec, if any. */
   error: string | null
-  /** Nonce the prompt generator issued in this session. */
+  /** Nonce the prompt generator issued in this session: at least 8 random digits. */
   expectedNonce: number | null
   /** Nickname typed when not using GitHub. */
   nickname: string | null
@@ -657,6 +769,11 @@ export interface QuizSlice {
   result: QuizResult | null
 }
 
+/** Twin opt-in, see TwinState. Only `declined` is persisted (sessionStorage). */
+export interface TwinSlice {
+  state: TwinState
+}
+
 export interface SelectionsSlice {
   /** Index (0..2) of the chosen verdict for card C. */
   verdictIndex: number | null
@@ -664,7 +781,7 @@ export interface SelectionsSlice {
   question: string | null
   /** Opt-in: show the question on the wall. */
   questionToWall: boolean
-  /** Self-reported MBTI, e.g. "INFP". */
+  /** Self-reported MBTI, e.g. "INFP". Entered on the card page only (G1 decision 3). */
   selfMbti: string | null
 }
 
@@ -709,6 +826,7 @@ export interface StoreState {
   selections: SelectionsSlice
   backend: BackendSlice
   uploads: UploadsSlice
+  twin: TwinSlice
 }
 
 // ===========================================================================

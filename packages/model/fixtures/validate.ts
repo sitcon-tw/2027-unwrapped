@@ -160,6 +160,7 @@ const meta = map({
   6: array(tuple(dict('source'), uint, uint)),
   7: array(uint, 7, 7),
   8: uint,
+  9: int(0, 86400),
 })
 
 const git = map({
@@ -177,12 +178,13 @@ const git = map({
   11: int(-1000, 1000),
   12: uint,
   13: uint,
-  14: nullable(uint),
   15: all(array(tuple(offset, uint), 0, 8), sortedDesc(1)),
-  16: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint }),
+  16: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint, 5: uint, 6: uint }),
   17: array(uint, 53, 53),
-  18: map({ 0: uint, 1: uint, 2: uint, 3: permille }),
+  18: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint }),
   19: all(array(tuple(int(0, 2 ** 48 - 1), uint, month, uint, uint), 0, 3), sortedDesc(4)),
+  20: uint,
+  21: array(uint, 48, 48),
 })
 
 const agent = map({
@@ -234,7 +236,7 @@ const semantic = map({
   2: array(tuple(dict('anger'), array(uint, 6, 6))),
   3: codeCount('collab'),
   4: codeCount('question'),
-  5: array(text(1, 200), 3, 3),
+  5: array(text(1, 200), 0, 3),
   6: tuple(permille, permille),
   7: tuple(uint, uint, uint),
   8: int(800, 1000),
@@ -279,6 +281,24 @@ function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void
     const commits = g['0'] as number
     if (sum(g['4'] as number[]) !== commits) fail(out, '/1/4', 'hourWeek must sum to commits')
     if (sum(g['17'] as number[]) !== commits) fail(out, '/1/17', 'weekly must sum to commits')
+    const hw = g['4'] as number[]
+    const half = g['21'] as number[]
+    for (let h = 0; h < 24; h++) {
+      let hour = 0
+      for (let wd = 0; wd < 7; wd++) hour += hw[wd * 24 + h] ?? 0
+      if ((half[2 * h] ?? 0) + (half[2 * h + 1] ?? 0) !== hour)
+        fail(
+          out,
+          `/1/21/${2 * h}`,
+          `half hours ${2 * h},${2 * h + 1} must sum to hour ${h} of hourWeek`,
+        )
+    }
+    const sessions = g['16'] as Record<string, number>
+    if ((sessions['5'] ?? 0) > (sessions['0'] ?? 0)) fail(out, '/1/16/5', 'crossDayBursts > bursts')
+    if ((sessions['6'] ?? 0) > (sessions['2'] ?? 0))
+      fail(out, '/1/16/6', 'longestDaytimeMinutes > longestMinutes')
+    const tz = (g['15'] as number[][]).length
+    if (tz <= 1 && (g['20'] as number) > 0) fail(out, '/1/20', 'tzChanges > 0 with a single offset')
     if (sum((g['7'] as number[][]).map((x) => x[1] ?? 0)) > 1000)
       fail(out, '/1/7', 'language shares exceed 1000')
     if (commits >= 42 !== (g['6'] !== null))
@@ -382,6 +402,8 @@ export function validateGitHubJson(value: unknown): Issue[] {
   const out: Issue[] = []
   const g = value as Record<string, unknown>
   if (typeof g !== 'object' || g === null) return [{ path: '', message: 'expected object' }]
+  if (!Array.isArray(g.emails) || g.emails.some((e) => typeof e !== 'string' || !e.includes('@')))
+    fail(out, '/emails', 'expected an array of emails')
   for (const k of ['login', 'avatarUrl', 'fetchedAt'])
     if (typeof g[k] !== 'string' || g[k].length === 0)
       fail(out, `/${k}`, 'expected non-empty string')

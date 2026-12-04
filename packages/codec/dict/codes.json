@@ -1,6 +1,6 @@
 {
   "$comment": "All classification codes. Each section is its own id space; ids are append-only and never reused. `code` is the stable string used in label files and the rubric; `label`/`example` are reference wording only, UI copy lives in packages/content/copy.",
-  "version": 1,
+  "version": 2,
   "anger": {
     "$comment": "Reason behind a frustrated message (semantic task `anger`). id 0 = other / not angry after all.",
     "entries": [
@@ -439,7 +439,7 @@
     ]
   },
   "place": {
-    "$comment": "寫 code 地點 (derived by B3 using A4a rules; provisional until A5/E1 confirm the eight scenes).",
+    "$comment": "寫 code 地點 (derived by B3 with A4a rules). The eight scenes approved in G1 decision 5 are ids 1-7 and 9; id 8 is deprecated.",
     "entries": [
       {
         "id": 1,
@@ -479,7 +479,13 @@
       {
         "id": 8,
         "code": "OFFICE_DESK",
-        "label": "辦公桌"
+        "label": "辦公桌",
+        "deprecated": true
+      },
+      {
+        "id": 9,
+        "code": "LIBRARY_WINDOW",
+        "label": "圖書館靠窗座位"
       }
     ]
   },
