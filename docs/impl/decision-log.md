@@ -58,3 +58,8 @@
   - 外部 PR 的定義是 `is:pr author:X -user:X`，算 merge 數時再加 `is:merged`。組織 repo 也算外部貢獻，這符合「開源貢獻」的精神。
   - `StoryServices`（雙胞胎的 API 與狀態）由 B8 負責；app 啟動時的初始化也由 B8 接上。
   - GTM 的 id 從 `config.json` 的 `gtmId` 讀，沒有這個欄位就不載入 GTM。
+- **StoryPlayer（B2）的 11 項決定**：
+  - 9 項接受，其中包括：往回翻時跳過換幕卡；手機比例比 9:16 更窄長時，stories 填滿整個螢幕，和 IG 一樣；不做 focus trap。
+  - 第 2 項改回 storyboard 的設計：互動頁等待超過 8 秒才讓進度條開始呼吸。先讓人讀題，不催促。
+  - 第 5 項加上 `StoryProps.active`：下一張 story 會先在背景 mount 以預熱，副作用只能在 `active` 時啟動。
+- **`/story` 路由的整合交給 C2a**：VM（B3）、services（B8）、宇宙（B1）與 registry 由它接起來。
