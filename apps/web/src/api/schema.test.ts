@@ -1,7 +1,6 @@
 // @vitest-environment node
 // The generated types must match docs/contracts/openapi.yaml. Regenerate with:
-//   pnpm --filter web exec openapi-typescript ../../docs/contracts/openapi.yaml -o src/api/schema.gen.ts
-//   pnpm exec prettier --write apps/web/src/api/schema.gen.ts
+//   pnpm --filter web gen:api
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
