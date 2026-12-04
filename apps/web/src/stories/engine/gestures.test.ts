@@ -5,9 +5,13 @@ import {
   gesture,
   isTextEntry,
   lockAxis,
+  type PointerSample,
+  pushSample,
+  releaseVelocity,
   shouldDismiss,
   swipeOutcome,
   tapZone,
+  VELOCITY_WINDOW_MS,
 } from './gestures'
 
 const W = 390
@@ -73,5 +77,59 @@ describe('isTextEntry', () => {
     expect(isTextEntry(radio)).toBe(false)
     expect(isTextEntry(document.createElement('textarea'))).toBe(true)
     expect(isTextEntry(document.createElement('button'))).toBe(false)
+  })
+})
+
+/** A drag from y0 to y1 over `ms`, one sample per 16ms frame, starting at t0. */
+function drag(samples: PointerSample[], y0: number, y1: number, ms: number, t0 = 0): number {
+  const frames = Math.max(1, Math.round(ms / 16))
+  for (let i = 0; i <= frames; i++) {
+    pushSample(samples, { x: 200, y: y0 + ((y1 - y0) * i) / frames, t: t0 + (ms * i) / frames })
+  }
+  return t0 + ms
+}
+
+describe('releaseVelocity', () => {
+  it('reads a genuine flick as fast, and it closes', () => {
+    const samples: PointerSample[] = []
+    const end = drag(samples, 300, 380, 80) // 1px/ms
+    const { vy } = releaseVelocity(samples, end + 8)
+    expect(vy).toBeGreaterThan(gesture.flickVelocity)
+    expect(shouldDismiss(80, vy)).toBe(true)
+  })
+
+  it('treats a fast drag, a hold, then a release under 120px as still: springs back', () => {
+    const samples: PointerSample[] = []
+    const end = drag(samples, 300, 400, 80) // fast: 1.25px/ms
+    // The finger rests; no move events while it is still.
+    const up = end + VELOCITY_WINDOW_MS + 150
+    const { vx, vy } = releaseVelocity(samples, up)
+    expect(vy).toBe(0)
+    expect(vx).toBe(0)
+    expect(shouldDismiss(100, vy)).toBe(false)
+  })
+
+  it('ignores the fast start of a drag that ended slowly', () => {
+    const samples: PointerSample[] = []
+    let t = drag(samples, 300, 380, 60) // fast start
+    t = drag(samples, 380, 390, 400, t) // then 0.025px/ms for 400ms
+    const { vy } = releaseVelocity(samples, t + 5)
+    expect(vy).toBeLessThan(0.05)
+    expect(shouldDismiss(90, vy)).toBe(false)
+  })
+
+  it('applies the same rule to the horizontal act swipe', () => {
+    const fast: PointerSample[] = []
+    for (let i = 0; i <= 5; i++) pushSample(fast, { x: 300 - i * 16, y: 400, t: i * 16 })
+    expect(swipeOutcome(-80, releaseVelocity(fast, 85).vx, 390)).toBe(1)
+    // Same movement, then held still before letting go: no act change under a quarter width.
+    expect(swipeOutcome(-80, releaseVelocity(fast, 80 + 300).vx, 390)).toBe(0)
+  })
+
+  it('keeps only recent samples', () => {
+    const samples: PointerSample[] = []
+    drag(samples, 0, 1000, 1000)
+    expect(samples[samples.length - 1]!.t - samples[1]!.t).toBeLessThanOrEqual(VELOCITY_WINDOW_MS)
+    expect(releaseVelocity([], 10)).toEqual({ vx: 0, vy: 0 })
   })
 })

@@ -76,3 +76,40 @@ export function isTextEntry(el: Element | null): boolean {
   }
   return el instanceof HTMLElement && el.isContentEditable === true
 }
+
+/** Release velocity looks only at movement this recent (ms). */
+export const VELOCITY_WINDOW_MS = 100
+
+export interface PointerSample {
+  x: number
+  y: number
+  t: number
+}
+
+/**
+ * Keeps the samples needed for a release velocity: the newest point plus
+ * anything within VELOCITY_WINDOW_MS of it (one older point is kept as the
+ * window's start so a slow, sparse stream still has two samples).
+ */
+export function pushSample(samples: PointerSample[], sample: PointerSample): void {
+  samples.push(sample)
+  while (samples.length > 2 && sample.t - samples[1]!.t > VELOCITY_WINDOW_MS) samples.shift()
+}
+
+/**
+ * Velocity (px/ms) at release, like native sheets and stories: measured only
+ * over the last VELOCITY_WINDOW_MS of movement, and 0 when the finger has been
+ * still longer than that. A fast drag, a pause, then a release is not a flick.
+ */
+export function releaseVelocity(
+  samples: readonly PointerSample[],
+  upT: number,
+): { vx: number; vy: number } {
+  const last = samples[samples.length - 1]
+  if (!last || upT - last.t > VELOCITY_WINDOW_MS) return { vx: 0, vy: 0 }
+  const from = samples.find((s) => upT - s.t <= VELOCITY_WINDOW_MS) ?? last
+  const start = from === last ? samples[samples.length - 2] : from
+  if (!start || last.t <= start.t) return { vx: 0, vy: 0 }
+  const dt = last.t - start.t
+  return { vx: (last.x - start.x) / dt, vy: (last.y - start.y) / dt }
+}
