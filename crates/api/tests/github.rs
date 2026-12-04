@@ -1,0 +1,270 @@
+//! github/token, github/revoke and the identity helper against a wiremock GitHub.
+
+mod common;
+
+use std::time::Duration;
+
+use axum::http::StatusCode;
+use common::{body_json, github_config, header, json_post, send};
+use serde_json::json;
+use unwrapped_api::AppState;
+use unwrapped_api::github::{identity_hmac, verify_github_identity};
+use wiremock::matchers::{basic_auth, body_json as body_is, header as has_header, method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+const VERIFIER: &str = "abcdefghijklmnopqrstuvwxyz0123456789-._~ABCDEFG";
+
+fn token_body() -> serde_json::Value {
+    json!({
+        "code": "the-code",
+        "code_verifier": VERIFIER,
+        "redirect_uri": "http://localhost:5173/auth/github",
+    })
+}
+
+async fn problem_slug(res: axum::http::Response<axum::body::Body>) -> String {
+    assert_eq!(
+        header(&res, "content-type"),
+        Some("application/problem+json")
+    );
+    let p = body_json(res).await;
+    p["type"]
+        .as_str()
+        .unwrap()
+        .rsplit('/')
+        .next()
+        .unwrap()
+        .to_owned()
+}
+
+#[tokio::test]
+async fn token_exchange_passes_githubs_response_through() {
+    let gh = MockServer::start().await;
+    let upstream = r#"{"access_token":"gho_passthrough","token_type":"bearer","scope":"read:user,user:email"}"#;
+    Mock::given(method("POST"))
+        .and(path("/login/oauth/access_token"))
+        .and(has_header("accept", "application/json"))
+        .and(body_is(json!({
+            "client_id": "Iv1.testclient",
+            "client_secret": "CANARY-CLIENT-SECRET",
+            "code": "the-code",
+            "code_verifier": VERIFIER,
+            "redirect_uri": "http://localhost:5173/auth/github",
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(upstream, "application/json"))
+        .expect(1)
+        .mount(&gh)
+        .await;
+
+    let router = common::router(github_config(&gh.uri()));
+    let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(header(&res, "content-type"), Some("application/json"));
+    assert_eq!(header(&res, "cache-control"), Some("no-store"));
+    let bytes = axum::body::to_bytes(res.into_body(), 1 << 16)
+        .await
+        .unwrap();
+    assert_eq!(
+        bytes,
+        upstream.as_bytes(),
+        "body must be GitHub's, byte for byte"
+    );
+}
+
+#[tokio::test]
+async fn token_exchange_github_error_is_400_problem_without_description() {
+    let gh = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/login/oauth/access_token"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "error": "bad_verification_code",
+            "error_description": "The code passed is incorrect or expired.",
+        })))
+        .mount(&gh)
+        .await;
+    let router = common::router(github_config(&gh.uri()));
+    let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let p = body_json(res).await;
+    assert!(
+        p["detail"]
+            .as_str()
+            .unwrap()
+            .contains("bad_verification_code")
+    );
+    assert!(!p.to_string().contains("incorrect or expired"));
+}
+
+#[tokio::test]
+async fn token_exchange_upstream_failures_are_502() {
+    for template in [
+        ResponseTemplate::new(500).set_body_string("boom"),
+        ResponseTemplate::new(200).set_body_string("<html>not json</html>"),
+        ResponseTemplate::new(200).set_body_json(json!({"unexpected": true})),
+    ] {
+        let gh = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(template)
+            .mount(&gh)
+            .await;
+        let router = common::router(github_config(&gh.uri()));
+        let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+        assert_eq!(res.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(problem_slug(res).await, "upstream");
+    }
+}
+
+#[tokio::test]
+async fn token_exchange_timeout_is_502() {
+    let gh = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(3)))
+        .mount(&gh)
+        .await;
+    let mut state = AppState::new(github_config(&gh.uri()), common::unreachable_db());
+    state.http = reqwest::Client::builder()
+        .timeout(Duration::from_millis(300))
+        .build()
+        .unwrap();
+    let (router, _) = unwrapped_api::app(state);
+    let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+    assert_eq!(res.status(), StatusCode::BAD_GATEWAY);
+}
+
+#[tokio::test]
+async fn token_exchange_validates_before_calling_github() {
+    let gh = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(0)
+        .mount(&gh)
+        .await;
+    let router = common::router(github_config(&gh.uri()));
+    let cases = [
+        (
+            json!({"code": "", "code_verifier": VERIFIER, "redirect_uri": "http://x.test/a"}),
+            "/code",
+        ),
+        (
+            json!({"code": "c", "code_verifier": "short", "redirect_uri": "http://x.test/a"}),
+            "/code_verifier",
+        ),
+        (
+            json!({"code": "c", "code_verifier": format!("{VERIFIER}!"), "redirect_uri": "http://x.test/a"}),
+            "/code_verifier",
+        ),
+        (
+            json!({"code": "c", "code_verifier": VERIFIER, "redirect_uri": "javascript:alert(1)"}),
+            "/redirect_uri",
+        ),
+        (
+            json!({"code": "c", "code_verifier": VERIFIER, "redirect_uri": "/relative"}),
+            "/redirect_uri",
+        ),
+    ];
+    for (i, (body, pointer)) in cases.into_iter().enumerate() {
+        let req = common::from_peer(
+            json_post("/v1/github/token", &body),
+            &format!("192.0.2.{i}"),
+        );
+        let res = send(&router, req).await;
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{body}");
+        let p = body_json(res).await;
+        assert_eq!(p["errors"][0]["pointer"], pointer, "{body}");
+    }
+    let req = common::from_peer(
+        json_post("/v1/github/token", &json!({"code": "c"})),
+        "192.0.2.99",
+    );
+    let res = send(&router, req).await;
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn github_endpoints_are_404_when_feature_off() {
+    let router = common::router(unwrapped_api::config::Config::for_tests());
+    for (uri, body) in [
+        ("/v1/github/token", token_body()),
+        ("/v1/github/revoke", json!({"token": "t"})),
+    ] {
+        let res = send(&router, json_post(uri, &body)).await;
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+        assert_eq!(problem_slug(res).await, "feature-off");
+    }
+}
+
+fn revoke_mock(status: u16) -> Mock {
+    Mock::given(method("DELETE"))
+        .and(path("/applications/Iv1.testclient/grant"))
+        .and(basic_auth("Iv1.testclient", "CANARY-CLIENT-SECRET"))
+        .and(has_header("accept", "application/vnd.github+json"))
+        .and(has_header("x-github-api-version", "2022-11-28"))
+        .and(body_is(json!({"access_token": "gho_revoke_me"})))
+        .respond_with(ResponseTemplate::new(status))
+}
+
+#[tokio::test]
+async fn revoke_calls_delete_grant() {
+    for (upstream, expected) in [
+        (204, StatusCode::NO_CONTENT),
+        // Already revoked / invalid token: the goal is reached.
+        (404, StatusCode::NO_CONTENT),
+        (422, StatusCode::NO_CONTENT),
+        (401, StatusCode::BAD_GATEWAY),
+        (500, StatusCode::BAD_GATEWAY),
+    ] {
+        let gh = MockServer::start().await;
+        revoke_mock(upstream).expect(1).mount(&gh).await;
+        let router = common::router(github_config(&gh.uri()));
+        let res = send(
+            &router,
+            json_post("/v1/github/revoke", &json!({"token": "gho_revoke_me"})),
+        )
+        .await;
+        assert_eq!(res.status(), expected, "upstream {upstream}");
+        if expected == StatusCode::BAD_GATEWAY {
+            assert_eq!(problem_slug(res).await, "upstream");
+        }
+    }
+}
+
+#[tokio::test]
+async fn revoke_validates_token() {
+    let gh = MockServer::start().await;
+    revoke_mock(204).expect(0).mount(&gh).await;
+    let router = common::router(github_config(&gh.uri()));
+    for token in [String::new(), "x".repeat(257), "a\nb".to_owned()] {
+        let res = send(
+            &router,
+            json_post("/v1/github/revoke", &json!({ "token": token })),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    }
+}
+
+#[tokio::test]
+async fn identity_returns_only_the_hmac_of_the_user_id() {
+    let gh = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/user"))
+        .and(has_header("authorization", "Bearer gho_identity"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"id": 583231, "login": "octocat"})),
+        )
+        .mount(&gh)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/user"))
+        .and(has_header("authorization", "Bearer gho_bad"))
+        .respond_with(ResponseTemplate::new(401))
+        .mount(&gh)
+        .await;
+    let state = AppState::new(github_config(&gh.uri()), common::unreachable_db());
+    let id = verify_github_identity(&state, "gho_identity")
+        .await
+        .unwrap();
+    assert_eq!(id, identity_hmac(state.config.hmac_secret.expose(), 583231));
+    let err = verify_github_identity(&state, "gho_bad").await.unwrap_err();
+    assert_eq!(err.status(), StatusCode::UNAUTHORIZED);
+}

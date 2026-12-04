@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "anger-copy.schema.json",
+  "title": "Anger reason to copy key",
+  "description": "Maps every non-OTHER anger code in codes.json to exactly one copy key in act2.ts.",
+  "type": "object",
+  "required": ["$schema", "version", "description", "codesVersion", "nonReasonKeys", "reasons"],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "codesVersion": { "type": "integer", "minimum": 3 },
+    "nonReasonKeys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^anger[A-Z]\\w*$" }
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "code", "copyKey"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "code": { "type": "string", "pattern": "^[A-Z_]+$" },
+          "copyKey": { "type": "string", "pattern": "^act2\\.anger[A-Z]\\w*$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

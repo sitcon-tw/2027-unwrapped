@@ -20,15 +20,18 @@ export const act2Copy = defineCopy({
   lineup42: { text: '第 42 則訊息：{month}/{day} {time}', max: 29 },
   lineupAnnounce: { text: '{agents}，共 {sessions} 個 session', max: 49 },
 
-  // 2.2 你最常對 Agent 生氣的理由（理由代碼由 A4a rubric 定義）
+  // 2.2 你最常對 Agent 生氣的理由（理由代碼 → copy key 見 data/anger-copy.json，定義見 data/rubrics/anger.md）
   angerLabel: { text: '你最常說的不滿', max: 7 },
   angerQuote: { text: '「{reason}」', max: 11 },
   angerUnchanged: { text: '我沒叫你改那個', max: 7 },
   angerMisread: { text: '你沒看懂我的意思', max: 8 },
   angerBrokeAgain: { text: '又壞了', max: 3 },
-  angerOverreach: { text: '不要亂加東西', max: 6 },
-  angerContradict: { text: '你剛剛不是這樣說的', max: 9 },
+  angerSameMistake: { text: '又犯一樣的錯', max: 6 },
   angerMadeUp: { text: '這不存在吧', max: 5 },
+  angerIgnoredRules: { text: '我說過了', max: 4 },
+  angerLazy: { text: '不要偷懶', max: 4 },
+  angerTooWordy: { text: '講重點', max: 3 },
+  angerContradict: { text: '你剛剛不是這樣說的', max: 9 },
   angerJustDoIt: { text: '不要問，直接做', max: 7 },
   angerTooSlow: { text: '太慢了', max: 3 },
   angerPeak: { text: '{from} 到 {to} 點，機率是白天的 {ratio} 倍', max: 32 },
