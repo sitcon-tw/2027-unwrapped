@@ -1,0 +1,105 @@
+// Universe scenes for the entry flow (storyboard §F). The camera starts outside the galaxy and
+// steps a little closer on every page: "you are getting closer to your universe".
+
+import type { UniverseScene } from '@unwrapped/model'
+
+import { HOST_FIRST_SCENE } from '@/universe/host'
+
+import type { ModuleSelection } from './modules'
+
+export type FlowStep = 'home' | 'modules' | 'prompt' | 'paste' | 'data' | 'auth' | 'settings'
+
+const ZOOM: Record<FlowStep, number> = {
+  home: 0.62,
+  settings: 0.62,
+  modules: 0.72,
+  auth: 0.72,
+  prompt: 0.82,
+  paste: 0.9,
+  data: 0.98,
+}
+
+/** F1: far away, the galaxy turning slowly in the lower half, nothing lit. */
+export function homeScene(): UniverseScene {
+  return HOST_FIRST_SCENE
+}
+
+function closer(step: FlowStep, base: UniverseScene = HOST_FIRST_SCENE): UniverseScene {
+  const zoom = ZOOM[step]
+  // Step by step the galaxy rises from the lower half towards the centre.
+  const y = 0.55 - (zoom - ZOOM.home) * 1.4
+  return { ...base, camera: { ...base.camera, zoom, center: { x: 0, y } } }
+}
+
+/**
+ * F2: each local module lights its own region, so the switch explains itself: git → disc
+ * particles, agent → orbits, shell → outer ring dots, semantic → black-hole outline, leaks → a
+ * pink signal point.
+ */
+export function modulesScene(sel: ModuleSelection): UniverseScene {
+  const base = closer('modules')
+  const nebula = [...base.nebula]
+  if (sel.shell) nebula.push({ center: { x: 0, y: -0.9 }, radius: 1.5, intensity: 0.22, color: 'cream' })
+  if (sel.leaks) nebula.push({ center: { x: 0.62, y: -0.55 }, radius: 0.14, intensity: 1.1, color: 'signal' })
+  return {
+    ...base,
+    nebula,
+    litRatio: sel.git ? 0.35 : 0,
+    orbits: { count: sel.agent ? 4 : 1, tilt: base.orbits.tilt },
+    blackHole: { center: base.blackHole.center, radius: sel.semantic ? 0.08 : 0 },
+  }
+}
+
+/** F3: closer; a faint point flickers in the centre, where the collector will run. */
+export function promptScene(): UniverseScene {
+  const base = closer('prompt')
+  return {
+    ...base,
+    nebula: [
+      ...base.nebula,
+      { center: { x: 0, y: -0.9 }, radius: 0.07, intensity: 1.4, color: 'celestial' },
+    ],
+    vortexSpeed: 1,
+  }
+}
+
+/** F4: closer still; on success the centre lights up. */
+export function pasteScene(decoded: boolean): UniverseScene {
+  const base = promptScene()
+  const zoomed = closer('paste', base)
+  if (!decoded) return zoomed
+  return {
+    ...zoomed,
+    nebula: [
+      ...zoomed.nebula,
+      { center: { x: 0, y: -0.9 }, radius: 0.3, intensity: 1.6, color: 'cream' },
+    ],
+  }
+}
+
+/**
+ * F5: one particle per commit, lit to 30% as a preview; the camera waits at the galaxy's edge.
+ */
+export function dataScene(commits: number, seed: number): UniverseScene {
+  const base = closer('data')
+  return {
+    ...base,
+    particles: Math.max(200, commits),
+    litRatio: 0.3,
+    seed,
+    camera: { ...base.camera, center: { x: 0.4, y: -0.2 } },
+  }
+}
+
+/** The morph target when 「開始播放」 is pressed: falling into the galaxy (handed to P0). */
+export function fallInScene(from: UniverseScene): UniverseScene {
+  return {
+    ...from,
+    camera: { center: { x: 0, y: -0.9 }, zoom: 1.6, rotation: 0 },
+    litRatio: 0.3,
+  }
+}
+
+export function authScene(): UniverseScene {
+  return closer('auth')
+}
