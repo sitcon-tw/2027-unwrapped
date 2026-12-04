@@ -1,0 +1,3097 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fixture snapshots > full 1`] = `
+{
+  "agent-lineup": {
+    "ok": true,
+    "value": {
+      "agents": [
+        {
+          "id": 1,
+          "messages": 5120,
+          "name": "Claude Code",
+          "replies": 3500,
+          "sessions": 186,
+        },
+        {
+          "id": 2,
+          "messages": 830,
+          "name": "Codex",
+          "replies": 713,
+          "sessions": 41,
+        },
+      ],
+      "charsTyped": 175680,
+      "messages": 5950,
+      "models": [
+        {
+          "id": 1,
+          "name": "Claude Opus",
+          "replies": 2100,
+        },
+        {
+          "id": 2,
+          "name": "Claude Sonnet",
+          "replies": 1400,
+        },
+        {
+          "id": 6,
+          "name": "GPT-5 Codex",
+          "replies": 713,
+        },
+      ],
+      "range": {
+        "from": "2026-11-05",
+        "to": "2026-12-05",
+      },
+      "sessions": 227,
+    },
+  },
+  "agent-persona": {
+    "ok": true,
+    "value": {
+      "axes": [
+        {
+          "axis": "energy",
+          "inputs": {
+            "agent 14.0": 96,
+            "agent 14.1": 81,
+          },
+          "letter": "H",
+          "position": {
+            "kind": "data",
+            "permille": 638,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "detail",
+          "inputs": {
+            "agent 14.2": 640,
+          },
+          "letter": "D",
+          "position": {
+            "kind": "data",
+            "permille": 1000,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "tone",
+          "inputs": {
+            "agent 14.3": 90,
+            "semantic 6[0]": 180,
+          },
+          "letter": "M",
+          "position": {
+            "kind": "data",
+            "permille": 240,
+          },
+          "semantic": true,
+        },
+        {
+          "axis": "process",
+          "inputs": {
+            "agent 14.4": 310,
+            "agent 14.5": 78,
+            "agent 14.6": 137,
+            "agent 14.7": 60,
+            "semantic 6[1]": 320,
+          },
+          "letter": "I",
+          "position": {
+            "kind": "data",
+            "permille": 304,
+          },
+          "semantic": true,
+        },
+      ],
+      "basis": "data",
+      "code": "HDMI",
+      "quizCompare": {
+        "differing": [
+          "energy",
+          "process",
+        ],
+        "quizCode": "LDMJ",
+      },
+      "selfMbti": null,
+    },
+  },
+  "agent-verdict": {
+    "ok": true,
+    "value": {
+      "agentName": "Claude Code",
+      "answers": {
+        "count": 4213,
+        "source": "agent",
+      },
+      "mode": "agent",
+      "verdicts": [
+        "你很少問為什麼，但你說不對的時候，通常是對的。",
+        "凌晨兩點的你最有效率，也最不耐煩。",
+        "你給的規格比很多 PM 還完整。",
+      ],
+    },
+  },
+  "anger-reasons": {
+    "ok": true,
+    "value": {
+      "cross": [
+        {
+          "buckets": [
+            10,
+            4,
+            5,
+            4,
+            4,
+            7,
+          ],
+          "id": 1,
+        },
+        {
+          "buckets": [
+            6,
+            3,
+            3,
+            3,
+            2,
+            4,
+          ],
+          "id": 3,
+        },
+        {
+          "buckets": [
+            4,
+            2,
+            2,
+            2,
+            2,
+            3,
+          ],
+          "id": 4,
+        },
+        {
+          "buckets": [
+            4,
+            2,
+            2,
+            1,
+            1,
+            2,
+          ],
+          "id": 2,
+        },
+        {
+          "buckets": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+          ],
+          "id": 6,
+        },
+        {
+          "buckets": [
+            2,
+            1,
+            1,
+            1,
+            0,
+            1,
+          ],
+          "id": 5,
+        },
+        {
+          "buckets": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+          ],
+          "id": 8,
+        },
+      ],
+      "longestLoop": 11,
+      "peak": {
+        "fromHour": 1,
+        "ratio": 3.2,
+        "toHour": 3,
+      },
+      "reasons": [
+        {
+          "code": "I_DIDNT_ASK",
+          "count": 34,
+          "id": 1,
+          "share": 340,
+        },
+        {
+          "code": "STILL_BROKEN",
+          "count": 21,
+          "id": 3,
+          "share": 210,
+        },
+        {
+          "code": "SAME_MISTAKE",
+          "count": 15,
+          "id": 4,
+          "share": 150,
+        },
+        {
+          "code": "MISUNDERSTOOD",
+          "count": 12,
+          "id": 2,
+          "share": 120,
+        },
+        {
+          "code": "IGNORED_RULES",
+          "count": 8,
+          "id": 6,
+          "share": 80,
+        },
+        {
+          "code": "MADE_IT_UP",
+          "count": 6,
+          "id": 5,
+          "share": 60,
+        },
+        {
+          "code": "TOO_WORDY",
+          "count": 2,
+          "id": 8,
+          "share": 20,
+        },
+      ],
+      "sampleSize": 100,
+    },
+  },
+  "answer-journeys": {
+    "ok": true,
+    "value": {
+      "repos": [
+        {
+          "commits": 512,
+          "firstDay": "2026-01-02",
+          "hottestMonth": 11,
+          "longestStreak": 23,
+          "name": "nat1an/unwrapped-demo",
+          "streak": {
+            "from": "2026-01-12",
+            "to": "2026-02-03",
+          },
+        },
+        {
+          "commits": 301,
+          "firstDay": "2026-02-17",
+          "hottestMonth": 5,
+          "longestStreak": 9,
+          "name": null,
+          "streak": {
+            "from": "2026-02-27",
+            "to": "2026-03-07",
+          },
+        },
+        {
+          "commits": 188,
+          "firstDay": "2026-06-01",
+          "hottestMonth": 9,
+          "longestStreak": 14,
+          "name": null,
+          "streak": {
+            "from": "2026-06-11",
+            "to": "2026-06-24",
+          },
+        },
+      ],
+    },
+  },
+  "bring-your-question": {
+    "ok": true,
+    "value": {
+      "cta": "cfp",
+      "draft": "為什麼我總是在凌晨才寫得出 code？",
+    },
+  },
+  "cards": {
+    "A": {
+      "ok": true,
+      "value": {
+        "celebrity": {
+          "era": "20–21 世紀",
+          "field": "programming",
+          "name": "瑪格麗特·漢彌爾頓",
+        },
+        "commits": 1337,
+        "lateNight": 580,
+        "reasons": [
+          {
+            "contribution": 2.9777500019127903,
+            "direction": "high",
+            "feature": "night",
+          },
+          {
+            "contribution": 0.537511061930516,
+            "direction": "high",
+            "feature": "iterate",
+          },
+        ],
+        "relationship": "TRIANGLE",
+        "similarity": 873,
+        "topLanguage": {
+          "name": "TypeScript",
+          "share": 480,
+        },
+      },
+    },
+    "B": {
+      "ok": true,
+      "value": {
+        "axes": [
+          {
+            "axis": "energy",
+            "inputs": {
+              "agent 14.0": 96,
+              "agent 14.1": 81,
+            },
+            "letter": "H",
+            "position": {
+              "kind": "data",
+              "permille": 638,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "detail",
+            "inputs": {
+              "agent 14.2": 640,
+            },
+            "letter": "D",
+            "position": {
+              "kind": "data",
+              "permille": 1000,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "tone",
+            "inputs": {
+              "agent 14.3": 90,
+              "semantic 6[0]": 180,
+            },
+            "letter": "M",
+            "position": {
+              "kind": "data",
+              "permille": 240,
+            },
+            "semantic": true,
+          },
+          {
+            "axis": "process",
+            "inputs": {
+              "agent 14.4": 310,
+              "agent 14.5": 78,
+              "agent 14.6": 137,
+              "agent 14.7": 60,
+              "semantic 6[1]": 320,
+            },
+            "letter": "I",
+            "position": {
+              "kind": "data",
+              "permille": 304,
+            },
+            "semantic": true,
+          },
+        ],
+        "basis": "data",
+        "code": "HDMI",
+        "range": {
+          "from": "2026-11-05",
+          "to": "2026-12-05",
+        },
+        "selfMbti": null,
+        "topAnger": {
+          "code": "I_DIDNT_ASK",
+          "share": 340,
+        },
+        "topCollab": {
+          "code": "SUPERVISOR",
+          "share": 406,
+        },
+      },
+    },
+    "C": {
+      "ok": true,
+      "value": {
+        "agentName": "Claude Code",
+        "basis": "agent",
+        "questions": 1208,
+        "text": "你很少問為什麼，但你說不對的時候，通常是對的。",
+        "whys": {
+          "confirms": 23,
+          "overrides": 58,
+          "questions": 1208,
+          "why": {
+            "count": 70,
+            "share": 58,
+            "source": "semantic",
+          },
+        },
+      },
+    },
+    "LEAK": {
+      "ok": true,
+      "value": {
+        "byType": [
+          {
+            "code": "OPENAI",
+            "count": 3,
+          },
+          {
+            "code": "GITHUB",
+            "count": 2,
+          },
+          {
+            "code": "AWS",
+            "count": 1,
+          },
+          {
+            "code": "GENERIC",
+            "count": 1,
+          },
+        ],
+      },
+    },
+  },
+  "celebrity-match": {
+    "ok": true,
+    "value": {
+      "matches": [
+        {
+          "anecdoteId": "margaret-hamilton",
+          "celebrityId": "margaret-hamilton",
+          "era": "20–21 世紀",
+          "field": "programming",
+          "name": "瑪格麗特·漢彌爾頓",
+          "reasons": [
+            {
+              "contribution": 2.9777500019127903,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 0.537511061930516,
+              "direction": "high",
+              "feature": "iterate",
+            },
+          ],
+          "similarity": 873,
+        },
+        {
+          "anecdoteId": "wolfgang-amadeus-mozart",
+          "celebrityId": "wolfgang-amadeus-mozart",
+          "era": "18 世紀",
+          "field": "music",
+          "name": "莫札特",
+          "reasons": [
+            {
+              "contribution": 2.275224429297237,
+              "direction": "high",
+              "feature": "volume",
+            },
+            {
+              "contribution": 1.0422125006694762,
+              "direction": "high",
+              "feature": "night",
+            },
+          ],
+          "similarity": 766,
+        },
+        {
+          "anecdoteId": "grace-hopper",
+          "celebrityId": "grace-hopper",
+          "era": "20 世紀",
+          "field": "programming",
+          "name": "葛麗絲·霍普",
+          "reasons": [
+            {
+              "contribution": 1.0422125006694762,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 0.9327073525848623,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 755,
+        },
+      ],
+      "raw": {
+        "breadth": 2307,
+        "burst": 420,
+        "collab": 0.27906976744186046,
+        "iterate": 0.16753926701570682,
+        "night": 580,
+        "volume": 1337,
+      },
+      "scores": {
+        "breadth": 5,
+        "burst": 4,
+        "collab": 4,
+        "iterate": 4,
+        "night": 5,
+        "volume": 5,
+      },
+    },
+  },
+  "coding-place": {
+    "ok": true,
+    "value": {
+      "code": "HACKATHON_FLOOR",
+      "evidence": {
+        "count": 19,
+      },
+      "strength": 795,
+    },
+  },
+  "collab-styles": {
+    "ok": true,
+    "value": {
+      "distribution": [
+        {
+          "code": "SUPERVISOR",
+          "share": 406,
+        },
+        {
+          "code": "OUTSOURCE",
+          "share": 188,
+        },
+        {
+          "code": "FIREFIGHTER",
+          "share": 156,
+        },
+        {
+          "code": "PAIR",
+          "share": 125,
+        },
+        {
+          "code": "PLANNER",
+          "share": 63,
+        },
+        {
+          "code": "APPRENTICE",
+          "share": 31,
+        },
+        {
+          "code": "RUBBER_DUCK",
+          "share": 31,
+        },
+      ],
+      "sampleSize": 32,
+      "top": {
+        "code": "SUPERVISOR",
+        "share": 406,
+      },
+    },
+  },
+  "command-playlist": {
+    "ok": true,
+    "value": {
+      "caveats": {
+        "truncated": false,
+        "untimed": false,
+      },
+      "guessOptions": [
+        {
+          "count": 9120,
+          "id": 1,
+          "name": "git",
+        },
+        {
+          "count": 1530,
+          "id": 4,
+          "name": "vim",
+        },
+        {
+          "count": 2210,
+          "id": 5,
+          "name": "nvim",
+        },
+        {
+          "count": 6011,
+          "id": 3,
+          "name": "cd",
+        },
+      ],
+      "top": [
+        {
+          "count": 9120,
+          "id": 1,
+          "name": "git",
+        },
+        {
+          "count": 6011,
+          "id": 3,
+          "name": "cd",
+        },
+        {
+          "count": 4870,
+          "id": 2,
+          "name": "ls",
+        },
+        {
+          "count": 3021,
+          "id": 162,
+          "name": "pnpm",
+        },
+        {
+          "count": 2210,
+          "id": 5,
+          "name": "nvim",
+        },
+        {
+          "count": 1802,
+          "id": 178,
+          "name": "cargo",
+        },
+        {
+          "count": 1530,
+          "id": 4,
+          "name": "vim",
+        },
+        {
+          "count": 1488,
+          "id": 120,
+          "name": "make",
+        },
+        {
+          "count": 1022,
+          "id": 233,
+          "name": "docker",
+        },
+        {
+          "count": 981,
+          "id": 412,
+          "name": "claude",
+        },
+      ],
+      "topTypo": {
+        "count": 31,
+        "intended": "git",
+        "typed": "gti",
+      },
+      "typoTotal": 61,
+    },
+  },
+  "credits": {
+    "ok": true,
+    "value": {
+      "answers": 4213,
+    },
+  },
+  "first-answer": {
+    "ok": true,
+    "value": {
+      "firstAgentRequest": {
+        "at": 1767579840,
+        "date": "2026-01-05",
+        "hour": 10,
+        "minute": 24,
+        "offset": 480,
+      },
+      "firstCommit": {
+        "at": 1767287580,
+        "date": "2026-01-02",
+        "hour": 1,
+        "minute": 13,
+        "offset": 480,
+      },
+    },
+  },
+  "meta": {
+    "agentRange": {
+      "from": "2026-11-05",
+      "to": "2026-12-05",
+    },
+    "answers": {
+      "count": 4213,
+      "source": "agent",
+    },
+    "displayName": "Nathan",
+    "has": {
+      "agent": true,
+      "git": true,
+      "github": true,
+      "leaks": true,
+      "payload": true,
+      "quiz": true,
+      "semantic": true,
+      "shell": true,
+    },
+    "nonceMismatch": false,
+    "ranges": [
+      {
+        "range": {
+          "from": "2026-01-02",
+          "to": "2026-12-05",
+        },
+        "source": "GIT",
+      },
+      {
+        "range": {
+          "from": "2026-11-05",
+          "to": "2026-12-05",
+        },
+        "source": "CLAUDE_TRANSCRIPTS",
+      },
+      {
+        "range": {
+          "from": "2026-01-05",
+          "to": "2026-12-05",
+        },
+        "source": "CLAUDE_HISTORY",
+      },
+      {
+        "range": {
+          "from": "2026-09-01",
+          "to": "2026-12-05",
+        },
+        "source": "CODEX",
+      },
+      {
+        "range": {
+          "from": "2026-03-14",
+          "to": "2026-12-05",
+        },
+        "source": "SHELL_FISH",
+      },
+    ],
+    "seed": 1052594942,
+    "soloInterlude": false,
+    "verdictAgent": {
+      "id": 1,
+      "name": "Claude Code",
+    },
+  },
+  "mostly-harmless": {
+    "ok": true,
+    "value": {
+      "bySource": {
+        "agentRead": 16,
+        "pasted": 7,
+        "shell": 0,
+      },
+      "byType": [
+        {
+          "code": "OPENAI",
+          "count": 7,
+        },
+        {
+          "code": "ANTHROPIC",
+          "count": 5,
+        },
+        {
+          "code": "SLACK",
+          "count": 3,
+        },
+        {
+          "code": "DB_URL",
+          "count": 3,
+        },
+        {
+          "code": "GITHUB",
+          "count": 2,
+        },
+        {
+          "code": "AWS",
+          "count": 1,
+        },
+        {
+          "code": "STRIPE",
+          "count": 1,
+        },
+        {
+          "code": "GENERIC",
+          "count": 1,
+        },
+      ],
+      "exampleKeySeen": true,
+      "maxLevel": "DONT_PANIC",
+      "months": [
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+      ],
+      "onlyExampleKeys": false,
+      "total": 23,
+    },
+  },
+  "prologue-computing": {
+    "ok": true,
+    "value": {
+      "seconds": 30,
+    },
+  },
+  "relationship-status": {
+    "ok": true,
+    "value": {
+      "code": "TRIANGLE",
+      "evidence": {
+        "count": 57,
+        "kind": "switches",
+      },
+    },
+  },
+  "tech-age": {
+    "ok": true,
+    "value": {
+      "birthYear": 2006,
+      "culprits": [
+        {
+          "born": 1991,
+          "name": "Python",
+        },
+        {
+          "born": 1976,
+          "name": "make",
+        },
+      ],
+      "scored": 24,
+    },
+  },
+  "three-whys": {
+    "ok": true,
+    "value": {
+      "confirms": 23,
+      "overrides": 58,
+      "questions": 1208,
+      "why": {
+        "count": 70,
+        "share": 58,
+        "source": "semantic",
+      },
+    },
+  },
+  "time-machine": {
+    "ok": true,
+    "value": {
+      "byYear": [
+        {
+          "total": 41,
+          "year": 2019,
+        },
+        {
+          "total": 212,
+          "year": 2020,
+        },
+        {
+          "total": 388,
+          "year": 2021,
+        },
+        {
+          "total": 560,
+          "year": 2022,
+        },
+        {
+          "total": 734,
+          "year": 2023,
+        },
+        {
+          "total": 1020,
+          "year": 2024,
+        },
+        {
+          "total": 1388,
+          "year": 2025,
+        },
+        {
+          "total": 1602,
+          "year": 2026,
+        },
+      ],
+      "firstRepoYear": 2019,
+      "yearsCoding": 8,
+    },
+  },
+  "universe-composition": {
+    "ok": true,
+    "value": {
+      "babelFish": true,
+      "languageCount": 7,
+      "planets": [
+        {
+          "languageId": 1,
+          "name": "TypeScript",
+          "share": 480,
+        },
+        {
+          "languageId": 3,
+          "name": "Python",
+          "share": 170,
+        },
+        {
+          "languageId": 4,
+          "name": "Rust",
+          "share": 120,
+        },
+        {
+          "languageId": 5,
+          "name": "Go",
+          "share": 80,
+        },
+        {
+          "languageId": 35,
+          "name": "Shell",
+          "share": 50,
+        },
+        {
+          "languageId": 39,
+          "name": "CSS",
+          "share": 40,
+        },
+        {
+          "languageId": 44,
+          "name": "Markdown",
+          "share": 30,
+        },
+      ],
+    },
+  },
+  "universe-twin": {
+    "ok": true,
+    "value": {
+      "giftCommand": 1,
+      "vector": [
+        208,
+        205,
+        167,
+        42,
+        40,
+        41,
+        39,
+        43,
+        43,
+        41,
+        65,
+        66,
+        144,
+        135,
+        151,
+        154,
+        134,
+        132,
+        150,
+        638,
+        1000,
+        240,
+        304,
+        580,
+        420,
+        577,
+        282,
+        782,
+        480,
+        168,
+        624,
+        944,
+      ],
+    },
+  },
+  "year-in-answers": {
+    "ok": true,
+    "value": {
+      "activeDays": 214,
+      "commit42": {
+        "at": 1770054120,
+        "date": "2026-02-03",
+        "hour": 1,
+        "minute": 42,
+        "offset": 480,
+      },
+      "commits": 1337,
+      "githubContributions": 1602,
+      "linesAdded": 98213,
+      "linesDeleted": 41377,
+      "message42": {
+        "at": 1767973320,
+        "date": "2026-01-09",
+        "hour": 23,
+        "minute": 42,
+        "offset": 480,
+      },
+      "source": "git",
+    },
+  },
+}
+`;
+
+exports[`fixture snapshots > no-agent 1`] = `
+{
+  "agent-lineup": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-verdict": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "anger-reasons": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "answer-journeys": {
+    "ok": true,
+    "value": {
+      "repos": [
+        {
+          "commits": 140,
+          "firstDay": "2026-02-20",
+          "hottestMonth": 4,
+          "longestStreak": 6,
+          "name": null,
+          "streak": {
+            "from": "2026-03-02",
+            "to": "2026-03-07",
+          },
+        },
+        {
+          "commits": 99,
+          "firstDay": "2026-01-04",
+          "hottestMonth": 7,
+          "longestStreak": 12,
+          "name": "mei-lin/leetcode-2026",
+          "streak": {
+            "from": "2026-01-14",
+            "to": "2026-01-25",
+          },
+        },
+        {
+          "commits": 60,
+          "firstDay": "2026-09-10",
+          "hottestMonth": 10,
+          "longestStreak": 5,
+          "name": null,
+          "streak": {
+            "from": "2026-09-20",
+            "to": "2026-09-24",
+          },
+        },
+      ],
+    },
+  },
+  "bring-your-question": {
+    "ok": true,
+    "value": {
+      "cta": "cfp",
+      "draft": null,
+    },
+  },
+  "cards": {
+    "A": {
+      "ok": true,
+      "value": {
+        "celebrity": {
+          "era": "19 世紀",
+          "field": "science",
+          "name": "達爾文",
+        },
+        "commits": 388,
+        "lateNight": 121,
+        "reasons": [
+          {
+            "contribution": 2.400461494091372,
+            "direction": "low",
+            "feature": "burst",
+          },
+          {
+            "contribution": 0.5108508672150052,
+            "direction": "high",
+            "feature": "breadth",
+          },
+        ],
+        "relationship": "SINGLE",
+        "similarity": 928,
+        "topLanguage": {
+          "name": "Python",
+          "share": 520,
+        },
+      },
+    },
+    "B": {
+      "ok": false,
+      "reason": "module-off",
+    },
+    "C": {
+      "ok": false,
+      "reason": "not-started",
+    },
+    "LEAK": {
+      "ok": false,
+      "reason": "too-little-data",
+    },
+  },
+  "celebrity-match": {
+    "ok": true,
+    "value": {
+      "matches": [
+        {
+          "anecdoteId": "charles-darwin",
+          "celebrityId": "charles-darwin",
+          "era": "19 世紀",
+          "field": "science",
+          "name": "達爾文",
+          "reasons": [
+            {
+              "contribution": 2.400461494091372,
+              "direction": "low",
+              "feature": "burst",
+            },
+            {
+              "contribution": 0.5108508672150052,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 928,
+        },
+        {
+          "anecdoteId": "marie-curie",
+          "celebrityId": "marie-curie",
+          "era": "19–20 世紀",
+          "field": "science",
+          "name": "瑪麗·居禮",
+          "reasons": [
+            {
+              "contribution": 1.2237646832622684,
+              "direction": "low",
+              "feature": "burst",
+            },
+            {
+              "contribution": 0.5108508672150052,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 923,
+        },
+        {
+          "anecdoteId": "murasaki-shikibu",
+          "celebrityId": "murasaki-shikibu",
+          "era": "10–11 世紀",
+          "field": "literature",
+          "name": "紫式部",
+          "reasons": [
+            {
+              "contribution": 1.2237646832622684,
+              "direction": "low",
+              "feature": "burst",
+            },
+            {
+              "contribution": 0.1330380011472283,
+              "direction": "high",
+              "feature": "volume",
+            },
+          ],
+          "similarity": 906,
+        },
+      ],
+      "raw": {
+        "breadth": 1942,
+        "burst": -120,
+        "collab": 0.25,
+        "iterate": 0.16237113402061856,
+        "night": 121,
+        "volume": 388,
+      },
+      "scores": {
+        "breadth": 4,
+        "burst": 1,
+        "collab": 4,
+        "iterate": 4,
+        "night": 3,
+        "volume": 4,
+      },
+    },
+  },
+  "coding-place": {
+    "ok": false,
+    "reason": "weak-signal",
+  },
+  "collab-styles": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "command-playlist": {
+    "ok": true,
+    "value": {
+      "caveats": {
+        "truncated": true,
+        "untimed": false,
+      },
+      "guessOptions": [
+        {
+          "count": 2010,
+          "id": 3,
+          "name": "cd",
+        },
+        {
+          "count": 321,
+          "id": 120,
+          "name": "make",
+        },
+        {
+          "count": 602,
+          "id": 4,
+          "name": "vim",
+        },
+        {
+          "count": 1820,
+          "id": 2,
+          "name": "ls",
+        },
+      ],
+      "top": [
+        {
+          "count": 2010,
+          "id": 3,
+          "name": "cd",
+        },
+        {
+          "count": 1820,
+          "id": 2,
+          "name": "ls",
+        },
+        {
+          "count": 1110,
+          "id": 142,
+          "name": "python3",
+        },
+        {
+          "count": 980,
+          "id": 1,
+          "name": "git",
+        },
+        {
+          "count": 602,
+          "id": 4,
+          "name": "vim",
+        },
+        {
+          "count": 540,
+          "id": 124,
+          "name": "gcc",
+        },
+        {
+          "count": 321,
+          "id": 120,
+          "name": "make",
+        },
+        {
+          "count": 110,
+          "id": 9,
+          "name": "code",
+        },
+      ],
+      "topTypo": {
+        "count": 3,
+        "intended": "git",
+        "typed": "gti",
+      },
+      "typoTotal": 3,
+    },
+  },
+  "credits": {
+    "ok": true,
+    "value": {
+      "answers": 388,
+    },
+  },
+  "first-answer": {
+    "ok": true,
+    "value": {
+      "firstAgentRequest": null,
+      "firstCommit": {
+        "at": 1767506520,
+        "date": "2026-01-04",
+        "hour": 14,
+        "minute": 2,
+        "offset": 480,
+      },
+    },
+  },
+  "meta": {
+    "agentRange": null,
+    "answers": {
+      "count": 388,
+      "source": "git",
+    },
+    "displayName": "Mei Lin",
+    "has": {
+      "agent": false,
+      "git": true,
+      "github": true,
+      "leaks": true,
+      "payload": true,
+      "quiz": false,
+      "semantic": false,
+      "shell": true,
+    },
+    "nonceMismatch": false,
+    "ranges": [
+      {
+        "range": {
+          "from": "2026-01-04",
+          "to": "2026-12-05",
+        },
+        "source": "GIT",
+      },
+      {
+        "range": {
+          "from": "2026-06-02",
+          "to": "2026-12-06",
+        },
+        "source": "SHELL_ZSH",
+      },
+      {
+        "range": {
+          "from": "2026-01-10",
+          "to": "2026-05-30",
+        },
+        "source": "SHELL_BASH",
+      },
+    ],
+    "seed": 171322330,
+    "soloInterlude": true,
+    "verdictAgent": null,
+  },
+  "mostly-harmless": {
+    "ok": true,
+    "value": {
+      "bySource": {
+        "agentRead": 0,
+        "pasted": 0,
+        "shell": 1,
+      },
+      "byType": [
+        {
+          "code": "GITHUB",
+          "count": 1,
+        },
+      ],
+      "exampleKeySeen": false,
+      "maxLevel": "DANGEROUS",
+      "months": [
+        5,
+      ],
+      "onlyExampleKeys": false,
+      "total": 1,
+    },
+  },
+  "prologue-computing": {
+    "ok": true,
+    "value": {
+      "seconds": 12,
+    },
+  },
+  "relationship-status": {
+    "ok": true,
+    "value": {
+      "code": "SINGLE",
+      "evidence": {
+        "count": 11,
+        "kind": "created",
+      },
+    },
+  },
+  "tech-age": {
+    "ok": true,
+    "value": {
+      "birthYear": 1993,
+      "culprits": [
+        {
+          "born": 1972,
+          "name": "C",
+        },
+        {
+          "born": 1976,
+          "name": "make",
+        },
+      ],
+      "scored": 11,
+    },
+  },
+  "three-whys": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "time-machine": {
+    "ok": true,
+    "value": {
+      "byYear": [
+        {
+          "total": 96,
+          "year": 2025,
+        },
+        {
+          "total": 420,
+          "year": 2026,
+        },
+      ],
+      "firstRepoYear": 2025,
+      "yearsCoding": 2,
+    },
+  },
+  "universe-composition": {
+    "ok": true,
+    "value": {
+      "babelFish": true,
+      "languageCount": 5,
+      "planets": [
+        {
+          "languageId": 3,
+          "name": "Python",
+          "share": 520,
+        },
+        {
+          "languageId": 8,
+          "name": "C",
+          "share": 210,
+        },
+        {
+          "languageId": 9,
+          "name": "C++",
+          "share": 140,
+        },
+        {
+          "languageId": 44,
+          "name": "Markdown",
+          "share": 60,
+        },
+        {
+          "languageId": 35,
+          "name": "Shell",
+          "share": 40,
+        },
+      ],
+    },
+  },
+  "universe-twin": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "year-in-answers": {
+    "ok": true,
+    "value": {
+      "activeDays": 121,
+      "commit42": {
+        "at": 1769689020,
+        "date": "2026-01-29",
+        "hour": 20,
+        "minute": 17,
+        "offset": 480,
+      },
+      "commits": 388,
+      "githubContributions": 420,
+      "linesAdded": 21011,
+      "linesDeleted": 8120,
+      "message42": null,
+      "source": "git",
+    },
+  },
+}
+`;
+
+exports[`fixture snapshots > no-github 1`] = `
+{
+  "agent-lineup": {
+    "ok": true,
+    "value": {
+      "agents": [
+        {
+          "id": 2,
+          "messages": 4100,
+          "name": "Codex",
+          "replies": 3900,
+          "sessions": 198,
+        },
+        {
+          "id": 1,
+          "messages": 1850,
+          "name": "Claude Code",
+          "replies": 313,
+          "sessions": 29,
+        },
+      ],
+      "charsTyped": 175680,
+      "messages": 5950,
+      "models": [
+        {
+          "id": 6,
+          "name": "GPT-5 Codex",
+          "replies": 3100,
+        },
+        {
+          "id": 5,
+          "name": "GPT-5",
+          "replies": 800,
+        },
+        {
+          "id": 2,
+          "name": "Claude Sonnet",
+          "replies": 313,
+        },
+      ],
+      "range": {
+        "from": "2026-09-01",
+        "to": "2026-12-05",
+      },
+      "sessions": 227,
+    },
+  },
+  "agent-persona": {
+    "ok": true,
+    "value": {
+      "axes": [
+        {
+          "axis": "energy",
+          "inputs": {
+            "agent 14.0": 96,
+            "agent 14.1": 81,
+          },
+          "letter": "H",
+          "position": {
+            "kind": "data",
+            "permille": 638,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "detail",
+          "inputs": {
+            "agent 14.2": 640,
+          },
+          "letter": "D",
+          "position": {
+            "kind": "data",
+            "permille": 1000,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "tone",
+          "inputs": {
+            "agent 14.3": 90,
+            "semantic 6[0]": 180,
+          },
+          "letter": "M",
+          "position": {
+            "kind": "data",
+            "permille": 240,
+          },
+          "semantic": true,
+        },
+        {
+          "axis": "process",
+          "inputs": {
+            "agent 14.4": 310,
+            "agent 14.5": 78,
+            "agent 14.6": 137,
+            "agent 14.7": 60,
+            "semantic 6[1]": 320,
+          },
+          "letter": "I",
+          "position": {
+            "kind": "data",
+            "permille": 304,
+          },
+          "semantic": true,
+        },
+      ],
+      "basis": "data",
+      "code": "HDMI",
+      "quizCompare": null,
+      "selfMbti": null,
+    },
+  },
+  "agent-verdict": {
+    "ok": true,
+    "value": {
+      "agentName": "Codex",
+      "answers": {
+        "count": 4213,
+        "source": "agent",
+      },
+      "mode": "agent",
+      "verdicts": [
+        "你下指令像在寫 commit message：短、準、沒有標點。",
+        "你推翻我的次數，比我推翻自己還多。",
+        "週末的你和平日的你像兩個人。",
+      ],
+    },
+  },
+  "anger-reasons": {
+    "ok": true,
+    "value": {
+      "cross": [
+        {
+          "buckets": [
+            10,
+            4,
+            5,
+            4,
+            4,
+            7,
+          ],
+          "id": 1,
+        },
+        {
+          "buckets": [
+            6,
+            3,
+            3,
+            3,
+            2,
+            4,
+          ],
+          "id": 3,
+        },
+        {
+          "buckets": [
+            4,
+            2,
+            2,
+            2,
+            2,
+            3,
+          ],
+          "id": 4,
+        },
+        {
+          "buckets": [
+            4,
+            2,
+            2,
+            1,
+            1,
+            2,
+          ],
+          "id": 2,
+        },
+        {
+          "buckets": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+          ],
+          "id": 6,
+        },
+        {
+          "buckets": [
+            2,
+            1,
+            1,
+            1,
+            0,
+            1,
+          ],
+          "id": 5,
+        },
+        {
+          "buckets": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+          ],
+          "id": 8,
+        },
+      ],
+      "longestLoop": 11,
+      "peak": {
+        "fromHour": 1,
+        "ratio": 3.2,
+        "toHour": 3,
+      },
+      "reasons": [
+        {
+          "code": "I_DIDNT_ASK",
+          "count": 34,
+          "id": 1,
+          "share": 340,
+        },
+        {
+          "code": "STILL_BROKEN",
+          "count": 21,
+          "id": 3,
+          "share": 210,
+        },
+        {
+          "code": "SAME_MISTAKE",
+          "count": 15,
+          "id": 4,
+          "share": 150,
+        },
+        {
+          "code": "MISUNDERSTOOD",
+          "count": 12,
+          "id": 2,
+          "share": 120,
+        },
+        {
+          "code": "IGNORED_RULES",
+          "count": 8,
+          "id": 6,
+          "share": 80,
+        },
+        {
+          "code": "MADE_IT_UP",
+          "count": 6,
+          "id": 5,
+          "share": 60,
+        },
+        {
+          "code": "TOO_WORDY",
+          "count": 2,
+          "id": 8,
+          "share": 20,
+        },
+      ],
+      "sampleSize": 100,
+    },
+  },
+  "answer-journeys": {
+    "ok": true,
+    "value": {
+      "repos": [
+        {
+          "commits": 420,
+          "firstDay": "2026-03-02",
+          "hottestMonth": 4,
+          "longestStreak": 8,
+          "name": null,
+          "streak": {
+            "from": "2026-03-12",
+            "to": "2026-03-19",
+          },
+        },
+        {
+          "commits": 390,
+          "firstDay": "2026-01-06",
+          "hottestMonth": 6,
+          "longestStreak": 19,
+          "name": null,
+          "streak": {
+            "from": "2026-01-16",
+            "to": "2026-02-03",
+          },
+        },
+        {
+          "commits": 77,
+          "firstDay": "2026-01-02",
+          "hottestMonth": 1,
+          "longestStreak": 3,
+          "name": null,
+          "streak": {
+            "from": "2026-01-02",
+            "to": "2026-01-04",
+          },
+        },
+      ],
+    },
+  },
+  "bring-your-question": {
+    "ok": true,
+    "value": {
+      "cta": "cfp",
+      "draft": null,
+    },
+  },
+  "cards": {
+    "A": {
+      "ok": true,
+      "value": {
+        "celebrity": {
+          "era": "20–21 世紀",
+          "field": "programming",
+          "name": "瑪格麗特·漢彌爾頓",
+        },
+        "commits": 1337,
+        "lateNight": 580,
+        "reasons": [
+          {
+            "contribution": 2.9777500019127903,
+            "direction": "high",
+            "feature": "night",
+          },
+          {
+            "contribution": 0.537511061930516,
+            "direction": "high",
+            "feature": "iterate",
+          },
+        ],
+        "relationship": "TRIANGLE",
+        "similarity": 853,
+        "topLanguage": {
+          "name": "TypeScript",
+          "share": 480,
+        },
+      },
+    },
+    "B": {
+      "ok": true,
+      "value": {
+        "axes": [
+          {
+            "axis": "energy",
+            "inputs": {
+              "agent 14.0": 96,
+              "agent 14.1": 81,
+            },
+            "letter": "H",
+            "position": {
+              "kind": "data",
+              "permille": 638,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "detail",
+            "inputs": {
+              "agent 14.2": 640,
+            },
+            "letter": "D",
+            "position": {
+              "kind": "data",
+              "permille": 1000,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "tone",
+            "inputs": {
+              "agent 14.3": 90,
+              "semantic 6[0]": 180,
+            },
+            "letter": "M",
+            "position": {
+              "kind": "data",
+              "permille": 240,
+            },
+            "semantic": true,
+          },
+          {
+            "axis": "process",
+            "inputs": {
+              "agent 14.4": 310,
+              "agent 14.5": 78,
+              "agent 14.6": 137,
+              "agent 14.7": 60,
+              "semantic 6[1]": 320,
+            },
+            "letter": "I",
+            "position": {
+              "kind": "data",
+              "permille": 304,
+            },
+            "semantic": true,
+          },
+        ],
+        "basis": "data",
+        "code": "HDMI",
+        "range": {
+          "from": "2026-09-01",
+          "to": "2026-12-05",
+        },
+        "selfMbti": null,
+        "topAnger": {
+          "code": "I_DIDNT_ASK",
+          "share": 340,
+        },
+        "topCollab": {
+          "code": "SUPERVISOR",
+          "share": 406,
+        },
+      },
+    },
+    "C": {
+      "ok": true,
+      "value": {
+        "agentName": "Codex",
+        "basis": "agent",
+        "questions": 1208,
+        "text": "你下指令像在寫 commit message：短、準、沒有標點。",
+        "whys": {
+          "confirms": 23,
+          "overrides": 58,
+          "questions": 1208,
+          "why": {
+            "count": 70,
+            "share": 58,
+            "source": "semantic",
+          },
+        },
+      },
+    },
+    "LEAK": {
+      "ok": true,
+      "value": {
+        "byType": [
+          {
+            "code": "OPENAI",
+            "count": 3,
+          },
+          {
+            "code": "GITHUB",
+            "count": 2,
+          },
+          {
+            "code": "AWS",
+            "count": 1,
+          },
+          {
+            "code": "GENERIC",
+            "count": 1,
+          },
+        ],
+      },
+    },
+  },
+  "celebrity-match": {
+    "ok": true,
+    "value": {
+      "matches": [
+        {
+          "anecdoteId": "margaret-hamilton",
+          "celebrityId": "margaret-hamilton",
+          "era": "20–21 世紀",
+          "field": "programming",
+          "name": "瑪格麗特·漢彌爾頓",
+          "reasons": [
+            {
+              "contribution": 2.9777500019127903,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 0.537511061930516,
+              "direction": "high",
+              "feature": "iterate",
+            },
+          ],
+          "similarity": 853,
+        },
+        {
+          "anecdoteId": "wolfgang-amadeus-mozart",
+          "celebrityId": "wolfgang-amadeus-mozart",
+          "era": "18 世紀",
+          "field": "music",
+          "name": "莫札特",
+          "reasons": [
+            {
+              "contribution": 2.275224429297237,
+              "direction": "high",
+              "feature": "volume",
+            },
+            {
+              "contribution": 1.0422125006694762,
+              "direction": "high",
+              "feature": "night",
+            },
+          ],
+          "similarity": 791,
+        },
+        {
+          "anecdoteId": "honore-de-balzac",
+          "celebrityId": "honore-de-balzac",
+          "era": "18–19 世紀",
+          "field": "literature",
+          "name": "巴爾扎克",
+          "reasons": [
+            {
+              "contribution": 4.913287503156104,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 2.275224429297237,
+              "direction": "high",
+              "feature": "volume",
+            },
+          ],
+          "similarity": 775,
+        },
+      ],
+      "raw": {
+        "breadth": 2307,
+        "burst": 420,
+        "collab": null,
+        "iterate": 0.16753926701570682,
+        "night": 580,
+        "volume": 1337,
+      },
+      "scores": {
+        "breadth": 5,
+        "burst": 4,
+        "collab": null,
+        "iterate": 4,
+        "night": 5,
+        "volume": 5,
+      },
+    },
+  },
+  "coding-place": {
+    "ok": true,
+    "value": {
+      "code": "HACKATHON_FLOOR",
+      "evidence": {
+        "count": 19,
+      },
+      "strength": 795,
+    },
+  },
+  "collab-styles": {
+    "ok": true,
+    "value": {
+      "distribution": [
+        {
+          "code": "SUPERVISOR",
+          "share": 406,
+        },
+        {
+          "code": "OUTSOURCE",
+          "share": 188,
+        },
+        {
+          "code": "FIREFIGHTER",
+          "share": 156,
+        },
+        {
+          "code": "PAIR",
+          "share": 125,
+        },
+        {
+          "code": "PLANNER",
+          "share": 63,
+        },
+        {
+          "code": "APPRENTICE",
+          "share": 31,
+        },
+        {
+          "code": "RUBBER_DUCK",
+          "share": 31,
+        },
+      ],
+      "sampleSize": 32,
+      "top": {
+        "code": "SUPERVISOR",
+        "share": 406,
+      },
+    },
+  },
+  "command-playlist": {
+    "ok": true,
+    "value": {
+      "caveats": {
+        "truncated": false,
+        "untimed": false,
+      },
+      "guessOptions": [
+        {
+          "count": 1022,
+          "id": 233,
+          "name": "docker",
+        },
+        {
+          "count": 9120,
+          "id": 1,
+          "name": "git",
+        },
+        {
+          "count": 1488,
+          "id": 120,
+          "name": "make",
+        },
+        {
+          "count": 3021,
+          "id": 162,
+          "name": "pnpm",
+        },
+      ],
+      "top": [
+        {
+          "count": 9120,
+          "id": 1,
+          "name": "git",
+        },
+        {
+          "count": 6011,
+          "id": 3,
+          "name": "cd",
+        },
+        {
+          "count": 4870,
+          "id": 2,
+          "name": "ls",
+        },
+        {
+          "count": 3021,
+          "id": 162,
+          "name": "pnpm",
+        },
+        {
+          "count": 2210,
+          "id": 5,
+          "name": "nvim",
+        },
+        {
+          "count": 1802,
+          "id": 178,
+          "name": "cargo",
+        },
+        {
+          "count": 1530,
+          "id": 4,
+          "name": "vim",
+        },
+        {
+          "count": 1488,
+          "id": 120,
+          "name": "make",
+        },
+        {
+          "count": 1022,
+          "id": 233,
+          "name": "docker",
+        },
+        {
+          "count": 981,
+          "id": 412,
+          "name": "claude",
+        },
+      ],
+      "topTypo": {
+        "count": 31,
+        "intended": "git",
+        "typed": "gti",
+      },
+      "typoTotal": 61,
+    },
+  },
+  "credits": {
+    "ok": true,
+    "value": {
+      "answers": 4213,
+    },
+  },
+  "first-answer": {
+    "ok": true,
+    "value": {
+      "firstAgentRequest": {
+        "at": 1767579840,
+        "date": "2026-01-05",
+        "hour": 10,
+        "minute": 24,
+        "offset": 480,
+      },
+      "firstCommit": {
+        "at": 1767287580,
+        "date": "2026-01-02",
+        "hour": 1,
+        "minute": 13,
+        "offset": 480,
+      },
+    },
+  },
+  "meta": {
+    "agentRange": {
+      "from": "2026-09-01",
+      "to": "2026-12-05",
+    },
+    "answers": {
+      "count": 4213,
+      "source": "agent",
+    },
+    "displayName": null,
+    "has": {
+      "agent": true,
+      "git": true,
+      "github": false,
+      "leaks": true,
+      "payload": true,
+      "quiz": false,
+      "semantic": true,
+      "shell": true,
+    },
+    "nonceMismatch": false,
+    "ranges": [
+      {
+        "range": {
+          "from": "2026-01-02",
+          "to": "2026-12-05",
+        },
+        "source": "GIT",
+      },
+      {
+        "range": {
+          "from": "2026-11-05",
+          "to": "2026-12-05",
+        },
+        "source": "CLAUDE_TRANSCRIPTS",
+      },
+      {
+        "range": {
+          "from": "2026-01-05",
+          "to": "2026-12-05",
+        },
+        "source": "CLAUDE_HISTORY",
+      },
+      {
+        "range": {
+          "from": "2026-09-01",
+          "to": "2026-12-05",
+        },
+        "source": "CODEX",
+      },
+      {
+        "range": {
+          "from": "2026-03-14",
+          "to": "2026-12-05",
+        },
+        "source": "SHELL_FISH",
+      },
+    ],
+    "seed": 936197628,
+    "soloInterlude": false,
+    "verdictAgent": {
+      "id": 2,
+      "name": "Codex",
+    },
+  },
+  "mostly-harmless": {
+    "ok": true,
+    "value": {
+      "bySource": {
+        "agentRead": 16,
+        "pasted": 7,
+        "shell": 0,
+      },
+      "byType": [
+        {
+          "code": "OPENAI",
+          "count": 7,
+        },
+        {
+          "code": "ANTHROPIC",
+          "count": 5,
+        },
+        {
+          "code": "SLACK",
+          "count": 3,
+        },
+        {
+          "code": "DB_URL",
+          "count": 3,
+        },
+        {
+          "code": "GITHUB",
+          "count": 2,
+        },
+        {
+          "code": "AWS",
+          "count": 1,
+        },
+        {
+          "code": "STRIPE",
+          "count": 1,
+        },
+        {
+          "code": "GENERIC",
+          "count": 1,
+        },
+      ],
+      "exampleKeySeen": true,
+      "maxLevel": "DONT_PANIC",
+      "months": [
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+      ],
+      "onlyExampleKeys": false,
+      "total": 23,
+    },
+  },
+  "prologue-computing": {
+    "ok": true,
+    "value": {
+      "seconds": 30,
+    },
+  },
+  "relationship-status": {
+    "ok": true,
+    "value": {
+      "code": "TRIANGLE",
+      "evidence": {
+        "count": 57,
+        "kind": "switches",
+      },
+    },
+  },
+  "tech-age": {
+    "ok": true,
+    "value": {
+      "birthYear": 2006,
+      "culprits": [
+        {
+          "born": 1991,
+          "name": "Python",
+        },
+        {
+          "born": 1976,
+          "name": "make",
+        },
+      ],
+      "scored": 24,
+    },
+  },
+  "three-whys": {
+    "ok": true,
+    "value": {
+      "confirms": 23,
+      "overrides": 58,
+      "questions": 1208,
+      "why": {
+        "count": 70,
+        "share": 58,
+        "source": "semantic",
+      },
+    },
+  },
+  "time-machine": {
+    "ok": false,
+    "reason": "no-github",
+  },
+  "universe-composition": {
+    "ok": true,
+    "value": {
+      "babelFish": true,
+      "languageCount": 7,
+      "planets": [
+        {
+          "languageId": 1,
+          "name": "TypeScript",
+          "share": 480,
+        },
+        {
+          "languageId": 3,
+          "name": "Python",
+          "share": 170,
+        },
+        {
+          "languageId": 4,
+          "name": "Rust",
+          "share": 120,
+        },
+        {
+          "languageId": 5,
+          "name": "Go",
+          "share": 80,
+        },
+        {
+          "languageId": 35,
+          "name": "Shell",
+          "share": 50,
+        },
+        {
+          "languageId": 39,
+          "name": "CSS",
+          "share": 40,
+        },
+        {
+          "languageId": 44,
+          "name": "Markdown",
+          "share": 30,
+        },
+      ],
+    },
+  },
+  "universe-twin": {
+    "ok": true,
+    "value": {
+      "giftCommand": 1,
+      "vector": [
+        208,
+        205,
+        167,
+        42,
+        40,
+        41,
+        39,
+        43,
+        43,
+        41,
+        65,
+        66,
+        144,
+        135,
+        151,
+        154,
+        134,
+        132,
+        150,
+        638,
+        1000,
+        240,
+        304,
+        580,
+        420,
+        577,
+        282,
+        782,
+        480,
+        168,
+        624,
+        944,
+      ],
+    },
+  },
+  "year-in-answers": {
+    "ok": true,
+    "value": {
+      "activeDays": 214,
+      "commit42": {
+        "at": 1770054120,
+        "date": "2026-02-03",
+        "hour": 1,
+        "minute": 42,
+        "offset": 480,
+      },
+      "commits": 1337,
+      "githubContributions": null,
+      "linesAdded": 98213,
+      "linesDeleted": 41377,
+      "message42": {
+        "at": 1767973320,
+        "date": "2026-01-09",
+        "hour": 23,
+        "minute": 42,
+        "offset": 480,
+      },
+      "source": "git",
+    },
+  },
+}
+`;
+
+exports[`fixture snapshots > quiz-only 1`] = `
+{
+  "agent-lineup": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-verdict": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "anger-reasons": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "answer-journeys": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "bring-your-question": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "cards": {
+    "A": {
+      "ok": false,
+      "reason": "module-off",
+    },
+    "B": {
+      "ok": true,
+      "value": {
+        "axes": [
+          {
+            "axis": "energy",
+            "inputs": {
+              "high": 0,
+              "low": 3,
+            },
+            "letter": "L",
+            "position": {
+              "highVotes": 0,
+              "kind": "quiz",
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "detail",
+            "inputs": {
+              "high": 1,
+              "low": 2,
+            },
+            "letter": "A",
+            "position": {
+              "highVotes": 1,
+              "kind": "quiz",
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "tone",
+            "inputs": {
+              "high": 2,
+              "low": 1,
+            },
+            "letter": "F",
+            "position": {
+              "highVotes": 2,
+              "kind": "quiz",
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "process",
+            "inputs": {
+              "high": 2,
+              "low": 1,
+            },
+            "letter": "J",
+            "position": {
+              "highVotes": 2,
+              "kind": "quiz",
+            },
+            "semantic": false,
+          },
+        ],
+        "basis": "quiz",
+        "code": "LAFJ",
+        "range": null,
+        "selfMbti": null,
+        "topAnger": null,
+        "topCollab": null,
+      },
+    },
+    "C": {
+      "ok": true,
+      "value": {
+        "agentName": null,
+        "basis": "quiz",
+        "questions": null,
+        "text": "如果答案都能問到，我還需要記住什麼？",
+        "whys": null,
+      },
+    },
+    "LEAK": {
+      "ok": false,
+      "reason": "module-off",
+    },
+  },
+  "celebrity-match": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "coding-place": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "collab-styles": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "command-playlist": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "credits": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "first-answer": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "meta": {
+    "agentRange": null,
+    "answers": null,
+    "displayName": null,
+    "has": {
+      "agent": false,
+      "git": false,
+      "github": false,
+      "leaks": false,
+      "payload": false,
+      "quiz": true,
+      "semantic": false,
+      "shell": false,
+    },
+    "nonceMismatch": false,
+    "ranges": [],
+    "seed": 1076444563,
+    "soloInterlude": false,
+    "verdictAgent": null,
+  },
+  "mostly-harmless": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "prologue-computing": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "relationship-status": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "tech-age": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "three-whys": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "time-machine": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "universe-composition": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "universe-twin": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "year-in-answers": {
+    "ok": false,
+    "reason": "module-off",
+  },
+}
+`;
+
+exports[`fixture snapshots > sparse 1`] = `
+{
+  "agent-lineup": {
+    "ok": true,
+    "value": {
+      "agents": [
+        {
+          "id": 1,
+          "messages": 30,
+          "name": "Claude Code",
+          "replies": 41,
+          "sessions": 4,
+        },
+      ],
+      "charsTyped": 1350,
+      "messages": 30,
+      "models": [
+        {
+          "id": 2,
+          "name": "Claude Sonnet",
+          "replies": 41,
+        },
+      ],
+      "range": {
+        "from": "2026-11-28",
+        "to": "2026-12-01",
+      },
+      "sessions": 4,
+    },
+  },
+  "agent-persona": {
+    "ok": true,
+    "value": {
+      "axes": [
+        {
+          "axis": "energy",
+          "inputs": {
+            "agent 14.0": 45,
+            "agent 14.1": 75,
+          },
+          "letter": "L",
+          "position": {
+            "kind": "data",
+            "permille": 320,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "detail",
+          "inputs": {
+            "agent 14.2": 100,
+          },
+          "letter": "A",
+          "position": {
+            "kind": "data",
+            "permille": 167,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "tone",
+          "inputs": {
+            "agent 14.3": 300,
+          },
+          "letter": "F",
+          "position": {
+            "kind": "data",
+            "permille": 1000,
+          },
+          "semantic": false,
+        },
+        {
+          "axis": "process",
+          "inputs": {
+            "agent 14.4": 100,
+            "agent 14.5": 0,
+            "agent 14.6": 0,
+            "agent 14.7": 0,
+          },
+          "letter": "I",
+          "position": {
+            "kind": "data",
+            "permille": 417,
+          },
+          "semantic": false,
+        },
+      ],
+      "basis": "data",
+      "code": "LAFI",
+      "quizCompare": null,
+      "selfMbti": null,
+    },
+  },
+  "agent-verdict": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "anger-reasons": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "answer-journeys": {
+    "ok": true,
+    "value": {
+      "repos": [
+        {
+          "commits": 12,
+          "firstDay": "2026-11-20",
+          "hottestMonth": 11,
+          "longestStreak": 3,
+          "name": null,
+          "streak": {
+            "from": "2026-11-20",
+            "to": "2026-11-22",
+          },
+        },
+      ],
+    },
+  },
+  "bring-your-question": {
+    "ok": true,
+    "value": {
+      "cta": "cfp",
+      "draft": null,
+    },
+  },
+  "cards": {
+    "A": {
+      "ok": false,
+      "reason": "too-little-data",
+    },
+    "B": {
+      "ok": true,
+      "value": {
+        "axes": [
+          {
+            "axis": "energy",
+            "inputs": {
+              "agent 14.0": 45,
+              "agent 14.1": 75,
+            },
+            "letter": "L",
+            "position": {
+              "kind": "data",
+              "permille": 320,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "detail",
+            "inputs": {
+              "agent 14.2": 100,
+            },
+            "letter": "A",
+            "position": {
+              "kind": "data",
+              "permille": 167,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "tone",
+            "inputs": {
+              "agent 14.3": 300,
+            },
+            "letter": "F",
+            "position": {
+              "kind": "data",
+              "permille": 1000,
+            },
+            "semantic": false,
+          },
+          {
+            "axis": "process",
+            "inputs": {
+              "agent 14.4": 100,
+              "agent 14.5": 0,
+              "agent 14.6": 0,
+              "agent 14.7": 0,
+            },
+            "letter": "I",
+            "position": {
+              "kind": "data",
+              "permille": 417,
+            },
+            "semantic": false,
+          },
+        ],
+        "basis": "data",
+        "code": "LAFI",
+        "range": {
+          "from": "2026-11-28",
+          "to": "2026-12-01",
+        },
+        "selfMbti": null,
+        "topAnger": null,
+        "topCollab": null,
+      },
+    },
+    "C": {
+      "ok": false,
+      "reason": "not-started",
+    },
+    "LEAK": {
+      "ok": false,
+      "reason": "module-off",
+    },
+  },
+  "celebrity-match": {
+    "ok": false,
+    "reason": "too-little-data",
+  },
+  "coding-place": {
+    "ok": false,
+    "reason": "weak-signal",
+  },
+  "collab-styles": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "command-playlist": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "credits": {
+    "ok": true,
+    "value": {
+      "answers": 41,
+    },
+  },
+  "first-answer": {
+    "ok": true,
+    "value": {
+      "firstAgentRequest": {
+        "at": 1795853400,
+        "date": "2026-11-28",
+        "hour": 16,
+        "minute": 10,
+        "offset": 480,
+      },
+      "firstCommit": {
+        "at": 1795159800,
+        "date": "2026-11-20",
+        "hour": 15,
+        "minute": 30,
+        "offset": 480,
+      },
+    },
+  },
+  "meta": {
+    "agentRange": {
+      "from": "2026-11-28",
+      "to": "2026-12-01",
+    },
+    "answers": {
+      "count": 41,
+      "source": "agent",
+    },
+    "displayName": null,
+    "has": {
+      "agent": true,
+      "git": true,
+      "github": false,
+      "leaks": false,
+      "payload": true,
+      "quiz": false,
+      "semantic": false,
+      "shell": false,
+    },
+    "nonceMismatch": false,
+    "ranges": [
+      {
+        "range": {
+          "from": "2026-11-20",
+          "to": "2026-11-30",
+        },
+        "source": "GIT",
+      },
+      {
+        "range": {
+          "from": "2026-11-28",
+          "to": "2026-12-01",
+        },
+        "source": "CLAUDE_TRANSCRIPTS",
+      },
+    ],
+    "seed": 3532138962,
+    "soloInterlude": false,
+    "verdictAgent": null,
+  },
+  "mostly-harmless": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "prologue-computing": {
+    "ok": true,
+    "value": {
+      "seconds": 8,
+    },
+  },
+  "relationship-status": {
+    "ok": false,
+    "reason": "too-little-data",
+  },
+  "tech-age": {
+    "ok": false,
+    "reason": "too-little-data",
+  },
+  "three-whys": {
+    "ok": true,
+    "value": {
+      "confirms": 0,
+      "overrides": 0,
+      "questions": 9,
+      "why": {
+        "count": 1,
+        "share": 111,
+        "source": "lexicon",
+      },
+    },
+  },
+  "time-machine": {
+    "ok": false,
+    "reason": "no-github",
+  },
+  "universe-composition": {
+    "ok": true,
+    "value": {
+      "babelFish": false,
+      "languageCount": 1,
+      "planets": [
+        {
+          "languageId": 2,
+          "name": "JavaScript",
+          "share": 900,
+        },
+      ],
+    },
+  },
+  "universe-twin": {
+    "ok": true,
+    "value": {
+      "giftCommand": null,
+      "vector": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        333,
+        667,
+        83,
+        83,
+        250,
+        83,
+        250,
+        83,
+        167,
+        320,
+        167,
+        1000,
+        417,
+        0,
+        0,
+        117,
+        250,
+        278,
+        900,
+        83,
+        0,
+        373,
+      ],
+    },
+  },
+  "year-in-answers": {
+    "ok": true,
+    "value": {
+      "activeDays": 6,
+      "commit42": null,
+      "commits": 12,
+      "githubContributions": null,
+      "linesAdded": 240,
+      "linesDeleted": 31,
+      "message42": null,
+      "source": "git",
+    },
+  },
+}
+`;
