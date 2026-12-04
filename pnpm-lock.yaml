@@ -344,6 +344,12 @@ importers:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      '@unwrapped/codec':
+        specifier: workspace:*
+        version: link:../codec
+      '@unwrapped/content':
+        specifier: workspace:*
+        version: link:../content
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)

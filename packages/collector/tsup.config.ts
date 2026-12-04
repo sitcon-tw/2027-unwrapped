@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { defineConfig } from 'tsup'
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // Single-file bundle with zero runtime dependencies: everything (including
 // workspace packages such as @unwrapped/codec) is inlined into dist/cli.js.
@@ -13,5 +17,6 @@ export default defineConfig({
   dts: false,
   clean: true,
   minify: false,
+  define: { __COLLECTOR_VERSION__: JSON.stringify(pkg.version) },
   banner: { js: '#!/usr/bin/env node' },
 })
