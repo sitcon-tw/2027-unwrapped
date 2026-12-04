@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { gtmLoaded, resetAnalyticsForTests } from '../analytics'
 import { resetBackendForTests, whenDeployConfigLoaded } from '../api/backend'
-import { json, mockFetch } from '../api/mock-backend.test-helper'
+import { json, type MockCall, mockFetch } from '../api/mock-backend.test-helper'
 import { initialState, store } from '../data/store'
 import { router } from './router'
 import { startApp } from './startup'
@@ -28,12 +28,21 @@ const NON_GTM = [
 let stop: (() => void) | null = null
 let hardNavigate = vi.fn<(href: string) => void>()
 
-async function boot(path: string) {
-  mockFetch({
+let calls: MockCall[] = []
+const landings = () =>
+  calls.filter((c) => c.url === 'https://api.test/v1/events').map((c) => c.body)
+
+async function boot(path: string, gtmId: string | null = GTM) {
+  ;({ calls } = mockFetch({
     'config.json': () =>
-      json({ apiBase: 'https://api.test', allowedBackends: ['https://api.test'], gtmId: GTM }),
+      json({
+        apiBase: 'https://api.test',
+        allowedBackends: ['https://api.test'],
+        ...(gtmId ? { gtmId } : {}),
+      }),
     'GET https://api.test/v1/meta': () => Promise.reject(new TypeError('offline')),
-  })
+    'POST https://api.test/v1/events': () => new Response(null, { status: 204 }),
+  }))
   history.replaceState(null, '', path)
   router.history.replace(path)
   stop = startApp(router, { hardNavigate })
@@ -58,7 +67,7 @@ afterEach(() => {
   resetAnalyticsForTests()
 })
 
-describe('startApp', () => {
+describe('startApp, opt-in GTM mode (gtmId set)', () => {
   it.each(NON_GTM)('does not load GTM or touch the dataLayer on %s', async (path) => {
     await boot(path)
     expect(gtmScripts()).toHaveLength(0)
@@ -130,5 +139,58 @@ describe('startApp', () => {
     await vi.waitFor(() => expect(store.getState().backend.status).toBe('offline'))
     expect(store.getState().backend.base).toBe('https://api.test')
     expect(store.getState().uploads.items).toEqual([])
+  })
+})
+
+describe('startApp, default: no gtmId', () => {
+  it('runs no GTM code and leaves router history unpatched', async () => {
+    const push = router.history.push
+    const replace = router.history.replace
+    const listen = vi.spyOn(window, 'addEventListener')
+    await boot('/?utm_content=card-a', null)
+    expect(router.history.push).toBe(push)
+    expect(router.history.replace).toBe(replace)
+    expect(listen.mock.calls.some(([type]) => type === 'popstate')).toBe(false)
+    expect(gtmScripts()).toHaveLength(0)
+    expect(gtmLoaded()).toBe(false)
+    expect(window.dataLayer).toBeUndefined()
+    // landing -> start stays a smooth in-app navigation
+    await router.navigate({ to: '/start' })
+    expect(location.pathname).toBe('/start')
+    expect(hardNavigate).not.toHaveBeenCalled()
+    await router.navigate({ to: '/' })
+    expect(window.dataLayer).toBeUndefined()
+    listen.mockRestore()
+  })
+
+  it('sends landing once with the arriving utm_content, sanitised', async () => {
+    await boot('/?utm_content=Card-README&utm_source=threads', null)
+    await vi.waitFor(() => expect(landings()).toEqual([{ name: 'landing', card: 'card-readme' }]))
+    await router.navigate({ to: '/quiz' })
+    await router.navigate({ to: '/' })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(landings()).toHaveLength(1)
+  })
+
+  it('sends landing as direct without a usable utm_content', async () => {
+    await boot('/?utm_content=%3Cbad%3E', null)
+    await vi.waitFor(() => expect(landings()).toEqual([{ name: 'landing', card: 'direct' }]))
+  })
+
+  it('sends landing only once `/` is reached', async () => {
+    await boot('/story', null)
+    await new Promise((r) => setTimeout(r, 10))
+    expect(landings()).toEqual([])
+    await router.navigate({ to: '/' })
+    await vi.waitFor(() => expect(landings()).toEqual([{ name: 'landing', card: 'direct' }]))
+  })
+})
+
+describe('landing with GTM mode', () => {
+  it('reads utm_content before GTM scrubs the URL', async () => {
+    await boot('/?code=c&state=s&utm_content=card-b', GTM)
+    expect(location.search).toBe('?utm_content=card-b')
+    await vi.waitFor(() => expect(landings()).toEqual([{ name: 'landing', card: 'card-b' }]))
+    expect(pageViews()).toHaveLength(1)
   })
 })

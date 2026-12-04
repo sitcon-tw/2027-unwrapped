@@ -7,6 +7,8 @@ export interface MockCall {
   credentials: RequestCredentials
   mode: RequestMode
   keepalive: boolean
+  /** Request content-type; JSON bodies are parsed whether it is application/json or text/plain. */
+  contentType: string | null
   authorization: string | null
   body: unknown
   /** location.href at the moment the request was sent. */
@@ -50,6 +52,7 @@ export function mockFetch(routes: Record<string, Route>) {
       credentials: req.credentials,
       mode: req.mode,
       keepalive: req.keepalive,
+      contentType: req.headers.get('content-type'),
       authorization: req.headers.get('authorization'),
       body,
       locationAtCall: globalThis.location.href,

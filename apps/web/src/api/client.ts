@@ -18,6 +18,13 @@ export interface ApiClientOptions {
 /** Every request to any backend: no cookies, CORS mode, bounded time. */
 export const REQUEST_DEFAULTS = { credentials: 'omit', mode: 'cors' } as const satisfies RequestInit
 
+/**
+ * Headers for keepalive calls (revoke, events): a JSON body labelled text/plain makes the
+ * request a CORS simple request, with no preflight that could be cut off on pagehide. The
+ * server accepts JSON under either content type.
+ */
+export const TEXT_JSON_HEADERS = { 'content-type': 'text/plain;charset=UTF-8' } as const
+
 /** Wrap fetch so each request gets the defaults and aborts after `timeoutMs`. */
 export function guardedFetch(timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl?: FetchLike): FetchLike {
   return (input) => {

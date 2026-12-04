@@ -2,11 +2,11 @@
 //
 // - Every live token is held here, in module memory, with the backend it came through, so a
 //   revoke can be retried after the store forgot it and after the backend selection changed.
-// - Each revoke is a keepalive fetch, retried up to 3 times with backoff on network errors,
+// - Each revoke is a keepalive fetch with a text/plain JSON body (CORS simple request), retried up to 3 times with backoff on network errors,
 //   429 (honouring Retry-After) and 5xx.
 // - On pagehide, every token still live gets one more keepalive attempt.
 
-import { createApiClient } from '../api/client'
+import { createApiClient, TEXT_JSON_HEADERS } from '../api/client'
 
 export const REVOKE_RETRIES = 3
 /** Delay before retry n (0-based). */
@@ -28,7 +28,7 @@ function sync(): void {
 
 function send(token: string, base: string): Promise<Response> {
   return createApiClient(base)
-    .POST('/v1/github/revoke', { body: { token }, keepalive: true })
+    .POST('/v1/github/revoke', { body: { token }, keepalive: true, headers: TEXT_JSON_HEADERS })
     .then((r) => r.response)
 }
 

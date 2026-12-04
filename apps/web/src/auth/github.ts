@@ -168,15 +168,17 @@ export function reauthForIdentity(
 let tokenBase: string | null = null
 
 /**
- * Clear the token from the store, then revoke it (with retries, see revoke.ts). Never throws.
+ * Clear the token from the store at once, then revoke it in the background (retries and the
+ * pagehide keepalive live in revoke.ts). Callers do not wait for it; the returned promise
+ * (true when the backend confirmed) is for tests. Never rejects.
  */
-export async function revokeAndForget(): Promise<void> {
+export function revokeAndForget(): Promise<boolean> {
   const token = store.getState().github.token
-  if (token === null) return
+  if (token === null) return Promise.resolve(true)
   updateSlice('github', { token: null })
   const base = tokenBase ?? store.getState().backend.base
   tokenBase = null
-  if (base !== null) await revokeToken(token, base)
+  return base !== null ? revokeToken(token, base) : Promise.resolve(false)
 }
 
 // ---------------------------------------------------------------------------
@@ -245,12 +247,13 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
       throw new AuthError('snapshot-failed', { cause })
     } finally {
       token = undefined
-      await revokeAndForget()
+      // Resolve as soon as the snapshot is in the store; revoke keeps retrying on its own.
+      void revokeAndForget()
     }
     return { purpose: 'snapshot', returnTo: pending.returnTo }
   } catch (error) {
     updateSlice('github', { status: 'error' })
-    await revokeAndForget()
+    void revokeAndForget()
     throw error
   }
 }
@@ -258,12 +261,12 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
 /**
  * Run `fn` once with the identity token from reauthForIdentity, as an `Authorization` header
  * value (`GitHub <token>`). The token leaves the store before `fn` runs and is revoked
- * afterwards whatever happens. Refused on pages where GTM may run, and when there is no
- * token: call reauthForIdentity again.
+ * afterwards whatever happens (in the background, see revoke.ts). Refused on pages where GTM
+ * may run, and when there is no token: call reauthForIdentity again.
  */
 export async function withIdentityToken<T>(fn: (authorization: string) => Promise<T>): Promise<T> {
   if (isGtmRoute() || gtmLoaded()) {
-    await revokeAndForget()
+    void revokeAndForget()
     throw new AuthError('gtm-page')
   }
   const token = store.getState().github.token
@@ -274,6 +277,6 @@ export async function withIdentityToken<T>(fn: (authorization: string) => Promis
   try {
     return await fn(`GitHub ${token}`)
   } finally {
-    if (base !== null) await revokeToken(token, base)
+    if (base !== null) void revokeToken(token, base)
   }
 }
