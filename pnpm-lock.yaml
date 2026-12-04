@@ -235,6 +235,9 @@ importers:
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@unwrapped/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@unwrapped/model':
         specifier: workspace:*
         version: link:../../packages/model
