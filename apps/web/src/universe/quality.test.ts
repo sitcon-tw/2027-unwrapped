@@ -20,6 +20,15 @@ describe('QualityGovernor', () => {
     expect(g.current.particleCap).toBe(QUALITY_TIERS[0]!.particleCap / 2)
   })
 
+  it('decides early when the window is already over budget', () => {
+    const g = new QualityGovernor()
+    // 200ms frames: 60 x 20ms is spent by the seventh.
+    for (let i = 0; i < 3; i++) expect(g.sample(200)).toBe(false)
+    expect(g.tier).toBe(0)
+    for (let i = 0; i < 4; i++) g.sample(200)
+    expect(g.tier).toBe(1)
+  })
+
   it('stops measuring once a window is within budget', () => {
     const g = new QualityGovernor()
     for (let i = 0; i < QUALITY_WINDOW; i++) g.sample(25)

@@ -17,6 +17,8 @@ export const QUALITY_TIERS: readonly QualityTier[] = [
 /** Spec: measure the first 60 frames; average over 20ms drops one tier. */
 export const QUALITY_WINDOW = 60
 export const QUALITY_BUDGET_MS = 20
+/** Deltas longer than this are stalls, not frames. */
+export const STALL_MS = 1000
 
 /**
  * Watches frame times. After each window of 60 frames whose mean is over budget
@@ -38,13 +40,17 @@ export class QualityGovernor {
   /** Feed one frame delta in ms. Returns true when the tier changed. */
   sample(deltaMs: number): boolean {
     if (this.settled) return false
-    // Ignore stalls from tab switches or GC pauses longer than a few frames.
-    if (!(deltaMs > 0) || deltaMs > 250) return false
+    // Ignore one-off stalls (a long GC, a backgrounded tab that kept its rAF). The
+    // loop restarts its clock after pause() and visibilitychange, so those never get here.
+    if (!(deltaMs > 0) || deltaMs > STALL_MS) return false
     this.samples.push(deltaMs)
-    if (this.samples.length < QUALITY_WINDOW) return false
-    const mean = this.samples.reduce((a, b) => a + b, 0) / this.samples.length
+    const total = this.samples.reduce((a, b) => a + b, 0)
+    // Once the window has used more than 60 x 20ms, its mean is over budget whatever
+    // the remaining frames do: decide now instead of waiting seconds on a slow device.
+    const overBudget = total > QUALITY_WINDOW * QUALITY_BUDGET_MS
+    if (this.samples.length < QUALITY_WINDOW && !overBudget) return false
     this.samples = []
-    if (mean > QUALITY_BUDGET_MS && this.tier < QUALITY_TIERS.length - 1) {
+    if (overBudget && this.tier < QUALITY_TIERS.length - 1) {
       this.tier += 1
       return true
     }
