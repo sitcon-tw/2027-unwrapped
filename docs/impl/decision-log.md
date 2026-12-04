@@ -128,3 +128,8 @@
   - 修正：使用者寫的問題（上限 80 字）在自己的卡上絕不截斷，改成自動縮字、可以多行；評語與名人名稱比照辦理。pill 要有保證的對比底色（≥4.5:1）。
   - UTM 統一：`utm_source=unwrapped`；medium 分成 `card`（圖片或 QR）、`link`（/s 連結預覽）、`readme`；`utm_content=card-<kind>`。伺服器的轉址也已改成這組。
   - 片尾到卡片頁的 morph 由 C4 接上（`cardsNavigation()` 與 view transition，不支援時改用 crossfade）。
+- **進入流程（C1）合併**：首頁、`/start`（F2–F5 放在同一個 AnimatePresence）、`/auth/github`、`/settings` 都已完成；全 app 共用的 UniverseHost 也已 mount。
+  - 修正：首頁的「開始」改用 Orbit Blue，Signal Pink 只留給問題與 SITCON 的行動呼籲。
+  - 使用者複製的 prompt 必須和 B5 的 PROMPT.md 逐字一致，並用測試防止兩者脫節。
+  - 資料頁絕不顯示原始代碼，一律用 codes.json 的中文 label。
+  - C2a 改用 `useUniverse()`，讓 F5 到 P0 的交棒不會出現硬切。
