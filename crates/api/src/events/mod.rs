@@ -16,7 +16,7 @@ use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::AppState;
-use crate::error::{ApiError, ApiJson, FieldError, Problem};
+use crate::error::{ApiError, FieldError, Problem, SimpleJson};
 use crate::middleware::rate_limited;
 use crate::questions::Admin;
 
@@ -93,7 +93,7 @@ pub fn is_card(card: &str) -> bool {
     path = "/events",
     operation_id = "postEvent",
     tag = "core",
-    request_body = EventIn,
+    request_body(content((EventIn = "application/json"), (EventIn = "text/plain"))),
     responses(
         (status = 204, description = "Counted.", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
@@ -102,9 +102,9 @@ pub fn is_card(card: &str) -> bool {
 )]
 async fn post_event(
     State(state): State<AppState>,
-    body: Result<ApiJson<EventIn>, ApiError>,
+    body: Result<SimpleJson<EventIn>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
-    let ApiJson(event) = body?;
+    let SimpleJson(event) = body?;
     // Absent is stored as ''; a present card (even an empty string) must match the pattern.
     if event.card.as_deref().is_some_and(|c| !is_card(c)) {
         return Err(ApiError::invalid_fields(vec![FieldError {

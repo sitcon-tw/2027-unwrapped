@@ -105,3 +105,14 @@
   - 問題 POST 的額度提高到 burst 30、約每秒 0.5 次；雙胞胎與群組提高到 burst 15。
   - 改用不依賴 IP 的防灌水：10 分鐘內出現相同的問題文字就回 409，並限制每個持有者的待審數量。
 - **finalize 遇到不合格的評語直接拒收**，不會偷偷丟掉：跑 finalize 的 agent 可以自己重寫。錯誤訊息要具體，寫清楚第幾句、違反哪條規則、下一步怎麼做。rubric 會隨 npm 套件一起發佈。
+- **app 預設完全不載入 GTM**（推翻原本「只在首頁載入」）：
+  - 原因：GTM 無法卸載。若在首頁載入，離開首頁時只能整頁重新載入，每個使用者按下「開始」時都會失去連續的轉場與持續的宇宙背景。
+  - 替代做法：成效改用第一方匿名計數，`landing` 帶 utm_content，加上 `share_click`、`card_download`、`cta_click`。CTA 連往 sitcon.org 時加上 UTM，讓 sitcon.org 自己的 GTM 量測轉換。
+  - 若 SITCON 堅持在 app 內使用 GTM，設定 `gtmId` 即可回到「只在首頁載入、離開時整頁重新載入」的模式。
+  - **待使用者確認**：這和 PLAN.md 原本的描述不同。
+- **keepalive 請求**（revoke、events）改用 `text/plain` body，屬於 CORS simple request，不需要 preflight。登入流程不再等待 revoke 的重試，revoke 改在背景完成。
+- **伺服器產圖（B6a）**：
+  - 文案透過 content 產出的 `server-copy.json` 給 Rust 使用（用測試防止它與 copy deck 脫節），不在 Rust 裡解析 TS。名人名稱一律由伺服器依 id 查表，不採用 client 傳來的文字。
+  - README 卡嚴格照 storyboard，只放類型、名人、評語（可關）與「SITCON 2027 · 3.13」；OG 圖才放完整的活動資訊。
+  - 字型使用官方的 NotoSansTC[wght].ttf（約 12MB，授權 OFL），直接放進 git。
+  - LOGO 暫時以文字字標呈現，等最佳化過的 KV 素材到位後再替換（需要使用者提供 KV 檔）。

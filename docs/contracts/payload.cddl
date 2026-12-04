@@ -170,7 +170,7 @@ semantic = {
   2: [* anger-cross],        ; reason x six 4-hour buckets. row M-X2
   3: [* code-count],         ; collaboration style per sampled session, descending. row M-X3
   4: [* code-count],         ; question types among sampled questions, descending. rows M-X4, three-whys, group card
-  5: [0*3 verdict],          ; verdicts about the user; agent writes 3, finalize drops rejected ones. row M-X5
+  5: [0*3 verdict],          ; verdicts about the user; agent writes 3; finalize refuses invalid ones (agent rewrites and reruns). row M-X5
   6: [feeling: permille, judging: permille], ; agent's read of F and J axes. row M-X6
   7: [anger: uint, sessions: uint, questions: uint], ; sample sizes. row M-X7
   8: permille,               ; canary accuracy (finalize requires >= 800). row M-X8
