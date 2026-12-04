@@ -1,6 +1,4 @@
-import { cssBezier, duration, ease, spring as springTokens } from '@/styles/motion'
-import { spring as springGenerator } from 'motion/react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { LabCaption, LabSection } from './section'
 
@@ -139,111 +137,6 @@ export function TypeTokens() {
         <span className="font-bold">700</span>
         <span className="font-black">900</span>
       </p>
-    </LabSection>
-  )
-}
-
-const PLOT = 100
-
-/** Samples a cubic-bezier easing as an SVG path in a 100×100 box. */
-function bezierPath([x1, y1, x2, y2]: readonly [number, number, number, number]): string {
-  const points: string[] = []
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40
-    const mt = 1 - t
-    const x = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t
-    const y = 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t
-    points.push(`${(x * PLOT).toFixed(2)},${(PLOT - y * PLOT * 0.8 - PLOT * 0.1).toFixed(2)}`)
-  }
-  return `M${points.join(' L')}`
-}
-
-/** Samples a Motion spring (0 → 1) over 1.2s. */
-function springPath(options: { visualDuration: number; bounce: number }): string {
-  const generator = springGenerator({ keyframes: [0, 1], ...options })
-  const points: string[] = []
-  const total = 1200
-  for (let i = 0; i <= 60; i++) {
-    const t = (i / 60) * total
-    const y = generator.next(t).value
-    points.push(
-      `${((t / total) * PLOT).toFixed(2)},${(PLOT - y * PLOT * 0.8 - PLOT * 0.1).toFixed(2)}`,
-    )
-  }
-  return `M${points.join(' L')}`
-}
-
-function Curve({ label, detail, d }: { label: string; detail: string; d: string }) {
-  return (
-    <figure className="flex flex-col gap-2">
-      <svg
-        viewBox="0 0 100 100"
-        className="aspect-square w-full rounded-md border border-cream-line bg-cream-wash"
-        aria-hidden="true"
-      >
-        <path
-          d="M0 90 H100 M0 10 H100"
-          className="stroke-cream-line"
-          strokeDasharray="2 3"
-          fill="none"
-        />
-        <path
-          d={d}
-          className="stroke-celestial"
-          strokeWidth={2}
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <figcaption className="flex flex-col">
-        <span className="text-sm font-bold">{label}</span>
-        <span className="text-xs text-cream-muted">{detail}</span>
-      </figcaption>
-    </figure>
-  )
-}
-
-function DurationBar({ name, ms }: { name: string; ms: number }) {
-  return (
-    <li className="grid grid-cols-4 items-center gap-3">
-      <span className="text-sm font-bold">{name}</span>
-      <span className="relative col-span-2 h-2 overflow-hidden rounded-full bg-cream-line">
-        <span
-          className="absolute inset-0 progress-fill rounded-full bg-orbit"
-          style={{ '--progress': ms / duration.act } as CSSProperties}
-        />
-      </span>
-      <span className="text-right text-sm text-cream-muted tabular-nums">{ms}ms</span>
-    </li>
-  )
-}
-
-export function MotionTokens() {
-  return (
-    <LabSection id="lab-motion" title="Motion">
-      <LabCaption>Easing (--ease-*)</LabCaption>
-      <div className="grid grid-cols-2 gap-4">
-        {Object.entries(ease).map(([name, curve]) => (
-          <Curve key={name} label={name} detail={cssBezier(curve)} d={bezierPath(curve)} />
-        ))}
-      </div>
-      <LabCaption>Springs (motion.ts)</LabCaption>
-      <div className="grid grid-cols-3 gap-4">
-        {Object.entries(springTokens).map(([name, s]) => (
-          <Curve
-            key={name}
-            label={name}
-            detail={`${s.visualDuration}s · bounce ${s.bounce}`}
-            d={springPath(s)}
-          />
-        ))}
-      </div>
-      <LabCaption>Durations (--duration-*)</LabCaption>
-      <ul className="flex flex-col gap-3">
-        {Object.entries(duration).map(([name, ms]) => (
-          <DurationBar key={name} name={name} ms={ms} />
-        ))}
-      </ul>
     </LabSection>
   )
 }
