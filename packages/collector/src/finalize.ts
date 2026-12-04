@@ -50,7 +50,12 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000))
   const paths = outPaths(home)
   const state = await readState(paths.state)
-  if (!state) return { ok: false, reason: 'no-state', issues: ['no collected data found; run `collect` first'] }
+  if (!state)
+    return {
+      ok: false,
+      reason: 'no-state',
+      issues: ['no collected data found; run `collect` first'],
+    }
 
   // 1. Validation hooks (B5: semantic and leaks labels).
   const payload: Partial<Payload> = {}
@@ -76,9 +81,9 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
     const collected = state.results[name]
     let data: unknown = collected?.data ?? null
     let preview = collected?.preview ?? []
-    const hook = MODULES[name]?.finalize
-    if (hook) {
-      const out = await hook(fctx)
+    const mod = MODULES[name]
+    if (mod?.finalize) {
+      const out = await mod.finalize(fctx)
       issues.push(...out.issues)
       if (out.data !== undefined) data = out.data
       if (out.preview) preview = out.preview
@@ -92,9 +97,9 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
 
   // 2. Compose and encode.
   const at = now()
-  const present = MODULE_NAMES.filter((n) => (payload as Record<number, unknown>)[MODULE_KEY[n]] !== undefined).map(
-    (n) => MODULE_KEY[n],
-  )
+  const present = MODULE_NAMES.filter(
+    (n) => (payload as Record<number, unknown>)[MODULE_KEY[n]] !== undefined,
+  ).map((n) => MODULE_KEY[n])
   const meta: Meta = {
     [MetaKey.collector]: state.collector,
     [MetaKey.agent]: agent,
@@ -107,15 +112,20 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
     [MetaKey.year]: state.year,
     [MetaKey.collectSeconds]: Math.max(0, at - state.startedAt),
   }
-  const full = { ...payload, 0: meta } as Payload
+  const full = { ...payload, 0: meta }
   let framed: string
   try {
     framed = encodeSync(full)
   } catch (e) {
     if (e instanceof PayloadInvalidError) {
-      return { ok: false, reason: 'invalid', issues: e.issues.map((i) => `schema: ${i.path} ${i.message}`) }
+      return {
+        ok: false,
+        reason: 'invalid',
+        issues: e.issues.map((i) => `schema: ${i.path} ${i.message}`),
+      }
     }
-    if (e instanceof FramedTooLongError) return { ok: false, reason: 'invalid', issues: ['the string is too long'] }
+    if (e instanceof FramedTooLongError)
+      return { ok: false, reason: 'invalid', issues: ['the string is too long'] }
     throw e
   }
 
@@ -134,11 +144,21 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
   await rm(paths.tasks, { recursive: true, force: true })
   await rm(paths.labels, { recursive: true, force: true })
   for (const name of MODULE_NAMES) {
-    for (const f of MODULES[name]?.cleanup ?? []) await rm(join(paths.dir, f), { recursive: true, force: true })
+    for (const f of MODULES[name]?.cleanup ?? [])
+      await rm(join(paths.dir, f), { recursive: true, force: true })
   }
   await removeState(paths.state)
 
-  return { ok: true, framed, payload: full, file: paths.sc42, copiedWith, preview: previews, warnings: state.warnings, state }
+  return {
+    ok: true,
+    framed,
+    payload: full,
+    file: paths.sc42,
+    copiedWith,
+    preview: previews,
+    warnings: state.warnings,
+    state,
+  }
 }
 
 /** One range per source (sources can come from several modules), sorted by source. */

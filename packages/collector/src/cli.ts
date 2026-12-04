@@ -13,7 +13,10 @@ const err = (s: string) => process.stderr.write(s + '\n')
 
 function gitEmail(): string[] {
   try {
-    const e = execFileSync('git', ['config', '--get', 'user.email'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    const e = execFileSync('git', ['config', '--get', 'user.email'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
     return e ? [e] : []
   } catch {
     return []
@@ -59,7 +62,11 @@ async function main(): Promise<number> {
       out(renderGalaxy(r.payload, r.framed, paint))
       out('')
       out(`${r.framed.length} characters, saved to ${r.file}`)
-      out(r.copiedWith ? `copied to the clipboard (${r.copiedWith})` : 'clipboard not available: paste the file above or the line below')
+      out(
+        r.copiedWith
+          ? `copied to the clipboard (${r.copiedWith})`
+          : 'clipboard not available: paste the file above or the line below',
+      )
       out(r.framed)
       return 0
     }

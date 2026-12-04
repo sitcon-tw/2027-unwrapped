@@ -22,7 +22,7 @@ import {
   isShortCorrection,
   isWhy,
 } from './lexicon'
-import type { AgentSession, AgentSourceData } from './types'
+import type { AgentSourceData } from './types'
 
 export interface AgentInput {
   agent: number
@@ -81,7 +81,7 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
   for (const { agent, data } of inputs) {
     const daysWithTranscript = new Set<number>()
     const dayList: number[] = []
-    for (const s of data.sessions as AgentSession[]) {
+    for (const s of data.sessions) {
       for (const e of s.events) {
         if (!inYear(e.at, e.offset)) continue
         if (e.kind === 'tool') tools.set(toolId(e.name), (tools.get(toolId(e.name)) ?? 0) + 1)
@@ -179,8 +179,12 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
     [AgentKey.longestLoop]: longestLoop,
     [AgentKey.tools]: descending(tools).slice(0, 12),
     [AgentKey.axes]: {
-      [AgentAxesKey.charsPerMessage]: transcriptMessages ? Math.round(chars / transcriptMessages) : 0,
-      [AgentAxesKey.messagesPerSession]: sessions ? Math.round((transcriptMessages * 10) / sessions) : 0,
+      [AgentAxesKey.charsPerMessage]: transcriptMessages
+        ? Math.round(chars / transcriptMessages)
+        : 0,
+      [AgentAxesKey.messagesPerSession]: sessions
+        ? Math.round((transcriptMessages * 10) / sessions)
+        : 0,
       [AgentAxesKey.detailed]: permille(detailed, transcriptMessages),
       [AgentAxesKey.feeling]: permille(feeling, transcriptMessages),
       [AgentAxesKey.shortFollowups]: permille(shortFollowups, transcriptMessages),

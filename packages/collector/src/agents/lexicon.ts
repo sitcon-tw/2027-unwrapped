@@ -5,15 +5,14 @@
 const segmenter = new Intl.Segmenter('und', { granularity: 'grapheme' })
 
 export function graphemes(text: string): number {
-  let n = 0
-  for (const _ of segmenter.segment(text)) n++
-  return n
+  return [...segmenter.segment(text)].length
 }
 
 const QUESTION_MARK = /[?？]/
 const QUESTION_WORDS_EN =
   /\b(what|why|how|where|when|which|who|whose|is there|are there|can you|could you|would you|should i|do you|does (it|this|that)|is (it|this|that))\b/i
-const QUESTION_WORDS_ZH = /(嗎|吗|呢|什麼|甚麼|什么|為什麼|为什么|怎麼|怎么|如何|哪|是否|能不能|可不可以|要不要|有沒有|有没有|是不是|對不對)/
+const QUESTION_WORDS_ZH =
+  /(嗎|吗|呢|什麼|甚麼|什么|為什麼|为什么|怎麼|怎么|如何|哪|是否|能不能|可不可以|要不要|有沒有|有没有|是不是|對不對)/
 
 /** A question: ？/? or an English/Chinese question word. */
 export function isQuestion(text: string): boolean {
@@ -24,7 +23,8 @@ const WHY = /(為什麼|为什么|為何|怎麼會|怎么会|幹嘛|干嘛|\bwhy
 /** "Why" lexicon (only counted among questions). */
 export const isWhy = (text: string): boolean => WHY.test(text)
 
-const CONFIRM = /(你確定|你确定|確定嗎|确定吗|真的嗎|真的吗|真的假的|\bare you sure\b|\byou sure\b|\bis that right\b|\breally\?)/i
+const CONFIRM =
+  /(你確定|你确定|確定嗎|确定吗|真的嗎|真的吗|真的假的|\bare you sure\b|\byou sure\b|\bis that right\b|\breally\?)/i
 /** "Are you sure" lexicon. */
 export const isConfirm = (text: string): boolean => CONFIRM.test(text)
 
@@ -47,13 +47,17 @@ const FEELING =
 export const hasFeeling = (text: string): boolean => FEELING.test(text)
 
 const CODE = /`|^\s{4}\S|[{};]\s*$/m
-const PATH = /(^|[\s("'])(~|\.{1,2})?\/[\w.@-]+\/|[A-Za-z]:\\[\w.-]|\b[\w-]+\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|json|ya?ml|toml|md|sh|css|html|vue|svelte|sql|lua|dart|zig)\b/
+const PATH =
+  /(^|[\s("'])(~|\.{1,2})?\/[\w.@-]+\/|[A-Za-z]:\\[\w.-]|\b[\w-]+\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|json|ya?ml|toml|md|sh|css|html|vue|svelte|sql|lua|dart|zig)\b/
 const LINE = /\bline \d+|\bL\d+\b|:\d+:\d+|第\s*\d+\s*行/i
-const ERROR = /\b(error|exception|traceback|panic(ked)?|segfault|stack ?trace|errno|enoent|undefined is not|cannot find|failed to)\b|錯誤|报错|報錯|錯誤訊息/i
+const ERROR =
+  /\b(error|exception|traceback|panic(ked)?|segfault|stack ?trace|errno|enoent|undefined is not|cannot find|failed to)\b|錯誤|报错|報錯|錯誤訊息/i
 const URL_RE = /\bhttps?:\/\//i
 /** Message carries code, a path, a line number, an error or a URL. */
 export function isDetailed(text: string): boolean {
-  return CODE.test(text) || PATH.test(text) || LINE.test(text) || ERROR.test(text) || URL_RE.test(text)
+  return (
+    CODE.test(text) || PATH.test(text) || LINE.test(text) || ERROR.test(text) || URL_RE.test(text)
+  )
 }
 
 const NUMBERED = /^\s*(\d+[.)、]|[(（]\d+[)）])\s*\S/gm

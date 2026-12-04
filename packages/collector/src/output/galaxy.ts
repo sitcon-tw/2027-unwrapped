@@ -44,12 +44,20 @@ export function galaxyGrid(payload: Payload, framed: string): Cell[][] {
   const modules = [git, agent, shell, payload[4], payload[5]].filter(Boolean).length
 
   const arms = Math.max(2, Math.min(5, modules + 1))
-  const stars = Math.round(Math.min(260, 40 + 18 * Math.log2(1 + commits + messages + commands / 10)))
+  const stars = Math.round(
+    Math.min(260, 40 + 18 * Math.log2(1 + commits + messages + commands / 10)),
+  )
   const twist = 2.2 + (git?.[GitKey.languageCount] ?? 2) * 0.25
-  const armColour: Colour[] = ['orbitBlue', 'cosmicLavender', 'signalPink', 'celestialBlue', 'starlightCream']
+  const armColour: Colour[] = [
+    'orbitBlue',
+    'cosmicLavender',
+    'signalPink',
+    'celestialBlue',
+    'starlightCream',
+  ]
 
   const grid: Cell[][] = Array.from({ length: GALAXY_HEIGHT }, () =>
-    Array.from({ length: GALAXY_WIDTH }, () => ({ ch: ' ', colour: 'starlightCream' as Colour })),
+    Array.from({ length: GALAXY_WIDTH }, () => ({ ch: ' ', colour: 'starlightCream' })),
   )
   const cx = GALAXY_WIDTH / 2
   const cy = GALAXY_HEIGHT / 2
@@ -61,7 +69,8 @@ export function galaxyGrid(payload: Payload, framed: string): Cell[][] {
   }
 
   // Background dust.
-  for (let i = 0; i < stars / 4; i++) put(rand() * GALAXY_WIDTH, rand() * GALAXY_HEIGHT, '.', 'celestialBlue')
+  for (let i = 0; i < stars / 4; i++)
+    put(rand() * GALAXY_WIDTH, rand() * GALAXY_HEIGHT, '.', 'celestialBlue')
   // Arms.
   for (let i = 0; i < stars; i++) {
     const arm = i % arms
@@ -86,6 +95,11 @@ export function galaxyGrid(payload: Payload, framed: string): Cell[][] {
 
 export function renderGalaxy(payload: Payload, framed: string, paint: Painter): string {
   return galaxyGrid(payload, framed)
-    .map((row) => row.map((c) => (c.ch === ' ' ? ' ' : paint(c.colour, c.ch))).join('').replace(/\s+$/, ''))
+    .map((row) =>
+      row
+        .map((c) => (c.ch === ' ' ? ' ' : paint(c.colour, c.ch)))
+        .join('')
+        .replace(/\s+$/, ''),
+    )
     .join('\n')
 }

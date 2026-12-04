@@ -4,7 +4,12 @@ import type { GitModule } from '@unwrapped/codec/node'
 import { GitKey } from '@unwrapped/codec/node'
 
 import { languageName, SOURCE } from '../dicts'
-import { RangeTracker, type CollectContext, type ModuleAdapter, type ModuleResult } from '../modules/types'
+import {
+  RangeTracker,
+  type CollectContext,
+  type ModuleAdapter,
+  type ModuleResult,
+} from '../modules/types'
 import { dayString, localTime } from '../time'
 import { discoverRepos } from './discover'
 import { gitFeatures, type Commit, type RepoInfo } from './features'

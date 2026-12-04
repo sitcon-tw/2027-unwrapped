@@ -10,7 +10,8 @@ export function osaDistance(a: string, b: string, cap = 3): number {
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1
       let v = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost)
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2]![j - 2]! + 1)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        v = Math.min(v, d[i - 2]![j - 2]! + 1)
       d[i]![j] = v
     }
   }
@@ -18,7 +19,36 @@ export function osaDistance(a: string, b: string, cap = 3): number {
 }
 
 /** Names that are almost always user aliases, never counted as typos. */
-export const COMMON_ALIASES = new Set(['l', 'll', 'la', 'lla', 'lt', 'lsa', 'g', 'gs', 'gc', 'gp', 'gd', 'ga', 'gco', 'k', 'v', 'n', 'py', 'ipy', 'dc', 'dk', 'tf', 'md', 'rd', 'cls', 'c', 'e', 'x', 'q'])
+export const COMMON_ALIASES = new Set([
+  'l',
+  'll',
+  'la',
+  'lla',
+  'lt',
+  'lsa',
+  'g',
+  'gs',
+  'gc',
+  'gp',
+  'gd',
+  'ga',
+  'gco',
+  'k',
+  'v',
+  'n',
+  'py',
+  'ipy',
+  'dc',
+  'dk',
+  'tf',
+  'md',
+  'rd',
+  'cls',
+  'c',
+  'e',
+  'x',
+  'q',
+])
 
 const NAME = /^[A-Za-z][A-Za-z0-9._+-]{0,23}$/
 
@@ -29,7 +59,8 @@ const NAME = /^[A-Za-z][A-Za-z0-9._+-]{0,23}$/
  */
 export function intendedCommand(typed: string, known: ReadonlySet<string>): number | undefined {
   if (typed.length < 2 || !NAME.test(typed)) return undefined
-  if (commandId(typed) !== undefined || known.has(typed) || COMMON_ALIASES.has(typed)) return undefined
+  if (commandId(typed) !== undefined || known.has(typed) || COMMON_ALIASES.has(typed))
+    return undefined
   const max = typed.length <= 3 ? 1 : 2
   let best: { id: number; dist: number } | undefined
   for (const c of COMMON_COMMANDS) {

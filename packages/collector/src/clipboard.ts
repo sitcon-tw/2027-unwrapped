@@ -13,7 +13,12 @@ export const CLIPBOARD_COMMANDS: readonly (readonly [string, ...string[]])[] = [
 export function copyToClipboard(text: string, commands = CLIPBOARD_COMMANDS): string | undefined {
   for (const [cmd, ...args] of commands) {
     try {
-      const r = spawnSync(cmd, args, { input: text, timeout: 3000, stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true })
+      const r = spawnSync(cmd, args, {
+        input: text,
+        timeout: 3000,
+        stdio: ['pipe', 'ignore', 'ignore'],
+        windowsHide: true,
+      })
       if (!r.error && r.status === 0) return cmd
     } catch {
       /* try the next one */

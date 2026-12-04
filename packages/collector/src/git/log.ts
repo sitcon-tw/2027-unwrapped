@@ -48,7 +48,8 @@ const LOCK_FILES = new Set([
   'gradle.lockfile',
 ])
 
-const VENDORED_DIR = /(^|\/)(node_modules|vendor|vendored|third_party|third-party|thirdparty|bower_components|\.yarn|Pods|jspm_packages|site-packages|__generated__)\//
+const VENDORED_DIR =
+  /(^|\/)(node_modules|vendor|vendored|third_party|third-party|thirdparty|bower_components|\.yarn|Pods|jspm_packages|site-packages|__generated__)\//
 const MINIFIED = /\.min\.(js|css)$|\.(map)$/
 
 /** True when a numstat path should not count (lock file, vendored or minified). */

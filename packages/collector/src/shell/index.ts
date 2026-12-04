@@ -4,11 +4,22 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { ShellKey, type CommandCount, type ShellModule, type TypoCount } from '@unwrapped/codec/node'
+import {
+  ShellKey,
+  type CommandCount,
+  type ShellModule,
+  type TypoCount,
+} from '@unwrapped/codec/node'
 
 import { commandId, commandName as dictName, SHELL, SOURCE } from '../dicts'
 import { lines } from '../jsonl'
-import { RangeTracker, type CollectContext, type ModuleAdapter, type ModuleResult, type SourceKind } from '../modules/types'
+import {
+  RangeTracker,
+  type CollectContext,
+  type ModuleAdapter,
+  type ModuleResult,
+  type SourceKind,
+} from '../modules/types'
 import { dayString, localTime, machineOffset } from '../time'
 import { parseBash, parseFish, parseZsh, type HistoryEntry } from './parse'
 import { intendedCommand } from './typo'
@@ -28,7 +39,9 @@ const SHELLS: ShellSpec[] = [
     shell: SHELL.fish,
     source: SOURCE.fish,
     kind: 'shell-fish',
-    files: (ctx) => [join(ctx.env.XDG_DATA_HOME ?? join(ctx.home, '.local', 'share'), 'fish', 'fish_history')],
+    files: (ctx) => [
+      join(ctx.env.XDG_DATA_HOME ?? join(ctx.home, '.local', 'share'), 'fish', 'fish_history'),
+    ],
     parse: parseFish,
     limitVars: [],
   },
@@ -86,7 +99,15 @@ async function knownNames(ctx: CollectContext): Promise<Set<string>> {
       /* missing PATH entry */
     }
   }
-  const rcs = ['.bashrc', '.bash_aliases', '.bash_profile', '.zshrc', '.zsh_aliases', '.profile', '.config/fish/config.fish']
+  const rcs = [
+    '.bashrc',
+    '.bash_aliases',
+    '.bash_profile',
+    '.zshrc',
+    '.zsh_aliases',
+    '.profile',
+    '.config/fish/config.fish',
+  ]
   const ALIAS = /^\s*(?:alias|abbr)\s+(?:-{1,2}[\w-]+\s+)*([A-Za-z0-9._+-]+)[=\s]/gm
   const FUNC = /^\s*(?:function\s+([A-Za-z0-9._+-]+)|([A-Za-z0-9._+-]+)\s*\(\)\s*\{)/gm
   for (const rc of rcs) {
@@ -149,21 +170,35 @@ export const shellModule: ModuleAdapter<ShellModule> = {
           counts.set(e.name, (counts.get(e.name) ?? 0) + 1)
         }
         if (fileTimed) timed = true
-        const limit = spec.limitVars.map((v) => Number(ctx.env[v])).find((n) => Number.isFinite(n) && n > 0)
+        const limit = spec.limitVars
+          .map((v) => Number(ctx.env[v]))
+          .find((n) => Number.isFinite(n) && n > 0)
         if ((limit !== undefined && entries >= limit) || ROUND_LIMITS.has(entries)) {
           truncated = true
           notes.push(`${spec.kind}: ${entries} entries, looks capped by the history size`)
         }
-        if (!fileTimed && spec.shell === SHELL.bash) notes.push('shell-bash: no timestamps (HISTTIMEFORMAT unset)')
+        if (!fileTimed && spec.shell === SHELL.bash)
+          notes.push('shell-bash: no timestamps (HISTTIMEFORMAT unset)')
       }
       if (read) shells.push(spec.shell)
     }
-    if (shells.length === 0) return { data: null, dataRange: [], preview: [{ label: 'shell history', value: 'none found' }] }
+    if (shells.length === 0)
+      return {
+        data: null,
+        dataRange: [],
+        preview: [{ label: 'shell history', value: 'none found' }],
+      }
 
     const known = await knownNames(ctx)
-    const repoNames = new Set([...ctx.shared.repoNames].flatMap((r) => [r, r.split('/').pop() ?? r]).map((r) => r.toLowerCase()))
+    const repoNames = new Set(
+      [...ctx.shared.repoNames]
+        .flatMap((r) => [r, r.split('/').pop() ?? r])
+        .map((r) => r.toLowerCase()),
+    )
 
-    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    const ranked = [...counts.entries()].sort(
+      (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+    )
     const top: CommandCount[] = []
     for (const [name, n] of ranked) {
       if (top.length >= 20) break
@@ -214,8 +249,17 @@ export const shellModule: ModuleAdapter<ShellModule> = {
           .map(([c, n]) => `${typeof c === 'number' ? dictName(c) : c} ${n}`)
           .join(', '),
       },
-      { label: 'typos', value: typos.slice(0, 3).map(([t, i, n]) => `${t}->${dictName(i)} x${n}`).join(', ') || 'none' },
-      ...range.list().map(([, f, l]) => ({ label: 'range', value: `${dayString(f)} .. ${dayString(l)}` })),
+      {
+        label: 'typos',
+        value:
+          typos
+            .slice(0, 3)
+            .map(([t, i, n]) => `${t}->${dictName(i)} x${n}`)
+            .join(', ') || 'none',
+      },
+      ...range
+        .list()
+        .map(([, f, l]) => ({ label: 'range', value: `${dayString(f)} .. ${dayString(l)}` })),
       ...notes.map((n) => ({ label: 'note', value: n })),
     ]
     return { data, dataRange: range.list(), preview }

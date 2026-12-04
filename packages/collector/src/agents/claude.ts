@@ -31,10 +31,12 @@ export const FORBIDDEN_KEYS = new Set([
   'backup',
 ])
 
-const reviver = (key: string, value: unknown): unknown => (FORBIDDEN_KEYS.has(key) ? undefined : value)
+const reviver = (key: string, value: unknown): unknown =>
+  FORBIDDEN_KEYS.has(key) ? undefined : value
 
 /** Text injected by the client rather than typed (slash-command wrappers, hook output, reminders). */
-const SYSTEM_TAG = /^\s*<(command-[\w-]+|local-command-[\w-]+|system-reminder|task-notification|user-prompt-submit-hook|bash-[\w-]+|ide_[\w-]+)[\s>]/
+const SYSTEM_TAG =
+  /^\s*<(command-[\w-]+|local-command-[\w-]+|system-reminder|task-notification|user-prompt-submit-hook|bash-[\w-]+|ide_[\w-]+)[\s>]/
 const INTERRUPT_TEXT = /^\[Request interrupted by user/
 
 type Rec = Record<string, unknown>
@@ -48,7 +50,12 @@ function messageText(content: unknown): string | undefined {
   if (!Array.isArray(content)) return undefined
   const parts: string[] = []
   for (const b of content) {
-    if (b && typeof b === 'object' && (b as Rec).type === 'text' && typeof (b as Rec).text === 'string') {
+    if (
+      b &&
+      typeof b === 'object' &&
+      (b as Rec).type === 'text' &&
+      typeof (b as Rec).text === 'string'
+    ) {
       parts.push((b as Rec).text as string)
     } else return undefined // tool_result, images or anything else: not a typed prompt
   }
@@ -91,7 +98,12 @@ interface Shared {
   cwds: Set<string>
 }
 
-async function readSession(path: string, id: string, human: boolean, seen: Shared): Promise<AgentSession> {
+async function readSession(
+  path: string,
+  id: string,
+  human: boolean,
+  seen: Shared,
+): Promise<AgentSession> {
   const session: AgentSession = { agent: AGENT.claudeCode, id, human, plan: false, events: [] }
   for await (const line of lines(path)) {
     if (SKIP_TYPES.test(line)) continue
@@ -113,12 +125,17 @@ async function readSession(path: string, id: string, human: boolean, seen: Share
 
     if (r.type === 'user') {
       const msg = r.message as Rec | undefined
-      if (r.interruptedMessageId != null || (typeof msg?.content === 'string' && INTERRUPT_TEXT.test(msg.content))) {
+      if (
+        r.interruptedMessageId != null ||
+        (typeof msg?.content === 'string' && INTERRUPT_TEXT.test(msg.content))
+      ) {
         ev({ kind: 'interrupt', at, offset })
         continue
       }
       if (Array.isArray(msg?.content)) {
-        const t = msg.content.find((b) => b && typeof b === 'object' && (b as Rec).type === 'text') as Rec | undefined
+        const t = msg.content.find(
+          (b) => b && typeof b === 'object' && (b as Rec).type === 'text',
+        ) as Rec | undefined
         if (typeof t?.text === 'string' && INTERRUPT_TEXT.test(t.text)) {
           ev({ kind: 'interrupt', at, offset })
           continue
@@ -173,7 +190,12 @@ export const claudeCode: AgentAdapter = {
   agent: AGENT.claudeCode,
   async read(ctx): Promise<AgentSourceData> {
     const root = claudeRoot(ctx)
-    const seen: Shared = { uuids: new Set(), replies: new Set(), tools: new Set(), cwds: ctx.agentCwds }
+    const seen: Shared = {
+      uuids: new Set(),
+      replies: new Set(),
+      tools: new Set(),
+      cwds: ctx.agentCwds,
+    }
     const sessions: AgentSession[] = []
     try {
       for (const project of await list(join(root, 'projects'))) {

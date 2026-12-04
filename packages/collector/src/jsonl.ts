@@ -30,7 +30,10 @@ export async function* lines(path: string, max = MAX_FILE_BYTES): AsyncGenerator
 }
 
 /** Parse one JSONL line into an object, or undefined. */
-export function parseLine(line: string, reviver?: (key: string, value: unknown) => unknown): Record<string, unknown> | undefined {
+export function parseLine(
+  line: string,
+  reviver?: (key: string, value: unknown) => unknown,
+): Record<string, unknown> | undefined {
   if (line.length === 0 || line[0] !== '{') return undefined
   try {
     const v: unknown = JSON.parse(line, reviver)

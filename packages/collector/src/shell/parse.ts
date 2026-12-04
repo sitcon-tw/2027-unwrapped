@@ -9,7 +9,18 @@ export interface HistoryEntry {
 }
 
 /** Prefixes stripped before taking the command name. */
-const PREFIXES = new Set(['sudo', 'doas', 'env', 'time', 'nohup', 'command', 'builtin', 'exec', 'nice', 'caffeinate'])
+const PREFIXES = new Set([
+  'sudo',
+  'doas',
+  'env',
+  'time',
+  'nohup',
+  'command',
+  'builtin',
+  'exec',
+  'nice',
+  'caffeinate',
+])
 /** sudo/doas/nice options that take a value. */
 const OPTS_WITH_VALUE = new Set(['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '-n'])
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/

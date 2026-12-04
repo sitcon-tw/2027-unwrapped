@@ -121,7 +121,10 @@ export function agentName(id: number): string {
   return agents.entries.find((e) => e.id === id)?.name ?? 'Other agent'
 }
 
-function codeId(section: { entries: readonly { id: number; code: string }[] }, code: string): number {
+function codeId(
+  section: { entries: readonly { id: number; code: string }[] },
+  code: string,
+): number {
   const e = section.entries.find((x) => x.code === code)
   if (!e) throw new Error(`codes.json: missing ${code}`)
   return e.id

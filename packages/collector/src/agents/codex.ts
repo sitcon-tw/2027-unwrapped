@@ -39,8 +39,18 @@ interface Seen {
   calls: Set<string>
 }
 
-async function readRollout(path: string, seen: Seen, cwds: Set<string>): Promise<AgentSession | undefined> {
-  const session: AgentSession = { agent: AGENT.codex, id: path, human: true, plan: false, events: [] }
+async function readRollout(
+  path: string,
+  seen: Seen,
+  cwds: Set<string>,
+): Promise<AgentSession | undefined> {
+  const session: AgentSession = {
+    agent: AGENT.codex,
+    id: path,
+    human: true,
+    plan: false,
+    events: [],
+  }
   let model = ''
   let pending: { kind: 'human'; at: number; offset: number; text: string } | undefined
   let first = true
@@ -83,13 +93,15 @@ async function readRollout(path: string, seen: Seen, cwds: Set<string>): Promise
         pending = { kind: 'human', at, offset, text: '' }
         session.events.push(pending)
       } else if (t === 'user_message') {
-        if (pending && pending.text === '' && typeof p.message === 'string') pending.text = p.message
+        if (pending && pending.text === '' && typeof p.message === 'string')
+          pending.text = p.message
       } else if (t === 'turn_aborted') {
         if (turn) {
           if (seen.aborted.has(turn)) continue
           seen.aborted.add(turn)
         }
-        if (p.reason === undefined || p.reason === 'interrupted') session.events.push({ kind: 'interrupt', at, offset })
+        if (p.reason === undefined || p.reason === 'interrupted')
+          session.events.push({ kind: 'interrupt', at, offset })
       }
       continue
     }
@@ -108,7 +120,8 @@ async function readRollout(path: string, seen: Seen, cwds: Set<string>): Promise
           if (seen.calls.has(id)) continue
           seen.calls.add(id)
         }
-        const name = typeof p.name === 'string' ? p.name : t === 'local_shell_call' ? 'local_shell' : ''
+        const name =
+          typeof p.name === 'string' ? p.name : t === 'local_shell_call' ? 'local_shell' : ''
         if (name) session.events.push({ kind: 'tool', at, offset, name })
       }
     }
@@ -127,7 +140,13 @@ export const codex: AgentAdapter = {
     const files: string[] = []
     await rollouts(join(root, 'sessions'), 3, files)
     await rollouts(join(root, 'archived_sessions'), 0, files)
-    const seen: Seen = { sessions: new Set(), turns: new Set(), aborted: new Set(), replies: new Set(), calls: new Set() }
+    const seen: Seen = {
+      sessions: new Set(),
+      turns: new Set(),
+      aborted: new Set(),
+      replies: new Set(),
+      calls: new Set(),
+    }
     const sessions: AgentSession[] = []
     for (const f of files) {
       try {

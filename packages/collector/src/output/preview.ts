@@ -10,7 +10,10 @@ const TITLES: Record<ModuleName, string> = {
 }
 
 /** Human-readable module summaries, one block per module. */
-export function renderPreview(preview: { module: ModuleName; lines: PreviewLine[] }[], paint: Painter): string {
+export function renderPreview(
+  preview: { module: ModuleName; lines: PreviewLine[] }[],
+  paint: Painter,
+): string {
   const out: string[] = []
   for (const { module, lines } of preview) {
     out.push(paint('orbitBlue', `■ ${TITLES[module]}`))

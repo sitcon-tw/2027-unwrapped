@@ -1,7 +1,11 @@
 import { execFile } from 'node:child_process'
 
 /** Run git with a fixed environment; resolves stdout or undefined on any failure. */
-export function git(args: readonly string[], cwd: string, maxBuffer = 256 * 1024 * 1024): Promise<string | undefined> {
+export function git(
+  args: readonly string[],
+  cwd: string,
+  maxBuffer = 256 * 1024 * 1024,
+): Promise<string | undefined> {
   return new Promise((resolve) => {
     execFile(
       'git',

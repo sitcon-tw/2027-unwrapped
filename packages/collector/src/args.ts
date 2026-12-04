@@ -63,20 +63,30 @@ export function parseArgs(argv: readonly string[]): Command {
   if (values.help) return { kind: 'help' }
   if (values.version) return { kind: 'version' }
   const cmd = positionals[0]
-  if (positionals.length > 1) return { kind: 'error', message: `unexpected argument: ${positionals[1]}` }
+  if (positionals.length > 1)
+    return { kind: 'error', message: `unexpected argument: ${positionals[1]}` }
   if (cmd === 'finalize') return { kind: 'finalize', clipboard: !values['no-clipboard'] }
-  if (cmd !== 'collect') return cmd === undefined ? { kind: 'help' } : { kind: 'error', message: `unknown command: ${cmd}` }
+  if (cmd !== 'collect')
+    return cmd === undefined
+      ? { kind: 'help' }
+      : { kind: 'error', message: `unknown command: ${cmd}` }
 
   const modules = list(values.modules ?? 'git,agent,shell')
   const unknown = modules.filter((m) => !(MODULE_NAMES as readonly string[]).includes(m))
   if (unknown.length) return { kind: 'error', message: `unknown module: ${unknown.join(', ')}` }
-  if (values.nonce === undefined || !/^\d{1,10}$/.test(values.nonce) || Number(values.nonce) > 4294967295) {
+  if (
+    values.nonce === undefined ||
+    !/^\d{1,10}$/.test(values.nonce) ||
+    Number(values.nonce) > 4294967295
+  ) {
     return { kind: 'error', message: '--nonce must be a whole number from the prompt' }
   }
   const year = values.year === undefined ? PAYLOAD_YEAR : Number(values.year)
-  if (!Number.isInteger(year) || year < 2000 || year > 2100) return { kind: 'error', message: '--year must be a year' }
+  if (!Number.isInteger(year) || year < 2000 || year > 2100)
+    return { kind: 'error', message: '--year must be a year' }
   const emails = list(values.emails)
-  if (emails.some((e) => !/^[^\s@]+@[^\s@]+$/.test(e))) return { kind: 'error', message: '--emails must be comma-separated addresses' }
+  if (emails.some((e) => !/^[^\s@]+@[^\s@]+$/.test(e)))
+    return { kind: 'error', message: '--emails must be comma-separated addresses' }
   return {
     kind: 'collect',
     modules: MODULE_NAMES.filter((m) => modules.includes(m)),

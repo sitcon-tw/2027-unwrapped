@@ -101,5 +101,7 @@ export async function discoverRepos(opts: {
     const prev = byCommon.get(common)
     if (!prev || top < prev.top) byCommon.set(common, { top, common })
   }
-  return [...byCommon.values()].sort((a, b) => (a.common < b.common ? -1 : a.common > b.common ? 1 : 0))
+  return [...byCommon.values()].sort((a, b) =>
+    a.common < b.common ? -1 : a.common > b.common ? 1 : 0,
+  )
 }

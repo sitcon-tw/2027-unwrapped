@@ -15,8 +15,12 @@ export interface Painter {
   enabled: boolean
 }
 
-export function painter(env: Readonly<Record<string, string | undefined>>, isTTY: boolean): Painter {
-  const enabled = env.NO_COLOR === undefined && (env.FORCE_COLOR !== undefined || isTTY) && env.TERM !== 'dumb'
+export function painter(
+  env: Readonly<Record<string, string | undefined>>,
+  isTTY: boolean,
+): Painter {
+  const enabled =
+    env.NO_COLOR === undefined && (env.FORCE_COLOR !== undefined || isTTY) && env.TERM !== 'dumb'
   const paint = ((colour: Colour, text: string) => {
     if (!enabled) return text
     const [r, g, b] = PALETTE[colour]

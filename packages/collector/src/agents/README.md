@@ -31,6 +31,7 @@ needs a reader.
    - `history` holds extra prompt timestamps outside the transcripts, for agents that keep a
      longer prompt history than transcripts. Read timestamps only.
    - Add every working directory you see to `ctx.agentCwds`; git repo discovery uses them.
+
 3. Register it in `AGENT_ADAPTERS` (`index.ts`) and map its source code in `TRANSCRIPT_SOURCE`.
 4. Add fixture logs under `test/fixtures/home/` and extend the e2e expectations.
 

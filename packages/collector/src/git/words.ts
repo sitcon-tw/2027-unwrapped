@@ -15,7 +15,11 @@ const words = commitWords.words as readonly Word[]
 const REVERT_EN = new Set(['revert', 'reverted'])
 const REVERT_ZH = ['還原', '回滾', '回退']
 
-const fixEn = new Set(words.filter((w) => w.category === 'fix' && w.lang === 'en' && !REVERT_EN.has(w.word)).map((w) => w.word))
+const fixEn = new Set(
+  words
+    .filter((w) => w.category === 'fix' && w.lang === 'en' && !REVERT_EN.has(w.word))
+    .map((w) => w.word),
+)
 const fixZh = words.filter((w) => w.category === 'fix' && w.lang !== 'en').map((w) => w.word)
 
 function normalize(subject: string): { tokens: string[]; text: string } {

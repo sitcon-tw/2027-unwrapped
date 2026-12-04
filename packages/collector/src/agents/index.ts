@@ -1,7 +1,12 @@
 import { AgentKey, type AgentModule } from '@unwrapped/codec/node'
 
 import { AGENT, agentName, modelName, SOURCE } from '../dicts'
-import { RangeTracker, type CollectContext, type ModuleAdapter, type ModuleResult } from '../modules/types'
+import {
+  RangeTracker,
+  type CollectContext,
+  type ModuleAdapter,
+  type ModuleResult,
+} from '../modules/types'
 import { dayString, localTime } from '../time'
 import { aggregateAgents, type AgentInput } from './aggregate'
 import { claudeCode } from './claude'
@@ -29,7 +34,13 @@ export const agentModule: ModuleAdapter<AgentModule> = {
           if (!s.human) continue
           for (const e of s.events) {
             if (e.kind === 'human' && localTime(e.at, e.offset).year === ctx.year) {
-              ctx.shared.humanMessages.push({ agent: a.agent, session: s.id, at: e.at, offset: e.offset, text: e.text })
+              ctx.shared.humanMessages.push({
+                agent: a.agent,
+                session: s.id,
+                at: e.at,
+                offset: e.offset,
+                text: e.text,
+              })
             }
           }
         }
@@ -50,15 +61,26 @@ export const agentModule: ModuleAdapter<AgentModule> = {
       ? [
           {
             label: 'agents',
-            value: m[AgentKey.usage].map(([id, s, msg]) => `${agentName(id)} ${s} sessions / ${msg} messages`).join(', '),
+            value: m[AgentKey.usage]
+              .map(([id, s, msg]) => `${agentName(id)} ${s} sessions / ${msg} messages`)
+              .join(', '),
           },
           { label: 'messages (year)', value: String(m[AgentKey.messages]) },
           { label: 'questions', value: String(m[AgentKey.questions]) },
           { label: 'replies', value: String(m[AgentKey.replies]) },
           { label: 'interrupts', value: String(m[AgentKey.interrupts]) },
           { label: 'plan-mode sessions', value: String(m[AgentKey.planSessions]) },
-          { label: 'models', value: m[AgentKey.models].slice(0, 3).map(([id, n]) => `${modelName(id)} ${n}`).join(', ') },
-          ...range.list().map(([src, f, l]) => ({ label: `range ${srcLabel(src)}`, value: `${dayString(f)} .. ${dayString(l)}` })),
+          {
+            label: 'models',
+            value: m[AgentKey.models]
+              .slice(0, 3)
+              .map(([id, n]) => `${modelName(id)} ${n}`)
+              .join(', '),
+          },
+          ...range.list().map(([src, f, l]) => ({
+            label: `range ${srcLabel(src)}`,
+            value: `${dayString(f)} .. ${dayString(l)}`,
+          })),
         ]
       : [{ label: 'messages', value: '0' }]
     return { data: m, dataRange: range.list(), preview }

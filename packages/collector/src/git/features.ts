@@ -220,7 +220,8 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
   }
   let revivals = 0
   for (const list of perRepo.values()) {
-    for (let i = 1; i < list.length; i++) if (list[i]!.at - list[i - 1]!.at >= REVIVAL_GAP) revivals++
+    for (let i = 1; i < list.length; i++)
+      if (list[i]!.at - list[i - 1]!.at >= REVIVAL_GAP) revivals++
   }
   const top2 = ranked.slice(0, 2).map(([r]) => r)
   let triangleWeeks = 0
@@ -242,7 +243,8 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
     }
     for (let w = 0; w < 53; w++) {
       const total = weekly[w]!
-      if (total > 0 && weekA[w]! > 0 && weekB[w]! > 0 && (weekA[w]! + weekB[w]!) * 10 >= total * 8) triangleWeeks++
+      if (total > 0 && weekA[w]! > 0 && weekB[w]! > 0 && (weekA[w]! + weekB[w]!) * 10 >= total * 8)
+        triangleWeeks++
     }
   }
 
