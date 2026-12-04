@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "copy", "scripts", "*.config.ts"]
+  "include": ["src", "copy", "scripts", "data", "*.config.ts"]
 }

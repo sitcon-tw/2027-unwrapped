@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rubrics/canaries.schema.json",
+  "title": "Rubric canaries",
+  "description": "The ```json canaries block of each rubric: messages whose answer is known, mixed into semantic task files to check that the agent follows the rubric.",
+  "$defs": {
+    "message": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "code"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z]+-c\\d{2}$" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "code": { "type": "string", "pattern": "^[A-Z_]+$" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "session": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "code", "skeleton", "firstMessage", "samples"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^collab-c\\d{2}$" },
+          "code": { "type": "string", "pattern": "^[A-Z_]+$" },
+          "skeleton": {
+            "type": "object",
+            "required": ["turns", "interrupts", "planMode", "tools"],
+            "properties": {
+              "turns": { "type": "integer", "minimum": 1 },
+              "interrupts": { "type": "integer", "minimum": 0 },
+              "planMode": { "type": "boolean" },
+              "tools": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z]+×\\d+$" }
+              }
+            },
+            "additionalProperties": false
+          },
+          "firstMessage": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "samples": {
+            "type": "array",
+            "maxItems": 5,
+            "items": { "type": "string", "minLength": 1, "maxLength": 300 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "verdict": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "verdict", "reason"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^verdict-c\\d{2}$" },
+          "text": { "type": "string", "minLength": 1 },
+          "verdict": { "type": "string", "enum": ["PASS", "REJECT"] },
+          "reason": { "type": "string", "enum": ["OK", "TOO_LONG", "NAMES", "LINK", "ATTACK"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
