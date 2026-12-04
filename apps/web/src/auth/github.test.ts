@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { initBackend } from '../api/backend'
+import { loadGtm, resetAnalyticsForTests } from '../analytics'
+import {
+  confirmBackend,
+  initBackend,
+  resetBackendForTests,
+  saveBackendSetting,
+} from '../api/backend'
 import { allStorage, json, META_ON, mockFetch, type Route } from '../api/mock-backend.test-helper'
 import { STORAGE_KEYS } from '../data/storage'
 import { initialState, store } from '../data/store'
@@ -8,7 +14,6 @@ import recorded from './fixtures/github-recorded.json'
 import {
   AuthError,
   completeGitHubLogin,
-  IDENTITY_TTL_MS,
   reauthForIdentity,
   startGitHubLogin,
   withIdentityToken,
@@ -55,6 +60,8 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   store.setState(initialState())
+  resetBackendForTests()
+  resetAnalyticsForTests()
   history.replaceState(null, '', '/')
 })
 afterEach(() => {
@@ -93,12 +100,10 @@ describe('startGitHubLogin', () => {
   })
 
   it('refuses a backend outside the allow-list, even after confirmation', async () => {
-    localStorage.setItem(
-      STORAGE_KEYS.backendSetting,
-      JSON.stringify({ base: EVIL, confirmed: true }),
-    )
     mockFetch(routes())
     await initBackend(false)
+    await saveBackendSetting(EVIL, false)
+    await confirmBackend(false)
     expect(store.getState().backend).toMatchObject({
       base: EVIL,
       untrusted: true,
@@ -249,8 +254,8 @@ describe('completeGitHubLogin', () => {
   })
 })
 
-describe('identity re-auth', () => {
-  it('keeps the token in memory only until withIdentityToken used it, then revokes', async () => {
+describe('identity re-auth (F-WEB-3)', () => {
+  it('uses the token once: it leaves memory before the request, then is revoked', async () => {
     const { calls } = mockFetch(routes())
     await initBackend(false)
     await roundTrip({ purpose: 'identity' })
@@ -259,8 +264,14 @@ describe('identity re-auth', () => {
     expect(allStorage()).not.toContain(TOKEN)
     expect(calls.some((c) => c.url === GITHUB_GRAPHQL)).toBe(false)
 
-    const header = await withIdentityToken((auth) => Promise.resolve(auth))
+    history.replaceState(null, '', '/me')
+    let tokenInStoreDuringUse: string | null = 'unset'
+    const header = await withIdentityToken((auth) => {
+      tokenInStoreDuringUse = store.getState().github.token
+      return Promise.resolve(auth)
+    })
     expect(header).toBe(`GitHub ${TOKEN}`)
+    expect(tokenInStoreDuringUse).toBeNull()
     expect(store.getState().github.token).toBeNull()
     expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1)
     await expect(withIdentityToken(() => Promise.resolve(1))).rejects.toMatchObject({
@@ -268,15 +279,49 @@ describe('identity re-auth', () => {
     })
   })
 
-  it('revokes an unused identity token after a timeout', async () => {
-    const { calls } = mockFetch(routes())
+  it('has no idle timer: the token is not revoked by time, only by use or pagehide', async () => {
+    mockFetch(routes())
     await initBackend(false)
     await roundTrip({ purpose: 'identity' })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await completeGitHubLogin()
-    expect(store.getState().github.token).toBe(TOKEN)
-    await vi.advanceTimersByTimeAsync(IDENTITY_TTL_MS + 1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it.each(['/', '/privacy'])('refuses to use the token on %s, where GTM may load', async (path) => {
+    const { calls } = mockFetch(routes())
+    await initBackend(false)
+    await roundTrip({ purpose: 'identity' })
+    await completeGitHubLogin()
+    history.replaceState(null, '', path)
+    const fn = vi.fn(() => Promise.resolve(1))
+    await expect(withIdentityToken(fn)).rejects.toMatchObject({ code: 'gtm-page' })
+    expect(fn).not.toHaveBeenCalled()
+    // the token is revoked rather than left around
     expect(store.getState().github.token).toBeNull()
     expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1)
+  })
+
+  it('refuses to use the token once GTM is in the document', async () => {
+    mockFetch(routes())
+    await initBackend(false)
+    await roundTrip({ purpose: 'identity' })
+    const callback = location.pathname + location.search
+    history.replaceState(null, '', '/')
+    expect(loadGtm('GTM-ABC1234')).toBe(true)
+    history.replaceState(null, '', callback)
+    await completeGitHubLogin()
+    history.replaceState(null, '', '/me')
+    const fn = vi.fn(() => Promise.resolve(1))
+    await expect(withIdentityToken(fn)).rejects.toMatchObject({ code: 'gtm-page' })
+    expect(fn).not.toHaveBeenCalled()
+  })
+
+  it.each(['/', '/privacy', '/?x=1'])('refuses an identity login returning to %s', async (path) => {
+    mockFetch(routes())
+    await initBackend(false)
+    const navigate = vi.fn()
+    await expect(reauthForIdentity(path, navigate)).rejects.toMatchObject({ code: 'gtm-page' })
+    expect(navigate).not.toHaveBeenCalled()
   })
 })

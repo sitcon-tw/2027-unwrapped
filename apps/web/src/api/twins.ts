@@ -3,8 +3,8 @@
 // State machine (TwinState): not-joined -> joining -> waiting | matched | error;
 // waiting -> matched on refresh; any -> declined via declineTwin (session only);
 // waiting/matched -> not-joined after leaveTwin or when the server no longer knows the id.
-// Persistence: the id and delete token live only in the 'twin' upload record
-// (sessionStorage, inside its delete link). Feature off or offline is reported as an
+// The id and delete token live only in the in-memory 'twin' upload record (inside its
+// delete link); a reload forgets them (PLAN-impl §2.5, T1 F-WEB-2). Feature off or offline is reported as an
 // `error` state with a FEATURE_OFF problem, and the API is not called.
 
 import type { TwinJoinRequest, TwinState, UploadRecord } from '@unwrapped/model'
@@ -167,17 +167,7 @@ export async function leaveTwin(): Promise<TwinState> {
   return setTwin({ status: 'not-joined' })
 }
 
-/** Remember "no thanks" for this session (story skipped on replays). */
+/** Remember "no thanks" for this page lifetime (story skipped on replays). */
 export function declineTwin(): void {
   rememberDecline()
-}
-
-/**
- * After hydrateUploads: resume a twin joined earlier in this tab as `waiting` (call
- * refreshTwin to learn the current match). A session decline wins.
- */
-export function hydrateTwin(): void {
-  if (store.getState().twin.state.status === 'declined') return
-  const rec = twinRecord()
-  if (rec) setTwin({ status: 'waiting', id: rec.id })
 }
