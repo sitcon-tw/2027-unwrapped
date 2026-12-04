@@ -1,0 +1,441 @@
+import {
+  createLayout,
+  createProjector,
+  markPoint,
+  MAX_LINES,
+  MAX_STARS,
+  PARTICLE_CAPACITY,
+  type SeedLayout,
+} from './layout'
+import type { QualityTier } from './quality'
+import { COMPOSITE_FS, FULLSCREEN_VS, HALFTONE_FS, PARTICLE_FS, PARTICLE_VS } from './shaders'
+import { type FrameState, MAX_NEBULAE, MAX_PLANETS, orbitRoll } from './state'
+
+/**
+ * A region (fractions of the frame, origin top-left like CSS) where the
+ * universe dims so text on top stays readable. strength 0..1, default 1.
+ */
+export interface DimRect {
+  x: number
+  y: number
+  width: number
+  height: number
+  strength?: number
+}
+
+export const MAX_DIM_RECTS = 4
+
+export interface FrameParams {
+  /** Drawing-buffer size in px. */
+  width: number
+  height: number
+  /** Seconds; 0 for stills. */
+  time: number
+  tier: QualityTier
+  /** Override the tier's internal scale (offscreen renders use 1). */
+  internalScale?: number
+  dim: readonly DimRect[]
+  /** Text of the orbit mark. */
+  markLabel: string
+}
+
+type Uniforms = Record<string, WebGLUniformLocation | null>
+
+interface Program {
+  program: WebGLProgram
+  u: Uniforms
+}
+
+function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+  const shader = gl.createShader(type)
+  if (!shader) throw new Error('universe: createShader failed')
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+    const log = gl.getShaderInfoLog(shader) ?? ''
+    gl.deleteShader(shader)
+    throw new Error(`universe: shader compile failed: ${log}`)
+  }
+  return shader
+}
+
+function link(gl: WebGL2RenderingContext, vs: string, fs: string, names: string[]): Program {
+  const program = gl.createProgram()
+  const v = compile(gl, gl.VERTEX_SHADER, vs)
+  const f = compile(gl, gl.FRAGMENT_SHADER, fs)
+  gl.attachShader(program, v)
+  gl.attachShader(program, f)
+  gl.bindAttribLocation(program, 0, 'aPos')
+  gl.bindAttribLocation(program, 1, 'aP')
+  gl.linkProgram(program)
+  gl.deleteShader(v)
+  gl.deleteShader(f)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+    throw new Error(`universe: program link failed: ${gl.getProgramInfoLog(program) ?? ''}`)
+  }
+  const u: Uniforms = {}
+  for (const name of names) u[name] = gl.getUniformLocation(program, name)
+  return { program, u }
+}
+
+const COMMON_U = ['uRes', 'uCam', 'uDim', 'uDimAmt']
+const HALFTONE_U = [
+  ...COMMON_U,
+  'uCell',
+  'uTime',
+  'uNoise',
+  'uSeedHash',
+  'uNeb',
+  'uNebCol',
+  'uPlanet',
+  'uPlanetCol',
+  'uBH',
+  'uOrbit',
+  'uOrbitShape',
+  'uBase',
+  'uPrimary',
+  'uSecondary',
+  'uAccent',
+]
+const COMPOSITE_U = [
+  ...COMMON_U,
+  'uScene',
+  'uLabel',
+  'uPx',
+  'uTime',
+  'uOrbit',
+  'uOrbitShape',
+  'uLineCol',
+  'uStars',
+  'uStarCount',
+  'uLines',
+  'uLineCount',
+  'uMarkRect',
+  'uMarkPt',
+]
+const PARTICLE_U = [
+  'uRes',
+  'uCam',
+  'uDim',
+  'uDimAmt',
+  'uOrbit',
+  'uOrbitShape',
+  'uBH',
+  'uTime',
+  'uLit',
+  'uAgg',
+  'uSize',
+  'uPrimary',
+  'uAccent',
+]
+
+const CREAM: [number, number, number] = [1, 0.953, 0.89]
+
+type AnyCanvas = HTMLCanvasElement | OffscreenCanvas
+
+function createScratchCanvas(width: number, height: number): AnyCanvas {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  return c
+}
+
+/** Rasterize the mark label once per size into an alpha texture source. */
+function drawLabel(text: string, fontPx: number): AnyCanvas {
+  const pad = Math.ceil(fontPx * 0.2)
+  const probe = createScratchCanvas(1, 1)
+  const pctx = probe.getContext('2d') as CanvasRenderingContext2D | null
+  const font = `500 ${fontPx}px "Noto Sans TC Variable", "Noto Sans TC", "Noto Sans", sans-serif`
+  let width = fontPx * text.length
+  if (pctx) {
+    pctx.font = font
+    width = Math.ceil(pctx.measureText(text).width)
+  }
+  const canvas = createScratchCanvas(width + pad * 2, Math.ceil(fontPx * 1.4) + pad * 2)
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null
+  if (ctx) {
+    ctx.font = font
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = 'white'
+    ctx.fillText(text, pad, canvas.height / 2)
+  }
+  return canvas
+}
+
+/** Seed hash folded into a float the shader can offset its cell hash with. */
+function seedFloat(seed: number): number {
+  return ((seed >>> 0) % 9973) * 0.731
+}
+
+/**
+ * All GPU state for one WebGL2 context. Rebuild it from scratch after a
+ * context loss (resources do not survive one).
+ */
+export class GlCore {
+  private readonly gl: WebGL2RenderingContext
+  private halftone!: Program
+  private composite!: Program
+  private particlesProg!: Program
+  private quad!: WebGLBuffer
+  private quadVao!: WebGLVertexArrayObject
+  private particleBuf!: WebGLBuffer
+  private particleVao!: WebGLVertexArrayObject
+  private fbo!: WebGLFramebuffer
+  private fboTex!: WebGLTexture
+  private fboSize: [number, number] = [0, 0]
+  private labelTex!: WebGLTexture
+  private labelKey = ''
+  private labelSize: [number, number] = [1, 1]
+  private layout: SeedLayout | null = null
+
+  constructor(gl: WebGL2RenderingContext) {
+    this.gl = gl
+    this.init()
+  }
+
+  private init(): void {
+    const gl = this.gl
+    this.halftone = link(gl, FULLSCREEN_VS, HALFTONE_FS, HALFTONE_U)
+    this.composite = link(gl, FULLSCREEN_VS, COMPOSITE_FS, COMPOSITE_U)
+    this.particlesProg = link(gl, PARTICLE_VS, PARTICLE_FS, PARTICLE_U)
+
+    this.quad = gl.createBuffer()
+    this.quadVao = gl.createVertexArray()
+    gl.bindVertexArray(this.quadVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+
+    this.particleBuf = gl.createBuffer()
+    this.particleVao = gl.createVertexArray()
+    gl.bindVertexArray(this.particleVao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.particleBuf)
+    gl.bufferData(gl.ARRAY_BUFFER, PARTICLE_CAPACITY * 16, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(1)
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0)
+    gl.vertexAttribDivisor(1, 1)
+    gl.bindVertexArray(null)
+
+    this.fbo = gl.createFramebuffer()
+    this.fboTex = gl.createTexture()
+    this.fboSize = [0, 0]
+    this.labelTex = gl.createTexture()
+    this.labelKey = ''
+    this.layout = null
+  }
+
+  private ensureLayout(seed: number): SeedLayout {
+    if (this.layout?.seed === seed) return this.layout
+    const layout = createLayout(seed)
+    const gl = this.gl
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.particleBuf)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, layout.particles)
+    this.layout = layout
+    return layout
+  }
+
+  private ensureFbo(w: number, h: number): void {
+    if (this.fboSize[0] === w && this.fboSize[1] === h) return
+    const gl = this.gl
+    gl.bindTexture(gl.TEXTURE_2D, this.fboTex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fboTex, 0)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    this.fboSize = [w, h]
+  }
+
+  private ensureLabel(text: string, fontPx: number): void {
+    const key = `${text}@${fontPx}`
+    if (key === this.labelKey) return
+    const source = drawLabel(text, fontPx)
+    const gl = this.gl
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    this.labelKey = key
+    this.labelSize = [source.width, source.height]
+  }
+
+  private setCommon(
+    p: Program,
+    s: FrameState,
+    w: number,
+    h: number,
+    dim: readonly DimRect[],
+  ): void {
+    const gl = this.gl
+    gl.uniform2f(p.u.uRes!, w, h)
+    gl.uniform4f(p.u.uCam!, s.camera.x, s.camera.y, s.camera.zoom, s.camera.rotation)
+    const rects = new Float32Array(MAX_DIM_RECTS * 4)
+    const amt = new Float32Array(MAX_DIM_RECTS)
+    dim.slice(0, MAX_DIM_RECTS).forEach((r, i) => {
+      rects[i * 4] = r.x
+      rects[i * 4 + 1] = 1 - (r.y + r.height)
+      rects[i * 4 + 2] = r.x + r.width
+      rects[i * 4 + 3] = 1 - r.y
+      amt[i] = Math.min(1, Math.max(0, r.strength ?? 1))
+    })
+    gl.uniform4fv(p.u.uDim!, rects)
+    gl.uniform4fv(p.u.uDimAmt!, amt)
+  }
+
+  render(s: FrameState, f: FrameParams): void {
+    const gl = this.gl
+    if (gl.isContextLost()) return
+    const layout = this.ensureLayout(s.seed)
+    const { width, height, time } = f
+    const scale = f.internalScale ?? f.tier.internalScale
+    const iw = Math.max(1, Math.round(width * scale))
+    const ih = Math.max(1, Math.round(height * scale))
+    this.ensureFbo(iw, ih)
+    const roll = orbitRoll(s.seed)
+    const tiltCos = Math.cos(s.orbitTilt)
+    const short = Math.min(width, height)
+    const uPx = short / 390
+
+    // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
+    this.ensureLabel(f.markLabel, Math.max(8, Math.round(10 * uPx)))
+
+    // Pass 1: halftone into the internal-resolution texture.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo)
+    gl.viewport(0, 0, iw, ih)
+    gl.disable(gl.BLEND)
+    const ht = this.halftone
+    gl.useProgram(ht.program)
+    this.setCommon(ht, s, iw, ih, f.dim)
+    gl.uniform1f(ht.u.uCell!, Math.min(iw, ih) / f.tier.cellsAcross)
+    gl.uniform1f(ht.u.uTime!, time)
+    gl.uniform2f(ht.u.uNoise!, layout.noiseOffset[0], layout.noiseOffset[1])
+    gl.uniform1f(ht.u.uSeedHash!, seedFloat(s.seed))
+    const neb = new Float32Array(MAX_NEBULAE * 4)
+    const nebCol = new Float32Array(MAX_NEBULAE * 3)
+    s.nebulae.forEach((n, i) => {
+      neb.set([n.x, n.y, n.radius, n.intensity], i * 4)
+      nebCol.set(n.color, i * 3)
+    })
+    gl.uniform4fv(ht.u.uNeb!, neb)
+    gl.uniform3fv(ht.u.uNebCol!, nebCol)
+    const pl = new Float32Array(MAX_PLANETS * 4)
+    const plCol = new Float32Array(MAX_PLANETS * 3)
+    s.planets.forEach((p, i) => {
+      pl.set([p.x, p.y, p.radius, p.halftone], i * 4)
+      plCol.set(p.color, i * 3)
+    })
+    gl.uniform4fv(ht.u.uPlanet!, pl)
+    gl.uniform3fv(ht.u.uPlanetCol!, plCol)
+    gl.uniform3f(ht.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
+    gl.uniform4f(ht.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
+    gl.uniform2f(ht.u.uOrbitShape!, tiltCos, roll)
+    gl.uniform3fv(ht.u.uBase!, s.palette.base)
+    gl.uniform3fv(ht.u.uPrimary!, s.palette.primary)
+    gl.uniform3fv(ht.u.uSecondary!, s.palette.secondary)
+    gl.uniform3fv(ht.u.uAccent!, s.palette.accent)
+    gl.bindVertexArray(this.quadVao)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+    // Pass 2: composite at full resolution with the crisp overlay.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.viewport(0, 0, width, height)
+    const cp = this.composite
+    gl.useProgram(cp.program)
+    this.setCommon(cp, s, width, height, f.dim)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.fboTex)
+    gl.uniform1i(cp.u.uScene!, 0)
+    gl.uniform1f(cp.u.uPx!, uPx)
+    gl.uniform1f(cp.u.uTime!, time)
+    gl.uniform4f(cp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
+    gl.uniform2f(cp.u.uOrbitShape!, tiltCos, roll)
+    gl.uniform3fv(cp.u.uLineCol!, CREAM)
+
+    const proj = createProjector(s, width, height)
+    const stars = new Float32Array(MAX_STARS * 4)
+    const starPx: [number, number][] = []
+    layout.stars.forEach((st, i) => {
+      const [x, y] = proj.toPx(st.x, st.y, 0.45)
+      starPx.push([x, y])
+      stars.set([x, y, st.kind === 'plus' ? 0 : st.kind === 'ring' ? 1 : 2, st.size * uPx], i * 4)
+    })
+    gl.uniform4fv(cp.u.uStars!, stars)
+    gl.uniform1i(cp.u.uStarCount!, layout.stars.length)
+    const lines = new Float32Array(MAX_LINES * 4)
+    layout.lines.forEach(([a, b], i) => {
+      lines.set([...starPx[a]!, ...starPx[b]!], i * 4)
+    })
+    gl.uniform4fv(cp.u.uLines!, lines)
+    gl.uniform1i(cp.u.uLineCount!, layout.lines.length)
+
+    // 042° mark: on the chosen orbit, label to the side away from the orbit centre.
+    const markAlpha = Math.min(1, Math.max(0, s.orbitCount - Math.round(s.mark.orbit)))
+    const [mwx, mwy] = markPoint(s)
+    const [mx, my] = proj.toPx(mwx, mwy)
+    const [ocx] = proj.toPx(s.orbitCenter.x, s.orbitCenter.y)
+    const [lw, lh] = this.labelSize
+    const gap = 5 * uPx
+    // Keep the label inside the frame: flip it to the other side of the tick if needed.
+    let x0 = mx >= ocx ? mx + gap : mx - gap - lw
+    if (x0 + lw > width - gap) x0 = mx - gap - lw
+    if (x0 < gap) x0 = mx + gap
+    let y0 = my - lh - gap * 0.4
+    if (y0 < gap) y0 = my + gap * 0.4
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
+    gl.uniform1i(cp.u.uLabel!, 1)
+    gl.uniform4f(cp.u.uMarkRect!, x0, y0, x0 + lw, y0 + lh)
+    gl.uniform3f(cp.u.uMarkPt!, mx, my, markAlpha)
+    gl.bindVertexArray(this.quadVao)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+    // Pass 3: commit particles, one instance each up to the tier's cap.
+    const cap = f.tier.particleCap
+    const lit = Math.min(s.particles, cap)
+    const count = Math.ceil(lit)
+    if (count > 0) {
+      const pp = this.particlesProg
+      gl.useProgram(pp.program)
+      this.setCommon(pp, s, width, height, f.dim)
+      gl.uniform4f(pp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
+      gl.uniform2f(pp.u.uOrbitShape!, tiltCos, roll)
+      gl.uniform3f(pp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
+      gl.uniform1f(pp.u.uTime!, time)
+      gl.uniform1f(pp.u.uLit!, lit)
+      gl.uniform1f(pp.u.uAgg!, s.particles > cap ? Math.min(3, Math.log2(s.particles / cap)) : 0)
+      gl.uniform1f(pp.u.uSize!, 1.7 * uPx)
+      gl.uniform3fv(pp.u.uPrimary!, s.palette.primary)
+      gl.uniform3fv(pp.u.uAccent!, s.palette.accent)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.bindVertexArray(this.particleVao)
+      gl.drawArraysInstanced(gl.POINTS, 0, 1, count)
+      gl.disable(gl.BLEND)
+    }
+    gl.bindVertexArray(null)
+  }
+
+  dispose(): void {
+    const gl = this.gl
+    if (gl.isContextLost()) return
+    gl.deleteProgram(this.halftone.program)
+    gl.deleteProgram(this.composite.program)
+    gl.deleteProgram(this.particlesProg.program)
+    gl.deleteBuffer(this.quad)
+    gl.deleteBuffer(this.particleBuf)
+    gl.deleteVertexArray(this.quadVao)
+    gl.deleteVertexArray(this.particleVao)
+    gl.deleteFramebuffer(this.fbo)
+    gl.deleteTexture(this.fboTex)
+    gl.deleteTexture(this.labelTex)
+  }
+}

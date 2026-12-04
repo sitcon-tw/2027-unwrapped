@@ -58,3 +58,14 @@
   - 外部 PR 的定義是 `is:pr author:X -user:X`，算 merge 數時再加 `is:merged`。組織 repo 也算外部貢獻，這符合「開源貢獻」的精神。
   - `StoryServices`（雙胞胎的 API 與狀態）由 B8 負責；app 啟動時的初始化也由 B8 接上。
   - GTM 的 id 從 `config.json` 的 `gtmId` 讀，沒有這個欄位就不載入 GTM。
+- **StoryPlayer（B2）的 11 項決定**：
+  - 9 項接受，其中包括：往回翻時跳過換幕卡；手機比例比 9:16 更窄長時，stories 填滿整個螢幕，和 IG 一樣；不做 focus trap。
+  - 第 2 項改回 storyboard 的設計：互動頁等待超過 8 秒才讓進度條開始呼吸。先讓人讀題，不催促。
+  - 第 5 項加上 `StoryProps.active`：下一張 story 會先在背景 mount 以預熱，副作用只能在 `active` 時啟動。
+- **`/story` 路由的整合交給 C2a**：VM（B3）、services（B8）、宇宙（B1）與 registry 由它接起來。
+- **宇宙渲染器（B1）合併**：結構與 VI 相符，但比 CONCEPT 暗、平。
+  - 調校方向：色階的峰值要到 Starlight Cream（黑洞內緣、行星地平線、星雲核心），halftone 底下加一層同色的柔光，空心圈出現在中密度區域。
+  - 補上 UniverseScene 的 `litRatio`：故事 1.2 的 commit 粒子要和 count-up 同步點亮。另補 `focus`、`vortexSpeed`。
+  - Reduced motion 下換場改成兩張靜態畫面的 crossfade。
+  - Signal Pink 以 HEX `#FF82C0` 為準（PDF 的 RGB 欄是筆誤）。
+- **手勢速度**：放開時的速度只看最後約 100ms 的移動；手指停住後再放開就是 0，和原生的 sheet、stories 一致。
