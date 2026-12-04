@@ -4,4 +4,7 @@
 !Cargo.lock
 !crates/
 !packages/content/data/cities.json
+!packages/content/data/server-copy.json
+!packages/content/data/celebrities.json
+!packages/codec/dict/agents.json
 crates/**/target

@@ -46,10 +46,36 @@ Limits sized for conference NAT (hundreds of people behind one address at the ve
 | `POST /v1/github/token` | 30 | 1 | One login per attendee; PKCE means a stolen code is useless without its verifier. |
 | `POST /v1/github/revoke` | 60 | 2 | Its own bucket, twice as lenient: a 429 here would leave a grant on the user's account. |
 | `POST /v1/questions` | 30 | 0.5 | Attendees post questions from the venue Wi-Fi on 3/13. Spam is held back by the checks below, not by the IP. |
+| `POST /v1/cards` | 30 | 0.5 | Same venue NAT as questions: hundreds of attendees make their README card from one address. |
 | `POST /v1/twins` | 15 | 0.25 | Same venue NAT. |
 | `POST /v1/groups`, `POST /v1/groups/{code}/members` | 15 | 0.25 | Same venue NAT. Creating is also capped at 3 groups per GitHub identity per day. |
 
 Every other operation uses the numbers in the contract's `x-rate-limit`.
+
+## Server-rendered cards (B6a)
+
+`POST /v1/cards` stores only the fields drawn on the card; celebrity and agent names are
+looked up by id from embedded content, never taken from the client. Text is checked once more
+on the server (length, control characters, secret-like strings, URLs, emails) and refused with
+422 when it fails.
+
+- `GET /v1/cards/{id}/readme.svg` (495x195): askama template, text laid out with the bundled
+  Noto Sans TC (`assets/fonts/`) and converted to paths by usvg, so GitHub camo needs no font.
+  No `<text>`, script or external reference. `Cache-Control: public, max-age=300`.
+- `GET /v1/cards/{id}/og.png` (1200x630): rendered by resvg. `Cache-Control: public, max-age=86400`.
+- `GET /s/{id}`: HTML with OG and Twitter meta that redirects (meta refresh and JS) to
+  `FRONTEND_URL?utm_source=share&utm_medium=card&utm_content=<utm_content or card-<kind>>`.
+- Deleting (delete token, or `Authorization: GitHub` when the card was bound on create) wipes
+  the content and keeps a tombstone, so all three URLs answer 410; `/s/{id}` then sends people
+  to the frontend home.
+- Rendered images sit in a per-instance in-memory LRU (64 MB). Every request reads the row
+  first, so a deleted card is 410 on every instance; a CDN in front must be purged separately
+  (or wait out `max-age`).
+
+Card copy comes from `packages/content/data/server-copy.json`, exported from the copy deck
+(`pnpm --filter @unwrapped/content export:server-copy`). Templates are in `assets/templates/`;
+the logo is the `brand_logo.svg` partial, a wordmark until the optimised KV logo exists.
+Snapshots live in `src/cards/tests/snapshots/`; refresh with `UPDATE_SNAPSHOTS=1`.
 
 ## Question wall anti-spam (independent of IP)
 
