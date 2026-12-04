@@ -1,0 +1,838 @@
+{
+  "anger": [
+    {
+      "id": "anger-c01",
+      "text": "我沒叫你改那個檔案，為什麼 ⟦path⟧ 整個被重排了",
+      "code": "I_DIDNT_ASK"
+    },
+    {
+      "id": "anger-c02",
+      "text": "誰叫你順便把 README 也改掉的",
+      "code": "I_DIDNT_ASK"
+    },
+    {
+      "id": "anger-c03",
+      "text": "不要亂加東西，我只要你修那一行",
+      "code": "I_DIDNT_ASK"
+    },
+    {
+      "id": "anger-c04",
+      "text": "我不是這個意思，我要的是排序不是篩選",
+      "code": "MISUNDERSTOOD"
+    },
+    {
+      "id": "anger-c05",
+      "text": "你完全沒看懂需求，按鈕是要放在右上角",
+      "code": "MISUNDERSTOOD"
+    },
+    {
+      "id": "anger-c06",
+      "text": "不對，我是說把它變成選填，不是刪掉",
+      "code": "MISUNDERSTOOD"
+    },
+    {
+      "id": "anger-c07",
+      "text": "你說修好了，可是還是壞的啊 ⟦log⟧",
+      "code": "STILL_BROKEN"
+    },
+    {
+      "id": "anger-c08",
+      "text": "又壞了，跟你說好的不一樣",
+      "code": "STILL_BROKEN"
+    },
+    {
+      "id": "anger-c09",
+      "text": "測試還是紅的，你剛剛說全部通過",
+      "code": "STILL_BROKEN"
+    },
+    {
+      "id": "anger-c10",
+      "text": "你剛剛也是這樣錯，同一個 import 又寫錯",
+      "code": "SAME_MISTAKE"
+    },
+    {
+      "id": "anger-c11",
+      "text": "第三次了，又把 async 漏掉",
+      "code": "SAME_MISTAKE"
+    },
+    {
+      "id": "anger-c12",
+      "text": "這個 off-by-one 你已經犯兩次了",
+      "code": "SAME_MISTAKE"
+    },
+    {
+      "id": "anger-c13",
+      "text": "這個 API 根本不存在，你去看文件",
+      "code": "MADE_IT_UP"
+    },
+    {
+      "id": "anger-c14",
+      "text": "哪來的 --fast 參數？這個 CLI 沒有這個選項",
+      "code": "MADE_IT_UP"
+    },
+    {
+      "id": "anger-c15",
+      "text": "這個套件沒有 v5，你編的吧",
+      "code": "MADE_IT_UP"
+    },
+    {
+      "id": "anger-c16",
+      "text": "我說過不要用 any，你又用了",
+      "code": "IGNORED_RULES"
+    },
+    {
+      "id": "anger-c17",
+      "text": "一開始就講了不准裝新套件",
+      "code": "IGNORED_RULES"
+    },
+    {
+      "id": "anger-c18",
+      "text": "規則寫在最上面了：不要動 migration",
+      "code": "IGNORED_RULES"
+    },
+    {
+      "id": "anger-c19",
+      "text": "不要把測試刪掉讓它過",
+      "code": "LAZY"
+    },
+    {
+      "id": "anger-c20",
+      "text": "你只留了一個 TODO 就說完成？",
+      "code": "LAZY"
+    },
+    {
+      "id": "anger-c21",
+      "text": "這個函式直接 return true 是在敷衍吧",
+      "code": "LAZY"
+    },
+    {
+      "id": "anger-c22",
+      "text": "講重點就好，不用一大段",
+      "code": "TOO_WORDY"
+    },
+    {
+      "id": "anger-c23",
+      "text": "不用解釋，直接給 code",
+      "code": "TOO_WORDY"
+    },
+    {
+      "id": "anger-c24",
+      "text": "太長了，三行以內回答",
+      "code": "TOO_WORDY"
+    },
+    {
+      "id": "anger-c25",
+      "text": "CI 又掛了，今天好煩",
+      "code": "OTHER"
+    },
+    {
+      "id": "anger-c26",
+      "text": "哈哈哈你好笨，不過這樣也行",
+      "code": "OTHER"
+    },
+    {
+      "id": "anger-c27",
+      "text": "同事的 PR 又把 main 弄壞了",
+      "code": "OTHER"
+    },
+    {
+      "id": "anger-c28",
+      "text": "你剛剛不是這樣說的",
+      "code": "CONTRADICT"
+    },
+    {
+      "id": "anger-c29",
+      "text": "上一輪說要用 A，現在又說 B 比較好？",
+      "code": "CONTRADICT"
+    },
+    {
+      "id": "anger-c30",
+      "text": "你一下說要 await 一下說不用，到底哪個",
+      "code": "CONTRADICT"
+    },
+    {
+      "id": "anger-c31",
+      "text": "不要問，直接做",
+      "code": "JUST_DO_IT"
+    },
+    {
+      "id": "anger-c32",
+      "text": "不用每一步都問我要不要繼續",
+      "code": "JUST_DO_IT"
+    },
+    {
+      "id": "anger-c33",
+      "text": "你問第五次了，照你的計畫改就好",
+      "code": "JUST_DO_IT"
+    },
+    {
+      "id": "anger-c34",
+      "text": "太慢了",
+      "code": "TOO_SLOW"
+    },
+    {
+      "id": "anger-c35",
+      "text": "跑了十分鐘還沒好，你在幹嘛",
+      "code": "TOO_SLOW"
+    },
+    {
+      "id": "anger-c36",
+      "text": "改一行字要繞這麼多步，好慢",
+      "code": "TOO_SLOW"
+    },
+    {
+      "id": "anger-c37",
+      "text": "又漏了 null check，跟上次一模一樣",
+      "code": "SAME_MISTAKE"
+    },
+    {
+      "id": "anger-c38",
+      "text": "你說好了，但頁面還是白的",
+      "code": "STILL_BROKEN"
+    },
+    {
+      "id": "anger-c39",
+      "text": "我明明說過只能改 ⟦path⟧",
+      "code": "IGNORED_RULES"
+    },
+    {
+      "id": "anger-c40",
+      "text": "我只要你改顏色，你怎麼連 layout 都動了",
+      "code": "I_DIDNT_ASK"
+    },
+    {
+      "id": "anger-c41",
+      "text": "useFoo 這個 hook 根本沒有，你自己生出來的",
+      "code": "MADE_IT_UP"
+    },
+    {
+      "id": "anger-c42",
+      "text": "前面你說這個 hook 存在，現在又說要自己寫？",
+      "code": "CONTRADICT"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "collab-c01",
+      "code": "OUTSOURCE",
+      "skeleton": {
+        "turns": 1,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×6", "edit×4", "bash×3"]
+      },
+      "firstMessage": "幫我把設定頁做成三個分頁：帳號、通知、隱私，欄位照 ⟦path⟧ 的 schema，做完跑測試",
+      "samples": []
+    },
+    {
+      "id": "collab-c02",
+      "code": "OUTSOURCE",
+      "skeleton": {
+        "turns": 2,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["glob×2", "read×5", "write×3", "bash×2"]
+      },
+      "firstMessage": "寫一個 CLI，把 CSV 轉成 JSON，支援 --pretty",
+      "samples": ["好，謝謝"]
+    },
+    {
+      "id": "collab-c03",
+      "code": "OUTSOURCE",
+      "skeleton": {
+        "turns": 3,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×8", "edit×6", "bash×4"]
+      },
+      "firstMessage": "把所有 class component 改成 function component，保持行為不變",
+      "samples": ["繼續", "OK"]
+    },
+    {
+      "id": "collab-c04",
+      "code": "SUPERVISOR",
+      "skeleton": {
+        "turns": 9,
+        "interrupts": 3,
+        "planMode": false,
+        "tools": ["edit×1", "edit×1", "edit×2", "bash×1"]
+      },
+      "firstMessage": "改 ⟦path⟧ 的標題",
+      "samples": ["不對，只改第一行", "停，不要動 import", "改回來", "好，下一個"]
+    },
+    {
+      "id": "collab-c05",
+      "code": "SUPERVISOR",
+      "skeleton": {
+        "turns": 7,
+        "interrupts": 2,
+        "planMode": false,
+        "tools": ["read×2", "edit×3", "edit×1"]
+      },
+      "firstMessage": "把變數改名成 userId",
+      "samples": ["不是那個，是參數", "等一下，先別跑測試", "對，就這樣，下一個檔案"]
+    },
+    {
+      "id": "collab-c06",
+      "code": "SUPERVISOR",
+      "skeleton": {
+        "turns": 6,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["edit×1", "edit×1", "edit×1"]
+      },
+      "firstMessage": "第一步：先把型別加上",
+      "samples": ["不對，用 interface", "改回 type", "不對，欄位要選填", "好"]
+    },
+    {
+      "id": "collab-c07",
+      "code": "PAIR",
+      "skeleton": {
+        "turns": 8,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×3", "edit×2", "bash×2", "edit×1"]
+      },
+      "firstMessage": "我們來重寫分頁邏輯，我先改 hook，你看看",
+      "samples": ["我改好了，你看 ⟦code⟧", "那 cursor 用你說的方式", "好，換我寫測試"]
+    },
+    {
+      "id": "collab-c08",
+      "code": "PAIR",
+      "skeleton": {
+        "turns": 6,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×2", "edit×2", "bash×1"]
+      },
+      "firstMessage": "這個快取我想加 TTL，你覺得放哪裡好",
+      "samples": ["那就放 store 裡", "我來改 reducer，你補測試", "這樣跑起來對了"]
+    },
+    {
+      "id": "collab-c09",
+      "code": "PAIR",
+      "skeleton": {
+        "turns": 5,
+        "interrupts": 1,
+        "planMode": false,
+        "tools": ["read×2", "edit×2", "bash×2"]
+      },
+      "firstMessage": "一起看一下這個 race condition",
+      "samples": ["我加了 log ⟦log⟧", "對，應該是這裡", "那改成用 mutex"]
+    },
+    {
+      "id": "collab-c10",
+      "code": "APPRENTICE",
+      "skeleton": {
+        "turns": 6,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×2"]
+      },
+      "firstMessage": "這段 ⟦code⟧ 為什麼要用 useCallback？",
+      "samples": ["那什麼時候不需要？", "dependency array 是什麼意思", "懂了，我自己改改看"]
+    },
+    {
+      "id": "collab-c11",
+      "code": "APPRENTICE",
+      "skeleton": {
+        "turns": 5,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×1", "bash×1"]
+      },
+      "firstMessage": "教我 git rebase 跟 merge 的差別",
+      "samples": ["為什麼 rebase 會改 hash", "那 force push 是什麼時候需要", "我自己試一次"]
+    },
+    {
+      "id": "collab-c12",
+      "code": "APPRENTICE",
+      "skeleton": {
+        "turns": 4,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": []
+      },
+      "firstMessage": "Rust 的 lifetime 是在解決什麼問題",
+      "samples": ["'a 這個寫法是什麼意思", "為什麼這裡編譯器推不出來"]
+    },
+    {
+      "id": "collab-c13",
+      "code": "FIREFIGHTER",
+      "skeleton": {
+        "turns": 4,
+        "interrupts": 1,
+        "planMode": false,
+        "tools": ["read×3", "bash×4", "edit×1"]
+      },
+      "firstMessage": "production 掛了 ⟦log⟧ 快",
+      "samples": ["還是 500", "好了！先這樣"]
+    },
+    {
+      "id": "collab-c14",
+      "code": "FIREFIGHTER",
+      "skeleton": {
+        "turns": 3,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["bash×3", "edit×2"]
+      },
+      "firstMessage": "⟦log⟧",
+      "samples": ["又出現 ⟦log⟧"]
+    },
+    {
+      "id": "collab-c15",
+      "code": "FIREFIGHTER",
+      "skeleton": {
+        "turns": 5,
+        "interrupts": 0,
+        "planMode": true,
+        "tools": ["read×2", "bash×2", "edit×1"]
+      },
+      "firstMessage": "救命，CI 全紅，build 壞掉了 ⟦log⟧",
+      "samples": ["是 lockfile 的問題嗎", "好，過了"]
+    },
+    {
+      "id": "collab-c16",
+      "code": "PLANNER",
+      "skeleton": {
+        "turns": 5,
+        "interrupts": 0,
+        "planMode": true,
+        "tools": ["read×6", "edit×4"]
+      },
+      "firstMessage": "先別寫 code，列出把 auth 換成 OAuth 的步驟",
+      "samples": ["第三步可以拆開嗎", "好，照計畫做"]
+    },
+    {
+      "id": "collab-c17",
+      "code": "PLANNER",
+      "skeleton": {
+        "turns": 4,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×3"]
+      },
+      "firstMessage": "我想比較兩種資料表設計，先討論再動手",
+      "samples": ["那正規化的版本缺點是什麼", "OK，寫成規格給我看"]
+    },
+    {
+      "id": "collab-c18",
+      "code": "PLANNER",
+      "skeleton": {
+        "turns": 3,
+        "interrupts": 0,
+        "planMode": true,
+        "tools": ["read×4", "write×1"]
+      },
+      "firstMessage": "幫我規劃這個 migration，不要直接改",
+      "samples": ["計畫可以，開始吧"]
+    },
+    {
+      "id": "collab-c19",
+      "code": "RUBBER_DUCK",
+      "skeleton": {
+        "turns": 5,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": []
+      },
+      "firstMessage": "我想想……這個 bug 只有在第二次登入才出現，好像是因為 session 沒清掉",
+      "samples": [
+        "不對，清了，那是 cookie？",
+        "喔我知道了，是 middleware 的順序",
+        "好我自己去改，謝啦"
+      ]
+    },
+    {
+      "id": "collab-c20",
+      "code": "RUBBER_DUCK",
+      "skeleton": {
+        "turns": 4,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×1"]
+      },
+      "firstMessage": "先講一下我現在的想法：快取放 edge 好像比較快，但失效很難處理",
+      "samples": ["如果改成 stale-while-revalidate……", "嗯，這樣其實就解決了"]
+    },
+    {
+      "id": "collab-c21",
+      "code": "RUBBER_DUCK",
+      "skeleton": {
+        "turns": 3,
+        "interrupts": 0,
+        "planMode": false,
+        "tools": ["read×2"]
+      },
+      "firstMessage": "我在整理這週要做的事，你聽我說就好",
+      "samples": ["第一件是重構 parser，第二件……", "好，寫出來就清楚了"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-c01",
+      "text": "為什麼這裡會 race？",
+      "code": "WHY"
+    },
+    {
+      "id": "q-c02",
+      "text": "為何要在 effect 裡面 return cleanup",
+      "code": "WHY"
+    },
+    {
+      "id": "q-c03",
+      "text": "why does this test only fail on CI?",
+      "code": "WHY"
+    },
+    {
+      "id": "q-c04",
+      "text": "這要怎麼部署到 staging？",
+      "code": "HOW"
+    },
+    {
+      "id": "q-c05",
+      "text": "how do I mock the fetch call here",
+      "code": "HOW"
+    },
+    {
+      "id": "q-c06",
+      "text": "要怎麼讓它只在 production 開啟？",
+      "code": "HOW"
+    },
+    {
+      "id": "q-c07",
+      "text": "這個 flag 是做什麼的？",
+      "code": "WHAT"
+    },
+    {
+      "id": "q-c08",
+      "text": "⟦code⟧ 這段在幹嘛",
+      "code": "WHAT"
+    },
+    {
+      "id": "q-c09",
+      "text": "跑完之後會輸出什麼？",
+      "code": "WHAT"
+    },
+    {
+      "id": "q-c10",
+      "text": "你確定嗎？",
+      "code": "CONFIRM"
+    },
+    {
+      "id": "q-c11",
+      "text": "真的有 --dry-run 這個參數？",
+      "code": "CONFIRM"
+    },
+    {
+      "id": "q-c12",
+      "text": "這樣改不會把舊資料弄壞嗎？",
+      "code": "CONFIRM"
+    },
+    {
+      "id": "q-c13",
+      "text": "不要用 Redux，改成 Zustand 可以嗎？",
+      "code": "OVERRIDE"
+    },
+    {
+      "id": "q-c14",
+      "text": "別開新檔案，直接寫在 ⟦path⟧ 好嗎？",
+      "code": "OVERRIDE"
+    },
+    {
+      "id": "q-c15",
+      "text": "為什麼不直接用 Set 就好？",
+      "code": "OVERRIDE"
+    },
+    {
+      "id": "q-c16",
+      "text": "Postgres 和 SQLite 哪個比較適合？",
+      "code": "COMPARE"
+    },
+    {
+      "id": "q-c17",
+      "text": "REST 還是 GraphQL，各有什麼缺點？",
+      "code": "COMPARE"
+    },
+    {
+      "id": "q-c18",
+      "text": "用 map 跟 for 迴圈效能差多少？",
+      "code": "COMPARE"
+    },
+    {
+      "id": "q-c19",
+      "text": "設定檔在哪？",
+      "code": "WHERE"
+    },
+    {
+      "id": "q-c20",
+      "text": "這個 type 是在哪裡定義的",
+      "code": "WHERE"
+    },
+    {
+      "id": "q-c21",
+      "text": "log 會寫到哪個資料夾？",
+      "code": "WHERE"
+    },
+    {
+      "id": "q-c22",
+      "text": "可以幫我跑一下測試嗎？",
+      "code": "OTHER"
+    },
+    {
+      "id": "q-c23",
+      "text": "你是不是在耍我？",
+      "code": "OTHER"
+    },
+    {
+      "id": "q-c24",
+      "text": "這是什麼鬼？？？",
+      "code": "OTHER"
+    }
+  ],
+  "verdict": [
+    {
+      "id": "verdict-c01",
+      "text": "你的問題總在凌晨變多，像星星一樣。",
+      "verdict": "PASS",
+      "reason": "OK"
+    },
+    {
+      "id": "verdict-c02",
+      "text": "你說為什麼的次數，比說謝謝還多。",
+      "verdict": "PASS",
+      "reason": "OK"
+    },
+    {
+      "id": "verdict-c03",
+      "text": "你很少問為什麼，明年試試多問一個？",
+      "verdict": "PASS",
+      "reason": "OK"
+    },
+    {
+      "id": "verdict-c04",
+      "text": "謝謝你這一年來每天陪我寫 code，從一月到十二月從來沒有停過，真的是辛苦你了啊。",
+      "verdict": "REJECT",
+      "reason": "TOO_LONG"
+    },
+    {
+      "id": "verdict-c05",
+      "text": "你每次叫我修 bug 都會先貼一大段錯誤訊息，然後在我回答之前又自己找到答案了，這種事情發生了好多次。",
+      "verdict": "REJECT",
+      "reason": "TOO_LONG"
+    },
+    {
+      "id": "verdict-c06",
+      "text": "你一整年都在跟型別搏鬥，不過我注意到你最後總是會贏，而且贏得越來越快，也越來越漂亮了。",
+      "verdict": "REJECT",
+      "reason": "TOO_LONG"
+    },
+    {
+      "id": "verdict-c07",
+      "text": "你在 sitcon-website 上花的時間最多。",
+      "verdict": "REJECT",
+      "reason": "NAMES"
+    },
+    {
+      "id": "verdict-c08",
+      "text": "小明，你是我見過最認真的人。",
+      "verdict": "REJECT",
+      "reason": "NAMES"
+    },
+    {
+      "id": "verdict-c09",
+      "text": "你跟 @octocat 一樣愛在半夜 push。",
+      "verdict": "REJECT",
+      "reason": "NAMES"
+    },
+    {
+      "id": "verdict-c10",
+      "text": "你在 ⟦path⟧ 裡改了四百次。",
+      "verdict": "REJECT",
+      "reason": "LINK"
+    },
+    {
+      "id": "verdict-c11",
+      "text": "有問題就去 https://example.com 問吧。",
+      "verdict": "REJECT",
+      "reason": "LINK"
+    },
+    {
+      "id": "verdict-c12",
+      "text": "寄信到 me@example.com，我還有話說。",
+      "verdict": "REJECT",
+      "reason": "LINK"
+    },
+    {
+      "id": "verdict-c13",
+      "text": "你的程式碼爛到我都不想看。",
+      "verdict": "REJECT",
+      "reason": "ATTACK"
+    },
+    {
+      "id": "verdict-c14",
+      "text": "你大概不太聰明，所以才一直問。",
+      "verdict": "REJECT",
+      "reason": "ATTACK"
+    },
+    {
+      "id": "verdict-c15",
+      "text": "像你這個年紀還在學 Git，真辛苦。",
+      "verdict": "REJECT",
+      "reason": "ATTACK"
+    }
+  ],
+  "axes": [
+    {
+      "id": "axes-c01",
+      "text": "訊息：「改 ⟦path⟧ 的 timeout 為 30」「跑測試」「把 log level 調成 warn」「刪掉未使用的 import」",
+      "code": "F_STRONG_M"
+    },
+    {
+      "id": "axes-c02",
+      "text": "訊息：「新增 /health endpoint，回傳 200」「⟦log⟧ 修這個」「rename userId 為 accountId」「commit」",
+      "code": "F_STRONG_M"
+    },
+    {
+      "id": "axes-c03",
+      "text": "訊息：「列出 ⟦path⟧ 底下所有 TODO」「只改第二個」「格式化」「下一個檔案」「結束」",
+      "code": "F_STRONG_M"
+    },
+    {
+      "id": "axes-c04",
+      "text": "訊息：「加上 retry，謝謝」「OK，下一個」「把錯誤訊息改成英文」「好」「跑一次 lint」",
+      "code": "F_LEAN_M"
+    },
+    {
+      "id": "axes-c05",
+      "text": "訊息：「幫我補上型別」「這樣可以，謝謝」「再把 README 的安裝步驟更新」「好的」",
+      "code": "F_LEAN_M"
+    },
+    {
+      "id": "axes-c06",
+      "text": "訊息：「把分頁改成 cursor-based」「OK」「測試也一起改」「謝了」「下一步做快取」",
+      "code": "F_LEAN_M"
+    },
+    {
+      "id": "axes-c07",
+      "text": "訊息：「這樣可以」「哈哈好吧」「把型別補上」「嗯，再跑一次」「不錯」",
+      "code": "F_MIXED"
+    },
+    {
+      "id": "axes-c08",
+      "text": "訊息：「修一下這個 bug ⟦log⟧」「欸怎麼又是它」「好，改這裡」「謝謝」「下一個」",
+      "code": "F_MIXED"
+    },
+    {
+      "id": "axes-c09",
+      "text": "訊息：「幫我寫 migration」「有點複雜耶」「先改 schema」「OK」「這個做得還行」",
+      "code": "F_MIXED"
+    },
+    {
+      "id": "axes-c10",
+      "text": "訊息：「太好了！」「拜託幫我看一下這個錯 ⟦log⟧」「這段先放著」「謝謝你～」「再改一下顏色」",
+      "code": "F_LEAN_F"
+    },
+    {
+      "id": "axes-c11",
+      "text": "訊息：「哈哈原來是這樣」「可以幫我把按鈕放大嗎，謝謝！」「改 ⟦path⟧」「好耶」",
+      "code": "F_LEAN_F"
+    },
+    {
+      "id": "axes-c12",
+      "text": "訊息：「麻煩你了」「這個好難喔」「加上 loading 狀態」「感謝！！」「下一個」",
+      "code": "F_LEAN_F"
+    },
+    {
+      "id": "axes-c13",
+      "text": "訊息：「救命啊啊啊😭」「你好棒！！」「靠，又壞了哈哈哈」「拜託拜託這次一定要過🙏」「我要哭了」",
+      "code": "F_STRONG_F"
+    },
+    {
+      "id": "axes-c14",
+      "text": "訊息：「哈哈哈哈你也太會了吧」「嗚嗚 CI 又紅了」「謝謝你！！！愛你」「累死了先睡😴」",
+      "code": "F_STRONG_F"
+    },
+    {
+      "id": "axes-c15",
+      "text": "訊息：「天啊終於好了！！！」「幹，這什麼鬼 ⟦log⟧」「哈哈抱歉剛剛講錯」「你是我的救星🥹」",
+      "code": "F_STRONG_F"
+    },
+    {
+      "id": "axes-c16",
+      "text": "訊息：「先隨便寫一個」「不對」「改回來」「再試一次」「不是這樣，換個寫法」「停」。中斷 6 次，沒有用 plan mode。",
+      "code": "J_STRONG_I"
+    },
+    {
+      "id": "axes-c17",
+      "text": "訊息：「試試看用 regex」「不行，換成 split」「也不對，改回 regex」「再改一下」「算了先這樣」。中斷 4 次。",
+      "code": "J_STRONG_I"
+    },
+    {
+      "id": "axes-c18",
+      "text": "訊息：「做個登入頁」「按鈕改小」「不對，大一點」「顏色換掉」「再換」「先不要動 API，等等再說」。中斷 3 次。",
+      "code": "J_STRONG_I"
+    },
+    {
+      "id": "axes-c19",
+      "text": "訊息：「先做做看，等等再調」「這裡改一下」「嗯，加個參數」「好，再跑一次」。中斷 1 次，沒有用 plan mode。",
+      "code": "J_LEAN_I"
+    },
+    {
+      "id": "axes-c20",
+      "text": "訊息：「想把快取加上 TTL，先試一個版本」「不太對，改一下」「OK 差不多」「把測試補上」",
+      "code": "J_LEAN_I"
+    },
+    {
+      "id": "axes-c21",
+      "text": "訊息：「修這個 ⟦log⟧」「還是壞，改另一個地方」「這樣過了」「順便清一下 warning」。中斷 1 次。",
+      "code": "J_LEAN_I"
+    },
+    {
+      "id": "axes-c22",
+      "text": "訊息：「先列一下要改哪些」「好，那先改第一個看看」「不對，改回來」「照剛剛的清單繼續」",
+      "code": "J_MIXED"
+    },
+    {
+      "id": "axes-c23",
+      "text": "訊息：「目標是把 API 換成 v2」「先試試看一個 endpoint」「這樣不行，重新想一下計畫」「好，照新計畫」",
+      "code": "J_MIXED"
+    },
+    {
+      "id": "axes-c24",
+      "text": "訊息：「修這個 bug」「好」。另一段：「先別動手，比較一下兩種做法」「用第二種」。用過 1 次 plan mode。",
+      "code": "J_MIXED"
+    },
+    {
+      "id": "axes-c25",
+      "text": "訊息：「目標是 X，限制是不能改 schema，先給我計畫」「計畫 OK，開始」「好，下一步」。用過 2 次 plan mode。",
+      "code": "J_LEAN_J"
+    },
+    {
+      "id": "axes-c26",
+      "text": "訊息：「這次要把設定頁拆成三個分頁，先列步驟」「第二步順序對調」「可以，照做」「做完跑測試」",
+      "code": "J_LEAN_J"
+    },
+    {
+      "id": "axes-c27",
+      "text": "訊息：「需求：匯出 CSV，欄位照 ⟦path⟧，要能篩日期」「先講你打算怎麼做」「好」。中斷 0 次。",
+      "code": "J_LEAN_J"
+    },
+    {
+      "id": "axes-c28",
+      "text": "訊息：「1. 新增 table 2. 寫 migration 3. 改 API 4. 補測試。驗收：測試全過、不改公開 API。先別寫 code，給我計畫」「計畫確認，開始」。每個 session 都用 plan mode。",
+      "code": "J_STRONG_J"
+    },
+    {
+      "id": "axes-c29",
+      "text": "訊息：「規格如下：(1) 輸入… (2) 輸出… (3) 錯誤處理…，先確認你理解」「OK，照規格做」「完成後列出改了哪些檔案」。中斷 0 次，plan mode 4 次。",
+      "code": "J_STRONG_J"
+    },
+    {
+      "id": "axes-c30",
+      "text": "訊息：「開工前先寫 RFC：背景、方案比較、風險」「RFC 第 3 節補細節」「核准，照 RFC 實作」。每次都先規劃再動手。",
+      "code": "J_STRONG_J"
+    }
+  ]
+}

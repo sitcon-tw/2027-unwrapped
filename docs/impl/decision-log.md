@@ -88,3 +88,20 @@
 - **語意判讀（B5）**：
   - Agent 人格的 F 軸與 J 軸改成每軸 5 級的 enum，每一級都有錨點與 canary，不讓 agent 直接自由輸出數字，跨模型才會一致。
   - Leak 掃描可以讀 tool_result，但只限 leaks 模組內：串流讀取、先用關鍵字預篩，記憶體只保留類型、數量、來源與月份，並用 canary 測試證明 tool_result 的文字不會進入 payload。
+- **T1 前期威脅審查**：2 個 High、4 個 Medium、5 個 Low、4 個 Info。CORS、PKCE、log 遮罩、body 上限都通過。
+  - **根本原因**：sitcon.org 是共用 origin，同源的任何腳本（包括 GTM 的 tag）都能讀到 storage 與頁面 DOM。
+  - **Web Storage 規則**：不放任何敏感值，刪除 token、payload、雙胞胎與身分 token 都只放記憶體，使用者自己保存刪除連結。只有白名單內的後端選擇可以存進 localStorage。
+  - **GTM**：只在 `/` 與 `/privacy` 載入，`/` 仍然量得到 UTM 落地流量。
+  - **分享與下載次數**：改用自家的匿名計數 `/v1/events`，伺服器只累加 (day, name, card)，不存 IP 或識別資訊。
+  - **API 修正**：
+    - client IP 只信任 trusted proxy 傳來的 XFF；production 必須明確設定 `TRUSTED_PROXIES`。
+    - IPv6 以 /64 為單位。
+    - revoke 有獨立的 bucket，額度考慮到會場 NAT。
+    - CORS pattern 拒絕多租戶託管的後綴（用寫死的 denylist，不引入 PSL 依賴）。
+    - redirect_uri 固定為 `FRONTEND_URL`。
+  - **問題牆**：SSE 改成跨實例（Postgres LISTEN/NOTIFY），並新增 `retract` 事件，現場可以撤下已核准的問題。
+  - **建議使用者考慮**：改用獨立子網域（例如 unwrapped.sitcon.org），可以從根本消除同源風險。
+- **會場 NAT 額度**：3/13 會有數百人共用同一個出口 IP。
+  - 問題 POST 的額度提高到 burst 30、約每秒 0.5 次；雙胞胎與群組提高到 burst 15。
+  - 改用不依賴 IP 的防灌水：10 分鐘內出現相同的問題文字就回 409，並限制每個持有者的待審數量。
+- **finalize 遇到不合格的評語直接拒收**，不會偷偷丟掉：跑 finalize 的 agent 可以自己重寫。錯誤訊息要具體，寫清楚第幾句、違反哪條規則、下一步怎麼做。rubric 會隨 npm 套件一起發佈。

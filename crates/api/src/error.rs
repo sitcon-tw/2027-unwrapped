@@ -315,8 +315,17 @@ fn json_rejection(rejection: &JsonRejection) -> ApiError {
                 .and_then(|(_, rest)| rest.split_once(": "))
                 .map(|(path, _)| path)
                 .filter(|p| p.len() <= 64 && !p.contains(' '));
-            let pointer = path.map_or_else(String::new, |p| format!("/{}", p.replace('.', "/")));
             let mut err = ApiError::bad_request("The body does not match the schema.");
+            // Checked on the whole text: a crafted name containing ": " must not dodge it.
+            if text.contains("unknown field") {
+                // The name is whatever the client sent: never echo it, not even part of it
+                // (T1 F-API-6). The generic pointer is the document root.
+                return err.with_errors(vec![FieldError {
+                    pointer: String::new(),
+                    detail: "unknown field".to_owned(),
+                }]);
+            }
+            let pointer = path.map_or_else(String::new, |p| format!("/{}", p.replace('.', "/")));
             if !pointer.is_empty() && pointer != "/." {
                 err = err.with_errors(vec![FieldError {
                     pointer,

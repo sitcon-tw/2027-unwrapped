@@ -32,6 +32,7 @@ export const agentModule: ModuleAdapter<AgentModule> = {
         inputs.push({ agent: a.agent, data })
         for (const s of data.sessions) {
           if (!s.human) continue
+          ctx.shared.sessions.push(s)
           for (const e of s.events) {
             if (e.kind === 'human' && localTime(e.at, e.offset).year === ctx.year) {
               ctx.shared.humanMessages.push({

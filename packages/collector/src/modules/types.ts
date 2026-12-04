@@ -3,6 +3,8 @@
 
 import type { SourceRange } from '@unwrapped/codec/node'
 
+import type { AgentSession } from '../agents/types'
+
 export type ModuleName = 'git' | 'agent' | 'shell' | 'semantic' | 'leaks'
 
 /** Top-level payload key per module (codes.json `module`). */
@@ -66,6 +68,8 @@ export interface CollectContext {
 export interface SharedData {
   /** Human-typed agent messages with time and session, for B5's semantic sampling and leak scan. */
   humanMessages: HumanMessageRef[]
+  /** Human agent sessions (events in order), for B5's session skeletons. */
+  sessions: AgentSession[]
   /** Repo names ("owner/name" and directory names) for B5's verdict check. */
   repoNames: Set<string>
 }
