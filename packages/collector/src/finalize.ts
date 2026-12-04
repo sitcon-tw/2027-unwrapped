@@ -17,8 +17,8 @@ import { DICT_VERSIONS } from './dicts'
 import { detectAgent } from './env'
 import { MODULES, type FinalizeContext } from './modules/registry'
 import { MODULE_KEY, MODULE_NAMES, type ModuleName, type PreviewLine } from './modules/types'
-import { outPaths } from './paths'
-import { readState, removeState, type CollectState } from './state'
+import { outPaths, removeTemporary } from './paths'
+import { readState, type CollectState } from './state'
 import { machineOffset } from './time'
 
 export interface FinalizeOptions {
@@ -141,13 +141,11 @@ export async function runFinalize(opts: FinalizeOptions = {}): Promise<FinalizeR
   const copiedWith = opts.clipboard === false ? undefined : copyToClipboard(framed)
 
   // 5. Delete task files and the collect state.
-  await rm(paths.tasks, { recursive: true, force: true })
-  await rm(paths.labels, { recursive: true, force: true })
+  await removeTemporary(paths)
   for (const name of MODULE_NAMES) {
     for (const f of MODULES[name]?.cleanup ?? [])
       await rm(join(paths.dir, f), { recursive: true, force: true })
   }
-  await removeState(paths.state)
 
   return {
     ok: true,

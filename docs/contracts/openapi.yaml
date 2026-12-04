@@ -502,6 +502,46 @@ paths:
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /v1/events:
+    post:
+      tags: [core]
+      operationId: postEvent
+      summary: First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
+      description: >-
+        Increments one counter. The server stores no IP, user agent or identifier: only
+        (day, name, card) -> count. GTM is not loaded on pages that show year data.
+      x-rate-limit: { burst: 20, per_second: 2 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventIn' }
+      responses:
+        '204':
+          description: Counted.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/stats:
+    get:
+      tags: [admin]
+      operationId: getStats
+      summary: Daily event counts for the campaign dashboard.
+      x-rate-limit: { burst: 10, per_second: 1 }
+      security:
+        - admin: []
+      responses:
+        '200':
+          description: Counts per day, name and card.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /v1/admin/questions:
     get:
       tags: [admin]
@@ -680,6 +720,30 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+    EventIn:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, enum: [share_click, card_download] }
+        card:
+          type: string
+          description: Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>.
+          pattern: '^[a-z0-9-]{1,40}$'
+    Stats:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, name, card, count]
+            properties:
+              day: { type: string, format: date }
+              name: { type: string }
+              card: { type: string }
+              count: { type: integer, minimum: 0 }
     Problem:
       type: object
       description: RFC 9457 problem details.

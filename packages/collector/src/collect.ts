@@ -3,7 +3,7 @@ import { delimiter } from 'node:path'
 
 import { MODULES, COLLECT_ORDER } from './modules/registry'
 import type { CollectContext, ModuleName, ModuleResult, SourceKind } from './modules/types'
-import { outPaths } from './paths'
+import { outPaths, removeTemporary } from './paths'
 import { STATE_VERSION, writeState, type CollectState } from './state'
 import { COLLECTOR_VERSION } from './version'
 
@@ -20,6 +20,8 @@ export interface CollectOptions {
   now?: () => number
   /** PATH directories for typo detection; defaults to $PATH. */
   pathDirs?: string[]
+  /** Account and host names for the shell identity filter; defaults come from the OS. */
+  identity?: { users: string[]; hosts: string[] }
 }
 
 export interface CollectOutcome {
@@ -37,6 +39,8 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
   const startedAt = now()
   const home = opts.home ?? homedir()
   const env = opts.env ?? process.env
+  // A previous run that never reached finalize leaves stale files behind; start clean.
+  await removeTemporary(outPaths(home))
   const warnings: string[] = []
   const enabled = new Set(opts.modules)
   const ctx: CollectContext = {
@@ -49,6 +53,7 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
     modules: enabled,
     env,
     pathDirs: opts.pathDirs ?? (env.PATH ?? '').split(delimiter).filter(Boolean),
+    ...(opts.identity ? { identity: opts.identity } : {}),
     warn: (kind: SourceKind, what: string) => warnings.push(`${kind}: ${what}`),
     agentCwds: new Set(),
     shared: { humanMessages: [], sessions: [], repoNames: new Set() },

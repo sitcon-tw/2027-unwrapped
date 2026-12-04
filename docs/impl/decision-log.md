@@ -80,3 +80,24 @@
 - **重型 JS 指令也要限制資源**：全 repo 的 type-aware lint 峰值約 1.6GB。新增 `scripts/heavy.sh`：用全機共用的鎖排隊、記憶體上限 3G、Node heap 上限 2G、nice。開發中只跑自己路徑的檢查，全 repo 的指令最後透過 heavy.sh 跑一次。
 - **宇宙雙胞胎的城市清單**：台灣 22 個縣市（ISO 3166-2:TW 代碼），加上 `OVS`（海外），放在共用的 `packages/content/data/cities.json`。後端用 include_str! 嵌入並驗證，前端的選單也讀同一份，避免兩邊不一致。未勾選 18+ 時回 422（以契約為準）。
 - **宇宙渲染器調校後合併**：C 已經有黑洞內緣的白熱亮帶，以及往粉、紫漸變的光暈；A 有奶油色的地平線亮帶和明亮的星雲柱，視覺上符合 KV。剩下的差異（星雲是圓形而非長條、B 的星雲範圍偏寬）留到 G4 的設計審查。
+- **collector 核心（B4）合併**：在本機實跑約 8 秒，字串 1,178 字元。bundle 只用 Node 內建模組，npm pack 只有 2 個檔案。
+  - 隱私補強：字典外的指令名稱，若含有使用者名稱、主機名稱、email 的 local part 或 repo 名稱，或看起來像雜湊值，就不存成文字，改計入匿名的「其他」。
+  - 新的 collect 會先清掉上次殘留的暫存檔；另外新增 `unwrapped clean` 指令。
+  - 問句、為什麼、你確定嗎的詞庫放在 collector 內，作為唯一來源。
+- **合成器（B7）合併**：仿 C 卡的版面和 CONCEPT 幾乎一致。iOS 走靜態字重，依 UA 判斷。
+- **語意判讀（B5）**：
+  - Agent 人格的 F 軸與 J 軸改成每軸 5 級的 enum，每一級都有錨點與 canary，不讓 agent 直接自由輸出數字，跨模型才會一致。
+  - Leak 掃描可以讀 tool_result，但只限 leaks 模組內：串流讀取、先用關鍵字預篩，記憶體只保留類型、數量、來源與月份，並用 canary 測試證明 tool_result 的文字不會進入 payload。
+- **T1 前期威脅審查**：2 個 High、4 個 Medium、5 個 Low、4 個 Info。CORS、PKCE、log 遮罩、body 上限都通過。
+  - **根本原因**：sitcon.org 是共用 origin，同源的任何腳本（包括 GTM 的 tag）都能讀到 storage 與頁面 DOM。
+  - **Web Storage 規則**：不放任何敏感值，刪除 token、payload、雙胞胎與身分 token 都只放記憶體，使用者自己保存刪除連結。只有白名單內的後端選擇可以存進 localStorage。
+  - **GTM**：只在 `/` 與 `/privacy` 載入，`/` 仍然量得到 UTM 落地流量。
+  - **分享與下載次數**：改用自家的匿名計數 `/v1/events`，伺服器只累加 (day, name, card)，不存 IP 或識別資訊。
+  - **API 修正**：
+    - client IP 只信任 trusted proxy 傳來的 XFF；production 必須明確設定 `TRUSTED_PROXIES`。
+    - IPv6 以 /64 為單位。
+    - revoke 有獨立的 bucket，額度考慮到會場 NAT。
+    - CORS pattern 拒絕多租戶託管的後綴（用寫死的 denylist，不引入 PSL 依賴）。
+    - redirect_uri 固定為 `FRONTEND_URL`。
+  - **問題牆**：SSE 改成跨實例（Postgres LISTEN/NOTIFY），並新增 `retract` 事件，現場可以撤下已核准的問題。
+  - **建議使用者考慮**：改用獨立子網域（例如 unwrapped.sitcon.org），可以從根本消除同源風險。

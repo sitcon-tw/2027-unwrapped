@@ -17,17 +17,20 @@ export type Command =
       year: number
     }
   | { kind: 'finalize'; clipboard: boolean }
+  | { kind: 'clean'; all: boolean }
   | { kind: 'error'; message: string }
 
 export const USAGE = `Usage:
   unwrapped collect --modules git,agent,shell,semantic,leaks --emails a@b,c@d --nonce 42130613
                     [--root DIR]... [--exclude DIR]... [--year 2026]
   unwrapped finalize [--no-clipboard]
+  unwrapped clean [--all]
   unwrapped --help | --version
 
 collect reads local git, agent and shell history and keeps only aggregate counts.
 finalize checks the results, writes ~/.sitcon-unwrapped/sc42.txt, copies the string to the
 clipboard and prints it as the last line.
+clean deletes the temporary files (state.json, tasks/, labels/); --all also deletes sc42.txt.
 `
 
 const list = (v: string | undefined): string[] =>
@@ -54,6 +57,7 @@ export function parseArgs(argv: readonly string[]): Command {
         exclude: { type: 'string', multiple: true },
         year: { type: 'string' },
         'no-clipboard': { type: 'boolean' },
+        all: { type: 'boolean' },
       },
     })
   } catch (e) {
@@ -66,6 +70,7 @@ export function parseArgs(argv: readonly string[]): Command {
   if (positionals.length > 1)
     return { kind: 'error', message: `unexpected argument: ${positionals[1]}` }
   if (cmd === 'finalize') return { kind: 'finalize', clipboard: !values['no-clipboard'] }
+  if (cmd === 'clean') return { kind: 'clean', all: values.all === true }
   if (cmd !== 'collect')
     return cmd === undefined
       ? { kind: 'help' }

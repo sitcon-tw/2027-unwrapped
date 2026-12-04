@@ -162,6 +162,9 @@ for i in range(2): z("claer", f"2026-03-0{i+2} 10:00")
 for i in range(4): z("hermes run", f"2026-03-0{i+2} 11:00")
 for i in range(3): z("dps", f"2026-03-0{i+2} 12:00")
 for i in range(4): z("docker ps", f"2026-03-0{i+2} 13:00")
+# Identity canaries: unknown names used 3+ times that must never be stored as text.
+for name in ["CANARYACCT-bk", "canary-laptopx", "dev-tools", "hidden-repo-cli", "deadbeefcafe", "abcdefab-tool"]:
+    for i in range(3): z(f"{name} --run", f"2026-03-0{i+2} 14:00")
 zsh.append(f": {ep('2026-03-06 10:00')}:0;for f in *; do \\")
 zsh.append("  echo $f \\")
 zsh.append("done")

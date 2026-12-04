@@ -6,6 +6,9 @@ import { runCollect, type CollectOutcome } from '../src/collect'
 import { runFinalize, type FinalizeResult } from '../src/finalize'
 import { FIXTURE_EMAILS, FIXTURE_NONCE, makeFixtureHome } from './fixtures/make-home'
 
+/** OS account and host names the fixture pretends to run under. */
+export const FIXTURE_IDENTITY = { users: ['canaryacct'], hosts: ['canary-laptop.local'] }
+
 /** 2026-12-04T13:00:00Z; collect starts 30 s earlier. */
 export const FINALIZE_AT = 1796389200
 export const COLLECT_AT = FINALIZE_AT - 30
@@ -31,6 +34,7 @@ export async function runFixture(): Promise<FixtureRun> {
     home: fx.home,
     env: {},
     pathDirs: [],
+    identity: FIXTURE_IDENTITY,
     now: () => COLLECT_AT,
   })
   const result = await runFinalize({
