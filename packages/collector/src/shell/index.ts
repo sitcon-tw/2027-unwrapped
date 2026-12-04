@@ -257,9 +257,10 @@ export const shellModule: ModuleAdapter<ShellModule> = {
             .map(([t, i, n]) => `${t}->${dictName(i)} x${n}`)
             .join(', ') || 'none',
       },
-      ...range
-        .list()
-        .map(([, f, l]) => ({ label: 'range', value: `${dayString(f)} .. ${dayString(l)}` })),
+      ...range.list().map(([src, f, l]) => ({
+        label: `range ${SHELLS.find((x) => x.source === src)?.kind.slice(6) ?? ''}`,
+        value: `${dayString(f)} .. ${dayString(l)}`,
+      })),
       ...notes.map((n) => ({ label: 'note', value: n })),
     ]
     return { data, dataRange: range.list(), preview }

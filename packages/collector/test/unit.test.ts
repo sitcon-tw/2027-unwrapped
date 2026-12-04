@@ -211,6 +211,6 @@ describe('finalize edge cases', () => {
   })
   it('clipboard failure is not fatal', () => {
     expect(copyToClipboard('x', [['definitely-not-a-command-sc42'], ['false']])).toBeUndefined()
-    expect(copyToClipboard('x', [['definitely-not-a-command-sc42'], ['true']])).toBe('true')
+    expect(copyToClipboard('x', [['definitely-not-a-command-sc42'], ['cat']])).toBe('cat')
   })
 })
