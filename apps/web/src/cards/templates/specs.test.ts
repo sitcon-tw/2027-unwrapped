@@ -1,0 +1,225 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import type { Payload } from '@unwrapped/codec'
+import {
+  buildViewModel,
+  CARD_PIXELS,
+  type CardSize,
+  type GitHubSnapshot,
+  type QuizResult,
+  type ViewModel,
+} from '@unwrapped/model'
+import { describe, expect, it } from 'vitest'
+
+import type { CardLayout, LayoutNode, LayoutTemplate } from '@/cards/compositor'
+
+import type { CardBData } from './card-b'
+import type { CardCData } from './card-c'
+import { cardGroupTemplate } from './card-group'
+import { SAFE } from './frame'
+import { markIn } from './mark'
+import { campaignUrl, cardEntries, groupCardSpec } from './specs'
+import { storyFrameTemplate } from './story-frame'
+
+const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const FIXTURES = join(import.meta.dirname, '../../../../../packages/model/fixtures')
+const read = <T>(role: string, file: string): T | null => {
+  const p = join(FIXTURES, role, file)
+  return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null
+}
+const NOW = Date.parse('2026-12-20T12:00:00+08:00')
+function vmOf(role: string, question: string | null = null): ViewModel {
+  return buildViewModel(
+    read<Payload>(role, 'payload.json'),
+    read<GitHubSnapshot>(role, 'github.json'),
+    read<QuizResult>(role, 'quiz.json'),
+    { now: NOW, nickname: 'nat', selections: { question } },
+  )
+}
+
+/** Every node's top edge (stack children laid out by their gaps are skipped). */
+function tops(nodes: readonly LayoutNode[]): { type: string; y: number; text?: string }[] {
+  return nodes
+    .filter((n) => n.type !== 'safeAreaGuide' && n.type !== 'stack')
+    .map((n) => ({ type: n.type, y: (n as { y: number }).y, text: (n as { text?: string }).text }))
+}
+
+function layoutOf(entry: ReturnType<typeof cardEntries>[number], size: CardSize): CardLayout {
+  const t = entry.template as LayoutTemplate
+  return t.layout(entry.specs[size], size, CARD_PIXELS[size])
+}
+
+describe('card specs from the fixtures', () => {
+  it('full: C, B, A and the Leak card, in that order', () => {
+    expect(cardEntries(vmOf('full')).map((e) => e.id)).toEqual(['C', 'B', 'A', 'LEAK'])
+  })
+
+  it('full: the numbers of CONCEPT.jpg', () => {
+    const entries = cardEntries(vmOf('full'))
+    const c = entries.find((e) => e.id === 'C')!.specs['9x16'].data as unknown as CardCData
+    expect(c).toMatchObject({
+      mode: 'agent',
+      number: 1208,
+      whys: [6, 23, 58],
+      url: 'https://sitcon.org/2027?utm_source=unwrapped&utm_medium=card&utm_content=card-c',
+    })
+    expect(c.title).toContain('Claude Code')
+    const b = entries.find((e) => e.id === 'B')!.specs['9x16'].data as unknown as CardBData
+    expect(b.code).toBe('HDMI')
+    // The left column spells the code: H, D, M, I.
+    expect(b.axisLabels.slice(0, 4).map((l) => l[0])).toEqual(['H', 'D', 'M', 'I'])
+    expect(b.anger).toContain('34%')
+    expect(b.collab).toContain('41%')
+    expect(b.footnote).toContain('11/05')
+    const a = entries.find((e) => e.id === 'A')!.specs['9x16'].data
+    expect(a).toMatchObject({ commits: 1337, language: 'TS 48%', lateNight: 58 })
+    expect(String(a.meta)).not.toMatch(/programming/)
+  })
+
+  it('every card carries its own utm_content', () => {
+    for (const e of cardEntries(vmOf('full')))
+      expect(e.specs['9x16'].utmContent).toBe(`card-${e.id.toLowerCase()}`)
+  })
+
+  it('quiz-only: B then C, both marked as the quiz edition; no A, no Leak', () => {
+    const entries = cardEntries(vmOf('quiz-only', 'Why is the sky blue?'))
+    expect(entries.map((e) => e.id)).toEqual(['B', 'C'])
+    expect((entries[0]!.specs['9x16'].data as unknown as CardBData).quiz).toBe(true)
+    const c = entries[1]!.specs['9x16'].data as unknown as CardCData
+    expect(c).toMatchObject({ mode: 'quiz', number: null, whys: [] })
+  })
+
+  it('no-agent: C shows the own question and the commit count, no whys', () => {
+    const entries = cardEntries(vmOf('no-agent', 'How do compilers work?'))
+    const c = entries.find((e) => e.id === 'C')!.specs['9x16'].data as unknown as CardCData
+    expect(c).toMatchObject({ mode: 'own-question', whys: [], text: 'How do compilers work?' })
+    expect(c.number).toBeGreaterThan(0)
+  })
+
+  it('scenes are seeded per person and framed per size', () => {
+    const full = cardEntries(vmOf('full'))
+    const other = cardEntries(vmOf('no-github'))
+    const c = full.find((e) => e.id === 'C')!
+    expect(c.specs['9x16'].scene.seed).not.toBe(
+      other.find((e) => e.id === 'C')!.specs['9x16'].scene.seed,
+    )
+    expect(c.specs['4x5'].scene.camera).not.toEqual(c.specs['9x16'].scene.camera)
+    for (const e of full)
+      for (const s of ['9x16', '4x5'] as const) {
+        const scene = e.specs[s].scene
+        expect(scene.mark042.orbit).toBeLessThan(scene.orbits.count)
+      }
+  })
+})
+
+describe('layouts keep to the frame', () => {
+  for (const role of ROLES) {
+    const entries = cardEntries(vmOf(role, 'What should I ask?'))
+    for (const e of entries)
+      for (const size of ['9x16', '4x5'] as const) {
+        it(`${role} ${e.id} ${size}`, () => {
+          const layout = layoutOf(e, size)
+          const { height } = CARD_PIXELS[size]
+          for (const n of tops(layout.nodes)) {
+            // 9:16: nothing above or below the IG safe lines.
+            const lo = size === '9x16' ? 90 : 0
+            expect(n.y, `${n.type} ${n.text ?? ''}`).toBeGreaterThanOrEqual(lo)
+            expect(n.y, `${n.type} ${n.text ?? ''}`).toBeLessThan(
+              size === '9x16' ? height - SAFE : height,
+            )
+          }
+          expect(layout.scrims.length).toBeLessThanOrEqual(4)
+        })
+      }
+  }
+})
+
+describe('URLs and untrusted text', () => {
+  it('campaign URL has only the card name', () => {
+    expect(campaignUrl('card-c')).toBe(
+      'https://sitcon.org/2027?utm_source=unwrapped&utm_medium=card&utm_content=card-c',
+    )
+  })
+  it('replacement patterns in a question stay literal', () => {
+    const entries = cardEntries(vmOf('no-agent', '$& $1 {verdict}'))
+    const c = entries.find((e) => e.id === 'C')!
+    const nodes = layoutOf(c, '9x16').nodes
+    const texts = nodes.flatMap((n) => ('text' in n ? [n.text] : []))
+    expect(texts.some((t) => t.includes('$& $1 {verdict}'))).toBe(true)
+  })
+})
+
+describe('group card and story frame', () => {
+  it('group card lays out 16 types without leaving the safe area', () => {
+    const spec = groupCardSpec(
+      {
+        name: 'SITCON',
+        members: 42,
+        types: [
+          'HDMI',
+          'LDMJ',
+          'HAFI',
+          'LAFJ',
+          'HDFJ',
+          'LDFI',
+          'HAMJ',
+          'LAMI',
+          'HDMJ',
+          'LDMI',
+          'HAFJ',
+          'LAFI',
+          'HDFI',
+          'LDFJ',
+          'HAMI',
+          'LAMJ',
+        ],
+        typeCounts: [9, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
+        commits: 123456,
+        topQuestion: 'Why',
+      },
+      { seed: 1 },
+    )
+    const layout = (cardGroupTemplate as LayoutTemplate).layout(spec, '9x16', CARD_PIXELS['9x16'])
+    for (const n of tops(layout.nodes)) expect(n.y).toBeLessThan(1920 - SAFE)
+  })
+  it('story frame: prologue has no act pill', () => {
+    const layout = (storyFrameTemplate as LayoutTemplate).layout(
+      {
+        kind: 'story',
+        storyId: 'prologue-computing',
+        scene: cardEntries(vmOf('full'))[0]!.specs['9x16'].scene,
+        data: {
+          act: 0,
+          kicker: 'k',
+          hero: '30',
+          heroUnit: 's',
+          support: [],
+          clue: null,
+          badge: null,
+          meter: 1,
+        },
+        utmContent: 'story-prologue-computing',
+      },
+      '9x16',
+      CARD_PIXELS['9x16'],
+    )
+    expect(layout.nodes.some((n) => n.type === 'pill')).toBe(false)
+  })
+})
+
+describe('042° mark', () => {
+  it('lands inside every card, both sizes, for every fixture', () => {
+    for (const role of ROLES)
+      for (const e of cardEntries(vmOf(role, 'q')))
+        for (const size of ['9x16', '4x5'] as const) {
+          const { width, height } = CARD_PIXELS[size]
+          const [x, y] = markIn(e.specs[size].scene, width, height)
+          const at = `${role} ${e.id} ${size}: ${Math.round(x)},${Math.round(y)}`
+          expect(x, at).toBeGreaterThan(width * 0.5)
+          expect(x, at).toBeLessThan(width - 40)
+          expect(y, at).toBeGreaterThan(size === '9x16' ? SAFE : 100)
+          expect(y, at).toBeLessThan(size === '9x16' ? height - SAFE : height - 150)
+        }
+  })
+})

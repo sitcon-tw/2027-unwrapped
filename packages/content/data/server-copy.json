@@ -1,0 +1,84 @@
+{
+  "$comment": "Generated from copy/cards.ts, act2.ts and act3.ts by src/server-copy.ts. Do not edit; run `pnpm --filter @unwrapped/content export:server-copy`.",
+  "version": 1,
+  "cards": {
+    "brand": "SITCON 2027 • UNWRAPPED",
+    "readmeEvent": "SITCON 2027 · 3.13",
+    "footerDateFull": "SITCON 2027 • 3 月 13 日",
+    "footerVenue": "中研院人文社會科學館",
+    "url": "sitcon.org/2027",
+    "hashtag": "#SITCON2027",
+    "quizEdition": "問卷版",
+    "aKicker": "最像你的名人",
+    "cFrom": "來自 {agent} 的評價",
+    "cOwnQuestion": "我想帶來的問題",
+    "cInvite": "那麼，就由你帶著問題來吧。"
+  },
+  "verdictQuote": "「{verdict}」",
+  "personas": {
+    "HDMI": {
+      "name": "高畫質傳輸線",
+      "line": "需求用 4K 畫質一路串流給 agent"
+    },
+    "HDMJ": {
+      "name": "規格書",
+      "line": "開工前先寫好 RFC"
+    },
+    "HDFI": {
+      "name": "實況主",
+      "line": "每一步都配旁白"
+    },
+    "HDFJ": {
+      "name": "熱血 PM",
+      "line": "規格和加油打氣一起給"
+    },
+    "HAMI": {
+      "name": "腦力激盪機",
+      "line": "點子一個接一個丟，邊丟邊改"
+    },
+    "HAMJ": {
+      "name": "架構師",
+      "line": "先畫藍圖，再讓 agent 施工"
+    },
+    "HAFI": {
+      "name": "Vibe Coder",
+      "line": "「欸你就照感覺做做看」"
+    },
+    "HAFJ": {
+      "name": "夢想家",
+      "line": "願景講得很完整，細節交給 agent"
+    },
+    "LDMI": {
+      "name": "grep",
+      "line": "一行指令、一個路徑、一次一件事"
+    },
+    "LDMJ": {
+      "name": "編譯器",
+      "line": "輸入精準，輸出就精準"
+    },
+    "LDFI": {
+      "name": "深夜 hotfix",
+      "line": "話不多，但每句都很急"
+    },
+    "LDFJ": {
+      "name": "細心的 reviewer",
+      "line": "字少、點準、會說謝謝"
+    },
+    "LAMI": {
+      "name": "git push -f",
+      "line": "一句話，然後直接衝"
+    },
+    "LAMJ": {
+      "name": "cron job",
+      "line": "交代一句，然後準時出現"
+    },
+    "LAFI": {
+      "name": "即興演奏家",
+      "line": "短短幾句，靠感覺一路改"
+    },
+    "LAFJ": {
+      "name": "許願池",
+      "line": "一次許好願，然後等它實現"
+    }
+  }
+}

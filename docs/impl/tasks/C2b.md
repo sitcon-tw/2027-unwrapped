@@ -3,6 +3,19 @@
 - **Deps**：B1、B2、B3、B7、E1、**G1**。名人頁另外要等 **G2**，在那之前先接 A4b 的草稿資料，並在畫面上標成 draft。
 - **先讀**：同 C2a，另外加上 `docs/design/illustration-briefs.md` 與 `apps/web/src/assets/illustrations/`。
 
+## 開工前要知道的決定（2026-12-05）
+
+- **共用的基礎**：沿用 C2a 已建好的部分：
+  - `apps/web/src/stories/common/**`：場景 builder、zh-TW 格式化、字型預載、分享框格式 `share.ts`、文字下方調暗。可以新增檔案；要改既有檔案時先 ask。
+  - `stories/universe-context.ts`（也就是 `useUniverse()`），以及 `StoryProps.active`。副作用只能在 `active` 為 true 時發生。
+  - 證據 harness：`routes/story/lab`，加上 `?fixture=&story=&freeze=`。
+- **感情狀態**：只用 revert 判定，不計 force push（G1 決議 2）。
+- **地點**：8 個地點都已核准。插畫一律是裝飾，加上 `aria-hidden`，資訊由文字與 announce 提供。
+- **名人卡**：名稱、`discipline`、`era`、`anecdote` 都直接取自 VM。不提生歿，也不顯示 `country`。理由只取「名人分數已知而且貢獻為正」的特徵。
+- **旅程**：前三名 repo 帶 `streakStart`，最長連續天數的那一段要畫在正確的位置。私人 repo 一律顯示「一個私人 repo」。
+- **指令歌單**：用 B2 的 `GuessThenReveal` 和 interactive timeline。等待 8 秒沒作答，進度條才開始呼吸。字典外的指令名稱已由 collector 過濾過。
+- **分享**：分享與下載會送 `/v1/events`（B8 的 client），不經過 GTM。
+
 ## 你擁有的路徑
 
 - `apps/web/src/stories/act1/{05-relationship,06-journey,07-command-playlist,08-place,09-time-machine,10-celebrity}/**`

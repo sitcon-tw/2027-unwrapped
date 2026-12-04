@@ -117,3 +117,19 @@
   - 字型使用官方的 NotoSansTC[wght].ttf（約 12MB，授權 OFL），直接放進 git。
   - LOGO 暫時以文字字標呈現，等最佳化過的 KV 素材到位後再替換（需要使用者提供 KV 檔）。
 - **整個 app 只有一個宇宙**：`apps/web/src/universe/host.tsx` 在 root-route 只 mount 一次，各頁面透過 `useUniverse()` 切換場景。資料頁到序幕的交棒是全站最關鍵的轉場，第二個 canvas 會造成硬切，所以由 C1 負責建立 host，C2a 的 `/story` 改用它。
+- **C2a（序幕、1.1–1.4、`/story` 串接）合併**：視覺上符合 KV。
+  - 修正：1.2 的單位文字與主數字重疊；1.3 的行星數必須和標題的數字一致，上限提高到 8 顆；聚焦時其餘行星調暗為 60%。
+  - 接受 C2a 自行加上的「文字下方的宇宙自動調暗」，這正是 PLAN 的要求。
+  - story 分享框的資料格式定在 `stories/common/share.ts`，由 C6a 依此實作模板。
+- **伺服器產圖（B6a）合併**：README 卡與 OG 圖都很完整。文字一律轉成 path，camo 不需要字型就能顯示。刪除後回 410，並且讓快取失效。
+  - 若前面有 CDN，刪除後需要 purge（已寫進 D4 部署文件）。
+  - Docker image 只在 CI 上 build。
+- **卡片模板（C6a）合併**：A、B、C 在 9:16 與 4:5 都和 CONCEPT 幾乎一致。
+  - 修正：使用者寫的問題（上限 80 字）在自己的卡上絕不截斷，改成自動縮字、可以多行；評語與名人名稱比照辦理。pill 要有保證的對比底色（≥4.5:1）。
+  - UTM 統一：`utm_source=unwrapped`；medium 分成 `card`（圖片或 QR）、`link`（/s 連結預覽）、`readme`；`utm_content=card-<kind>`。伺服器的轉址也已改成這組。
+  - 片尾到卡片頁的 morph 由 C4 接上（`cardsNavigation()` 與 view transition，不支援時改用 crossfade）。
+- **進入流程（C1）合併**：首頁、`/start`（F2–F5 放在同一個 AnimatePresence）、`/auth/github`、`/settings` 都已完成；全 app 共用的 UniverseHost 也已 mount。
+  - 修正：首頁的「開始」改用 Orbit Blue，Signal Pink 只留給問題與 SITCON 的行動呼籲。
+  - 使用者複製的 prompt 必須和 B5 的 PROMPT.md 逐字一致，並用測試防止兩者脫節。
+  - 資料頁絕不顯示原始代碼，一律用 codes.json 的中文 label。
+  - C2a 改用 `useUniverse()`，讓 F5 到 P0 的交棒不會出現硬切。
