@@ -39,3 +39,6 @@
   - mean-impute 模擬：沒有人超過 15%；第一名是吳爾芙，4.3%；前 10 名合計 35.3%；每一位名人都至少是某個人的第一名。
   - 測試會擋下死亡、疾病、戰爭等用詞。
   - **待使用者手動核對**：兩篇 Paris Review 的引文，以及 phys.org 的 Mirzakhani 報導（皆有 bot 防護）。Open Culture 的佐證已附上並核對過。
+- **SC42 字串長度維持 1,840 字元**（PLAN 原本估約 1,300）：多出來的是 storyboard 需要的欄位，codec 本身已經是最小編碼。這串字是用剪貼簿或拖檔傳遞，不會讓人手打，只占上限的 23%；為了縮短而量化直方圖不值得。另加 2,000 字元的預算測試，防止 payload 繼續變大。
+- **驗證器只保留一份**：model 的 fixture 驗證器改成 re-export codec 的 validate（交給 B3）。評語的密鑰檢查放在 web 解碼之後再做一次（C1），作為 finalize 之外的第二道防線。
+- **`/lab` 子頁自動收集**：放在 `routes/lab/children/*.tsx` 的檔案會被 `import.meta.glob` 自動收集，避免平行任務編輯同一份路由檔。lab 的開關改用編譯期常數 `__LAB__`（`vite dev` 或 `VITE_LAB=1` 時才是 true），production build 已驗證不會包含任何 lab chunk。
