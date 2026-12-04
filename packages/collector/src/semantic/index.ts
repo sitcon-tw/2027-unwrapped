@@ -80,7 +80,12 @@ export const semanticModule: PluggableModule = {
         ),
       ),
     )
-    const r = validateLabels({ key, labels, repoNames: fctx.local.repoNames })
+    const r = validateLabels({
+      key,
+      labels,
+      repoNames: fctx.local.repoNames,
+      verdictFile: join(fctx.labelsDir, 'verdict.json'),
+    })
     if (!r.ok) return { issues: r.issues }
     if (fctx.agent === 0) {
       // finalize ran outside the agent: take the agent the labels name, if any

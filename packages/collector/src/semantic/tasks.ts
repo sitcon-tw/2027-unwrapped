@@ -54,14 +54,14 @@ export const RUBRIC = {
 } as const
 
 /**
- * Absolute path of a rubric shipped with the package: `rubrics/` next to the bundle, or the
- * source tree's packages/content/data/rubrics when running from source.
+ * Absolute path of a rubric inside the installed package: `rubrics/` next to the bundle
+ * (dist/rubrics, copied by tsup), or the source tree's packages/content/data/rubrics when running
+ * from source (tests).
  */
 export function rubricPath(file: string): string {
   const here = dirname(fileURLToPath(import.meta.url))
   const candidates = [
     join(here, 'rubrics', file),
-    join(here, '..', 'rubrics', file),
     join(here, '..', '..', '..', 'content', 'data', 'rubrics', file),
   ]
   return candidates.find((c) => existsSync(c)) ?? (candidates[0] as string)
