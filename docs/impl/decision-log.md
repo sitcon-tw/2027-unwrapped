@@ -69,3 +69,12 @@
   - Reduced motion 下換場改成兩張靜態畫面的 crossfade。
   - Signal Pink 以 HEX `#FF82C0` 為準（PDF 的 RGB 欄是筆誤）。
 - **手勢速度**：放開時的速度只看最後約 100ms 的移動；手指停住後再放開就是 0，和原生的 sheet、stories 一致。
+- **view-model（B3）8 項全部接受**：
+  - 資料期間取訊息最多的那個 agent。
+  - 相似度顯示為 500 + 500·cos（暫定，D1 會校準）。
+  - 技術年齡的「凶手」依資料表計算，`full` fixture 算出 Python 與 make（PLAN 的 make、vim 只是示意）。
+  - 行動呼籲以 2027-01-16 00:00（台北時間）為切換點。
+  - 生氣高峰的倍率，以 10–18 點為白天基準。
+  - 問卷答案的 key 是題號 1–12（從 1 起算），選項 a–d。
+  - codec 的 parity 測試改成「同一個函式」的守門測試。
+- **重型 JS 指令也要限制資源**：全 repo 的 type-aware lint 峰值約 1.6GB。新增 `scripts/heavy.sh`：用全機共用的鎖排隊、記憶體上限 3G、Node heap 上限 2G、nice。開發中只跑自己路徑的檢查，全 repo 的指令最後透過 heavy.sh 跑一次。
