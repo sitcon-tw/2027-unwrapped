@@ -49,3 +49,12 @@
   - GitHub OAuth 錯誤回 400，上游錯誤回 502。
   - CORP 標頭依路徑套用到整個 app。
   - CORS 已用 curl 驗證：不允許的 origin 不會拿到 ACAO 標頭。
+- **生氣理由分類定稿**：OTHER 之外共 11 類，一類對一句文案、一份 rubric 定義。
+  - 新增 CONTRADICT、JUST_DO_IT、TOO_SLOW；「不要亂加東西」併入 I_DIDNT_ASK（範圍越界）。
+  - 容易混淆的幾組要在 rubric 定義清楚邊界：STILL_BROKEN 與 SAME_MISTAKE、I_DIDNT_ASK 與 IGNORED_RULES、MADE_IT_UP 與 CONTRADICT。
+  - 技術誕生年一律用維基百科 infobox 的 "First appeared"。
+- **B8 資料層**：
+  - 受信任的後端清單由部署方設定：`allowedBackends`、`apiBase`、`VITE_API_BASE`。
+  - 外部 PR 的定義是 `is:pr author:X -user:X`，算 merge 數時再加 `is:merged`。組織 repo 也算外部貢獻，這符合「開源貢獻」的精神。
+  - `StoryServices`（雙胞胎的 API 與狀態）由 B8 負責；app 啟動時的初始化也由 B8 接上。
+  - GTM 的 id 從 `config.json` 的 `gtmId` 讀，沒有這個欄位就不載入 GTM。
