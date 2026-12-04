@@ -164,8 +164,9 @@ export function celebrityMatch(p: Payload, gh: GitHubSnapshot | null): Section<C
     .map(({ celebrity: c, cosine: cos, zc }) => ({
       celebrityId: c.id,
       name: c.name,
-      field: c.field,
+      discipline: c.discipline,
       era: c.era,
+      anecdote: c.anecdote,
       similarity: similarityPermille(cos),
       reasons: reasonsFor(zu, zc),
       anecdoteId: c.id,

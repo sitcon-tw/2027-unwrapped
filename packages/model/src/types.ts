@@ -371,9 +371,14 @@ export interface CelebrityReason {
 
 export interface CelebrityMatch {
   celebrityId: string
+  /** `name_zh` from celebrities.json, resolved by id. */
   name: string
-  field: string
+  /** Display label (`discipline`), e.g. 數學家; country and region are never shown. */
+  discipline: string
+  /** Century label, e.g. 19 世紀. */
   era: string
+  /** Sourced anecdote (story 1.10), resolved by id. */
+  anecdote: string
   /**
    * Mean-impute cosine over all six dimensions (a null on either side counts as z = 0),
    * mapped to 0..1000 for display ("87%"). Ranking ties break by celebrity id ascending.
@@ -553,7 +558,7 @@ export type CardSize = '9x16' | '4x5'
 
 export interface CardsVM {
   A: Section<{
-    celebrity: { name: string; field: string; era: string }
+    celebrity: { name: string; discipline: string; era: string; anecdote: string }
     similarity: Permille
     /** 0..2 reasons; never a feature unknown for the celebrity (see CelebrityReason). */
     reasons: CelebrityReason[]
