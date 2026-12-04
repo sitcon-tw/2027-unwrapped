@@ -1,0 +1,6 @@
+# Only what the backend build needs; everything else (node_modules, apps, docs) stays out.
+*
+!Cargo.toml
+!Cargo.lock
+!crates/
+crates/**/target
