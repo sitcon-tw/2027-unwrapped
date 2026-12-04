@@ -3,10 +3,10 @@
  * module is reached only from code behind `__LAB__`, so a production build
  * never bundles the fixture JSON.
  */
-import type { Payload } from '@unwrapped/codec'
 import {
   buildViewModel,
   type GitHubSnapshot,
+  type Payload,
   type QuizResult,
   type ViewModel,
 } from '@unwrapped/model'
@@ -35,12 +35,12 @@ const asPayload = (x: unknown) => x as Payload | null
 export const FIXTURES: Record<FixtureRole, FixtureInputs> = {
   full: {
     payload: asPayload(fullPayload),
-    github: fullGithub as unknown as GitHubSnapshot,
+    github: fullGithub,
     quiz: fullQuiz as unknown as QuizResult,
   },
   'no-agent': {
     payload: asPayload(noAgentPayload),
-    github: noAgentGithub as unknown as GitHubSnapshot,
+    github: noAgentGithub,
     quiz: null,
   },
   'no-github': { payload: asPayload(noGithubPayload), github: null, quiz: null },
