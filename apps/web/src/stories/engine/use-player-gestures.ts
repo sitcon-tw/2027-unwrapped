@@ -159,7 +159,11 @@ export function usePlayerGestures(
         if (t.axis === null) return
         clearTimers(t)
         if (t.axis === 'dismiss' || t.axis === 'swipe') {
-          el.setPointerCapture?.(t.id)
+          try {
+            el.setPointerCapture(t.id)
+          } catch {
+            // Synthetic or already-released pointers cannot be captured; dragging still works.
+          }
           actionsRef.current.drag(true)
         }
       }
@@ -196,7 +200,8 @@ export function usePlayerGestures(
         settle()
         return
       }
-      if (t.axis !== null || t.ownTarget) return
+      // A long press only pauses; letting go never navigates.
+      if (t.axis !== null || t.ownTarget || t.held) return
       if (e.timeStamp - t.t0 > gesture.tapMaxMs) return
       const zone = tapZone(t.x0 - rect.left, t.y0 - rect.top, rect.width, rect.height)
       if (zone === 'back') a.back()
