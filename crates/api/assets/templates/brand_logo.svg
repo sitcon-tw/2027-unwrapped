@@ -1,0 +1,4 @@
+{#- Logo hook. The optimised SITCON 2027 logo SVG does not exist yet (assets/kv/README.md), so
+    the cards.brand wordmark stands in. To swap in the real logo, replace this partial with its
+    paths, keeping the box at (logo_x, logo_y) with height logo_size. -#}
+<text x="{{ logo_x }}" y="{{ logo_y }}" font-size="{{ logo_size }}" font-weight="700" fill="#FFF3E3" letter-spacing="1">{{ brand }}</text>

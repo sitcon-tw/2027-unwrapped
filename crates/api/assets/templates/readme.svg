@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" font-family="Noto Sans TC">
+{#- README card (storyboard K-R): type code, celebrity name, optional verdict,
+    cards.readmeEvent. Nothing else. 
+    layer: 0 = whole card, 1 = background only, 2 = text only (see render::flatten_text). #}
+{%- if layer != 2 %}
+<defs>
+<radialGradient id="glow" cx="{{ glow_x }}" cy="{{ glow_y }}" r="260" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="{{ accent }}" stop-opacity="0.32"/>
+<stop offset="1" stop-color="{{ accent }}" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="495" height="195" rx="10" fill="#151F41"/>
+<rect width="495" height="195" rx="10" fill="url(#glow)"/>
+{% include "halftone.svg" %}
+{%- endif %}
+{%- if layer != 1 %}
+<text x="24" y="80" font-size="60" font-weight="800" fill="{{ accent }}" letter-spacing="2">{{ code }}</text>
+{%- if let Some(name) = celebrity %}
+<text x="26" y="116" font-size="20" font-weight="700" fill="#FFF3E3">{{ name }}</text>
+{%- endif %}
+{%- for line in verdict_lines %}
+<text x="26" y="{{ line.y }}" font-size="14" font-weight="500" fill="#FFF3E3" opacity="0.88">{{ line.text }}</text>
+{%- endfor %}
+<text x="471" y="181" font-size="11" font-weight="500" fill="#FFF3E3" opacity="0.72" text-anchor="end">{{ event }}</text>
+{%- endif %}
+</svg>

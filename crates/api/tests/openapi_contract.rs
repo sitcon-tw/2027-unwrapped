@@ -15,14 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
-/// Contract operations owned by later tasks (B6a cards).
-const NOT_IMPLEMENTED: &[(&str, &str)] = &[
-    ("post", "/v1/cards"),
-    ("delete", "/v1/cards/{id}"),
-    ("get", "/v1/cards/{id}/readme.svg"),
-    ("get", "/v1/cards/{id}/og.png"),
-    ("get", "/s/{id}"),
-];
+/// Contract operations not served yet. Empty: every operation is implemented.
+const NOT_IMPLEMENTED: &[(&str, &str)] = &[];
 
 const METHODS: &[&str] = &["get", "put", "post", "delete", "patch", "options", "head"];
 
