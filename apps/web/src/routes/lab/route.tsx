@@ -1,14 +1,22 @@
-import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
+import { createRoute, lazyRouteComponent, type AnyRoute } from '@tanstack/react-router'
 
-import { rootRoute } from '@/app/root-route'
+import { labRoute } from './lab-root'
 
-// Registered only in dev builds (see app/router.tsx). Not a product page:
-// a review board for tokens and components. The page itself is a dev-only
-// lazy chunk, so production builds drop it entirely.
-export const labRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/lab',
-  component: import.meta.env.DEV
-    ? lazyRouteComponent(() => import('./lab-page'), 'LabPage')
-    : () => null,
+export { LAB_ENABLED, labRoute } from './lab-root'
+
+const labIndexRoute = createRoute({
+  getParentRoute: () => labRoute,
+  path: '/',
+  // __LAB__ inline (not LAB_ENABLED) so the bundler drops the chunk in production.
+  component: __LAB__ ? lazyRouteComponent(() => import('./lab-page'), 'LabPage') : () => null,
 })
+
+// Every routes/lab/children/*.tsx exports `route`; collected here so parallel
+// work never shares an edit point.
+// Each child must guard its lazy component with __LAB__ the same way.
+const childModules = import.meta.glob<{ route: AnyRoute }>('./children/*.tsx', { eager: true })
+const childRoutes = Object.keys(childModules)
+  .sort()
+  .map((key) => childModules[key]!.route)
+
+export const labRouteTree = labRoute.addChildren([labIndexRoute, ...childRoutes])
