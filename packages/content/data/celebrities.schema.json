@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unwrapped.sitcon.org/schemas/celebrities.schema.json",
   "title": "Celebrity work-habit profiles",
-  "description": "42 work-habit profiles matched against a user's git behaviour. Matching contract: z-score each trait over the known (non-null) celebrity scores; sim(u,c) is the cosine over only the traits where c's score is not null; exact ties are broken by id ascending. Describes working style only: no photos, portraits or judgements of talent.",
+  "description": "42 work-habit profiles matched against a user's git behaviour. Matching contract (G2, mean-impute): z-score each trait over the known (non-null) celebrity scores; a null celebrity score counts as z = 0; the user vector always uses all six traits; sim(u, c) is the plain cosine of the two six-dimensional vectors; exact ties are broken by id ascending; card reasons come only from traits known for the celebrity whose contribution z_u,j × z_c,j is positive. Describes working style only: no photos, portraits or judgements of talent.",
   "type": "object",
   "required": ["version", "celebrities"],
   "additionalProperties": false,
@@ -103,29 +103,32 @@
           "enum": ["programming", "science", "music", "literature", "art"]
         },
         "discipline": {
-          "description": "zh-TW role label shown on the card, e.g. 作曲家.",
+          "description": "zh-TW display label shown on the card next to the era, e.g. 作曲家・18 世紀. field is the internal category.",
           "type": "string",
           "minLength": 1,
           "maxLength": 12
         },
         "era": {
-          "description": "Century label, e.g. 18 世紀 or 20–21 世紀.",
+          "description": "Centuries the person lived in, e.g. 18 世紀, 19–20 世紀; anyone alive or who died after 2000 ends in 21 世紀.",
           "type": "string",
           "pattern": "^[0-9]{1,2}(–[0-9]{1,2})? 世紀$"
         },
         "living": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Internal only; cards never say whether someone is alive."
         },
         "gender": {
           "enum": ["female", "male", "nonbinary"]
         },
         "region": {
-          "enum": ["東亞", "東南亞", "南亞", "中東", "非洲", "歐洲", "北美", "拉丁美洲", "大洋洲"]
+          "enum": ["東亞", "東南亞", "南亞", "中東", "非洲", "歐洲", "北美", "拉丁美洲", "大洋洲"],
+          "description": "Internal only, for distribution checks; never rendered."
         },
         "country": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 20
+          "maxLength": 20,
+          "description": "Internal only, for distribution checks; never rendered."
         },
         "scores": {
           "type": "object",
@@ -239,7 +242,12 @@
           "maxLength": 30
         },
         "anecdote_source": {
-          "$ref": "#/$defs/source"
+          "description": "Sources for the anecdote; at least one.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
         }
       },
       "allOf": [

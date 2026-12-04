@@ -150,9 +150,11 @@ interface Celebrity {
   living: boolean
   scores: Record<Trait, number | null>
   confidence: Record<Trait, string>
-  sources: Record<Trait, { url: string }[]>
+  sources: Record<Trait, { url: string; summary: string }[]>
   notes?: Partial<Record<Trait, string>>
+  era: string
   anecdote: string
+  anecdote_source: { url: string; summary: string }[]
 }
 
 const celebrities = (data as unknown as { celebrities: Celebrity[] }).celebrities
@@ -259,6 +261,29 @@ describe('celebrities.json', () => {
 
   it('keeps anecdotes within 30 graphemes', () => {
     for (const c of celebrities) expect(graphemeLength(c.anecdote), c.id).toBeLessThanOrEqual(30)
+  })
+
+  it('keeps UI-reachable text free of death, illness, attacks and politics', () => {
+    const banned =
+      /過世|去世|死|逝|病(?!毒)|醫院|療養|精神病|自殺|遇刺|刺殺|政治|選舉|失聰|耳聾|失明|結核|癌|臨終/u
+    for (const c of celebrities) {
+      const texts = [
+        c.anecdote,
+        ...c.anecdote_source.map((s) => s.summary),
+        ...TRAITS.flatMap((t) => c.sources[t].map((s) => s.summary)),
+        ...Object.values(c.notes ?? {}),
+      ]
+      for (const text of texts) expect(text, c.id).not.toMatch(banned)
+    }
+  })
+
+  it('has no two identical score vectors', () => {
+    const keys = celebrities.map((c) => TRAITS.map((t) => c.scores[t] ?? '-').join(' '))
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('gives everyone still alive an era ending in the 21st century', () => {
+    for (const c of celebrities) if (c.living) expect(c.era, c.id).toMatch(/21 世紀$/u)
   })
 
   it('meets the coverage rules', () => {

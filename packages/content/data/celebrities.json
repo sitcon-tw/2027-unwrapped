@@ -66,10 +66,12 @@
         "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。"
       },
       "anecdote": "替一篇譯文寫的註記，長度是原文的三倍",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-        "summary": "她為譯文加上 A–G 七篇註記，約為譯文長度的三倍。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+          "summary": "她為譯文加上 A–G 七篇註記，約為譯文長度的三倍。"
+        }
+      ]
     },
     {
       "id": "grace-hopper",
@@ -83,7 +85,7 @@
       "region": "北美",
       "country": "美國",
       "scores": {
-        "night": 4,
+        "night": 3,
         "burst": null,
         "volume": 4,
         "iterate": 4,
@@ -101,7 +103,7 @@
       "sources": {
         "night": [
           {
-            "url": "https://agnesscott.edu/lriddle/women/hopper.htm",
+            "url": "https://mathwomen.agnesscott.org/women/hopper.htm",
             "summary": "她和助手常需全天 24 小時輪流操作、監看 Mark I。"
           }
         ],
@@ -133,13 +135,15 @@
       },
       "notes": {
         "burst": "缺少產出節奏的直接紀錄，標為未知。",
-        "night": "來源描述的是機器全天運轉時的輪班，不是個人偏好的工作時段，信心低。"
+        "night": "來源描述的是機器全天運轉時的輪值，不是個人偏好的工作時段；只能確定有夜間值班，取 3、信心低。"
       },
       "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Grace_Hopper",
-        "summary": "七歲時拆了七個鬧鐘研究原理，母親才發現。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Grace_Hopper",
+          "summary": "七歲時拆了七個鬧鐘研究原理，母親才發現。"
+        }
+      ]
     },
     {
       "id": "margaret-hamilton",
@@ -147,14 +151,14 @@
       "name_en": "Margaret Hamilton",
       "field": "programming",
       "discipline": "軟體工程師",
-      "era": "20 世紀",
+      "era": "20–21 世紀",
       "living": false,
       "gender": "female",
       "region": "北美",
       "country": "美國",
       "scores": {
         "night": 4,
-        "burst": 4,
+        "burst": null,
         "volume": 4,
         "iterate": 5,
         "breadth": 3,
@@ -162,7 +166,7 @@
       },
       "confidence": {
         "night": "medium",
-        "burst": "medium",
+        "burst": "unknown",
         "volume": "medium",
         "iterate": "medium",
         "breadth": "medium",
@@ -175,12 +179,7 @@
             "summary": "她常在晚上與週末帶著女兒到實驗室工作。"
           }
         ],
-        "burst": [
-          {
-            "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
-            "summary": "阿波羅登月計畫有固定發射期限，軟體須在時程內完成。"
-          }
-        ],
+        "burst": [],
         "volume": [
           {
             "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
@@ -206,10 +205,15 @@
           }
         ]
       },
-      "anecdote": "為了和硬體平起平坐，開始使用「軟體工程」一詞",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
-        "summary": "她說開始用 software engineering 一詞，是為了和硬體等工程區分。"
+      "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Margaret_Hamilton_(software_engineer)",
+          "summary": "她說開始用 software engineering 一詞，是為了和硬體等工程區分。"
+        }
+      ],
+      "notes": {
+        "burst": "原引用的頁面只說明阿波羅計畫有發射期限，不足以判斷她的產出節奏；未找到更直接的來源，標為未知。"
       }
     },
     {
@@ -268,10 +272,12 @@
         "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "需要開會時，曾從布萊切利一路跑到倫敦",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Alan_Turing",
-        "summary": "他有時從 Bletchley Park 跑 40 英里到倫敦開會，具馬拉松選手水準。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Alan_Turing",
+          "summary": "他有時從 Bletchley Park 跑 40 英里到倫敦開會，具馬拉松選手水準。"
+        }
+      ]
     },
     {
       "id": "linus-torvalds",
@@ -337,10 +343,12 @@
         "night": "訪談只說工作時數長、工作量隨發布週期起伏，沒有提到時段，標為未知。"
       },
       "anecdote": "工具授權沒了，就自己動手寫出 Git",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Git",
-        "summary": "BitKeeper 免費授權取消後，他在 2005 年 4 月開始寫 Git，4 月 8 日出現第一個 commit。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Git",
+          "summary": "BitKeeper 免費授權取消後，他在 2005 年 4 月 6 日宣布 Git，隔天（4 月 7 日）就能用 Git 管理 Git 自己的原始碼。"
+        }
+      ]
     },
     {
       "id": "donald-knuth",
@@ -406,10 +414,12 @@
         "night": "只找到每天下午 1 點到 4 點午睡的記載，無法推出夜間工作比例，標為未知。"
       },
       "anecdote": "1990 年起不用 email，好專心寫書",
-      "anecdote_source": {
-        "url": "https://www-cs-faculty.stanford.edu/~knuth/email.html",
-        "summary": "他說自己的工作需要長時間專注，所以停用 email。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://www-cs-faculty.stanford.edu/~knuth/email.html",
+          "summary": "他說自己的工作需要長時間專注，所以停用 email。"
+        }
+      ]
     },
     {
       "id": "yukihiro-matsumoto",
@@ -471,10 +481,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "設計 Ruby 時，把寫程式的人開不開心放在第一位",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Ruby_(programming_language)",
-        "summary": "他說 Ruby 的主要目的是讓程式設計師有生產力、享受寫程式、感到快樂。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ruby_(programming_language)",
+          "summary": "他說 Ruby 的主要目的是讓程式設計師有生產力、享受寫程式、感到快樂。"
+        }
+      ]
     },
     {
       "id": "shigeru-miyamoto",
@@ -541,10 +553,12 @@
         "iterate": "反覆試玩的說法來自多篇訪談轉述，未找到一手來源，信心低。"
       },
       "anecdote": "把童年探索山林洞穴的經驗，做成遊戲",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Shigeru_Miyamoto",
-        "summary": "小時候在京都郊外探索田野與洞穴，啟發了《薩爾達》的探索感。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Shigeru_Miyamoto",
+          "summary": "小時候在京都郊外探索田野與洞穴，啟發了《薩爾達》的探索感。"
+        }
+      ]
     },
     {
       "id": "andrew-tridgell",
@@ -610,10 +624,12 @@
         "iterate": "未找到描述其修改習慣的可靠來源，標為未知。"
       },
       "anecdote": "博士生時用封包監聽器分析協定，做出第一版 Samba",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Samba_(software)",
-        "summary": "他在澳洲國立大學讀博士時，用封包監聽器分析協定，寫出第一版 Samba。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Samba_(software)",
+          "summary": "他在澳洲國立大學讀博士時，用封包監聽器分析協定，寫出第一版 Samba。"
+        }
+      ]
     },
     {
       "id": "marie-curie",
@@ -665,7 +681,7 @@
         "breadth": [
           {
             "url": "https://en.wikipedia.org/wiki/Marie_Curie",
-            "summary": "橫跨物理與化學，一戰時還推動行動 X 光車。"
+            "summary": "橫跨物理與化學，也推動行動 X 光車的應用。"
           }
         ],
         "collab": [
@@ -678,11 +694,13 @@
       "notes": {
         "night": "常被引述夜裡回棚屋看鐳發光，但在 Project Gutenberg 版《Pierre Curie》（含自傳筆記）中未找到這段，只見二手轉述，標為未知。"
       },
-      "anecdote": "在改裝的解剖棚屋裡，處理數噸礦石找新元素",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Marie_Curie",
-        "summary": "居禮夫婦沒有正式實驗室，研究多在 ESPCI 旁改裝的棚屋進行。"
-      }
+      "anecdote": "在改裝的舊棚屋裡，處理數噸礦石找新元素",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Marie_Curie",
+          "summary": "居禮夫婦沒有正式實驗室，研究多在 ESPCI 旁改裝的棚屋進行。"
+        }
+      ]
     },
     {
       "id": "chien-shiung-wu",
@@ -694,7 +712,7 @@
       "living": false,
       "gender": "female",
       "region": "東亞",
-      "country": "中國／美國",
+      "country": "中華民國／美國",
       "scores": {
         "night": 4,
         "burst": null,
@@ -748,10 +766,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "為了極低溫實驗，到國家標準局借設備合作",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Chien-Shiung_Wu",
-        "summary": "宇稱實驗需要低溫設備與液態氣體專長，她到國家標準局進行。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Chien-Shiung_Wu",
+          "summary": "宇稱實驗需要低溫設備與液態氣體專長，她到國家標準局進行。"
+        }
+      ]
     },
     {
       "id": "tu-youyou",
@@ -817,10 +837,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "從一部古籍的記載，改用低溫萃取青蒿",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Tu_Youyou",
-        "summary": "她說受到東晉葛洪著作的啟發，改用低溫萃取。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Tu_Youyou",
+          "summary": "她說受到東晉葛洪著作的啟發，改用低溫萃取。"
+        }
+      ]
     },
     {
       "id": "rosalind-franklin",
@@ -860,7 +882,7 @@
         "volume": [
           {
             "url": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
-            "summary": "37 歲過世，留下煤、DNA 與病毒結構的論文。"
+            "summary": "留下煤、DNA 與病毒結構的論文。"
           }
         ],
         "iterate": [
@@ -886,10 +908,12 @@
         "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。"
       },
       "anecdote": "從煤炭、DNA 到病毒，都用 X 光繞射追根究柢",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
-        "summary": "她以 X 光晶體學研究煤、DNA 與病毒的結構。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
+          "summary": "她以 X 光晶體學研究煤、DNA 與病毒的結構。"
+        }
+      ]
     },
     {
       "id": "katherine-johnson",
@@ -897,7 +921,7 @@
       "name_en": "Katherine Johnson",
       "field": "science",
       "discipline": "數學家",
-      "era": "20 世紀",
+      "era": "20–21 世紀",
       "living": false,
       "gender": "female",
       "region": "北美",
@@ -951,10 +975,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "葛倫升空前，指名要她親手驗算電腦的軌道",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Katherine_Johnson",
-        "summary": "John Glenn 要求她親自覆核電子計算機算出的軌道數字。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Katherine_Johnson",
+          "summary": "John Glenn 要求她親自覆核電子計算機算出的軌道數字。"
+        }
+      ]
     },
     {
       "id": "albert-einstein",
@@ -962,7 +988,7 @@
       "name_en": "Albert Einstein",
       "field": "science",
       "discipline": "物理學家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "male",
       "region": "歐洲",
@@ -1020,10 +1046,12 @@
         "night": "普林斯頓時期上午走到研究院、午後回家的記載只說明白天行程，沒有晚間工作的紀錄；「每天睡十小時」來源不一。標為未知。"
       },
       "anecdote": "在專利局上班的同一年，發表四篇關鍵論文",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Annus_mirabilis_papers",
-        "summary": "1905 年他在伯恩專利局任職時寫出奇蹟年論文。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Annus_mirabilis_papers",
+          "summary": "1905 年他在伯恩專利局任職時寫出奇蹟年論文。"
+        }
+      ]
     },
     {
       "id": "charles-darwin",
@@ -1090,11 +1118,13 @@
           }
         ]
       },
-      "anecdote": "每天沿自己闢的「沙徑」散步思考",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Down_House",
-        "summary": "沙徑（Sandwalk）被稱為達爾文的「思考小徑」。"
-      }
+      "anecdote": "每天繞著自家的「沙徑」散步思考",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Down_House",
+          "summary": "他向 John Lubbock 租下一塊地種成「沙徑」，每天在那裡散步思考。"
+        }
+      ]
     },
     {
       "id": "srinivasa-ramanujan",
@@ -1102,7 +1132,7 @@
       "name_en": "Srinivasa Ramanujan",
       "field": "science",
       "discipline": "數學家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "male",
       "region": "南亞",
@@ -1128,7 +1158,7 @@
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Srinivasa_Ramanujan",
-            "summary": "短短一生在筆記本裡獨立寫下大量結果。"
+            "summary": "在筆記本裡獨立寫下大量結果。"
           }
         ],
         "volume": [
@@ -1159,11 +1189,13 @@
       "notes": {
         "night": "「徹夜工作」的說法查不到可靠出處，標為未知。"
       },
-      "anecdote": "筆記本寫下近 3,900 條結果，多半不附證明",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Srinivasa_Ramanujan",
-        "summary": "他獨立整理近 3,900 個結果，主要是恆等式與方程式。"
-      }
+      "anecdote": "一生整理出近 3,900 條結果，多半不附推導",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Srinivasa_Ramanujan",
+          "summary": "他一生獨立整理出近 3,900 個結果，主要是恆等式與方程式。"
+        }
+      ]
     },
     {
       "id": "maryam-mirzakhani",
@@ -1218,14 +1250,20 @@
       "notes": {
         "night": "查過傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
         "burst": "未找到描述其產出節奏的可靠來源，標為未知。",
-        "volume": "40 歲過世，論文數量難與其他人比較，標為未知。",
+        "volume": "論文數量難以和其他人直接比較，標為未知。",
         "iterate": "「慢」描述的是思考方式，未直接說明是否反覆修改，信心低。"
       },
       "anecdote": "在大張紙上畫圖，再把公式寫在圖的四周",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
-        "summary": "解題時會在紙上畫塗鴉，再把數學公式寫在圖的旁邊。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Maryam_Mirzakhani",
+          "summary": "解題時會在紙上畫塗鴉，再把數學公式寫在圖的旁邊。"
+        },
+        {
+          "url": "https://phys.org/news/2017-07-maths-genius-maryam-mirzakhani-dies.html",
+          "summary": "報導描述她在大張白紙上畫圖思考。"
+        }
+      ]
     },
     {
       "id": "wolfgang-amadeus-mozart",
@@ -1264,13 +1302,17 @@
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart",
-            "summary": "晚年短時間內寫出最後三部交響曲等大量名作。"
+            "summary": "1780 年代後期接連寫出第 39 到 41 號交響曲等名作。"
           }
         ],
         "volume": [
           {
+            "url": "https://en.wikipedia.org/wiki/K%C3%B6chel_catalogue",
+            "summary": "Köchel 目錄依創作順序編號，安魂曲是第 626 號。"
+          },
+          {
             "url": "https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart",
-            "summary": "35 歲過世前留下六百多部作品。"
+            "summary": "作品總表收錄六百多部作品。"
           }
         ],
         "iterate": [],
@@ -1291,11 +1333,17 @@
         "iterate": "「從不修改」屬常見誤傳；草稿存在，但修改程度難以量化，信心低。沒有可直接引用的來源，標為未知。",
         "night": "早晚都作曲，深夜與清晨的比例相當，取 3。"
       },
-      "anecdote": "35 年的人生，寫下六百多部作品",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart",
-        "summary": "Köchel 目錄收錄他六百多部作品。"
-      }
+      "anecdote": "35 年的人生，留下超過六百部作品",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/K%C3%B6chel_catalogue",
+          "summary": "Köchel 目錄依創作順序編號，安魂曲是第 626 號。"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_compositions_by_Wolfgang_Amadeus_Mozart",
+          "summary": "作品總表收錄六百多部作品。"
+        }
+      ]
     },
     {
       "id": "ludwig-van-beethoven",
@@ -1362,18 +1410,20 @@
         "collab": [
           {
             "url": "https://en.wikipedia.org/wiki/Ludwig_van_Beethoven",
-            "summary": "失聰後與人以「談話簿」溝通，多半獨自作曲。"
+            "summary": "作曲多半獨自進行，同時與贊助人和出版商往來。"
           }
         ]
       },
       "notes": {
         "night": "作息描述主要出自 Schindler，其可靠性有爭議，信心中。"
       },
-      "anecdote": "在草稿上反覆琢磨，連耳聾都寫在草稿邊",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Ludwig_van_Beethoven",
-        "summary": "他曾在草稿上寫下：別再把耳聾當祕密，即使在藝術裡。"
-      }
+      "anecdote": "散步時總帶著鉛筆和樂譜紙，隨時記下樂思",
+      "anecdote_source": [
+        {
+          "url": "https://meaningring.com/2015/03/31/daily-rituals-beethoven-by-mason-currey",
+          "summary": "Currey 記述他午後長時間散步，口袋裡總放著鉛筆和幾張樂譜紙，隨時記下樂思。"
+        }
+      ]
     },
     {
       "id": "clara-schumann",
@@ -1435,10 +1485,12 @@
         "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "演奏生涯長達 61 年，同時養育八個孩子",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Clara_Schumann",
-        "summary": "她與羅伯特·舒曼育有八名子女，演奏生涯長達 61 年。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Clara_Schumann",
+          "summary": "她與羅伯特·舒曼育有八名子女，演奏生涯長達 61 年。"
+        }
+      ]
     },
     {
       "id": "ryuichi-sakamoto",
@@ -1453,7 +1505,7 @@
       "country": "日本",
       "scores": {
         "night": null,
-        "burst": null,
+        "burst": 5,
         "volume": 4,
         "iterate": null,
         "breadth": 4,
@@ -1461,7 +1513,7 @@
       },
       "confidence": {
         "night": "unknown",
-        "burst": "unknown",
+        "burst": "medium",
         "volume": "medium",
         "iterate": "unknown",
         "breadth": "medium",
@@ -1469,7 +1521,12 @@
       },
       "sources": {
         "night": [],
-        "burst": [],
+        "burst": [
+          {
+            "url": "https://screenanarchy.com/2016/07/japan-cuts-2016-interview-nagasaki-memories-of-my-son-composer-sakamoto-ryuichi-on-oshima-and-bertol.html",
+            "summary": "他說電影配樂常在片子最後才找他；《末代皇帝》原本只給一週，最後兩週內寫完全部配樂。"
+          }
+        ],
         "volume": [
           {
             "url": "https://en.wikipedia.org/wiki/Ryuichi_Sakamoto",
@@ -1492,14 +1549,15 @@
       },
       "notes": {
         "night": "只找到他凌晨錄環境音的記載，不足以代表創作時段，標為未知。",
-        "burst": "缺少產出節奏的直接紀錄，標為未知。",
         "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
-      "anecdote": "最後一張專輯獨自完成，每首曲名都是日期",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/12_(Ryuichi_Sakamoto_album)",
-        "summary": "最後一張個人專輯《12》全由他以鋼琴與合成器獨自完成，曲名都是日期。"
-      }
+      "anecdote": "專輯《12》獨自完成，每首曲名都是日期",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/12_(Ryuichi_Sakamoto_album)",
+          "summary": "專輯《12》全由他以鋼琴與合成器獨自完成，曲名都是日期。"
+        }
+      ]
     },
     {
       "id": "lea-salonga",
@@ -1557,10 +1615,12 @@
         "iterate": "未找到描述其修改或排練習慣的可靠來源，標為未知。"
       },
       "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
-        "summary": "她十歲以專輯 Small Voice 出道，之後橫跨舞台、電影配唱與錄音。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Lea_Salonga",
+          "summary": "她十歲以專輯 Small Voice 出道，之後橫跨舞台、電影配唱與錄音。"
+        }
+      ]
     },
     {
       "id": "haruki-murakami",
@@ -1594,6 +1654,10 @@
           {
             "url": "https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami",
             "summary": "寫長篇時清晨四點起床，工作五到六小時。"
+          },
+          {
+            "url": "https://openculture.com/2021/07/haruki-murakamis-daily-routine-up-at-400-a-m-5-6-hours-of-writing-then-a-10k-run.html",
+            "summary": "整理他的作息：清晨四點起床，寫五到六小時，之後跑步（或游泳）。"
           }
         ],
         "burst": [
@@ -1624,13 +1688,19 @@
       },
       "notes": {
         "iterate": "訪談提到會改寫多次，但未查到可逐字引用的段落，信心低。沒有可直接引用的來源，標為未知。",
-        "night": "Paris Review 頁面擋自動請求，引文需人工核對。"
+        "night": "Paris Review 頁面擋自動請求，原文引用需人工核對；Open Culture 的整理已核對。"
       },
       "anecdote": "清晨四點起床，寫五六小時，下午去跑步",
-      "anecdote_source": {
-        "url": "https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami",
-        "summary": "寫長篇時四點起床工作五到六小時，下午跑步或游泳。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://www.theparisreview.org/interviews/2/the-art-of-fiction-no-182-haruki-murakami",
+          "summary": "寫長篇時四點起床工作五到六小時，下午跑步或游泳。"
+        },
+        {
+          "url": "https://openculture.com/2021/07/haruki-murakamis-daily-routine-up-at-400-a-m-5-6-hours-of-writing-then-a-10k-run.html",
+          "summary": "整理他的作息：清晨四點起床，寫五到六小時，之後跑步（或游泳）。"
+        }
+      ]
     },
     {
       "id": "virginia-woolf",
@@ -1638,7 +1708,7 @@
       "name_en": "Virginia Woolf",
       "field": "literature",
       "discipline": "小說家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "female",
       "region": "歐洲",
@@ -1696,10 +1766,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "和丈夫在家用手動印刷機印書，創辦出版社",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Hogarth_Press",
-        "summary": "夫妻 1917 年買下手動印刷機，在家手工印書。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Hogarth_Press",
+          "summary": "夫妻 1917 年買下手動印刷機，在家手工印書。"
+        }
+      ]
     },
     {
       "id": "toni-morrison",
@@ -1733,6 +1805,10 @@
           {
             "url": "https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison",
             "summary": "習慣天亮前起床，看著光線出現時開始寫。"
+          },
+          {
+            "url": "https://openculture.com/2012/12/toni_morrison_dispenses_writing_wisdom_in_1993_iparis_reviewi_interview.html",
+            "summary": "整理 1993 年訪談：她在天亮前、孩子醒來前寫作。"
           }
         ],
         "burst": [],
@@ -1763,13 +1839,19 @@
       },
       "notes": {
         "burst": "缺少產出節奏的直接紀錄，標為未知。",
-        "night": "Paris Review 頁面擋自動請求，引文需人工核對。"
+        "night": "Paris Review 頁面擋自動請求，原文引用需人工核對；Open Culture 的整理已核對。"
       },
       "anecdote": "天還沒亮就起床，看著光線出現開始寫",
-      "anecdote_source": {
-        "url": "https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison",
-        "summary": "她說習慣在天亮前起床，迎著光寫作。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://www.theparisreview.org/interviews/1888/the-art-of-fiction-no-134-toni-morrison",
+          "summary": "她說習慣在天亮前起床，迎著光寫作。"
+        },
+        {
+          "url": "https://openculture.com/2012/12/toni_morrison_dispenses_writing_wisdom_in_1993_iparis_reviewi_interview.html",
+          "summary": "整理 1993 年訪談：她在天亮前、孩子醒來前寫作。"
+        }
+      ]
     },
     {
       "id": "franz-kafka",
@@ -1777,7 +1859,7 @@
       "name_en": "Franz Kafka",
       "field": "literature",
       "discipline": "小說家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "male",
       "region": "歐洲",
@@ -1791,7 +1873,7 @@
         "collab": 1
       },
       "confidence": {
-        "night": "medium",
+        "night": "low",
         "burst": "high",
         "volume": "medium",
         "iterate": "medium",
@@ -1801,12 +1883,8 @@
       "sources": {
         "night": [
           {
-            "url": "https://en.wikipedia.org/wiki/Franz_Kafka",
-            "summary": "早上 8 點到下午 6 點的工作讓他很難專心寫作；〈判決〉在一夜之間寫成。"
-          },
-          {
             "url": "https://lithub.com/kafka-was-a-terrible-boyfriend/",
-            "summary": "1912 年 9 月在一個晚上寫完〈判決〉。"
+            "summary": "1912 年 9 月，他在一個晚上寫完〈判決〉。"
           }
         ],
         "burst": [
@@ -1824,7 +1902,7 @@
         "iterate": [
           {
             "url": "https://en.wikipedia.org/wiki/Franz_Kafka",
-            "summary": "許多作品未完成，臨終要求友人燒毀手稿。"
+            "summary": "許多作品未完成，由友人 Max Brod 整理出版。"
           }
         ],
         "breadth": [
@@ -1841,9 +1919,14 @@
         ]
       },
       "anecdote": "一個晚上一口氣寫完〈判決〉",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Franz_Kafka",
-        "summary": "他只用一個晚上就寫完〈判決〉。"
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Franz_Kafka",
+          "summary": "他只用一個晚上就寫完〈判決〉。"
+        }
+      ],
+      "notes": {
+        "night": "可存取的來源只記載〈判決〉一夜寫成；夜間寫作的習慣常見於他給 Felice Bauer 的書信，但未取得可存取的一手來源，信心低。"
       }
     },
     {
@@ -1852,7 +1935,7 @@
       "name_en": "Honoré de Balzac",
       "field": "literature",
       "discipline": "小說家",
-      "era": "19 世紀",
+      "era": "18–19 世紀",
       "living": false,
       "gender": "male",
       "region": "歐洲",
@@ -1911,11 +1994,13 @@
           }
         ]
       },
-      "anecdote": "午夜起床，靠黑咖啡一路寫到隔天",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Honor%C3%A9_de_Balzac",
-        "summary": "他午夜起床寫作，靠無數杯黑咖啡撐著。"
-      }
+      "anecdote": "午夜起床，靠黑咖啡一路寫到早上",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Honor%C3%A9_de_Balzac",
+          "summary": "他午夜起床寫作，靠無數杯黑咖啡撐著。"
+        }
+      ]
     },
     {
       "id": "murasaki-shikibu",
@@ -1923,7 +2008,7 @@
       "name_en": "Murasaki Shikibu",
       "field": "literature",
       "discipline": "作家",
-      "era": "11 世紀",
+      "era": "10–11 世紀",
       "living": false,
       "gender": "female",
       "region": "東亞",
@@ -1973,10 +2058,12 @@
         "collab": "宮中作品在女官間傳閱，但缺少協作的直接證據，標為未知。"
       },
       "anecdote": "一邊當宮中女官，一邊寫《源氏物語》",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Murasaki_Shikibu",
-        "summary": "她是平安時代宮廷的女官，以《源氏物語》聞名。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Murasaki_Shikibu",
+          "summary": "她是平安時代宮廷的女官，以《源氏物語》聞名。"
+        }
+      ]
     },
     {
       "id": "sanmao",
@@ -2034,10 +2121,12 @@
         "collab": "以個人散文為主，劇本有合作，屬推論。沒有可直接引用的來源，標為未知。"
       },
       "anecdote": "把撒哈拉沙漠的日常生活，寫成一篇篇散文",
-      "anecdote_source": {
-        "url": "https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6)",
-        "summary": "1974 年起以撒哈拉沙漠的日常為題材發表作品。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://zh.wikipedia.org/wiki/%E4%B8%89%E6%AF%9B_(%E4%BD%9C%E5%AE%B6)",
+          "summary": "1974 年起以撒哈拉沙漠的日常為題材發表作品。"
+        }
+      ]
     },
     {
       "id": "jorge-luis-borges",
@@ -2045,7 +2134,7 @@
       "name_en": "Jorge Luis Borges",
       "field": "literature",
       "discipline": "作家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "male",
       "region": "拉丁美洲",
@@ -2095,10 +2184,12 @@
         "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "和好友共用一個筆名，合寫推理小說",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Jorge_Luis_Borges",
-        "summary": "他與 Bioy Casares 合寫多部作品，部分以筆名 H. Bustos Domecq 發表，包括戲仿推理系列。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Jorge_Luis_Borges",
+          "summary": "他與 Bioy Casares 合寫多部作品，部分以筆名 H. Bustos Domecq 發表，包括戲仿推理系列。"
+        }
+      ]
     },
     {
       "id": "naguib-mahfouz",
@@ -2156,18 +2247,20 @@
         "collab": "寫過電影劇本，但未找到描述其協作方式的可靠來源，標為未知。"
       },
       "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
-        "summary": "1934 年起在政府部門任職到 1971 年退休，同時持續寫作。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Naguib_Mahfouz",
+          "summary": "1934 年起擔任公務員到 1971 年退休，同時持續寫作。"
+        }
+      ]
     },
     {
       "id": "katherine-mansfield",
       "name_zh": "凱瑟琳·曼斯菲爾",
       "name_en": "Katherine Mansfield",
       "field": "literature",
-      "discipline": "作家",
-      "era": "20 世紀",
+      "discipline": "短篇小說家",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "female",
       "region": "大洋洲",
@@ -2194,7 +2287,7 @@
         "volume": [
           {
             "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
-            "summary": "寫作生涯只有 1908 到 1923 年，34 歲過世，以短篇小說為主。"
+            "summary": "寫作生涯從 1908 到 1923 年，以短篇小說為主。"
           }
         ],
         "iterate": [
@@ -2218,17 +2311,19 @@
         "collab": "未找到描述其協作方式的可靠來源，標為未知。"
       },
       "anecdote": "後來把自己的第一本小說集評為「不成熟」",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
-        "summary": "她後來形容第一本小說集《在德國公寓》不成熟。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Katherine_Mansfield",
+          "summary": "她後來形容第一本小說集《在德國公寓》不成熟。"
+        }
+      ]
     },
     {
       "id": "leonardo-da-vinci",
       "name_zh": "達文西",
       "name_en": "Leonardo da Vinci",
       "field": "art",
-      "discipline": "藝術家／發明家",
+      "discipline": "畫家／發明家",
       "era": "15–16 世紀",
       "living": false,
       "gender": "male",
@@ -2292,10 +2387,12 @@
         "night": "只有《最後的晚餐》這件作品的白天工作紀錄，信心低。"
       },
       "anecdote": "一幅《蒙娜麗莎》，可能斷斷續續畫了十多年",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Mona_Lisa",
-        "summary": "畫作年代標為約 1503–1506，可能延續到約 1517 年。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Mona_Lisa",
+          "summary": "畫作年代標為約 1503–1506，可能延續到約 1517 年。"
+        }
+      ]
     },
     {
       "id": "vincent-van-gogh",
@@ -2329,7 +2426,7 @@
         "burst": [
           {
             "url": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
-            "summary": "大部分作品都在生命最後兩年完成。"
+            "summary": "大部分作品集中在 1888 到 1890 年完成。"
           }
         ],
         "volume": [
@@ -2360,11 +2457,13 @@
       "notes": {
         "night": "畫過幾幅夜景（例如《隆河上的星夜》），但沒有夜間工作比例的可靠紀錄，標為未知。"
       },
-      "anecdote": "最後兩年畫出大半作品，一生約 2,100 件",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
-        "summary": "約 2,100 件作品中，大部分完成於最後兩年。"
-      }
+      "anecdote": "十年多一點畫了約 2,100 件，下筆又快又多",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
+          "summary": "十年多一點創作約 2,100 件作品，其中約 860 幅油畫。"
+        }
+      ]
     },
     {
       "id": "katsushika-hokusai",
@@ -2426,10 +2525,12 @@
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
       "anecdote": "一生用過至少三十個畫號，畫風跟著變",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Hokusai",
-        "summary": "北齋一生至少用過三十個名號，數量冠於同時代畫家。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Hokusai",
+          "summary": "北齋一生至少用過三十個名號，數量冠於同時代畫家。"
+        }
+      ]
     },
     {
       "id": "georgia-okeeffe",
@@ -2437,7 +2538,7 @@
       "name_en": "Georgia O'Keeffe",
       "field": "art",
       "discipline": "畫家",
-      "era": "20 世紀",
+      "era": "19–20 世紀",
       "living": false,
       "gender": "female",
       "region": "北美",
@@ -2480,7 +2581,7 @@
         "iterate": [
           {
             "url": "https://en.wikipedia.org/wiki/Georgia_O%27Keeffe",
-            "summary": "同一主題常畫成系列，例如日出系列與炭筆抽象。"
+            "summary": "同一主題常畫成系列，例如 1915 年的一系列炭筆抽象畫。"
           }
         ],
         "breadth": [
@@ -2497,10 +2598,12 @@
         ]
       },
       "anecdote": "同一個主題，常連畫成一整個系列",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Georgia_O%27Keeffe",
-        "summary": "她的作品常以系列呈現，例如日出系列與炭筆抽象系列。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Georgia_O%27Keeffe",
+          "summary": "她的作品常以系列呈現，例如 1915 年的一系列炭筆抽象畫。"
+        }
+      ]
     },
     {
       "id": "yayoi-kusama",
@@ -2534,7 +2637,7 @@
         "burst": [
           {
             "url": "https://www.theartstory.org/artist/kusama-yayoi/",
-            "summary": "長住醫院期間，每天都在附近的工作室創作。"
+            "summary": "數十年來每天都在自設的工作室創作。"
           }
         ],
         "volume": [
@@ -2558,18 +2661,24 @@
         "collab": [
           {
             "url": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
-            "summary": "與 Donald Judd、Eva Hesse 共用工作室大樓，晚年由團隊協助。"
+            "summary": "曾與 Donald Judd、Eva Hesse 共用工作室大樓。"
           }
         ]
       },
       "notes": {
         "night": "二手報導說她每天上午 9 點到傍晚 6 點在工作室，但可存取的來源只說她每天創作、從早畫到晚，無法核對時段，標為未知。"
       },
-      "anecdote": "自願長住醫院，每天走到附近的工作室創作",
-      "anecdote_source": {
-        "url": "https://www.theartstory.org/artist/kusama-yayoi/",
-        "summary": "她自願住在精神病院直到過世，每天在附近自設的工作室創作。"
-      }
+      "anecdote": "數十年如一日，每天走進工作室畫點點",
+      "anecdote_source": [
+        {
+          "url": "https://www.theartstory.org/artist/kusama-yayoi/",
+          "summary": "她數十年來每天都在自設的工作室創作。"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Yayoi_Kusama",
+          "summary": "她以圓點與「無限網」等重複圖案聞名。"
+        }
+      ]
     },
     {
       "id": "ju-ming",
@@ -2630,11 +2739,13 @@
         "night": "查過 Currey《Daily Rituals》系列的公開摘錄、傳記與訪談，未找到記載其工作時段的可靠來源，標為未知。",
         "burst": "缺少產出節奏的直接紀錄，標為未知。"
       },
-      "anecdote": "為了做太極系列，先自己去練太極拳",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Ju_Ming",
-        "summary": "1976 年他依楊英風建議練太極，鍛鍊身心紀律。"
-      }
+      "anecdote": "練太極拳磨練身心，後來啟發了太極系列雕塑",
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ju_Ming",
+          "summary": "1976 年依楊英風建議練太極以鍛鍊身心，之後開始構思以太極為題的雕塑。"
+        }
+      ]
     },
     {
       "id": "lin-hwai-min",
@@ -2692,10 +2803,12 @@
         "iterate": "缺少修改習慣的直接紀錄，標為未知。"
       },
       "anecdote": "送每位舞者一本書，在排練空檔一起讀書討論",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Lin_Hwai-min",
-        "summary": "他在練習與演出之間送舞者每人一本書，並與他們討論。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Lin_Hwai-min",
+          "summary": "他在練習與演出之間送舞者每人一本書，並與他們討論。"
+        }
+      ]
     },
     {
       "id": "ang-lee",
@@ -2757,10 +2870,12 @@
         "iterate": "常被形容反覆打磨劇本，但未找到可靠的一手來源，信心低。沒有可直接引用的來源，標為未知。"
       },
       "anecdote": "當了六年家庭主夫，在家寫劇本等機會",
-      "anecdote_source": {
-        "url": "https://en.wikipedia.org/wiki/Ang_Lee",
-        "summary": "畢業後他在家當了六年家庭主夫，直到拿到新聞局的劇本獎。"
-      }
+      "anecdote_source": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ang_Lee",
+          "summary": "畢業後他在家當了六年家庭主夫，直到拿到新聞局的劇本獎。"
+        }
+      ]
     },
     {
       "id": "el-anatsui",
@@ -2817,11 +2932,13 @@
         "volume": "單件作品耗時，但未找到可比較的作品總量紀錄，標為未知。",
         "iterate": "未找到描述其修改習慣的可靠來源，標為未知。"
       },
-      "anecdote": "最多十四雙手一起縫，一天也只完成半平方英尺",
-      "anecdote_source": {
-        "url": "https://hoodmuseum.dartmouth.edu/node/6646",
-        "summary": "他說忙時工作室多達十四雙手，一天大約只能完成半平方英尺。"
-      }
+      "anecdote": "作品極費工，他說一天大概只能完成半平方英尺",
+      "anecdote_source": [
+        {
+          "url": "https://hoodmuseum.dartmouth.edu/node/6646",
+          "summary": "他說製作過程非常費工，一天大約只能完成半平方英尺。"
+        }
+      ]
     }
   ]
 }
