@@ -60,9 +60,9 @@ pub fn app(state: AppState) -> (Router, OpenApi) {
         .merge(core::router(&state))
         .merge(github::router(&state))
         .merge(cards::router())
-        .merge(twins::router())
-        .merge(groups::router())
-        .merge(questions::router());
+        .merge(twins::router(&state))
+        .merge(groups::router(&state))
+        .merge(questions::router(&state));
 
     let (router, mut api) = OpenApiRouter::new().nest("/v1", v1).split_for_parts();
     api.info = InfoBuilder::new()
