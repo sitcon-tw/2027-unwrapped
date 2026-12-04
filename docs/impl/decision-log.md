@@ -80,3 +80,11 @@
 - **重型 JS 指令也要限制資源**：全 repo 的 type-aware lint 峰值約 1.6GB。新增 `scripts/heavy.sh`：用全機共用的鎖排隊、記憶體上限 3G、Node heap 上限 2G、nice。開發中只跑自己路徑的檢查，全 repo 的指令最後透過 heavy.sh 跑一次。
 - **宇宙雙胞胎的城市清單**：台灣 22 個縣市（ISO 3166-2:TW 代碼），加上 `OVS`（海外），放在共用的 `packages/content/data/cities.json`。後端用 include_str! 嵌入並驗證，前端的選單也讀同一份，避免兩邊不一致。未勾選 18+ 時回 422（以契約為準）。
 - **宇宙渲染器調校後合併**：C 已經有黑洞內緣的白熱亮帶，以及往粉、紫漸變的光暈；A 有奶油色的地平線亮帶和明亮的星雲柱，視覺上符合 KV。剩下的差異（星雲是圓形而非長條、B 的星雲範圍偏寬）留到 G4 的設計審查。
+- **collector 核心（B4）合併**：在本機實跑約 8 秒，字串 1,178 字元。bundle 只用 Node 內建模組，npm pack 只有 2 個檔案。
+  - 隱私補強：字典外的指令名稱，若含有使用者名稱、主機名稱、email 的 local part 或 repo 名稱，或看起來像雜湊值，就不存成文字，改計入匿名的「其他」。
+  - 新的 collect 會先清掉上次殘留的暫存檔；另外新增 `unwrapped clean` 指令。
+  - 問句、為什麼、你確定嗎的詞庫放在 collector 內，作為唯一來源。
+- **合成器（B7）合併**：仿 C 卡的版面和 CONCEPT 幾乎一致。iOS 走靜態字重，依 UA 判斷。
+- **語意判讀（B5）**：
+  - Agent 人格的 F 軸與 J 軸改成每軸 5 級的 enum，每一級都有錨點與 canary，不讓 agent 直接自由輸出數字，跨模型才會一致。
+  - Leak 掃描可以讀 tool_result，但只限 leaks 模組內：串流讀取、先用關鍵字預篩，記憶體只保留類型、數量、來源與月份，並用 canary 測試證明 tool_result 的文字不會進入 payload。
