@@ -3,7 +3,7 @@ import type { StoryProps } from '@unwrapped/model'
 import { cubicBezier, m, useTransform } from 'motion/react'
 
 import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
-import { StoryStage } from '@/stories/common'
+import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { countUpDuration, ease, stagger } from '@/styles/motion'
 
 import { COUNT_FROM, culpritText, T14, techAgeValue, yearCountEnds } from './model'
@@ -32,8 +32,9 @@ function YearCount({ year }: { year: number }) {
 }
 
 /** 1.4 技術年齡: the weighted birth year of your stack, and the two oldest culprits. */
-export function TechAge({ vm }: StoryProps) {
+export function TechAge({ vm, active }: StoryProps) {
   const t = techAgeValue(vm)
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3])
   if (!t) return null
   const ends = yearCountEnds(t.birthYear)
   return (
@@ -49,11 +50,11 @@ export function TechAge({ vm }: StoryProps) {
             inline
             at={T14.year}
             variant="hero"
-            className="origin-left text-7xl font-black text-celestial"
+            className="origin-left text-6xl font-black text-celestial"
           >
             <YearCount year={t.birthYear} />
           </Reveal>
-          <Reveal inline at={ends.label} className="text-3xl font-black">
+          <Reveal inline at={ends.label} className="shrink-0 text-3xl font-black whitespace-nowrap">
             {act1Copy.techAgeUnit.text}
           </Reveal>
         </p>

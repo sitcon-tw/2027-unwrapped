@@ -3,7 +3,7 @@ import type { LocalMoment, StoryProps } from '@unwrapped/model'
 import { useRef } from 'react'
 
 import { CountUp, Reveal } from '@/motion'
-import { pad2, StoryStage, useProgressEffect } from '@/stories/common'
+import { pad2, StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration } from '@/styles/motion'
 
@@ -34,6 +34,7 @@ export function FirstAnswer({ vm, progress, active }: StoryProps) {
   const universe = useStoryUniverse()
   const layout = firstAnswerLayout(vm)
   const orbitShown = useRef(false)
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3])
 
   // Second beat: the first faint orbit appears next to the lone particle.
   useProgressEffect(progress, active && layout?.kind === 'both', (p) => {

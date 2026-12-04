@@ -4,7 +4,7 @@ import { cubicBezier, m, useTransform } from 'motion/react'
 import { useState } from 'react'
 
 import { Reveal, useLocalProgress } from '@/motion'
-import { StoryStage, useProgressEffect } from '@/stories/common'
+import { StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration, ease, spring, springEase, springSettleMs } from '@/styles/motion'
 
@@ -38,6 +38,7 @@ export function Prologue({ vm, progress, active, reducedMotion }: StoryProps) {
   const universe = useStoryUniverse()
   const doneText = etaDoneText(prologueSeconds(vm))
   const [announced, setAnnounced] = useState(false)
+  useTextDim(active, [ZONE_DIM.z2])
 
   const climb = useLocalProgress(P0.bar, P0.jump - P0.bar)
   const jump = useLocalProgress(P0.jump, reducedMotion ? 1 : calmMs)

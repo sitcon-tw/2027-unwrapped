@@ -4,7 +4,7 @@ import { m, useTransform } from 'motion/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
 import { CountUp, countUpEnds, Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
-import { StoryStage } from '@/stories/common'
+import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { type ScreenRect, useStoryUniverse } from '@/stories/universe-context'
 import { duration, scale, spring, springEase, stagger } from '@/styles/motion'
 
@@ -72,7 +72,7 @@ function BabelFish({ svg }: { svg: string | null }) {
     <m.div className="flex flex-col items-center gap-1 self-end" style={{ opacity, scale: s }}>
       {svg ? (
         <div
-          className="size-24"
+          className="size-24 *:size-full"
           // Generated, trusted asset (tools/halftone): decorative, aria-hidden inside.
           dangerouslySetInnerHTML={{ __html: svg }}
         />
@@ -88,6 +88,8 @@ export function UniverseComposition({ vm, active }: StoryProps) {
   const stage = useRef<HTMLDivElement>(null)
   const planets = c ? drawnPlanets(c) : []
   const rects = usePlanetRects(stage, planets.length, active)
+  // The universe is this page's picture: only the count's band dims.
+  useTextDim(active, [ZONE_DIM.z1])
   const [svg, setSvg] = useState<string | null>(null)
   useEffect(() => {
     if (!c?.babelFish) return

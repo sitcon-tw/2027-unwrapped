@@ -159,7 +159,7 @@ export const labStoryTemplate = defineLayoutTemplate<'story'>({
         },
         {
           type: 'text',
-          x: W - MX,
+          x: W - MX - INNER / 2,
           y: y(0.9),
           width: INNER / 2,
           align: 'right',

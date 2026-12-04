@@ -13,3 +13,4 @@ export {
 export { storyFrame, type StoryFrameContent } from './share'
 export { StoryStage, type StoryStageProps } from './stage'
 export { useProgressEffect } from './use-progress-effect'
+export { useTextDim, ZONE_DIM } from './use-dim'

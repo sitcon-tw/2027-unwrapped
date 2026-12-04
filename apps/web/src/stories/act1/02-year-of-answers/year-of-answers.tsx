@@ -3,7 +3,7 @@ import type { StoryProps } from '@unwrapped/model'
 import { cubicBezier } from 'motion/react'
 
 import { CountUp, countUpEnds, Reveal } from '@/motion'
-import { StoryStage, useProgressEffect } from '@/stories/common'
+import { StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { stagger } from '@/styles/motion'
 
@@ -34,6 +34,7 @@ export function YearOfAnswers({ vm, progress, active, reducedMotion }: StoryProp
   const universe = useStoryUniverse()
   const y = yearValue(vm)
   const commits = y?.commits ?? 0
+  useTextDim(active, [ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
 
   // One commit, one particle: the universe lights in step with the number.
   useProgressEffect(progress, active && y !== null, (p) => {
@@ -70,7 +71,7 @@ export function YearOfAnswers({ vm, progress, active, reducedMotion }: StoryProp
           <div className="grid grid-cols-2 gap-4">
             {days !== null ? (
               <Reveal at={daysAt} className="flex flex-col">
-                <CountUp value={days} at={daysAt} className="text-4xl font-black" />
+                <CountUp value={days} at={daysAt} className="text-3xl font-black" />
                 <span className="text-base font-bold text-cream-muted">
                   {act1Copy.yearActiveDaysUnit.text}
                 </span>
@@ -78,7 +79,7 @@ export function YearOfAnswers({ vm, progress, active, reducedMotion }: StoryProp
             ) : null}
             {lines !== null ? (
               <Reveal at={linesAt} className="flex flex-col">
-                <CountUp value={lines} at={linesAt} className="text-4xl font-black" />
+                <CountUp value={lines} at={linesAt} className="text-3xl font-black" />
                 <span className="text-base font-bold text-cream-muted">
                   {act1Copy.yearLinesUnit.text}
                 </span>
