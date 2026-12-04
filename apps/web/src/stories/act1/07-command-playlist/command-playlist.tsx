@@ -119,6 +119,7 @@ export function CommandPlaylist(props: StoryProps) {
             answerId={answer}
             at={T17.options}
             onDone={() => props.onInteractiveDone()}
+            className="*:grid *:grid-cols-2"
           />
         </QuizLayer>
       }

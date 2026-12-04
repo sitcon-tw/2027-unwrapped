@@ -128,14 +128,12 @@ function SideCard({ match, index }: { match: CelebrityMatch; index: number }) {
         flip={flip}
         back={<CardBack />}
         front={
-          <div className="flex size-full flex-col justify-between gap-1 rounded-xl border border-cream-line bg-navy-deep p-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-base leading-tight font-black break-words">{match.name}</p>
-              <p className="text-xs leading-tight text-cream-muted">{metaText(match)}</p>
-            </div>
-            <p className="text-2xl font-black text-celestial tabular-nums">
+          <div className="flex size-full flex-col gap-1 rounded-xl border border-cream-line bg-navy-deep p-3">
+            <p className="text-xl font-black text-celestial tabular-nums">
               {similarityText(match)}
             </p>
+            <p className="text-sm leading-tight font-black break-words">{match.name}</p>
+            <p className="text-xs leading-tight text-cream-muted">{metaText(match)}</p>
           </div>
         }
       />
@@ -161,7 +159,7 @@ function TopCard({ match }: { match: CelebrityMatch }) {
   const reasons = reasonTexts(match)
   return (
     <m.div
-      className="absolute inset-x-4 top-1/4 bottom-0"
+      className="absolute inset-x-2 top-1/5 bottom-0"
       style={{ opacity: enter.opacity, y: enter.y, scale: s }}
       data-card="1"
     >
@@ -169,13 +167,13 @@ function TopCard({ match }: { match: CelebrityMatch }) {
         flip={flip}
         back={<CardBack />}
         front={
-          <div className="flex size-full flex-col gap-3 rounded-xl border-2 border-celestial bg-navy-deep p-5">
+          <div className="flex size-full flex-col justify-center gap-2 rounded-xl border-2 border-celestial bg-navy-deep p-4">
             <div className="flex flex-col gap-1">
-              <h3 className="text-3xl leading-tight font-black">{match.name}</h3>
+              <h3 className="text-2xl leading-tight font-black">{match.name}</h3>
               <p className="text-sm text-cream-muted">{metaText(match)}</p>
             </div>
             <p className="flex items-baseline gap-2">
-              <span className="text-4xl font-black text-celestial tabular-nums">
+              <span className="text-3xl font-black text-celestial tabular-nums">
                 {similarityText(match)}
               </span>
               <span className="text-sm font-bold text-cream-muted">
@@ -183,18 +181,18 @@ function TopCard({ match }: { match: CelebrityMatch }) {
               </span>
             </p>
             {reasons.length > 0 ? (
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-1">
                 {reasons.map((r) => (
                   <li
                     key={r}
-                    className="rounded-full border border-celestial px-3 py-1 text-sm font-bold"
+                    className="rounded-full border border-celestial px-2 py-0.5 text-xs font-bold"
                   >
                     {r}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <p className="text-sm leading-snug text-cream-muted">{match.anecdote}</p>
+            <p className="text-xs leading-snug text-cream-muted">{match.anecdote}</p>
           </div>
         }
       />

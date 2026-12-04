@@ -26,10 +26,10 @@ const easeEnter = cubicBezier(...ease.enter)
 const W = 1000
 const H = 760
 const TICKS_Y = 44
-const ROW_TOP = 130
-const ROW_H = 210
+const ROW_TOP = 110
+const ROW_H = 222
 const NAME_DY = 0
-const TRACK_DY = 62
+const TRACK_DY = 96
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 
 const xOf = (fraction: number) => fraction * W
@@ -107,7 +107,7 @@ function Track({ repo, index }: { repo: RepoJourneyVM; index: number }) {
         {index === 0 ? (
           <text
             x={peakX}
-            y={y - 30}
+            y={y - 26}
             textAnchor={anchorFor(peakX)}
             className="fill-cream text-4xl font-bold"
           >
@@ -127,7 +127,7 @@ function Track({ repo, index }: { repo: RepoJourneyVM; index: number }) {
           <Fade at={times.streak}>
             <text
               x={streakMid}
-              y={y + 66}
+              y={y + 50}
               textAnchor={anchorFor(streakMid)}
               className="fill-cream-muted text-4xl font-bold tabular-nums"
             >

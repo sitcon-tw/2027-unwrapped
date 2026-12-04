@@ -43,14 +43,14 @@ export function Relationship({ vm, progress, active }: StoryProps) {
         <CalmBadge at={T15.badge} className="flex flex-col items-center gap-3">
           {svg ? (
             <div
-              className="size-48 *:size-full"
+              className="size-40 *:size-full"
               // Generated, trusted asset (tools/halftone): decorative, aria-hidden inside.
               dangerouslySetInnerHTML={{ __html: svg }}
             />
           ) : (
-            <div className="size-48" aria-hidden="true" />
+            <div className="size-40" aria-hidden="true" />
           )}
-          <p className="text-5xl font-black text-celestial">{name}</p>
+          <p className="text-4xl font-black text-celestial">{name}</p>
         </CalmBadge>
       }
       z3={
