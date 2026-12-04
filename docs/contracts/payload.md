@@ -33,11 +33,13 @@ SC42.1.<base64url(deflate-raw(CBOR(payload)))>.<base64url(CRC-32)>
 
 ### 0 meta（永遠存在）
 
-collector 版本、判讀用的 agent（C 卡「來自 [agent] 的評價」的名字從這裡來；0 = 沒有 agent）、prompt 的 nonce、產生時間與時區、啟用的模組、**每個資料來源各自的起訖日**（git、Claude transcripts、Claude history、Codex、各種 shell 分開記，見 `codes.json` 的 `source`）、用到的字典版本、年份。
+collector 版本、判讀用的 agent（C 卡「來自 [agent] 的評價」的名字從這裡來；0 = 沒有 agent）、prompt 的 nonce、collector 的實際耗時 `collectSeconds`（key 9，序幕「花了 N 秒」；字串裡沒有這個欄位時網站改用不帶數字的備援句）、產生時間與時區、啟用的模組、**每個資料來源各自的起訖日**（git、Claude transcripts、Claude history、Codex、各種 shell 分開記，見 `codes.json` 的 `source`）、用到的字典版本、年份。
 
 ### 1 git
 
-commit 數、活躍天數、增刪行數、24×7 時段直方圖、第 1 與第 42 個 commit 的時間、語言佔比（前 12）、語言數與熵、午夜後比例、burstiness、fix 與 revert 次數、force push（拿不到 reflog 時是 null）、各時區的 commit 數、session 特徵（爆發、跨日、最長、週末比例）、每週 commit 數（53 格）、repo 計數（新開、回頭救、兩個 repo 輪流）、前三名 repo 的旅程。
+commit 數、活躍天數、增刪行數、24×7 時段直方圖、第 1 與第 42 個 commit 的時間、語言佔比（前 12）、語言數與熵、午夜後比例、burstiness、fix 與 revert 次數、各時區的 commit 數、依時間序的時區變化次數、半小時分布（48 格）、session 特徵（爆發、跨午夜、最長、週末比例、跨日爆發、平日白天最長）、每週 commit 數（53 格）、repo 計數（新開、回頭救、兩個 repo 輪流的比例與依時間序的切換次數）、前三名 repo 的旅程。
+
+force push 不計數（G1 決議 2）：key 14 退役，永不再用。地點、感情狀態等判定需要的特徵值都由 collector 算好，門檻在 A4a／B3。
 
 commit message 本身不進 payload；collector 只用白名單字算出 `fixes` 這類次數。
 
@@ -53,7 +55,7 @@ commit message 本身不進 payload；collector 只用白名單字算出 `fixes`
 
 ### 4 semantic（需要 agent 判讀）
 
-生氣理由分布、生氣訊息的 24 小時分布、理由 × 6 個 4 小時時段的交叉表、七種協作型態分布、問題類型分布、三句評語、agent 對 F 與 J 兩軸的判讀、三個任務的樣本數、canary 正確率（低於 800‰ finalize 會拒絕）。
+生氣理由分布、生氣訊息的 24 小時分布、理由 × 6 個 4 小時時段的交叉表、七種協作型態分布、問題類型分布、0–3 句評語（agent 寫 3 句，finalize 會剔除不合格的）、agent 對 F 與 J 兩軸的判讀、三個任務的樣本數、canary 正確率（低於 800‰ finalize 會拒絕）。
 
 分布都是**樣本內**的次數（生氣約 100 則、session 約 30 個、問句約 120 則），網站算比例時用樣本數當分母，不要外推成全年次數。
 
@@ -76,6 +78,8 @@ hash     = HMAC-SHA256(key = salt, msg = identity) 的前 6 bytes，big-endian �
 
 salt 依 nonce 而變，所以不同人、不同次產生的字串無法互相比對同一個 repo。
 
+**nonce 至少 8 位隨機數字**（prompt 產生器的規則；PLAN 範例的 `4213` 只是示意）。4 位數只有一萬種可能，任何人都能窮舉 salt 去猜私人 repo 名稱。schema 的範圍維持 0..4294967295，不另外強制位數，舊字串照樣能解。
+
 ## JSON 表示法（fixture 與除錯用）
 
 fixture 的 `payload.json` 是 CBOR 的 JSON 鏡像：
@@ -87,9 +91,9 @@ fixture 的 `payload.json` 是 CBOR 的 JSON 鏡像：
 驗證器：`packages/model/fixtures/validate.ts`。除了型別與範圍，還檢查這些跨欄位規則：
 
 - `meta[5]` 等於實際出現的模組 key，且遞增。
-- git：時段直方圖與每週陣列的總和 = commit 數；語言佔比總和 ≤ 1000；commit 數 < 42 時 `commit42` 必為 null，反之必不為 null。
+- git：時段直方圖與每週陣列的總和 = commit 數；半小時分布每兩格的和 = 直方圖該小時的總和；跨日爆發 ≤ 爆發；平日白天最長 ≤ 最長；只有一個時區時時區變化必為 0；不能出現退役的 key 14；語言佔比總和 ≤ 1000；commit 數 < 42 時 `commit42` 必為 null，反之必不為 null。
 - agent：時段直方圖總和 = `messages`；各 agent 回覆數總和 = `replies`、session 總和 = `sessions`；`message42` 規則同上。
-- semantic：需要 agent 模組，`meta[1]` 不能是 0；各分布總和 = 對應樣本數；生氣時段總和 = 非 OTHER 的生氣數；交叉表每列總和 = 該理由次數；評語 ≤ 40 grapheme，不含 URL、email 或路徑。
+- semantic：需要 agent 模組，`meta[1]` 不能是 0；各分布總和 = 對應樣本數；生氣時段總和 = 非 OTHER 的生氣數；交叉表每列總和 = 該理由次數；評語 0–3 句，每句 ≤ 40 grapheme，不含 URL、email 或路徑。
 - leaks：各列次數總和 = `total`。
 
 ## 版本與相容

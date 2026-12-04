@@ -339,21 +339,31 @@ export interface TimeMachineVM {
 
 /** The six celebrity features; names match packages/content/data/celebrities.json `scores`. */
 export type CelebrityFeature = 'night' | 'burst' | 'volume' | 'iterate' | 'breadth' | 'collab'
-export const CELEBRITY_FEATURES = ['night', 'burst', 'volume', 'iterate', 'breadth', 'collab'] as const
+export const CELEBRITY_FEATURES = [
+  'night',
+  'burst',
+  'volume',
+  'iterate',
+  'breadth',
+  'collab',
+] as const
 
-/** Five-level score 1..5, or null when unknown (no source found, or no data on the user side). */
+/** Five-level score: integer 1..5, or null when unknown (no sourced evidence). */
 export type FeatureScore = 1 | 2 | 3 | 4 | 5 | null
-/** Six scores; null dimensions are skipped by the matcher. */
+/** Six scores. In matching a null is mean-imputed: it counts as z = 0. */
 export type FeatureScores = Record<CelebrityFeature, FeatureScore>
 
 /**
- * A reason on the A card / story 1.10. Only features where BOTH the user and the celebrity
- * have a score can be reasons, so `feature` never refers to a null dimension.
+ * A reason on the A card / story 1.10. Eligible features are known (non-null) for the
+ * celebrity AND have z(u,j)·z(c,j) > 0; the top two by that contribution are used, fewer if
+ * fewer qualify. A null celebrity feature is therefore never a reason.
  */
 export interface CelebrityReason {
   feature: CelebrityFeature
-  /** Shared direction: both z-scores high or both low. */
+  /** Shared direction: both z-scores above the mean ('high') or both below ('low'). */
   direction: 'high' | 'low'
+  /** z(u,j)·z(c,j), > 0. */
+  contribution: number
 }
 
 export interface CelebrityMatch {
@@ -362,14 +372,12 @@ export interface CelebrityMatch {
   field: string
   era: string
   /**
-   * Cosine similarity over the dimensions both sides have, mapped to 0..1000 ("87%").
-   * Requires at least 3 shared dimensions; otherwise the celebrity is not ranked.
+   * Mean-impute cosine over all six dimensions (a null on either side counts as z = 0),
+   * mapped to 0..1000 for display ("87%"). Ranking ties break by celebrity id ascending.
    */
   similarity: Permille
-  /** Dimensions used for this pair (non-null on both sides). */
-  dimensions: CelebrityFeature[]
-  /** The two shared dimensions with the largest z(u,j)·z(c,j). */
-  reasons: [CelebrityReason, CelebrityReason]
+  /** 0..2 reasons, descending by contribution (see CelebrityReason). */
+  reasons: CelebrityReason[]
   /** Sourced anecdote id from the celebrity table. */
   anecdoteId: string
 }
@@ -377,7 +385,7 @@ export interface CelebrityMatch {
 export interface CelebrityMatchVM {
   /**
    * User raw features (data-matrix rows M-G10, M-G11, M-G1, M-G12/M-G13, M-G9, M-H6);
-   * `collab` is null without GitHub.
+   * `collab` is null without GitHub and is then mean-imputed (z = 0) like a celebrity null.
    */
   raw: Record<CelebrityFeature, number | null>
   /** User five-level scores after calibration; null where raw is null. */
@@ -437,8 +445,7 @@ export interface MostlyHarmlessVM {
  * (0 = 3:0 low, 1 = 2:1, 2 = 1:2, 3 = 0:3 high). Draw quiz steps at 125/375/625/875‰.
  */
 export type AxisPosition =
-  | { kind: 'data'; permille: Permille }
-  | { kind: 'quiz'; highVotes: 0 | 1 | 2 | 3 }
+  { kind: 'data'; permille: Permille } | { kind: 'quiz'; highVotes: 0 | 1 | 2 | 3 }
 
 export interface AxisVM {
   axis: AxisKey
@@ -506,8 +513,11 @@ export interface BringYourQuestionVM {
 /** Everything every story and card needs, grouped by story. */
 export interface ViewModel {
   meta: ViewModelMeta
-  /** seconds = meta.collectSeconds, or 30 with source 'default' when there is none. */
-  'prologue-computing': Section<{ seconds: number; source: 'collector' | 'default' }>
+  /**
+   * seconds = meta.collectSeconds; null when the field is absent, and the prologue then shows
+   * the no-number fallback line (act1.etaDoneFallback). >= 600 s is shown in minutes.
+   */
+  'prologue-computing': Section<{ seconds: number | null }>
   'first-answer': Section<FirstAnswerVM>
   'year-in-answers': Section<YearInAnswersVM>
   'universe-composition': Section<UniverseCompositionVM>
@@ -542,8 +552,8 @@ export interface CardsVM {
   A: Section<{
     celebrity: { name: string; field: string; era: string }
     similarity: Permille
-    /** Never a null dimension (see CelebrityReason). */
-    reasons: [CelebrityReason, CelebrityReason]
+    /** 0..2 reasons; never a feature unknown for the celebrity (see CelebrityReason). */
+    reasons: CelebrityReason[]
     commits: number
     topLanguage: { name: string; share: Permille } | null
     lateNight: Permille
@@ -706,7 +716,11 @@ export type TwinState =
   | { status: 'declined' }
   | { status: 'joining' }
   | { status: 'waiting'; id: string }
-  | { status: 'matched'; id: string; match: { city: string; giftCommand: number; similarity: Permille } }
+  | {
+      status: 'matched'
+      id: string
+      match: { city: string; giftCommand: number; similarity: Permille }
+    }
   | { status: 'error'; problem: string }
 
 /** What stories may use beyond the ViewModel. Read-only state plus a few actions. */

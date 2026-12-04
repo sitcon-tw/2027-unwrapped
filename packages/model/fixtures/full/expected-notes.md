@@ -32,4 +32,4 @@
 
 ## 預期 story
 
-21 個全部可用。`universe-twin` 取決於後端 `features.twins`；後端離線時跳過（`backend-unavailable`）。
+21 個全部可用，不播 2.0。`coding-place` 取決於 A4a 門檻。`universe-twin` 取決於後端 `features.twins` 與使用者是否拒絕過；後端離線時跳過（`backend-unavailable`）。

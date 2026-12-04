@@ -873,10 +873,16 @@ components:
           description: codes.json `question` id, null without semantic data.
     GroupJoined:
       type: object
-      required: [code, delete_token]
+      required: [code, members]
       properties:
         code: { $ref: '#/components/schemas/GroupCode' }
-        delete_token: { $ref: '#/components/schemas/DeleteToken' }
+        members:
+          type: integer
+          minimum: 1
+          description: Current member count, shown to the joiner as "{count} / 10". Only members learn it; GET stays 404 under 10.
+        delete_token:
+          $ref: '#/components/schemas/DeleteToken'
+          description: Present on 201 (first join) only.
     GroupAggregate:
       type: object
       required: [code, name, members, personas, commits, question_types]
@@ -945,8 +951,12 @@ components:
         created_at: { type: string, format: date-time }
     ModerationPage:
       type: object
-      required: [items, next_cursor]
+      required: [items, next_cursor, total]
       properties:
+        total:
+          type: integer
+          minimum: 0
+          description: Number of questions with the requested status ("待審 {count}").
         items:
           type: array
           items: { $ref: '#/components/schemas/ModerationItem' }
