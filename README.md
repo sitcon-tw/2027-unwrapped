@@ -27,8 +27,8 @@ pnpm exec playwright install chromium webkit   # once, for browser tests
 
 cp .env.example .env
 docker compose up -d db          # Postgres 17; set DB_PORT if 5432 is taken
-cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-cargo run -p unwrapped-api       # http://localhost:8080/v1/health
+scripts/cargo.sh fmt --check && scripts/cargo.sh clippy --all-targets -- -D warnings && scripts/cargo.sh test   # resource-limited; never call cargo directly
+scripts/cargo.sh run -p unwrapped-api       # http://localhost:8080/v1/health
 ```
 
 If WebKit's system libraries are missing locally, `PW_IPHONE_ENGINE=chromium pnpm --filter web e2e` runs the iPhone 15 profile on Chromium. CI runs it on WebKit.

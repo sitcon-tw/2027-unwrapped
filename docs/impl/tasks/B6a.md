@@ -1,5 +1,7 @@
 # B6a 伺服器產圖：README 卡、OG、短網址落地頁
 
+> Rust 指令一律用 `scripts/cargo.sh`（見 docs/impl/README.md §2），不要直接呼叫 cargo。
+
 - **Deps**：A3
 - **先讀**：
   - `docs/impl/README.md`

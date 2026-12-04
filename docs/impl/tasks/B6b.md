@@ -1,5 +1,7 @@
 # B6b 宇宙雙胞胎、社群卡、問題牆、purge
 
+> Rust 指令一律用 `scripts/cargo.sh`（見 docs/impl/README.md §2），不要直接呼叫 cargo。
+
 - **Deps**：A3
 - **先讀**：
   - `docs/impl/README.md`

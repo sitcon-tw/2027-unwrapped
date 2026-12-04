@@ -1,0 +1,13 @@
+# Keep builds light: the dev machine has little RAM and several agents compile
+# in parallel. Prefer scripts/cargo.sh, which also caps memory and CPU.
+[build]
+jobs = 2
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.test]
+debug = "line-tables-only"
