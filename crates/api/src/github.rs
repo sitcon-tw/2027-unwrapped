@@ -21,7 +21,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 use crate::config::GithubConfig;
 use crate::core::delete_token::authorization_credentials;
-use crate::error::{ApiError, ApiJson, FieldError, Problem};
+use crate::error::{ApiError, ApiJson, FieldError, Problem, SimpleJson};
 use crate::middleware::rate_limited;
 
 const USER_AGENT: &str = concat!("sitcon-unwrapped-api/", env!("CARGO_PKG_VERSION"));
@@ -260,7 +260,7 @@ async fn exchange_token(
     path = "/github/revoke",
     operation_id = "revokeGithubToken",
     tag = "core",
-    request_body = GithubRevokeRequest,
+    request_body(content((GithubRevokeRequest = "application/json"), (GithubRevokeRequest = "text/plain"))),
     responses(
         (status = 204, description = "Revoked (or already invalid).", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
@@ -271,10 +271,10 @@ async fn exchange_token(
 )]
 async fn revoke_token(
     State(state): State<AppState>,
-    body: Result<ApiJson<GithubRevokeRequest>, ApiError>,
+    body: Result<SimpleJson<GithubRevokeRequest>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
     let gh = github_config(&state)?;
-    let ApiJson(req) = body?;
+    let SimpleJson(req) = body?;
     if req.token.is_empty() || req.token.len() > 256 || !no_control_chars(&req.token) {
         return Err(ApiError::invalid_fields(vec![field(
             "/token",

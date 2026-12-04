@@ -935,9 +935,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
+    /** @description The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight. Same validation; a malformed body is 400. */
     requestBody: {
       content: {
         'application/json': components['schemas']['GithubRevokeRequest']
+        'text/plain': components['schemas']['GithubRevokeRequest']
       }
     }
     responses: {
@@ -1417,9 +1419,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
+    /** @description The same JSON as `application/json` or as `text/plain;charset=UTF-8`. text/plain is CORS-safelisted, so a `fetch(..., {keepalive: true})` on pagehide needs no preflight. Same validation; a malformed body is 400. */
     requestBody: {
       content: {
         'application/json': components['schemas']['EventIn']
+        'text/plain': components['schemas']['EventIn']
       }
     }
     responses: {

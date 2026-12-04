@@ -185,9 +185,10 @@ async fn malformed_json_is_a_problem() {
     )
     .await;
 
-    let req = Request::post("/v1/github/revoke")
+    // Wrong content type. (revoke and events accept text/plain on purpose; token does not.)
+    let req = Request::post("/v1/github/token")
         .header("content-type", "text/plain")
-        .body(Body::from(r#"{"token":"x"}"#))
+        .body(Body::from(r#"{"code":"x"}"#))
         .unwrap();
     assert_problem(
         send(&router, req).await,

@@ -65,6 +65,15 @@ Every other operation uses the numbers in the contract's `x-rate-limit`.
 Both `detail` texts are meant to be shown to the user as is. There is no per-submitter cap:
 submitting needs no credential, so two submissions cannot be linked to one person.
 
+## Bodies without a CORS preflight
+
+`POST /v1/github/revoke` and `POST /v1/events` also accept their JSON body with
+`Content-Type: text/plain;charset=UTF-8` (or plain `text/plain`). The body is parsed as the
+same JSON with the same validation, and a malformed body is 400. `text/plain` is a
+CORS-safelisted content type, so the browser sends these as simple requests with no
+preflight; that keeps `fetch(..., {keepalive: true})` on `pagehide` reliable. Any other
+charset is refused, and `application/json` keeps working. Every other endpoint is JSON only.
+
 ## CORS origin patterns
 
 `CORS_ALLOWED_ORIGIN_PATTERNS` entries are refused when the fixed part right after the last
