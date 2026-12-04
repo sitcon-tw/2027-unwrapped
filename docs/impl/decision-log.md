@@ -116,3 +116,4 @@
   - README 卡嚴格照 storyboard，只放類型、名人、評語（可關）與「SITCON 2027 · 3.13」；OG 圖才放完整的活動資訊。
   - 字型使用官方的 NotoSansTC[wght].ttf（約 12MB，授權 OFL），直接放進 git。
   - LOGO 暫時以文字字標呈現，等最佳化過的 KV 素材到位後再替換（需要使用者提供 KV 檔）。
+- **整個 app 只有一個宇宙**：`apps/web/src/universe/host.tsx` 在 root-route 只 mount 一次，各頁面透過 `useUniverse()` 切換場景。資料頁到序幕的交棒是全站最關鍵的轉場，第二個 canvas 會造成硬切，所以由 C1 負責建立 host，C2a 的 `/story` 改用它。
