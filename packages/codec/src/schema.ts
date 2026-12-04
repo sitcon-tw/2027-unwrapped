@@ -232,12 +232,18 @@ export interface GitRepos {
   [GitReposKey.switches]: Uint
 }
 
-/** One of the top-3 repos by commits: `[hash, firstDay, hottestMonth, longestStreakDays, commits]`. */
+/**
+ * One of the top-3 repos by commits:
+ * `[hash, firstDay, hottestMonth, longestStreakDays, streakStart, commits]`.
+ * The longest streak is the longest run of consecutive local days with commits (earliest on
+ * ties); it ends on `streakStart + longestStreak - 1`.
+ */
 export type RepoJourney = readonly [
   hash: RepoHash,
   firstDay: Day,
   hottestMonth: Month,
   longestStreak: Uint,
+  streakStart: Day,
   commits: Uint,
 ]
 

@@ -278,7 +278,10 @@ export interface RepoJourneyVM {
   name: string | null
   firstDay: IsoDate
   hottestMonth: number
+  /** Longest run of consecutive days with commits; the bold segment on the timeline. */
   longestStreak: number
+  /** First and last day of that run (last = start + longestStreak - 1). */
+  streak: DateRange
   commits: number
 }
 export interface AnswerJourneysVM {
