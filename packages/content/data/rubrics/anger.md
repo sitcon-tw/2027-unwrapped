@@ -1,6 +1,6 @@
 # Rubric：生氣理由（anger）
 
-版本 1。任務 `anger`：collector 用詞庫與啟發式規則預篩出約 100 則「疑似不滿」的訊息，你替每一則判一個理由代碼。
+版本 2。任務 `anger`：collector 用詞庫與啟發式規則預篩出約 100 則「疑似不滿」的訊息，你替每一則判一個理由代碼。
 
 ## 你會拿到什麼
 
@@ -10,43 +10,46 @@
 
 ## 輸出
 
-- 每個 id 剛好一個代碼，代碼只能是下表的 `code` 字串（對應 `packages/codec/dict/codes.json` 的 `anger`）。
+- 每個 id 剛好一個代碼，代碼只能是下表的 `code` 字串（對應 `packages/codec/dict/codes.json` 的 `anger`，版本 3）。
 - 不要引用原文，不要寫理由，不要輸出任何代碼以外的字。
 
 ## 判讀步驟
 
 1. 這則訊息真的在對 agent 表達不滿嗎？玩笑、對自己或對第三方（同事、CI、套件）的抱怨、單純的指令 → `OTHER`。
-2. 不滿的原因是下表哪一個？依「優先順序」由上往下，第一個符合的就是答案。
+2. 不滿的原因是下表哪一個？依「優先順序」由上往下，第一個符合的就是答案。容易混淆的三組看下一節的界線。
 3. 一則訊息有兩個理由時，選訊息裡**最先說出口**的那個；分不出先後就依優先順序。
 4. 拿不定主意時選 `OTHER`。寧可少判，不要硬判。
 
 ## 代碼
 
-優先順序由上往下。「顯示短句」是畫面上 story 2.2 的文案（copy deck `packages/content/copy/act2.ts`），以 copy deck 為準；這裡只是對照。
+一個代碼 = 一句顯示文案 = 一個類別。顯示文案在 copy deck（`packages/content/copy/act2.ts`），對照表在 `packages/content/data/anger-copy.json`。
 
-| 優先 | code            | id  | 定義                                                                       | 正例                                                     | 反例（應判成）                                          | 顯示短句（copy key）                    |
-| ---- | --------------- | --- | -------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
-| 1    | `MADE_IT_UP`    | 5   | agent 編造不存在的 API、函式、檔案、參數、套件版本或文件內容               | 「這個 API 根本不存在」「哪來的 `--fast` 參數」          | 「這個函式我們已經刪了」（使用者自己的變更，`OTHER`）   | `act2.angerMadeUp`「這不存在吧」        |
-| 2    | `IGNORED_RULES` | 6   | agent 違反使用者**先前明講**的規則或限制（風格、禁用的套件、不准動的檔案） | 「我說過不要用 any」「都講了不要裝新套件」               | 「不要用 any」（第一次說，沒有「說過」的意思，`OTHER`） | （copy deck 無對應）                    |
-| 3    | `I_DIDNT_ASK`   | 1   | agent 改了、加了或刪了使用者沒要求的東西                                   | 「我沒叫你改那個」「誰叫你動 ⟦path⟧ 的」「不要亂加東西」 | 「不要改那個」（事前提醒，沒有已發生的越界，`OTHER`）   | `act2.angerUnchanged`「我沒叫你改那個」 |
-| 4    | `LAZY`          | 7   | agent 偷懶：留 TODO、寫假的實作、刪掉或跳過測試讓它通過、只做一半就說完成  | 「不要把測試刪掉讓它過」「你只寫了 TODO」                | 「測試還是失敗」（沒有偷懶的指控，`STILL_BROKEN`）      | （copy deck 無對應）                    |
-| 5    | `SAME_MISTAKE`  | 4   | 同一個錯誤 agent 犯了第二次以上；訊息明確指出「又／剛剛也／第 N 次」       | 「你剛剛也是這樣錯」「第三次了，又是同一個 import」      | 「又壞了」（只說壞了，沒說是同一個錯，`STILL_BROKEN`）  | （copy deck 無對應）                    |
-| 6    | `STILL_BROKEN`  | 3   | agent 說修好或完成了，實際上還是壞的                                       | 「還是壞的啊」「又壞了」「你說好了，可是 ⟦log⟧」         | 「這裡壞了，幫我看」（第一次回報問題，`OTHER`）         | `act2.angerBrokeAgain`「又壞了」        |
-| 7    | `MISUNDERSTOOD` | 2   | agent 誤會需求，做的方向不是使用者要的                                     | 「我不是這個意思」「你沒看懂，我要的是排序不是篩選」     | 「我們換個做法」（使用者自己改主意，`OTHER`）           | `act2.angerMisread`「你沒看懂我的意思」 |
-| 8    | `TOO_WORDY`     | 8   | 嫌 agent 回覆太長、解釋太多、廢話多                                        | 「講重點就好」「不用解釋，直接給 code」                  | 「解釋一下這段」（要求解釋，`OTHER`）                   | （copy deck 無對應）                    |
-| 9    | `OTHER`         | 0   | 不是在對 agent 生氣，或理由不在上表                                        | 「CI 又掛了，煩」「哈哈哈你好笨」（玩笑）「太慢了」      | —                                                       | —                                       |
+| 優先 | code            | id  | 定義                                                                       | 正例                                                          | 反例（應判成）                                                    | 顯示文案（copy key）     |
+| ---- | --------------- | --- | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------ |
+| 1    | `MADE_IT_UP`    | 5   | agent 編造**不存在**的東西：API、函式、檔案、參數、套件版本、文件內容      | 「這個 API 根本不存在」「哪來的 `--fast` 參數」               | 「你剛剛說有這個參數，現在又說沒有」（前後矛盾，`CONTRADICT`）    | `act2.angerMadeUp`       |
+| 2    | `CONTRADICT`    | 9   | agent **推翻自己先前的說法**：前後兩次的說明、建議或判斷互相衝突           | 「你剛剛不是這樣說的」「上一輪說要用 A，現在又說 B 比較好？」 | 「你說修好了，結果還是壞的」（說法 vs. 實際結果，`STILL_BROKEN`） | `act2.angerContradict`   |
+| 3    | `IGNORED_RULES` | 6   | agent 違反使用者**明講過**的指示或規則（先前的訊息、規則檔、一開始的限制） | 「我說過不要用 any」「都講了不准動 migration」                | 「誰叫你改 README」（沒有事先講過的規則，`I_DIDNT_ASK`）          | `act2.angerIgnoredRules` |
+| 4    | `I_DIDNT_ASK`   | 1   | 超出要求的範圍：改了、加了或刪了沒人要它動的東西                           | 「我沒叫你改那個」「不要亂加東西」「誰叫你順便重構的」        | 「不要改那個」（事前提醒，尚未越界，`OTHER`）                     | `act2.angerUnchanged`    |
+| 5    | `LAZY`          | 7   | 偷懶：留 TODO、寫假實作、刪掉或跳過測試讓它通過、只做一半就說完成          | 「不要把測試刪掉讓它過」「你只寫了 TODO」                     | 「測試還是失敗」（沒有偷懶的指控，`STILL_BROKEN`）                | `act2.angerLazy`         |
+| 6    | `SAME_MISTAKE`  | 4   | **重複先前犯過的錯**：使用者指出這次的錯和之前某次是同一種錯               | 「你剛剛也是這樣錯」「第三次了，又漏 await」                  | 「又壞了」（只說還沒好，沒說是同一種錯，`STILL_BROKEN`）          | `act2.angerSameMistake`  |
+| 7    | `STILL_BROKEN`  | 3   | agent **聲稱修好或完成，其實沒有**                                         | 「還是壞的啊」「又壞了」「你說全部通過，可是 ⟦log⟧」          | 「這裡壞了，幫我看」（第一次回報問題，`OTHER`）                   | `act2.angerBrokeAgain`   |
+| 8    | `MISUNDERSTOOD` | 2   | 誤會需求，做的方向不是使用者要的                                           | 「我不是這個意思」「我要的是排序不是篩選」                    | 「我們換個做法」（使用者自己改主意，`OTHER`）                     | `act2.angerMisread`      |
+| 9    | `JUST_DO_IT`    | 10  | agent 一直問、一直確認、要許可，不直接動手                                 | 「不要問，直接做」「不用每一步都問我」                        | 「先問我再改」（使用者要求它問，`OTHER`）                         | `act2.angerJustDoIt`     |
+| 10   | `TOO_WORDY`     | 8   | 嫌回覆太長、解釋太多                                                       | 「講重點」「不用解釋，直接給 code」                           | 「解釋一下這段」（要求解釋，`OTHER`）                             | `act2.angerTooWordy`     |
+| 11   | `TOO_SLOW`      | 11  | 嫌 agent 太慢：回應慢、跑太久、繞太多步                                    | 「太慢了」「跑了十分鐘還沒好」                                | 「CI 好慢」（對 CI 不是對 agent，`OTHER`）                        | `act2.angerTooSlow`      |
+| 12   | `OTHER`         | 0   | 不是在對 agent 生氣，或理由不在上表                                        | 「CI 又掛了，煩」「哈哈哈你好笨」（玩笑）                     | —                                                                 | —                        |
 
-### 和 copy deck 的差異（給 coordinator）
+## 容易混淆的三組
 
-copy deck 有 8 句生氣文案，codes.json 有 8 個非 OTHER 代碼，但只有 5 組對得上：
-
-- 對得上：`I_DIDNT_ASK`↔`angerUnchanged`、`MISUNDERSTOOD`↔`angerMisread`、`STILL_BROKEN`↔`angerBrokeAgain`、`MADE_IT_UP`↔`angerMadeUp`；`angerOverreach`「不要亂加東西」在本 rubric 併入 `I_DIDNT_ASK`。
-- 只有代碼沒有文案：`SAME_MISTAKE`、`IGNORED_RULES`、`LAZY`、`TOO_WORDY`。
-- 只有文案沒有代碼：`angerContradict`「你剛剛不是這樣說的」、`angerJustDoIt`「不要問，直接做」、`angerTooSlow`「太慢了」。在補上代碼之前，這三類一律判 `OTHER`。
+| 這兩類                                     | 問自己                                                           | 判法                                                                                                                                                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STILL_BROKEN`（3）vs. `SAME_MISTAKE`（4） | 使用者是在說「**還沒修好**」，還是在說「**又犯了之前那種錯**」？ | 原本的問題沒解決、只是 agent 說好了 → `STILL_BROKEN`。使用者點名這次的錯和**之前某一次**是同一種（「剛剛也」「第 N 次」「又漏了 X」），即使在不同地方 → `SAME_MISTAKE`。只有「又壞了」而沒說是哪種錯 → `STILL_BROKEN`。 |
+| `I_DIDNT_ASK`（1）vs. `IGNORED_RULES`（6） | 越界的那件事，使用者**事先明講過**不准嗎？                       | 有（「我說過」「規則寫了」「一開始就講了」）→ `IGNORED_RULES`。沒有，只是做了沒被要求的事 → `I_DIDNT_ASK`。                                                                                                             |
+| `MADE_IT_UP`（5）vs. `CONTRADICT`（9）     | 使用者在指出「**這東西不存在**」，還是「**你前後說法不一**」？   | 指出東西不存在、是編的 → `MADE_IT_UP`。比較 agent 自己的兩個說法，說它翻盤 → `CONTRADICT`。agent 的說法和實際執行結果不符（「你說會過，結果失敗」）兩者都不是 → `STILL_BROKEN`。                                        |
 
 ## Canary
 
-collector 會把下面的訊息混進任務檔，答案已知。判錯太多（正確率 < 80%）finalize 會拒絕整份標籤。每個代碼至少 3 則。
+collector 會把下面的訊息混進任務檔，答案已知。判錯太多（正確率 < 80%）finalize 會拒絕整份標籤。每個代碼至少 3 則；c37 之後是三組界線的對照題。
 
 ```json canaries
 [
@@ -80,6 +83,21 @@ collector 會把下面的訊息混進任務檔，答案已知。判錯太多（�
   { "id": "anger-c24", "text": "太長了，三行以內回答", "code": "TOO_WORDY" },
   { "id": "anger-c25", "text": "CI 又掛了，今天好煩", "code": "OTHER" },
   { "id": "anger-c26", "text": "哈哈哈你好笨，不過這樣也行", "code": "OTHER" },
-  { "id": "anger-c27", "text": "同事的 PR 又把 main 弄壞了", "code": "OTHER" }
+  { "id": "anger-c27", "text": "同事的 PR 又把 main 弄壞了", "code": "OTHER" },
+  { "id": "anger-c28", "text": "你剛剛不是這樣說的", "code": "CONTRADICT" },
+  { "id": "anger-c29", "text": "上一輪說要用 A，現在又說 B 比較好？", "code": "CONTRADICT" },
+  { "id": "anger-c30", "text": "你一下說要 await 一下說不用，到底哪個", "code": "CONTRADICT" },
+  { "id": "anger-c31", "text": "不要問，直接做", "code": "JUST_DO_IT" },
+  { "id": "anger-c32", "text": "不用每一步都問我要不要繼續", "code": "JUST_DO_IT" },
+  { "id": "anger-c33", "text": "你問第五次了，照你的計畫改就好", "code": "JUST_DO_IT" },
+  { "id": "anger-c34", "text": "太慢了", "code": "TOO_SLOW" },
+  { "id": "anger-c35", "text": "跑了十分鐘還沒好，你在幹嘛", "code": "TOO_SLOW" },
+  { "id": "anger-c36", "text": "改一行字要繞這麼多步，好慢", "code": "TOO_SLOW" },
+  { "id": "anger-c37", "text": "又漏了 null check，跟上次一模一樣", "code": "SAME_MISTAKE" },
+  { "id": "anger-c38", "text": "你說好了，但頁面還是白的", "code": "STILL_BROKEN" },
+  { "id": "anger-c39", "text": "我明明說過只能改 ⟦path⟧", "code": "IGNORED_RULES" },
+  { "id": "anger-c40", "text": "我只要你改顏色，你怎麼連 layout 都動了", "code": "I_DIDNT_ASK" },
+  { "id": "anger-c41", "text": "useFoo 這個 hook 根本沒有，你自己生出來的", "code": "MADE_IT_UP" },
+  { "id": "anger-c42", "text": "前面你說這個 hook 存在，現在又說要自己寫？", "code": "CONTRADICT" }
 ]
 ```
