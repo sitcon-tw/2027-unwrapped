@@ -142,15 +142,15 @@ async fn token_exchange_validates_before_calling_github() {
     let router = common::router(github_config(&gh.uri()));
     let cases = [
         (
-            json!({"code": "", "code_verifier": VERIFIER, "redirect_uri": "http://x.test/a"}),
+            json!({"code": "", "code_verifier": VERIFIER, "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code",
         ),
         (
-            json!({"code": "c", "code_verifier": "short", "redirect_uri": "http://x.test/a"}),
+            json!({"code": "c", "code_verifier": "short", "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code_verifier",
         ),
         (
-            json!({"code": "c", "code_verifier": format!("{VERIFIER}!"), "redirect_uri": "http://x.test/a"}),
+            json!({"code": "c", "code_verifier": format!("{VERIFIER}!"), "redirect_uri": "http://localhost:5173/auth/github"}),
             "/code_verifier",
         ),
         (
