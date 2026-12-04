@@ -90,7 +90,12 @@ test.describe('StoryPlayer', () => {
     const { width } = await size(page)
     await page.mouse.move(width / 2, 300)
     await page.mouse.down()
-    await page.mouse.move(width / 2, 360, { steps: 10 })
+    // A slow drag in real time (about 0.2px/ms): Playwright's own `steps` fire
+    // back to back, which reads as a flick and would close the player.
+    for (let y = 306; y <= 360; y += 6) {
+      await page.mouse.move(width / 2, y)
+      await page.waitForTimeout(30)
+    }
     await page.clock.runFor(200)
     await page.mouse.up()
     await page.clock.runFor(500)
@@ -150,10 +155,16 @@ test.describe('StoryPlayer', () => {
     await page.clock.runFor(7100 + 1700)
     await expect(player(page)).toHaveAttribute('data-item', 'anger-reasons')
     await expect(player(page)).toHaveAttribute('data-waiting', 'true')
-    await page.clock.runFor(20_000)
+    // The bar holds still while the question is read, then breathes after 8s unanswered.
+    await page.clock.runFor(5000)
+    await expect(player(page)).not.toHaveAttribute('data-breathing')
+    await page.clock.runFor(4000)
+    await expect(player(page)).toHaveAttribute('data-breathing', 'true')
+    await page.clock.runFor(11_000)
     expect(await item(page)).toBe('anger-reasons')
     await page.getByRole('radio', { name: 'I did not ask you to change that' }).click()
     await expect(player(page)).not.toHaveAttribute('data-waiting')
+    await expect(player(page)).not.toHaveAttribute('data-breathing')
     await page.clock.runFor(4500)
     // Past the last story the lab closes the player.
     await expect(player(page)).toHaveCount(0)

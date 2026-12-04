@@ -58,3 +58,25 @@
   - 外部 PR 的定義是 `is:pr author:X -user:X`，算 merge 數時再加 `is:merged`。組織 repo 也算外部貢獻，這符合「開源貢獻」的精神。
   - `StoryServices`（雙胞胎的 API 與狀態）由 B8 負責；app 啟動時的初始化也由 B8 接上。
   - GTM 的 id 從 `config.json` 的 `gtmId` 讀，沒有這個欄位就不載入 GTM。
+- **StoryPlayer（B2）的 11 項決定**：
+  - 9 項接受，其中包括：往回翻時跳過換幕卡；手機比例比 9:16 更窄長時，stories 填滿整個螢幕，和 IG 一樣；不做 focus trap。
+  - 第 2 項改回 storyboard 的設計：互動頁等待超過 8 秒才讓進度條開始呼吸。先讓人讀題，不催促。
+  - 第 5 項加上 `StoryProps.active`：下一張 story 會先在背景 mount 以預熱，副作用只能在 `active` 時啟動。
+- **`/story` 路由的整合交給 C2a**：VM（B3）、services（B8）、宇宙（B1）與 registry 由它接起來。
+- **宇宙渲染器（B1）合併**：結構與 VI 相符，但比 CONCEPT 暗、平。
+  - 調校方向：色階的峰值要到 Starlight Cream（黑洞內緣、行星地平線、星雲核心），halftone 底下加一層同色的柔光，空心圈出現在中密度區域。
+  - 補上 UniverseScene 的 `litRatio`：故事 1.2 的 commit 粒子要和 count-up 同步點亮。另補 `focus`、`vortexSpeed`。
+  - Reduced motion 下換場改成兩張靜態畫面的 crossfade。
+  - Signal Pink 以 HEX `#FF82C0` 為準（PDF 的 RGB 欄是筆誤）。
+- **手勢速度**：放開時的速度只看最後約 100ms 的移動；手指停住後再放開就是 0，和原生的 sheet、stories 一致。
+- **view-model（B3）8 項全部接受**：
+  - 資料期間取訊息最多的那個 agent。
+  - 相似度顯示為 500 + 500·cos（暫定，D1 會校準）。
+  - 技術年齡的「凶手」依資料表計算，`full` fixture 算出 Python 與 make（PLAN 的 make、vim 只是示意）。
+  - 行動呼籲以 2027-01-16 00:00（台北時間）為切換點。
+  - 生氣高峰的倍率，以 10–18 點為白天基準。
+  - 問卷答案的 key 是題號 1–12（從 1 起算），選項 a–d。
+  - codec 的 parity 測試改成「同一個函式」的守門測試。
+- **重型 JS 指令也要限制資源**：全 repo 的 type-aware lint 峰值約 1.6GB。新增 `scripts/heavy.sh`：用全機共用的鎖排隊、記憶體上限 3G、Node heap 上限 2G、nice。開發中只跑自己路徑的檢查，全 repo 的指令最後透過 heavy.sh 跑一次。
+- **宇宙雙胞胎的城市清單**：台灣 22 個縣市（ISO 3166-2:TW 代碼），加上 `OVS`（海外），放在共用的 `packages/content/data/cities.json`。後端用 include_str! 嵌入並驗證，前端的選單也讀同一份，避免兩邊不一致。未勾選 18+ 時回 422（以契約為準）。
+- **宇宙渲染器調校後合併**：C 已經有黑洞內緣的白熱亮帶，以及往粉、紫漸變的光暈；A 有奶油色的地平線亮帶和明亮的星雲柱，視覺上符合 KV。剩下的差異（星雲是圓形而非長條、B 的星雲範圍偏寬）留到 G4 的設計審查。

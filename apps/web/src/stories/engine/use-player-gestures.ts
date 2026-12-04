@@ -10,6 +10,9 @@ import {
   isTextEntry,
   lockAxis,
   OWN_POINTER_SELECTOR,
+  type PointerSample,
+  pushSample,
+  releaseVelocity,
   shouldDismiss,
   swipeOutcome,
   tapZone,
@@ -46,11 +49,8 @@ interface Track {
   x0: number
   y0: number
   t0: number
-  lastX: number
-  lastY: number
-  lastT: number
-  vx: number
-  vy: number
+  /** Recent pointer positions, for the release velocity. */
+  samples: PointerSample[]
   axis: Axis | null
   ownTarget: boolean
   held: boolean
@@ -112,11 +112,7 @@ export function usePlayerGestures(
         x0: e.clientX,
         y0: e.clientY,
         t0: e.timeStamp,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        lastT: e.timeStamp,
-        vx: 0,
-        vy: 0,
+        samples: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }],
         axis: null,
         ownTarget: !!target?.closest(OWN_POINTER_SELECTOR),
         held: false,
@@ -141,14 +137,7 @@ export function usePlayerGestures(
     const onMove = (e: PointerEvent) => {
       const t = track
       if (!t || e.pointerId !== t.id) return
-      const dt = e.timeStamp - t.lastT
-      if (dt > 0) {
-        t.vx = (e.clientX - t.lastX) / dt
-        t.vy = (e.clientY - t.lastY) / dt
-      }
-      t.lastX = e.clientX
-      t.lastY = e.clientY
-      t.lastT = e.timeStamp
+      pushSample(t.samples, { x: e.clientX, y: e.clientY, t: e.timeStamp })
       const dx = e.clientX - t.x0
       const dy = e.clientY - t.y0
       const rect = el.getBoundingClientRect()
@@ -186,15 +175,16 @@ export function usePlayerGestures(
       const rect = el.getBoundingClientRect()
       const dx = e.clientX - t.x0
       const dy = e.clientY - t.y0
+      const { vx, vy } = releaseVelocity(t.samples, e.timeStamp)
       if (t.axis === 'dismiss') {
-        if (shouldDismiss(dy, t.vy)) {
+        if (shouldDismiss(dy, vy)) {
           void animate(dismissY, rect.height, spring.gesture)
           a.close()
         } else settle()
         return
       }
       if (t.axis === 'swipe') {
-        const outcome = swipeOutcome(dx, t.vx, rect.width)
+        const outcome = swipeOutcome(dx, vx, rect.width)
         if (outcome === 1 && a.hasNextAct()) a.nextAct()
         else if (outcome === -1 && a.hasPrevAct()) a.prevAct()
         settle()

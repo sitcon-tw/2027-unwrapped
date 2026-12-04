@@ -27,11 +27,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@unwrapped/codec": "workspace:*"
+    "@unwrapped/codec": "workspace:*",
+    "@unwrapped/content": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
+    "fast-check": "^4.11.0",
     "motion": "^14.14.0",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",

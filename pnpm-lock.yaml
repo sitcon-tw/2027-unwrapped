@@ -380,6 +380,9 @@ importers:
       '@unwrapped/codec':
         specifier: workspace:*
         version: link:../codec
+      '@unwrapped/content':
+        specifier: workspace:*
+        version: link:../content
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
@@ -387,6 +390,9 @@ importers:
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
       motion:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
