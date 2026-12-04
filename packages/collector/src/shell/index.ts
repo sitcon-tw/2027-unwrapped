@@ -22,6 +22,7 @@ import {
 } from '../modules/types'
 import { dayString, localTime, machineOffset } from '../time'
 import { parseBash, parseFish, parseZsh, type HistoryEntry } from './parse'
+import { identityTokens, isSensitiveName } from './sensitive'
 import { intendedCommand } from './typo'
 
 interface ShellSpec {
@@ -190,11 +191,16 @@ export const shellModule: ModuleAdapter<ShellModule> = {
       }
 
     const known = await knownNames(ctx)
-    const repoNames = new Set(
-      [...ctx.shared.repoNames]
-        .flatMap((r) => [r, r.split('/').pop() ?? r])
-        .map((r) => r.toLowerCase()),
-    )
+    const identity = identityTokens(ctx)
+    /** Unknown names never stored as text: identity matches and hex ids. */
+    const anonymous = new Set<string>()
+    let anonymized = 0
+    for (const [name, n] of counts) {
+      if (commandId(name) === undefined && isSensitiveName(name, identity)) {
+        anonymous.add(name)
+        anonymized += n
+      }
+    }
 
     const ranked = [...counts.entries()].sort(
       (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
@@ -208,7 +214,7 @@ export const shellModule: ModuleAdapter<ShellModule> = {
         n >= MIN_TEXT_COUNT &&
         STORABLE.test(name) &&
         !looksRandom(name) &&
-        !repoNames.has(name.toLowerCase()) &&
+        !anonymous.has(name) &&
         intendedCommand(name, known) === undefined
       ) {
         top.push([name, n])
@@ -221,9 +227,10 @@ export const shellModule: ModuleAdapter<ShellModule> = {
     let typoTotal = 0
     for (const [name, n] of counts) {
       const intended = intendedCommand(name, known)
-      if (intended === undefined || looksRandom(name) || repoNames.has(name.toLowerCase())) continue
-      typoMap.set(name, [intended, n])
+      if (intended === undefined) continue
       typoTotal += n
+      if (looksRandom(name) || anonymous.has(name)) continue
+      typoMap.set(name, [intended, n])
     }
     const typos: TypoCount[] = [...typoMap.entries()]
       .sort((a, b) => b[1][1] - a[1][1] || a[1][0] - b[1][0] || (a[0] < b[0] ? -1 : 1))
@@ -242,6 +249,9 @@ export const shellModule: ModuleAdapter<ShellModule> = {
     }
     const preview = [
       { label: 'commands', value: `${total} (${counts.size} distinct)` },
+      ...(anonymized > 0
+        ? [{ label: 'other', value: `${anonymized} (names hidden: they look personal)` }]
+        : []),
       {
         label: 'top 5',
         value: top

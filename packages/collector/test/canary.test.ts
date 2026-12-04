@@ -77,6 +77,27 @@ describe('canaries never leave the machine', () => {
     }
   })
 
+  // Shell names used 3+ times that would otherwise be stored as text (fixture .zsh_history).
+  it.each([
+    ['OS user name (case-insensitive)', 'CANARYACCT-bk'],
+    ['hostname', 'canary-laptopx'],
+    ['email local part', 'dev-tools'],
+    ['repo name', 'hidden-repo-cli'],
+    ['hex id', 'deadbeefcafe'],
+    ['hex run inside a name', 'abcdefab-tool'],
+  ])('shell name with %s is not stored as text', (_, name) => {
+    if (!run.result.ok) throw new Error()
+    expect(decodedJson.toLowerCase()).not.toContain(name.toLowerCase())
+    expect(run.result.framed).not.toContain(name)
+  })
+
+  it('anonymized shell names still count in totals', () => {
+    const shell = (JSON.parse(decodedJson) as Record<string, Record<string, unknown>>)['3']!
+    // 39 ordinary commands + 6 identity canaries x 3 uses.
+    expect(shell['0']).toBe(57)
+    expect(shell['7']).toBe(25)
+  })
+
   it('every string in the payload is a version or a plain command name', () => {
     const strings: string[] = []
     const walk = (v: unknown) => {
