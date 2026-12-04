@@ -1,23 +1,20 @@
 // Thin, failure-tolerant wrappers around Web Storage. Private mode, quota errors and
 // disabled storage must never break the core experience.
 //
-// Rule: localStorage holds only the backend choice. Everything personal goes to
-// sessionStorage, and the GitHub token goes nowhere (sitcon.org shares one origin).
+// Policy (PLAN-impl §2.5, T1 F-WEB-1/2): every script on sitcon.org, GTM tags included, can
+// read this origin's storage. So Web Storage holds no sensitive value: delete tokens, upload
+// records, the SC42 string, twin credentials, identity tokens and confirmations of a
+// non-allowlisted backend live in memory only. The two keys below are the only ones written.
 
 /** Every key this app writes, so tests can scan them all. */
 export const STORAGE_KEYS = {
-  /** localStorage: `{ base, confirmed }` chosen on /settings. */
+  /** localStorage: `{ base }` chosen on /settings, written only for an allowlisted base. */
   backendSetting: 'unwrapped.backend',
-  /** sessionStorage: confirmation for an untrusted base that did not come from /settings. */
-  backendConfirmed: 'unwrapped.backend.confirmed',
-  /** sessionStorage: PKCE verifier, state and backend while GitHub is open. */
+  /**
+   * sessionStorage: PKCE verifier, state and backend while GitHub is open. It must survive
+   * the redirect; it is removed as soon as /auth/github reads it.
+   */
   oauthPending: 'unwrapped.oauth',
-  /** sessionStorage: upload records with delete links. */
-  uploads: 'unwrapped.uploads',
-  /** sessionStorage: the raw SC42 string, only when the user allowed it. */
-  payloadRaw: 'unwrapped.payload',
-  /** sessionStorage: "1" when the user declined the twin story this session. */
-  twinDeclined: 'unwrapped.twin.declined',
 } as const
 
 type Area = 'local' | 'session'
