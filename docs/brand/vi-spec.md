@@ -27,6 +27,8 @@
 | Signal Pink | 發現、訊號 | `#FF82C0` | 255 130 193 | `#EB6EA5` | 0 70 0 0 |
 | Starlight Cream | 星光、閱讀 | `#FFF3E3` | 255 243 227 | `#F4E9DB` | 5 10 15 0 |
 
+PDF 裡 Signal Pink 的 HEX 是 `#FF82C0`，RGB 欄卻寫 255 130 193，兩者對不上。以 HEX 為準，token 用 `#FF82C0`。
+
 規範裡有「漸層使用建議」，不過 PDF 的文字版沒有細節；可以從原檔或 `CONCEPT.jpg` 判讀。
 
 ## 字體
