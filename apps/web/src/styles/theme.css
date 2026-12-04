@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Minimal VI tokens from S0. A2 owns this file and extends it. */
+@theme {
+  --color-navy: #151f41;
+  --color-orbit: #168bee;
+  --color-celestial: #a3d5ff;
+  --color-lavender: #c5b5ff;
+  --color-signal: #ff82c0;
+  --color-cream: #fff3e3;
+
+  --font-sans: 'Noto Sans TC Variable', 'Noto Sans TC', system-ui, sans-serif;
+}

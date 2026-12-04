@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+dist
+target
+evidence
+coverage
+playwright-report
+test-results
+docs
+assets
+PLAN.md
+crates

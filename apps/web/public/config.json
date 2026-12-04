@@ -1,0 +1,1 @@
+{ "apiBase": "http://localhost:8080", "allowedBackends": ["http://localhost:8080"] }
