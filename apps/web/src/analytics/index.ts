@@ -1,19 +1,26 @@
-// Analytics (PLAN-impl §2.5, revised after T1).
+// Analytics (PLAN-impl §2.5, revised after T1; coordinator decision 2026-12-05).
 //
-// - GTM loads ONLY on / and /privacy (an allowlist), never while the page holds personal data
-//   in memory, and the URL is scrubbed first. page_view is the only thing it ever receives.
-// - Once GTM is in a document it cannot be removed, so leaving / or /privacy for any other
-//   route after it loaded must be a full page load (see app/startup.ts).
-// - share_click and card_download go to our own POST /v1/events as {name, card}:
-//   fire-and-forget, never blocking the UI, failing silently.
+// Default: NO GTM. Campaign measurement uses only our first-party counter POST /v1/events,
+// which receives `{name, card}` for landing, cta_click, share_click and card_download:
+// fire-and-forget, never blocking the UI, failing silently, sent as a CORS simple request
+// (keepalive, text/plain JSON body). Conversions after a CTA are measured by sitcon.org's
+// own GTM on its own pages, through the UTM parameters withUtm() adds.
+//
+// Opt-in GTM mode (config.json `gtmId`): GTM loads ONLY on / and /privacy, never while the
+// page holds personal data in memory, and after the URL was scrubbed; it only ever receives
+// page_view. Its cost: GTM cannot be removed from a document, so once it loaded, leaving
+// / or /privacy for any other route is a full page load (app/startup.ts). That breaks the
+// smooth landing -> start transition, which is why the mode is off by default.
 
-import { type AnalyticsEvent, type CardKind, STORY_IDS, type StoryId } from '@unwrapped/model'
+import type { AnalyticsEvent, CardKind, CtaKind } from '@unwrapped/model'
+import { STORY_IDS } from '@unwrapped/model'
 
 import { getApi } from '../api/backend'
+import { TEXT_JSON_HEADERS } from '../api/client'
 import { hasSensitiveUrl, scrubSensitiveUrl } from '../auth/scrub'
 import { holdsPersonalData } from '../data/store'
 
-/** App paths where GTM may load. Everything else never sees it. */
+/** App paths where GTM may load (opt-in mode). Everything else never sees it. */
 export const GTM_ROUTES: ReadonlySet<string> = new Set(['/', '/privacy'])
 
 type DataLayerEntry = Record<string, unknown>
@@ -25,7 +32,7 @@ declare global {
 }
 
 /** Path relative to the app base, without a trailing slash ("/" for the home page). */
-function appPath(pathname: string): string {
+export function appPath(pathname: string): string {
   const base = import.meta.env.BASE_URL
   const rel =
     base !== '/' && pathname.startsWith(base) ? `/${pathname.slice(base.length)}` : pathname
@@ -40,30 +47,38 @@ export function isGtmRoute(pathname: string = globalThis.location.pathname): boo
 
 const CARDS = new Set<string>(['A', 'B', 'C', 'README', 'GROUP', 'LEAK'] satisfies CardKind[])
 const STORY_CARDS = new Set<string>(STORY_IDS.map((id) => `story-${id}`))
+const CTAS = new Set<string>(['cfp', 'tickets'] satisfies CtaKind[])
+/** EventIn.card in the contract. */
+const EVENT_CARD = /^[a-z0-9-]{1,40}$/
 
-/** First-party counted events: card or story-frame shared or downloaded. */
-export type CountedEvent =
-  | Extract<AnalyticsEvent, { name: 'share_click' }>
-  | { name: 'card_download'; card: CardKind | `story-${StoryId}` }
-
-export type TrackedEvent = AnalyticsEvent | CountedEvent
+type CountedName = 'share_click' | 'card_download' | 'landing' | 'cta_click'
 
 /** `{name, card}` for POST /v1/events, card lower-cased to the contract's pattern; or null. */
-export function toEventBody(
-  event: TrackedEvent,
-): { name: 'share_click' | 'card_download'; card: string } | null {
+export function toEventBody(event: AnalyticsEvent): { name: CountedName; card: string } | null {
   const e = event as { name?: unknown; card?: unknown }
-  if (e.name !== 'share_click' && e.name !== 'card_download') return null
-  if (typeof e.card !== 'string' || !(CARDS.has(e.card) || STORY_CARDS.has(e.card))) return null
-  return { name: e.name, card: e.card.toLowerCase() }
+  if (typeof e.card !== 'string') return null
+  switch (e.name) {
+    case 'share_click':
+    case 'card_download':
+      return CARDS.has(e.card) || STORY_CARDS.has(e.card)
+        ? { name: e.name, card: e.card.toLowerCase() }
+        : null
+    case 'landing':
+      return EVENT_CARD.test(e.card) ? { name: 'landing', card: e.card } : null
+    case 'cta_click':
+      return CTAS.has(e.card) ? { name: 'cta_click', card: e.card } : null
+    default:
+      return null
+  }
 }
 
 /**
  * Record an allowed event. page_view goes to the dataLayer only on a GTM route of a page that
- * holds no personal data; share_click / card_download go to POST /v1/events. Everything else
- * is dropped. Returns whether something was sent; never throws, never waits.
+ * holds no personal data (and is pointless unless GTM is opted in); the others go to POST
+ * /v1/events. Everything else is dropped. Returns whether something was sent; never throws,
+ * never waits.
  */
-export function track(event: TrackedEvent): boolean {
+export function track(event: AnalyticsEvent): boolean {
   const name = (event as { name?: unknown }).name
   if (name === 'page_view') {
     if (!isGtmRoute() || holdsPersonalData()) return false
@@ -74,7 +89,7 @@ export function track(event: TrackedEvent): boolean {
   const api = body ? getApi() : null
   if (!body || !api) return false
   try {
-    api.POST('/v1/events', { body, keepalive: true }).then(
+    api.POST('/v1/events', { body, keepalive: true, headers: TEXT_JSON_HEADERS }).then(
       () => undefined,
       () => undefined,
     )
@@ -83,6 +98,60 @@ export function track(event: TrackedEvent): boolean {
   }
   return true
 }
+
+// ---------------------------------------------------------------------------
+// Campaign helpers
+
+/** utm_content of `search` as a counter card: lower-cased, `[a-z0-9-]{1,40}`, else `direct`. */
+export function landingCard(search: string): string {
+  const raw = new URLSearchParams(search).get('utm_content')
+  const value = raw?.trim().toLowerCase() ?? ''
+  return EVENT_CARD.test(value) ? value : 'direct'
+}
+
+let landingSent = false
+
+/**
+ * Send `landing` once per page lifetime. Pass the search string of the arriving URL, read
+ * before any scrub. Later calls do nothing.
+ */
+export function trackLanding(search: string): boolean {
+  if (landingSent) return false
+  landingSent = true
+  return track({ name: 'landing', card: landingCard(search) })
+}
+
+/** Count a click on a CTA link to sitcon.org (CFP or tickets). */
+export function trackCta(kind: CtaKind): boolean {
+  return track({ name: 'cta_click', card: kind })
+}
+
+export interface UtmParams {
+  source: string
+  medium: string
+  content: string
+}
+
+/**
+ * `url` with utm_source, utm_medium and utm_content set (replacing any already there), for CTA
+ * links to sitcon.org. Only http(s) URLs; anything else is returned unchanged.
+ */
+export function withUtm(url: string, utm: UtmParams): string {
+  let u: URL
+  try {
+    u = new URL(url)
+  } catch {
+    return url
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return url
+  u.searchParams.set('utm_source', utm.source)
+  u.searchParams.set('utm_medium', utm.medium)
+  u.searchParams.set('utm_content', utm.content)
+  return u.href
+}
+
+// ---------------------------------------------------------------------------
+// Opt-in GTM
 
 const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/
 let loaded = false
@@ -114,6 +183,7 @@ export function loadGtm(containerId: string | null): boolean {
 /** Test hook. */
 export function resetAnalyticsForTests(): void {
   loaded = false
+  landingSent = false
   delete window.dataLayer
   document.querySelectorAll('script[src*="googletagmanager.com"]').forEach((s) => s.remove())
 }

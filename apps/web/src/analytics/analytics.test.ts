@@ -8,9 +8,13 @@ import {
   gtmLoaded,
   isGtmRoute,
   loadGtm,
+  landingCard,
   resetAnalyticsForTests,
+  toEventBody,
   track,
-  type TrackedEvent,
+  trackCta,
+  trackLanding,
+  withUtm,
 } from './index'
 
 const GTM = 'GTM-ABC1234'
@@ -117,7 +121,7 @@ describe('track', () => {
       { name: 'page_view' },
       { name: 'share_click', card: 'A' },
       { name: 'card_download', card: 'README' },
-    ] as TrackedEvent[]) {
+    ] as AnalyticsEvent[]) {
       track(e)
     }
     expect(window.dataLayer).toBeUndefined()
@@ -143,7 +147,13 @@ describe('track', () => {
       { name: 'card_download', card: 'story-time-machine' },
       { name: 'share_click', card: 'a' },
     ])
-    for (const c of events) expect(c).toMatchObject({ credentials: 'omit', keepalive: true })
+    for (const c of events) {
+      expect(c).toMatchObject({
+        credentials: 'omit',
+        keepalive: true,
+        contentType: 'text/plain;charset=UTF-8',
+      })
+    }
     expect(window.dataLayer).toBeUndefined()
   })
 
@@ -160,5 +170,80 @@ describe('track', () => {
 
   it('sends nothing when there is no usable backend', () => {
     expect(track({ name: 'share_click', card: 'A' })).toBe(false)
+  })
+})
+
+describe('campaign events', () => {
+  async function online() {
+    const m = mockFetch({
+      'config.json': () => json({ apiBase: API, allowedBackends: [API] }),
+      [`GET ${API}/v1/meta`]: () => json(META_ON),
+      [`POST ${API}/v1/events`]: () => new Response(null, { status: 204 }),
+    })
+    await initBackend(false)
+    return m
+  }
+  const events = (calls: { url: string; body: unknown }[]) =>
+    calls.filter((c) => c.url === `${API}/v1/events`).map((c) => c.body)
+
+  it.each([
+    ['?utm_content=card-a&utm_source=x', 'card-a'],
+    ['?utm_content=Card-README', 'card-readme'],
+    ['?utm_content=%20ig-story%20', 'ig-story'],
+    ['?utm_content=has space', 'direct'],
+    ['?utm_content=under_score', 'direct'],
+    ['?utm_content=' + 'a'.repeat(41), 'direct'],
+    ['?utm_content=' + 'a'.repeat(40), 'a'.repeat(40)],
+    ['?utm_content=', 'direct'],
+    ['', 'direct'],
+    ['?utm_content=%3Cscript%3E', 'direct'],
+  ])('landingCard(%j) is %j', (search, card) => {
+    expect(landingCard(search)).toBe(card)
+  })
+
+  it('sends landing once per page lifetime', async () => {
+    const { calls } = await online()
+    expect(trackLanding('?utm_content=card-b')).toBe(true)
+    expect(trackLanding('?utm_content=card-c')).toBe(false)
+    await vi.waitFor(() => expect(events(calls)).toEqual([{ name: 'landing', card: 'card-b' }]))
+    expect(window.dataLayer).toBeUndefined()
+  })
+
+  it('trackCta sends cta_click for cfp and tickets only', async () => {
+    const { calls } = await online()
+    expect(trackCta('cfp')).toBe(true)
+    expect(trackCta('tickets')).toBe(true)
+    expect(trackCta('other' as 'cfp')).toBe(false)
+    await vi.waitFor(() =>
+      expect(events(calls)).toEqual([
+        { name: 'cta_click', card: 'cfp' },
+        { name: 'cta_click', card: 'tickets' },
+      ]),
+    )
+  })
+
+  it('toEventBody validates every event against the contract', () => {
+    expect(toEventBody({ name: 'landing', card: 'direct' })).toEqual({
+      name: 'landing',
+      card: 'direct',
+    })
+    expect(toEventBody({ name: 'landing', card: 'UPPER' })).toBeNull()
+    expect(toEventBody({ name: 'page_view' })).toBeNull()
+    expect(toEventBody({ name: 'card_download', card: 'LEAK' })).toEqual({
+      name: 'card_download',
+      card: 'leak',
+    })
+  })
+
+  it('withUtm sets the three UTM parameters on http(s) links only', () => {
+    const utm = { source: 'unwrapped', medium: 'web', content: 'cta-cfp' }
+    expect(withUtm('https://sitcon.org/2027/cfp?lang=zh&utm_source=old#top', utm)).toBe(
+      'https://sitcon.org/2027/cfp?lang=zh&utm_source=unwrapped&utm_medium=web&utm_content=cta-cfp#top',
+    )
+    expect(withUtm('https://sitcon.org/tickets', { ...utm, content: 'a b&c' })).toBe(
+      'https://sitcon.org/tickets?utm_source=unwrapped&utm_medium=web&utm_content=a+b%26c',
+    )
+    expect(withUtm('javascript:alert(1)', utm)).toBe('javascript:alert(1)')
+    expect(withUtm('/relative', utm)).toBe('/relative')
   })
 })
