@@ -271,7 +271,7 @@
 ### 每次被喚醒後
 
 1. 讀報告。
-2. 在該分支上自己重跑檢查：`pnpm -r lint typecheck test build`，或 `cargo fmt --check && cargo clippy -D warnings && cargo test`。
+2. 在該分支上自己重跑檢查：`pnpm -r lint typecheck test build`，或 `scripts/cargo.sh fmt --check && scripts/cargo.sh clippy --all-targets -- -D warnings && scripts/cargo.sh test`（Rust 一律透過資源受限的 wrapper）。
 3. 對照 DoD 證據：測試輸出、行動版截圖或錄影、bundle 大小。
 4. 不合格：用 `send --to dispatch:<id>` 送回原 worker 修正。
 5. 合格：`merge --no-ff` 進 main。

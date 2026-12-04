@@ -27,10 +27,21 @@
 | 前端與 TS 套件 | `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` |
 | 單一套件 | `pnpm --filter <name> <script>` |
 | E2E | `pnpm --filter web e2e`（Playwright，iPhone 15 與 Pixel 7 profile） |
-| Rust | `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` |
+| Rust | `scripts/cargo.sh fmt --check && scripts/cargo.sh clippy --all-targets -- -D warnings && scripts/cargo.sh test` |
 | 資料庫 | `docker compose up -d db`；Postgres 17，`DATABASE_URL` 見 `.env.example` |
 
 S0 完成之前，這些指令可能還不存在。如果你就是 S0，負責把它們建立起來。
+
+**Rust 一律透過 `scripts/cargo.sh` 執行，絕對不要直接呼叫 `cargo`。** 這台機器的記憶體很少，又有好幾個 agent 同時在跑，不加限制的 Rust 編譯可能讓整台機器當掉。這個 wrapper 會做四件事：
+
+- 用一把全機共用的鎖，讓 cargo 一次只跑一個。
+- 讓所有 worktree 共用同一個 target 目錄，依賴只需要編一次。
+- 用 systemd scope 限制資源：記憶體上限 2G，CPU 上限 200%。
+- 把 nice 與 ionice 調到最低優先。
+
+等鎖時會停在那裡，這是正常的，不要繞過。
+
+其他可能吃大量資源的指令也要自我節制，例如一次開很多個瀏覽器的 Playwright，或大量的 property test：Playwright 的 `workers` 設為 1 或 2，必要時前面加 `nice -n 19`。
 
 ## 3. 設計紀律
 

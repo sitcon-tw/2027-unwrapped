@@ -1,0 +1,21 @@
+/*
+ * Clears Tailwind's default palettes and scales so only the KV tokens in
+ * theme.css and motion.css exist. Imported before them: a namespace reset
+ * placed after a definition would wipe that definition too.
+ */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+}
