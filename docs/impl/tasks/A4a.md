@@ -31,7 +31,7 @@ agent 判讀時會讀這些 rubric，內容要讓不同模型判讀一致。
 
 | rubric | 內容 |
 | --- | --- |
-| `anger.md` | 每個分類代碼的定義、正例與反例 |
+| `anger.md` | 每個分類代碼的定義、正例與反例。代碼以 `packages/codec/dict/codes.json` 為準；每個代碼的顯示短句必須和 `packages/content/copy/act2.ts` 的生氣理由文案一致，若有出入，在報告列出並以 copy deck 為準 |
 | `collab.md` | 7 種協作型態，判斷依據是 session 骨架 |
 | `questions.md` | 問題類型，包括 why、confirm、override 怎麼判定 |
 | `verdict.md` | 評語的寫作規則：3 句，每句 ≤40 字；可以調侃，但不能人身攻擊；不能出現 repo、專案或人名；要能接上「那麼，就由你帶著問題來吧」的語氣 |
