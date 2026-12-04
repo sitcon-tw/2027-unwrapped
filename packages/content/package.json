@@ -40,7 +40,8 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "export:server-copy": "UPDATE_SERVER_COPY=1 vitest run src/server-copy.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

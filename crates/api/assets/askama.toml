@@ -1,0 +1,4 @@
+# Askama config for the B6a card templates (crates/api/src/cards). Paths are relative to the
+# crate root.
+[general]
+dirs = ["assets/templates"]
