@@ -1,0 +1,60 @@
+{
+  "$comment": "Agents. Used for meta.agent (who ran the semantic step, shown as C card 來自 [name] 的評價) and agent.usage. display = name printed on cards. id 0 = none. Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 0,
+      "key": "none",
+      "name": "No agent / ran in terminal",
+      "bins": []
+    },
+    {
+      "id": 1,
+      "key": "claude-code",
+      "name": "Claude Code",
+      "bins": ["claude"]
+    },
+    {
+      "id": 2,
+      "key": "codex",
+      "name": "Codex",
+      "bins": ["codex"]
+    },
+    {
+      "id": 3,
+      "key": "gemini-cli",
+      "name": "Gemini CLI",
+      "bins": ["gemini"]
+    },
+    {
+      "id": 4,
+      "key": "cursor",
+      "name": "Cursor",
+      "bins": ["cursor-agent"]
+    },
+    {
+      "id": 5,
+      "key": "copilot",
+      "name": "GitHub Copilot",
+      "bins": ["copilot"]
+    },
+    {
+      "id": 6,
+      "key": "aider",
+      "name": "Aider",
+      "bins": ["aider"]
+    },
+    {
+      "id": 7,
+      "key": "opencode",
+      "name": "opencode",
+      "bins": ["opencode"]
+    },
+    {
+      "id": 8,
+      "key": "other",
+      "name": "Other agent",
+      "bins": []
+    }
+  ]
+}

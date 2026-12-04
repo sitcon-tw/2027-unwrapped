@@ -1,0 +1,963 @@
+openapi: 3.1.0
+info:
+  title: Unwrapped API
+  version: 1.0.0
+  summary: Optional backend for SITCON 2027 Unwrapped.
+  description: |
+    The backend only handles features the user explicitly opts into. The core experience
+    (decode the SC42 string, play stories, draw cards) runs entirely in the browser.
+
+    ## Errors
+    Every error is RFC 9457 `application/problem+json` (`Problem`). `type` is a stable URI
+    `https://unwrapped.sitcon.org/problems/<slug>`; clients branch on it, not on `title`.
+
+    ## Auth
+    - `deleteToken`: `Authorization: Bearer <token>`. 32 random bytes, base64url. Returned once
+      on create; the server stores only its SHA-256.
+    - `githubIdentity`: `Authorization: GitHub <oauth token>`. The server calls GitHub once to
+      read the numeric user id, keeps only HMAC(HMAC_SECRET, id), never stores or logs the token.
+    - `admin`: `Authorization: Bearer <admin token>`, compared against `ADMIN_TOKEN_HASH`.
+
+    ## CORS
+    - `Access-Control-Allow-Origin` echoes the request `Origin` only when it exactly matches
+      `CORS_ALLOWED_ORIGINS` (scheme, host and port) or an anchored `CORS_ALLOWED_ORIGIN_PATTERNS`
+      entry; otherwise the header is absent. Production refuses `*`.
+    - `Access-Control-Allow-Methods: GET, POST, DELETE`.
+    - `Access-Control-Allow-Headers: content-type, authorization`.
+    - `Access-Control-Expose-Headers: retry-after, x-request-id`.
+    - `Access-Control-Max-Age: 600`. `Vary: Origin` on every response.
+    - No `Access-Control-Allow-Credentials`; the API never sets cookies. Clients use `credentials: 'omit'`.
+    - Public resources (`/s/{id}`, `readme.svg`, `og.png`) also send
+      `Cross-Origin-Resource-Policy: cross-origin`; SVG adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`.
+
+    ## Rate limits
+    Per client IP via `tower_governor` with `SmartIpKeyExtractor`; forwarded headers are only
+    trusted from `TRUSTED_PROXIES`. Each operation lists its bucket in `x-rate-limit`
+    (`burst` requests, refilled at `per_second`). Over the limit the server answers `429`
+    with `Retry-After` (seconds). Some operations add a per-identity limit (noted in the description).
+
+    Every response carries `x-request-id` (echoed if the client sent one, else generated).
+    Request bodies are capped at 16 KB.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://unwrapped-api.sitcon.org
+    description: Production (placeholder host). The web picks the base URL at runtime; local dev uses http://localhost:8080.
+tags:
+  - name: core
+    description: Health, metadata and the GitHub OAuth token exchange (A3).
+  - name: cards
+    description: Opt-in README card and link preview (B6a).
+  - name: twins
+    description: Universe twin, 18+ only (B6b).
+  - name: groups
+    description: Community cards (B6b).
+  - name: questions
+    description: Question wall (B6b).
+  - name: admin
+    description: Question moderation (B6b).
+
+security: []
+
+paths:
+  /v1/health:
+    get:
+      tags: [core]
+      operationId: getHealth
+      summary: Liveness and database check.
+      x-rate-limit: { burst: 30, per_second: 5 }
+      responses:
+        '200':
+          description: Healthy.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/meta:
+    get:
+      tags: [core]
+      operationId: getMeta
+      summary: Version, feature flags and public config. The web calls this first.
+      x-rate-limit: { burst: 30, per_second: 5 }
+      responses:
+        '200':
+          description: Metadata.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meta' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/github/token:
+    post:
+      tags: [core]
+      operationId: exchangeGithubToken
+      summary: Exchange an OAuth code (PKCE) for a GitHub token.
+      description: |
+        The server adds `client_secret`, calls GitHub, and returns GitHub's token response
+        unchanged. The token is never stored or logged. Disabled unless `features.github`.
+      x-rate-limit: { burst: 5, per_second: 0.2 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GithubTokenRequest' }
+      responses:
+        '200':
+          description: GitHub's token response.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GithubTokenResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502': { $ref: '#/components/responses/Upstream' }
+
+  /v1/github/revoke:
+    post:
+      tags: [core]
+      operationId: revokeGithubToken
+      summary: Revoke the grant behind a token right after the snapshot was taken.
+      x-rate-limit: { burst: 5, per_second: 0.2 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GithubRevokeRequest' }
+      responses:
+        '204':
+          description: Revoked (or already invalid).
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502': { $ref: '#/components/responses/Upstream' }
+
+  /v1/cards:
+    post:
+      tags: [cards]
+      operationId: createCard
+      summary: Upload the fields shown on a README card / link preview.
+      description: |
+        Only the fields drawn on the card. Text is length-limited, control characters and
+        secret-like strings are rejected. Optional `Authorization: GitHub <token>` binds the card
+        to HMAC(github id) so it can later be deleted by signing in again.
+      x-rate-limit: { burst: 5, per_second: 0.05 }
+      security:
+        - {}
+        - githubIdentity: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardCreate' }
+      responses:
+        '201':
+          description: Created. `delete_token` is returned only here.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CardCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/cards/{id}:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    delete:
+      tags: [cards]
+      operationId: deleteCard
+      summary: Delete a card (delete token or the GitHub identity it was bound to).
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      security:
+        - deleteToken: []
+        - githubIdentity: []
+      responses:
+        '204':
+          description: Deleted; cached images are invalidated.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/cards/{id}/readme.svg:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    get:
+      tags: [cards]
+      operationId: getCardReadmeSvg
+      summary: 495x195 README card; text converted to paths, no external references.
+      x-rate-limit: { burst: 60, per_second: 10 }
+      responses:
+        '200':
+          description: SVG.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheShort' }
+            Cross-Origin-Resource-Policy: { $ref: '#/components/headers/Corp' }
+            Content-Security-Policy: { $ref: '#/components/headers/SvgCsp' }
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/cards/{id}/og.png:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    get:
+      tags: [cards]
+      operationId: getCardOgPng
+      summary: 1200x630 link preview image.
+      x-rate-limit: { burst: 60, per_second: 10 }
+      responses:
+        '200':
+          description: PNG.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheLong' }
+            Cross-Origin-Resource-Policy: { $ref: '#/components/headers/Corp' }
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+          content:
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /s/{id}:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    get:
+      tags: [cards]
+      operationId: getShareLanding
+      summary: Minimal HTML with OG meta that redirects to the frontend with UTM.
+      description: |
+        Redirects (meta refresh + JS) to `FRONTEND_URL?utm_source=share&utm_medium=card&utm_content=card-<kind>`.
+        Not under `/v1` because the URL is printed on cards.
+      x-rate-limit: { burst: 60, per_second: 10 }
+      responses:
+        '200':
+          description: Landing page.
+          headers:
+            Cross-Origin-Resource-Policy: { $ref: '#/components/headers/Corp' }
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+          content:
+            text/html:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410':
+          description: Card deleted; the page redirects to the frontend home.
+          content:
+            text/html:
+              schema: { type: string }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/twins:
+    post:
+      tags: [twins]
+      operationId: joinTwins
+      summary: Join universe-twin matching (18+), get the closest match if any.
+      x-rate-limit: { burst: 3, per_second: 0.02 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwinJoin' }
+      responses:
+        '201':
+          description: Joined. `delete_token` is returned only here.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwinJoined' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/twins/{id}:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    get:
+      tags: [twins]
+      operationId: getTwinMatch
+      summary: Re-check the match (e.g. after "還在等你的雙胞胎").
+      x-rate-limit: { burst: 10, per_second: 0.2 }
+      security:
+        - deleteToken: []
+      responses:
+        '200':
+          description: Current match state.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwinMatch' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      tags: [twins]
+      operationId: deleteTwin
+      summary: Leave matching and delete the vector.
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      security:
+        - deleteToken: []
+      responses:
+        '204':
+          description: Deleted.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/groups:
+    post:
+      tags: [groups]
+      operationId: createGroup
+      summary: Create a community group and get a pronounceable code.
+      description: Requires a GitHub identity; at most 3 groups per identity per day.
+      x-rate-limit: { burst: 3, per_second: 0.01 }
+      security:
+        - githubIdentity: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GroupCreate' }
+      responses:
+        '201':
+          description: Created.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/groups/{code}:
+    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
+    get:
+      tags: [groups]
+      operationId: getGroup
+      summary: Group aggregate. 404 until the group has 10 members (also for unknown codes).
+      x-rate-limit: { burst: 30, per_second: 2 }
+      responses:
+        '200':
+          description: Aggregate.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupAggregate' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/groups/{code}/members:
+    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
+    post:
+      tags: [groups]
+      operationId: joinGroup
+      summary: Join (or update membership in) a group.
+      description: Deduplicated by HMAC(github id); joining again replaces the stored values.
+      x-rate-limit: { burst: 5, per_second: 0.1 }
+      security:
+        - githubIdentity: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GroupJoin' }
+      responses:
+        '200':
+          description: Membership updated (already a member).
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupJoined' }
+        '201':
+          description: Joined. `delete_token` lets the user leave without GitHub.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupJoined' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/groups/{code}/members/me:
+    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
+    delete:
+      tags: [groups]
+      operationId: leaveGroup
+      summary: Leave a group (GitHub identity or the membership delete token).
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      security:
+        - githubIdentity: []
+        - deleteToken: []
+      responses:
+        '204':
+          description: Left.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/questions:
+    post:
+      tags: [questions]
+      operationId: submitQuestion
+      summary: Submit a question for the wall; it starts as `pending`.
+      description: Rejects secret-like strings, URLs, emails and words on the profanity list.
+      x-rate-limit: { burst: 3, per_second: 0.02 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionSubmit' }
+      responses:
+        '201':
+          description: Accepted for moderation. `delete_token` is returned only here.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/questions/{id}:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    delete:
+      tags: [questions]
+      operationId: deleteQuestion
+      summary: Delete one's own question.
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      security:
+        - deleteToken: []
+      responses:
+        '204':
+          description: Deleted.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/questions/stream:
+    get:
+      tags: [questions]
+      operationId: streamQuestions
+      summary: Server-sent events of approved questions.
+      description: |
+        On connect sends the latest 50 approved questions, then each newly approved one.
+        `event: question` with `id:` = question id and `data:` = `ApprovedQuestion` JSON.
+        A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
+        CORS applies the same origin allow-list (EventSource sends `Origin`).
+      x-rate-limit: { burst: 10, per_second: 0.1 }
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Event stream.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-cache }
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/questions/approved:
+    get:
+      tags: [questions]
+      operationId: listApprovedQuestions
+      summary: Paged approved questions for clients without SSE.
+      x-rate-limit: { burst: 30, per_second: 1 }
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page, newest first.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovedQuestionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/questions:
+    get:
+      tags: [admin]
+      operationId: listQuestionsForModeration
+      summary: List questions by status.
+      x-rate-limit: { burst: 30, per_second: 2 }
+      security:
+        - admin: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/QuestionStatus' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page, oldest first.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModerationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/questions/{id}/approve:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    post:
+      tags: [admin]
+      operationId: approveQuestion
+      summary: Approve; pushes the question to SSE subscribers.
+      x-rate-limit: { burst: 60, per_second: 5 }
+      security:
+        - admin: []
+      responses:
+        '204':
+          description: Approved.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/questions/{id}/reject:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    post:
+      tags: [admin]
+      operationId: rejectQuestion
+      summary: Reject; an approved question is also removed from the wall.
+      x-rate-limit: { burst: 60, per_second: 5 }
+      security:
+        - admin: []
+      responses:
+        '204':
+          description: Rejected.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+components:
+  securitySchemes:
+    deleteToken:
+      type: http
+      scheme: bearer
+      description: Per-upload delete token returned once on create.
+    admin:
+      type: http
+      scheme: bearer
+      description: Moderator token; the server stores only its hash (`ADMIN_TOKEN_HASH`).
+    githubIdentity:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Authorization: GitHub <oauth token>`. Used once to read the GitHub user id; only HMAC(id) is kept.'
+
+  parameters:
+    UploadId:
+      name: id
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/UploadId' }
+    GroupCode:
+      name: code
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/GroupCode' }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, maxLength: 64 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+
+  headers:
+    RequestId:
+      description: Request id for support; also exposed via CORS.
+      schema: { type: string, maxLength: 64 }
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema: { type: integer, minimum: 1 }
+    Corp:
+      description: Always `cross-origin` on public resources.
+      schema: { type: string, const: cross-origin }
+    SvgCsp:
+      schema: { type: string, const: "default-src 'none'; style-src 'unsafe-inline'" }
+    CacheShort:
+      description: Short because GitHub camo caches README images.
+      schema: { type: string, const: 'public, max-age=300' }
+    CacheLong:
+      schema: { type: string, const: 'public, max-age=86400' }
+
+  responses:
+    BadRequest:
+      description: Malformed request (bad JSON, missing fields, wrong types).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Credentials valid but not for this resource.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Unknown id, or hidden (groups under 10 members).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    FeatureOff:
+      description: The feature is disabled on this backend (see `/v1/meta` features).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Gone:
+      description: The resource was deleted.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooLarge:
+      description: Body over 16 KB.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Validation failed (length, charset, secret-like text, URL/email, profanity, age gate).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Rate limited.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Upstream:
+      description: GitHub failed or timed out.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: Not ready (e.g. database down).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable problem type, e.g. https://unwrapped.sitcon.org/problems/validation.
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, description: 'Request path.' }
+        request_id: { type: string }
+        errors:
+          type: array
+          description: Field errors for validation problems.
+          items:
+            type: object
+            required: [pointer, detail]
+            properties:
+              pointer: { type: string, description: 'JSON Pointer into the request body.' }
+              detail: { type: string }
+
+    UploadId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{10,22}$'
+      description: Random base64url id.
+    DeleteToken:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: 32 random bytes, base64url, returned once.
+    GroupCode:
+      type: string
+      pattern: '^[a-z]+-[a-z]+-[0-9]{2}$'
+      description: Pronounceable code, e.g. "orbit-lavender-42".
+    PersonaCode:
+      type: string
+      pattern: '^[HL][DA][MF][IJ]$'
+    CodeId:
+      type: integer
+      minimum: 0
+      maximum: 65535
+      description: Id from packages/codec/dict (section noted on the field).
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+
+    Features:
+      type: object
+      required: [cards, twins, groups, questions, github]
+      properties:
+        cards: { type: boolean, description: 'README card, link preview, /s/{id}.' }
+        twins: { type: boolean, description: 'Universe twin.' }
+        groups: { type: boolean, description: 'Community cards.' }
+        questions: { type: boolean, description: 'Question wall.' }
+        github: { type: boolean, description: 'OAuth token exchange and revoke.' }
+    Meta:
+      type: object
+      required: [version, features, github_client_id, purge_after]
+      properties:
+        version: { type: string, description: 'Backend semver.' }
+        features: { $ref: '#/components/schemas/Features' }
+        github_client_id:
+          type: [string, 'null']
+          description: OAuth App client id for this environment; null when github is off.
+        purge_after:
+          type: string
+          format: date-time
+          description: When twins, groups and questions are purged (default 2027-03-13T23:59:59+08:00).
+        purge_last_run:
+          type: [string, 'null']
+          format: date-time
+
+    GithubTokenRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri]
+      additionalProperties: false
+      properties:
+        code: { type: string, maxLength: 256 }
+        code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$' }
+        redirect_uri: { type: string, format: uri, maxLength: 512 }
+    GithubTokenResponse:
+      type: object
+      description: GitHub's response, passed through.
+      properties:
+        access_token: { type: string }
+        token_type: { type: string }
+        scope: { type: string }
+    GithubRevokeRequest:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token: { type: string, maxLength: 256 }
+
+    CardKind:
+      type: string
+      enum: [readme, og]
+      description: Which server-rendered card the fields are for; both images are always available.
+    CardCreate:
+      type: object
+      required: [card_kind, persona]
+      additionalProperties: false
+      properties:
+        card_kind: { $ref: '#/components/schemas/CardKind' }
+        display_name: { type: [string, 'null'], maxLength: 39 }
+        persona: { $ref: '#/components/schemas/PersonaCode' }
+        persona_basis: { type: string, enum: [data, quiz], default: data }
+        celebrity_id: { type: [string, 'null'], maxLength: 64, pattern: '^[a-z0-9-]+$' }
+        verdict:
+          type: [string, 'null']
+          maxLength: 200
+          description: Optional; <= 40 graphemes, the user can leave it off.
+        verdict_agent: { type: [integer, 'null'], minimum: 0, description: 'agents.json id.' }
+        utm_content: { type: string, enum: [card-a, card-b, card-c, card-readme] }
+    CardCreated:
+      type: object
+      required: [id, delete_token, readme_url, og_url, share_url]
+      properties:
+        id: { $ref: '#/components/schemas/UploadId' }
+        delete_token: { $ref: '#/components/schemas/DeleteToken' }
+        readme_url: { type: string, format: uri }
+        og_url: { type: string, format: uri }
+        share_url: { type: string, format: uri }
+
+    TwinJoin:
+      type: object
+      required: [vector, age_confirmed, city, gift_command]
+      additionalProperties: false
+      properties:
+        vector:
+          type: array
+          minItems: 32
+          maxItems: 32
+          items: { type: integer, minimum: -32768, maximum: 32767 }
+          description: Feature vector built by B3 (fixed order, i16). No raw data.
+        age_confirmed:
+          type: boolean
+          const: true
+          description: Must be true (18+); anything else is 422.
+        city: { type: string, pattern: '^[A-Z]{3}$', description: 'Code from the fixed city list.' }
+        gift_command: { $ref: '#/components/schemas/CodeId' }
+    TwinMatch:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [waiting, matched], description: 'waiting = fewer than 20 participants.' }
+        match:
+          type: [object, 'null']
+          required: [city, gift_command, similarity]
+          properties:
+            city: { type: string }
+            gift_command: { $ref: '#/components/schemas/CodeId' }
+            similarity: { type: integer, minimum: 0, maximum: 1000, description: 'Permille.' }
+    TwinJoined:
+      allOf:
+        - $ref: '#/components/schemas/TwinMatch'
+        - type: object
+          required: [id, delete_token]
+          properties:
+            id: { $ref: '#/components/schemas/UploadId' }
+            delete_token: { $ref: '#/components/schemas/DeleteToken' }
+
+    GroupCreate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40, description: 'Club, school or community name.' }
+    GroupCreated:
+      type: object
+      required: [code, name]
+      properties:
+        code: { $ref: '#/components/schemas/GroupCode' }
+        name: { type: string }
+    GroupJoin:
+      type: object
+      required: [persona, commits, top_question_type]
+      additionalProperties: false
+      properties:
+        persona: { $ref: '#/components/schemas/PersonaCode' }
+        commits: { type: integer, minimum: 0, maximum: 1000000 }
+        top_question_type:
+          oneOf:
+            - $ref: '#/components/schemas/CodeId'
+            - type: 'null'
+          description: codes.json `question` id, null without semantic data.
+    GroupJoined:
+      type: object
+      required: [code, members]
+      properties:
+        code: { $ref: '#/components/schemas/GroupCode' }
+        members:
+          type: integer
+          minimum: 1
+          description: Current member count, shown to the joiner as "{count} / 10". Only members learn it; GET stays 404 under 10.
+        delete_token:
+          $ref: '#/components/schemas/DeleteToken'
+          description: Present on 201 (first join) only.
+    GroupAggregate:
+      type: object
+      required: [code, name, members, personas, commits, question_types]
+      properties:
+        code: { $ref: '#/components/schemas/GroupCode' }
+        name: { type: string }
+        members: { type: integer, minimum: 10 }
+        personas:
+          type: array
+          items:
+            type: object
+            required: [persona, count]
+            properties:
+              persona: { $ref: '#/components/schemas/PersonaCode' }
+              count: { type: integer, minimum: 1 }
+        commits: { type: integer, minimum: 0 }
+        question_types:
+          type: array
+          items:
+            type: object
+            required: [code, count]
+            properties:
+              code: { $ref: '#/components/schemas/CodeId' }
+              count: { type: integer, minimum: 1 }
+
+    QuestionStatus:
+      type: string
+      enum: [pending, approved, rejected]
+    QuestionSubmit:
+      type: object
+      required: [text, source]
+      additionalProperties: false
+      properties:
+        text: { type: string, minLength: 1, maxLength: 320, description: '<= 80 graphemes.' }
+        source: { type: string, enum: [story, quiz] }
+    QuestionCreated:
+      type: object
+      required: [id, delete_token, status]
+      properties:
+        id: { $ref: '#/components/schemas/UploadId' }
+        delete_token: { $ref: '#/components/schemas/DeleteToken' }
+        status: { $ref: '#/components/schemas/QuestionStatus' }
+    ApprovedQuestion:
+      type: object
+      required: [id, text, approved_at]
+      properties:
+        id: { $ref: '#/components/schemas/UploadId' }
+        text: { type: string, description: 'Untrusted text; escape before rendering.' }
+        approved_at: { type: string, format: date-time }
+    ApprovedQuestionPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovedQuestion' }
+        next_cursor: { type: [string, 'null'] }
+    ModerationItem:
+      type: object
+      required: [id, text, source, status, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/UploadId' }
+        text: { type: string }
+        source: { type: string, enum: [story, quiz] }
+        status: { $ref: '#/components/schemas/QuestionStatus' }
+        created_at: { type: string, format: date-time }
+    ModerationPage:
+      type: object
+      required: [items, next_cursor, total]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          description: Number of questions with the requested status ("待審 {count}").
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ModerationItem' }
+        next_cursor: { type: [string, 'null'] }

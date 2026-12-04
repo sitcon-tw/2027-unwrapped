@@ -1,0 +1,2014 @@
+{
+  "$comment": "Shell command names. id is the array position + 1 (0 is reserved). Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 1,
+      "name": "git"
+    },
+    {
+      "id": 2,
+      "name": "ls"
+    },
+    {
+      "id": 3,
+      "name": "cd"
+    },
+    {
+      "id": 4,
+      "name": "vim"
+    },
+    {
+      "id": 5,
+      "name": "nvim"
+    },
+    {
+      "id": 6,
+      "name": "vi"
+    },
+    {
+      "id": 7,
+      "name": "nano"
+    },
+    {
+      "id": 8,
+      "name": "emacs"
+    },
+    {
+      "id": 9,
+      "name": "code"
+    },
+    {
+      "id": 10,
+      "name": "cat"
+    },
+    {
+      "id": 11,
+      "name": "less"
+    },
+    {
+      "id": 12,
+      "name": "more"
+    },
+    {
+      "id": 13,
+      "name": "head"
+    },
+    {
+      "id": 14,
+      "name": "tail"
+    },
+    {
+      "id": 15,
+      "name": "grep"
+    },
+    {
+      "id": 16,
+      "name": "rg"
+    },
+    {
+      "id": 17,
+      "name": "ag"
+    },
+    {
+      "id": 18,
+      "name": "find"
+    },
+    {
+      "id": 19,
+      "name": "fd"
+    },
+    {
+      "id": 20,
+      "name": "fzf"
+    },
+    {
+      "id": 21,
+      "name": "sed"
+    },
+    {
+      "id": 22,
+      "name": "awk"
+    },
+    {
+      "id": 23,
+      "name": "cut"
+    },
+    {
+      "id": 24,
+      "name": "sort"
+    },
+    {
+      "id": 25,
+      "name": "uniq"
+    },
+    {
+      "id": 26,
+      "name": "wc"
+    },
+    {
+      "id": 27,
+      "name": "tr"
+    },
+    {
+      "id": 28,
+      "name": "xargs"
+    },
+    {
+      "id": 29,
+      "name": "tee"
+    },
+    {
+      "id": 30,
+      "name": "diff"
+    },
+    {
+      "id": 31,
+      "name": "patch"
+    },
+    {
+      "id": 32,
+      "name": "echo"
+    },
+    {
+      "id": 33,
+      "name": "printf"
+    },
+    {
+      "id": 34,
+      "name": "touch"
+    },
+    {
+      "id": 35,
+      "name": "mkdir"
+    },
+    {
+      "id": 36,
+      "name": "rmdir"
+    },
+    {
+      "id": 37,
+      "name": "rm"
+    },
+    {
+      "id": 38,
+      "name": "cp"
+    },
+    {
+      "id": 39,
+      "name": "mv"
+    },
+    {
+      "id": 40,
+      "name": "ln"
+    },
+    {
+      "id": 41,
+      "name": "chmod"
+    },
+    {
+      "id": 42,
+      "name": "chown"
+    },
+    {
+      "id": 43,
+      "name": "chgrp"
+    },
+    {
+      "id": 44,
+      "name": "stat"
+    },
+    {
+      "id": 45,
+      "name": "file"
+    },
+    {
+      "id": 46,
+      "name": "du"
+    },
+    {
+      "id": 47,
+      "name": "df"
+    },
+    {
+      "id": 48,
+      "name": "free"
+    },
+    {
+      "id": 49,
+      "name": "top"
+    },
+    {
+      "id": 50,
+      "name": "htop"
+    },
+    {
+      "id": 51,
+      "name": "btop"
+    },
+    {
+      "id": 52,
+      "name": "ps"
+    },
+    {
+      "id": 53,
+      "name": "kill"
+    },
+    {
+      "id": 54,
+      "name": "killall"
+    },
+    {
+      "id": 55,
+      "name": "pkill"
+    },
+    {
+      "id": 56,
+      "name": "pgrep"
+    },
+    {
+      "id": 57,
+      "name": "jobs"
+    },
+    {
+      "id": 58,
+      "name": "fg"
+    },
+    {
+      "id": 59,
+      "name": "bg"
+    },
+    {
+      "id": 60,
+      "name": "nohup"
+    },
+    {
+      "id": 61,
+      "name": "watch"
+    },
+    {
+      "id": 62,
+      "name": "time"
+    },
+    {
+      "id": 63,
+      "name": "timeout"
+    },
+    {
+      "id": 64,
+      "name": "sleep"
+    },
+    {
+      "id": 65,
+      "name": "clear"
+    },
+    {
+      "id": 66,
+      "name": "reset"
+    },
+    {
+      "id": 67,
+      "name": "history"
+    },
+    {
+      "id": 68,
+      "name": "alias"
+    },
+    {
+      "id": 69,
+      "name": "unalias"
+    },
+    {
+      "id": 70,
+      "name": "source"
+    },
+    {
+      "id": 71,
+      "name": "export"
+    },
+    {
+      "id": 72,
+      "name": "env"
+    },
+    {
+      "id": 73,
+      "name": "set"
+    },
+    {
+      "id": 74,
+      "name": "unset"
+    },
+    {
+      "id": 75,
+      "name": "which"
+    },
+    {
+      "id": 76,
+      "name": "whereis"
+    },
+    {
+      "id": 77,
+      "name": "type"
+    },
+    {
+      "id": 78,
+      "name": "man"
+    },
+    {
+      "id": 79,
+      "name": "tldr"
+    },
+    {
+      "id": 80,
+      "name": "help"
+    },
+    {
+      "id": 81,
+      "name": "exit"
+    },
+    {
+      "id": 82,
+      "name": "logout"
+    },
+    {
+      "id": 83,
+      "name": "sudo"
+    },
+    {
+      "id": 84,
+      "name": "su"
+    },
+    {
+      "id": 85,
+      "name": "doas"
+    },
+    {
+      "id": 86,
+      "name": "ssh"
+    },
+    {
+      "id": 87,
+      "name": "scp"
+    },
+    {
+      "id": 88,
+      "name": "sftp"
+    },
+    {
+      "id": 89,
+      "name": "rsync"
+    },
+    {
+      "id": 90,
+      "name": "curl"
+    },
+    {
+      "id": 91,
+      "name": "wget"
+    },
+    {
+      "id": 92,
+      "name": "http"
+    },
+    {
+      "id": 93,
+      "name": "httpie"
+    },
+    {
+      "id": 94,
+      "name": "ping"
+    },
+    {
+      "id": 95,
+      "name": "traceroute"
+    },
+    {
+      "id": 96,
+      "name": "dig"
+    },
+    {
+      "id": 97,
+      "name": "nslookup"
+    },
+    {
+      "id": 98,
+      "name": "host"
+    },
+    {
+      "id": 99,
+      "name": "netstat"
+    },
+    {
+      "id": 100,
+      "name": "ss"
+    },
+    {
+      "id": 101,
+      "name": "ip"
+    },
+    {
+      "id": 102,
+      "name": "ifconfig"
+    },
+    {
+      "id": 103,
+      "name": "nc"
+    },
+    {
+      "id": 104,
+      "name": "telnet"
+    },
+    {
+      "id": 105,
+      "name": "nmap"
+    },
+    {
+      "id": 106,
+      "name": "tcpdump"
+    },
+    {
+      "id": 107,
+      "name": "openssl"
+    },
+    {
+      "id": 108,
+      "name": "gpg"
+    },
+    {
+      "id": 109,
+      "name": "ssh-keygen"
+    },
+    {
+      "id": 110,
+      "name": "ssh-add"
+    },
+    {
+      "id": 111,
+      "name": "tar"
+    },
+    {
+      "id": 112,
+      "name": "zip"
+    },
+    {
+      "id": 113,
+      "name": "unzip"
+    },
+    {
+      "id": 114,
+      "name": "gzip"
+    },
+    {
+      "id": 115,
+      "name": "gunzip"
+    },
+    {
+      "id": 116,
+      "name": "xz"
+    },
+    {
+      "id": 117,
+      "name": "bzip2"
+    },
+    {
+      "id": 118,
+      "name": "7z"
+    },
+    {
+      "id": 119,
+      "name": "zstd"
+    },
+    {
+      "id": 120,
+      "name": "make"
+    },
+    {
+      "id": 121,
+      "name": "cmake"
+    },
+    {
+      "id": 122,
+      "name": "ninja"
+    },
+    {
+      "id": 123,
+      "name": "meson"
+    },
+    {
+      "id": 124,
+      "name": "gcc"
+    },
+    {
+      "id": 125,
+      "name": "g++"
+    },
+    {
+      "id": 126,
+      "name": "clang"
+    },
+    {
+      "id": 127,
+      "name": "clang++"
+    },
+    {
+      "id": 128,
+      "name": "cc"
+    },
+    {
+      "id": 129,
+      "name": "ld"
+    },
+    {
+      "id": 130,
+      "name": "gdb"
+    },
+    {
+      "id": 131,
+      "name": "lldb"
+    },
+    {
+      "id": 132,
+      "name": "valgrind"
+    },
+    {
+      "id": 133,
+      "name": "strace"
+    },
+    {
+      "id": 134,
+      "name": "ltrace"
+    },
+    {
+      "id": 135,
+      "name": "objdump"
+    },
+    {
+      "id": 136,
+      "name": "nm"
+    },
+    {
+      "id": 137,
+      "name": "strings"
+    },
+    {
+      "id": 138,
+      "name": "hexdump"
+    },
+    {
+      "id": 139,
+      "name": "xxd"
+    },
+    {
+      "id": 140,
+      "name": "od"
+    },
+    {
+      "id": 141,
+      "name": "python"
+    },
+    {
+      "id": 142,
+      "name": "python3"
+    },
+    {
+      "id": 143,
+      "name": "pip"
+    },
+    {
+      "id": 144,
+      "name": "pip3"
+    },
+    {
+      "id": 145,
+      "name": "pipx"
+    },
+    {
+      "id": 146,
+      "name": "uv"
+    },
+    {
+      "id": 147,
+      "name": "poetry"
+    },
+    {
+      "id": 148,
+      "name": "pyenv"
+    },
+    {
+      "id": 149,
+      "name": "conda"
+    },
+    {
+      "id": 150,
+      "name": "mamba"
+    },
+    {
+      "id": 151,
+      "name": "virtualenv"
+    },
+    {
+      "id": 152,
+      "name": "ipython"
+    },
+    {
+      "id": 153,
+      "name": "jupyter"
+    },
+    {
+      "id": 154,
+      "name": "pytest"
+    },
+    {
+      "id": 155,
+      "name": "black"
+    },
+    {
+      "id": 156,
+      "name": "ruff"
+    },
+    {
+      "id": 157,
+      "name": "mypy"
+    },
+    {
+      "id": 158,
+      "name": "flake8"
+    },
+    {
+      "id": 159,
+      "name": "node"
+    },
+    {
+      "id": 160,
+      "name": "npm"
+    },
+    {
+      "id": 161,
+      "name": "npx"
+    },
+    {
+      "id": 162,
+      "name": "pnpm"
+    },
+    {
+      "id": 163,
+      "name": "yarn"
+    },
+    {
+      "id": 164,
+      "name": "bun"
+    },
+    {
+      "id": 165,
+      "name": "deno"
+    },
+    {
+      "id": 166,
+      "name": "tsc"
+    },
+    {
+      "id": 167,
+      "name": "tsx"
+    },
+    {
+      "id": 168,
+      "name": "ts-node"
+    },
+    {
+      "id": 169,
+      "name": "eslint"
+    },
+    {
+      "id": 170,
+      "name": "prettier"
+    },
+    {
+      "id": 171,
+      "name": "vite"
+    },
+    {
+      "id": 172,
+      "name": "vitest"
+    },
+    {
+      "id": 173,
+      "name": "jest"
+    },
+    {
+      "id": 174,
+      "name": "webpack"
+    },
+    {
+      "id": 175,
+      "name": "nvm"
+    },
+    {
+      "id": 176,
+      "name": "volta"
+    },
+    {
+      "id": 177,
+      "name": "corepack"
+    },
+    {
+      "id": 178,
+      "name": "cargo"
+    },
+    {
+      "id": 179,
+      "name": "rustc"
+    },
+    {
+      "id": 180,
+      "name": "rustup"
+    },
+    {
+      "id": 181,
+      "name": "rust-analyzer"
+    },
+    {
+      "id": 182,
+      "name": "go"
+    },
+    {
+      "id": 183,
+      "name": "gofmt"
+    },
+    {
+      "id": 184,
+      "name": "java"
+    },
+    {
+      "id": 185,
+      "name": "javac"
+    },
+    {
+      "id": 186,
+      "name": "mvn"
+    },
+    {
+      "id": 187,
+      "name": "gradle"
+    },
+    {
+      "id": 188,
+      "name": "kotlin"
+    },
+    {
+      "id": 189,
+      "name": "kotlinc"
+    },
+    {
+      "id": 190,
+      "name": "scala"
+    },
+    {
+      "id": 191,
+      "name": "sbt"
+    },
+    {
+      "id": 192,
+      "name": "dotnet"
+    },
+    {
+      "id": 193,
+      "name": "ruby"
+    },
+    {
+      "id": 194,
+      "name": "gem"
+    },
+    {
+      "id": 195,
+      "name": "bundle"
+    },
+    {
+      "id": 196,
+      "name": "rails"
+    },
+    {
+      "id": 197,
+      "name": "rake"
+    },
+    {
+      "id": 198,
+      "name": "irb"
+    },
+    {
+      "id": 199,
+      "name": "php"
+    },
+    {
+      "id": 200,
+      "name": "composer"
+    },
+    {
+      "id": 201,
+      "name": "artisan"
+    },
+    {
+      "id": 202,
+      "name": "perl"
+    },
+    {
+      "id": 203,
+      "name": "lua"
+    },
+    {
+      "id": 204,
+      "name": "luarocks"
+    },
+    {
+      "id": 205,
+      "name": "swift"
+    },
+    {
+      "id": 206,
+      "name": "swiftc"
+    },
+    {
+      "id": 207,
+      "name": "xcodebuild"
+    },
+    {
+      "id": 208,
+      "name": "xcrun"
+    },
+    {
+      "id": 209,
+      "name": "pod"
+    },
+    {
+      "id": 210,
+      "name": "flutter"
+    },
+    {
+      "id": 211,
+      "name": "dart"
+    },
+    {
+      "id": 212,
+      "name": "elixir"
+    },
+    {
+      "id": 213,
+      "name": "mix"
+    },
+    {
+      "id": 214,
+      "name": "iex"
+    },
+    {
+      "id": 215,
+      "name": "erl"
+    },
+    {
+      "id": 216,
+      "name": "ghc"
+    },
+    {
+      "id": 217,
+      "name": "ghci"
+    },
+    {
+      "id": 218,
+      "name": "cabal"
+    },
+    {
+      "id": 219,
+      "name": "stack"
+    },
+    {
+      "id": 220,
+      "name": "ocaml"
+    },
+    {
+      "id": 221,
+      "name": "opam"
+    },
+    {
+      "id": 222,
+      "name": "dune"
+    },
+    {
+      "id": 223,
+      "name": "zig"
+    },
+    {
+      "id": 224,
+      "name": "nim"
+    },
+    {
+      "id": 225,
+      "name": "julia"
+    },
+    {
+      "id": 226,
+      "name": "R"
+    },
+    {
+      "id": 227,
+      "name": "Rscript"
+    },
+    {
+      "id": 228,
+      "name": "sqlite3"
+    },
+    {
+      "id": 229,
+      "name": "psql"
+    },
+    {
+      "id": 230,
+      "name": "mysql"
+    },
+    {
+      "id": 231,
+      "name": "redis-cli"
+    },
+    {
+      "id": 232,
+      "name": "mongosh"
+    },
+    {
+      "id": 233,
+      "name": "docker"
+    },
+    {
+      "id": 234,
+      "name": "docker-compose"
+    },
+    {
+      "id": 235,
+      "name": "podman"
+    },
+    {
+      "id": 236,
+      "name": "kubectl"
+    },
+    {
+      "id": 237,
+      "name": "k9s"
+    },
+    {
+      "id": 238,
+      "name": "helm"
+    },
+    {
+      "id": 239,
+      "name": "minikube"
+    },
+    {
+      "id": 240,
+      "name": "kind"
+    },
+    {
+      "id": 241,
+      "name": "terraform"
+    },
+    {
+      "id": 242,
+      "name": "tofu"
+    },
+    {
+      "id": 243,
+      "name": "ansible"
+    },
+    {
+      "id": 244,
+      "name": "vagrant"
+    },
+    {
+      "id": 245,
+      "name": "aws"
+    },
+    {
+      "id": 246,
+      "name": "gcloud"
+    },
+    {
+      "id": 247,
+      "name": "az"
+    },
+    {
+      "id": 248,
+      "name": "fly"
+    },
+    {
+      "id": 249,
+      "name": "vercel"
+    },
+    {
+      "id": 250,
+      "name": "netlify"
+    },
+    {
+      "id": 251,
+      "name": "heroku"
+    },
+    {
+      "id": 252,
+      "name": "wrangler"
+    },
+    {
+      "id": 253,
+      "name": "firebase"
+    },
+    {
+      "id": 254,
+      "name": "gh"
+    },
+    {
+      "id": 255,
+      "name": "glab"
+    },
+    {
+      "id": 256,
+      "name": "hub"
+    },
+    {
+      "id": 257,
+      "name": "tig"
+    },
+    {
+      "id": 258,
+      "name": "lazygit"
+    },
+    {
+      "id": 259,
+      "name": "git-lfs"
+    },
+    {
+      "id": 260,
+      "name": "pre-commit"
+    },
+    {
+      "id": 261,
+      "name": "brew"
+    },
+    {
+      "id": 262,
+      "name": "apt"
+    },
+    {
+      "id": 263,
+      "name": "apt-get"
+    },
+    {
+      "id": 264,
+      "name": "dpkg"
+    },
+    {
+      "id": 265,
+      "name": "snap"
+    },
+    {
+      "id": 266,
+      "name": "flatpak"
+    },
+    {
+      "id": 267,
+      "name": "yum"
+    },
+    {
+      "id": 268,
+      "name": "dnf"
+    },
+    {
+      "id": 269,
+      "name": "pacman"
+    },
+    {
+      "id": 270,
+      "name": "yay"
+    },
+    {
+      "id": 271,
+      "name": "paru"
+    },
+    {
+      "id": 272,
+      "name": "zypper"
+    },
+    {
+      "id": 273,
+      "name": "nix"
+    },
+    {
+      "id": 274,
+      "name": "nix-shell"
+    },
+    {
+      "id": 275,
+      "name": "nix-env"
+    },
+    {
+      "id": 276,
+      "name": "port"
+    },
+    {
+      "id": 277,
+      "name": "systemctl"
+    },
+    {
+      "id": 278,
+      "name": "journalctl"
+    },
+    {
+      "id": 279,
+      "name": "service"
+    },
+    {
+      "id": 280,
+      "name": "launchctl"
+    },
+    {
+      "id": 281,
+      "name": "crontab"
+    },
+    {
+      "id": 282,
+      "name": "at"
+    },
+    {
+      "id": 283,
+      "name": "mount"
+    },
+    {
+      "id": 284,
+      "name": "umount"
+    },
+    {
+      "id": 285,
+      "name": "lsblk"
+    },
+    {
+      "id": 286,
+      "name": "fdisk"
+    },
+    {
+      "id": 287,
+      "name": "mkfs"
+    },
+    {
+      "id": 288,
+      "name": "dd"
+    },
+    {
+      "id": 289,
+      "name": "blkid"
+    },
+    {
+      "id": 290,
+      "name": "uname"
+    },
+    {
+      "id": 291,
+      "name": "hostname"
+    },
+    {
+      "id": 292,
+      "name": "whoami"
+    },
+    {
+      "id": 293,
+      "name": "id"
+    },
+    {
+      "id": 294,
+      "name": "uptime"
+    },
+    {
+      "id": 295,
+      "name": "date"
+    },
+    {
+      "id": 296,
+      "name": "cal"
+    },
+    {
+      "id": 297,
+      "name": "bc"
+    },
+    {
+      "id": 298,
+      "name": "dc"
+    },
+    {
+      "id": 299,
+      "name": "expr"
+    },
+    {
+      "id": 300,
+      "name": "seq"
+    },
+    {
+      "id": 301,
+      "name": "yes"
+    },
+    {
+      "id": 302,
+      "name": "true"
+    },
+    {
+      "id": 303,
+      "name": "false"
+    },
+    {
+      "id": 304,
+      "name": "test"
+    },
+    {
+      "id": 305,
+      "name": "basename"
+    },
+    {
+      "id": 306,
+      "name": "dirname"
+    },
+    {
+      "id": 307,
+      "name": "realpath"
+    },
+    {
+      "id": 308,
+      "name": "readlink"
+    },
+    {
+      "id": 309,
+      "name": "pwd"
+    },
+    {
+      "id": 310,
+      "name": "pushd"
+    },
+    {
+      "id": 311,
+      "name": "popd"
+    },
+    {
+      "id": 312,
+      "name": "dirs"
+    },
+    {
+      "id": 313,
+      "name": "tree"
+    },
+    {
+      "id": 314,
+      "name": "exa"
+    },
+    {
+      "id": 315,
+      "name": "eza"
+    },
+    {
+      "id": 316,
+      "name": "bat"
+    },
+    {
+      "id": 317,
+      "name": "delta"
+    },
+    {
+      "id": 318,
+      "name": "jq"
+    },
+    {
+      "id": 319,
+      "name": "yq"
+    },
+    {
+      "id": 320,
+      "name": "fx"
+    },
+    {
+      "id": 321,
+      "name": "tmux"
+    },
+    {
+      "id": 322,
+      "name": "screen"
+    },
+    {
+      "id": 323,
+      "name": "zellij"
+    },
+    {
+      "id": 324,
+      "name": "byobu"
+    },
+    {
+      "id": 325,
+      "name": "ranger"
+    },
+    {
+      "id": 326,
+      "name": "nnn"
+    },
+    {
+      "id": 327,
+      "name": "yazi"
+    },
+    {
+      "id": 328,
+      "name": "lf"
+    },
+    {
+      "id": 329,
+      "name": "mc"
+    },
+    {
+      "id": 330,
+      "name": "open"
+    },
+    {
+      "id": 331,
+      "name": "xdg-open"
+    },
+    {
+      "id": 332,
+      "name": "pbcopy"
+    },
+    {
+      "id": 333,
+      "name": "pbpaste"
+    },
+    {
+      "id": 334,
+      "name": "xclip"
+    },
+    {
+      "id": 335,
+      "name": "xsel"
+    },
+    {
+      "id": 336,
+      "name": "wl-copy"
+    },
+    {
+      "id": 337,
+      "name": "wl-paste"
+    },
+    {
+      "id": 338,
+      "name": "say"
+    },
+    {
+      "id": 339,
+      "name": "afplay"
+    },
+    {
+      "id": 340,
+      "name": "ffmpeg"
+    },
+    {
+      "id": 341,
+      "name": "ffprobe"
+    },
+    {
+      "id": 342,
+      "name": "convert"
+    },
+    {
+      "id": 343,
+      "name": "magick"
+    },
+    {
+      "id": 344,
+      "name": "pandoc"
+    },
+    {
+      "id": 345,
+      "name": "latexmk"
+    },
+    {
+      "id": 346,
+      "name": "pdflatex"
+    },
+    {
+      "id": 347,
+      "name": "xelatex"
+    },
+    {
+      "id": 348,
+      "name": "lualatex"
+    },
+    {
+      "id": 349,
+      "name": "tectonic"
+    },
+    {
+      "id": 350,
+      "name": "hugo"
+    },
+    {
+      "id": 351,
+      "name": "jekyll"
+    },
+    {
+      "id": 352,
+      "name": "zola"
+    },
+    {
+      "id": 353,
+      "name": "mkdocs"
+    },
+    {
+      "id": 354,
+      "name": "sphinx-build"
+    },
+    {
+      "id": 355,
+      "name": "gatsby"
+    },
+    {
+      "id": 356,
+      "name": "next"
+    },
+    {
+      "id": 357,
+      "name": "nuxt"
+    },
+    {
+      "id": 358,
+      "name": "astro"
+    },
+    {
+      "id": 359,
+      "name": "ng"
+    },
+    {
+      "id": 360,
+      "name": "vue"
+    },
+    {
+      "id": 361,
+      "name": "expo"
+    },
+    {
+      "id": 362,
+      "name": "react-native"
+    },
+    {
+      "id": 363,
+      "name": "ionic"
+    },
+    {
+      "id": 364,
+      "name": "electron"
+    },
+    {
+      "id": 365,
+      "name": "tauri"
+    },
+    {
+      "id": 366,
+      "name": "wasm-pack"
+    },
+    {
+      "id": 367,
+      "name": "wasmtime"
+    },
+    {
+      "id": 368,
+      "name": "emcc"
+    },
+    {
+      "id": 369,
+      "name": "qemu"
+    },
+    {
+      "id": 370,
+      "name": "virsh"
+    },
+    {
+      "id": 371,
+      "name": "lsof"
+    },
+    {
+      "id": 372,
+      "name": "fuser"
+    },
+    {
+      "id": 373,
+      "name": "iotop"
+    },
+    {
+      "id": 374,
+      "name": "vmstat"
+    },
+    {
+      "id": 375,
+      "name": "iostat"
+    },
+    {
+      "id": 376,
+      "name": "sar"
+    },
+    {
+      "id": 377,
+      "name": "dmesg"
+    },
+    {
+      "id": 378,
+      "name": "lscpu"
+    },
+    {
+      "id": 379,
+      "name": "lsusb"
+    },
+    {
+      "id": 380,
+      "name": "lspci"
+    },
+    {
+      "id": 381,
+      "name": "nvidia-smi"
+    },
+    {
+      "id": 382,
+      "name": "sensors"
+    },
+    {
+      "id": 383,
+      "name": "chsh"
+    },
+    {
+      "id": 384,
+      "name": "fish"
+    },
+    {
+      "id": 385,
+      "name": "zsh"
+    },
+    {
+      "id": 386,
+      "name": "bash"
+    },
+    {
+      "id": 387,
+      "name": "sh"
+    },
+    {
+      "id": 388,
+      "name": "dash"
+    },
+    {
+      "id": 389,
+      "name": "nu"
+    },
+    {
+      "id": 390,
+      "name": "pwsh"
+    },
+    {
+      "id": 391,
+      "name": "powershell"
+    },
+    {
+      "id": 392,
+      "name": "code-insiders"
+    },
+    {
+      "id": 393,
+      "name": "cursor"
+    },
+    {
+      "id": 394,
+      "name": "zed"
+    },
+    {
+      "id": 395,
+      "name": "subl"
+    },
+    {
+      "id": 396,
+      "name": "atom"
+    },
+    {
+      "id": 397,
+      "name": "idea"
+    },
+    {
+      "id": 398,
+      "name": "pycharm"
+    },
+    {
+      "id": 399,
+      "name": "webstorm"
+    },
+    {
+      "id": 400,
+      "name": "goland"
+    },
+    {
+      "id": 401,
+      "name": "clion"
+    },
+    {
+      "id": 402,
+      "name": "android-studio"
+    },
+    {
+      "id": 403,
+      "name": "adb"
+    },
+    {
+      "id": 404,
+      "name": "fastboot"
+    },
+    {
+      "id": 405,
+      "name": "scrcpy"
+    },
+    {
+      "id": 406,
+      "name": "emulator"
+    },
+    {
+      "id": 407,
+      "name": "gradlew"
+    },
+    {
+      "id": 408,
+      "name": "mvnw"
+    },
+    {
+      "id": 409,
+      "name": "sail"
+    },
+    {
+      "id": 410,
+      "name": "ollama"
+    },
+    {
+      "id": 411,
+      "name": "llm"
+    },
+    {
+      "id": 412,
+      "name": "claude"
+    },
+    {
+      "id": 413,
+      "name": "codex"
+    },
+    {
+      "id": 414,
+      "name": "gemini"
+    },
+    {
+      "id": 415,
+      "name": "aider"
+    },
+    {
+      "id": 416,
+      "name": "opencode"
+    },
+    {
+      "id": 417,
+      "name": "copilot"
+    },
+    {
+      "id": 418,
+      "name": "gptme"
+    },
+    {
+      "id": 419,
+      "name": "mods"
+    },
+    {
+      "id": 420,
+      "name": "sgpt"
+    },
+    {
+      "id": 421,
+      "name": "cloc"
+    },
+    {
+      "id": 422,
+      "name": "tokei"
+    },
+    {
+      "id": 423,
+      "name": "hyperfine"
+    },
+    {
+      "id": 424,
+      "name": "entr"
+    },
+    {
+      "id": 425,
+      "name": "nodemon"
+    },
+    {
+      "id": 426,
+      "name": "pm2"
+    },
+    {
+      "id": 427,
+      "name": "supervisorctl"
+    },
+    {
+      "id": 428,
+      "name": "nginx"
+    },
+    {
+      "id": 429,
+      "name": "apachectl"
+    },
+    {
+      "id": 430,
+      "name": "caddy"
+    },
+    {
+      "id": 431,
+      "name": "certbot"
+    },
+    {
+      "id": 432,
+      "name": "ufw"
+    },
+    {
+      "id": 433,
+      "name": "iptables"
+    },
+    {
+      "id": 434,
+      "name": "nft"
+    },
+    {
+      "id": 435,
+      "name": "firewall-cmd"
+    },
+    {
+      "id": 436,
+      "name": "fail2ban-client"
+    },
+    {
+      "id": 437,
+      "name": "passwd"
+    },
+    {
+      "id": 438,
+      "name": "useradd"
+    },
+    {
+      "id": 439,
+      "name": "usermod"
+    },
+    {
+      "id": 440,
+      "name": "groupadd"
+    },
+    {
+      "id": 441,
+      "name": "visudo"
+    },
+    {
+      "id": 442,
+      "name": "chroot"
+    },
+    {
+      "id": 443,
+      "name": "locale"
+    },
+    {
+      "id": 444,
+      "name": "timedatectl"
+    },
+    {
+      "id": 445,
+      "name": "hostnamectl"
+    },
+    {
+      "id": 446,
+      "name": "nmcli"
+    },
+    {
+      "id": 447,
+      "name": "nmtui"
+    },
+    {
+      "id": 448,
+      "name": "iwctl"
+    },
+    {
+      "id": 449,
+      "name": "bluetoothctl"
+    },
+    {
+      "id": 450,
+      "name": "pactl"
+    },
+    {
+      "id": 451,
+      "name": "pamixer"
+    },
+    {
+      "id": 452,
+      "name": "amixer"
+    },
+    {
+      "id": 453,
+      "name": "playerctl"
+    },
+    {
+      "id": 454,
+      "name": "neofetch"
+    },
+    {
+      "id": 455,
+      "name": "fastfetch"
+    },
+    {
+      "id": 456,
+      "name": "screenfetch"
+    },
+    {
+      "id": 457,
+      "name": "cowsay"
+    },
+    {
+      "id": 458,
+      "name": "fortune"
+    },
+    {
+      "id": 459,
+      "name": "lolcat"
+    },
+    {
+      "id": 460,
+      "name": "figlet"
+    },
+    {
+      "id": 461,
+      "name": "cmatrix"
+    },
+    {
+      "id": 462,
+      "name": "asciinema"
+    },
+    {
+      "id": 463,
+      "name": "ngrok"
+    },
+    {
+      "id": 464,
+      "name": "cloudflared"
+    },
+    {
+      "id": 465,
+      "name": "tailscale"
+    },
+    {
+      "id": 466,
+      "name": "wg"
+    },
+    {
+      "id": 467,
+      "name": "wg-quick"
+    },
+    {
+      "id": 468,
+      "name": "mosh"
+    },
+    {
+      "id": 469,
+      "name": "autossh"
+    },
+    {
+      "id": 470,
+      "name": "sshfs"
+    },
+    {
+      "id": 471,
+      "name": "rclone"
+    },
+    {
+      "id": 472,
+      "name": "restic"
+    },
+    {
+      "id": 473,
+      "name": "borg"
+    },
+    {
+      "id": 474,
+      "name": "duplicity"
+    },
+    {
+      "id": 475,
+      "name": "stow"
+    },
+    {
+      "id": 476,
+      "name": "chezmoi"
+    },
+    {
+      "id": 477,
+      "name": "direnv"
+    },
+    {
+      "id": 478,
+      "name": "asdf"
+    },
+    {
+      "id": 479,
+      "name": "mise"
+    },
+    {
+      "id": 480,
+      "name": "starship"
+    },
+    {
+      "id": 481,
+      "name": "zoxide"
+    },
+    {
+      "id": 482,
+      "name": "z"
+    },
+    {
+      "id": 483,
+      "name": "autojump"
+    },
+    {
+      "id": 484,
+      "name": "thefuck"
+    },
+    {
+      "id": 485,
+      "name": "navi"
+    },
+    {
+      "id": 486,
+      "name": "just"
+    },
+    {
+      "id": 487,
+      "name": "task"
+    },
+    {
+      "id": 488,
+      "name": "mage"
+    },
+    {
+      "id": 489,
+      "name": "bazel"
+    },
+    {
+      "id": 490,
+      "name": "buck2"
+    },
+    {
+      "id": 491,
+      "name": "pants"
+    },
+    {
+      "id": 492,
+      "name": "scons"
+    },
+    {
+      "id": 493,
+      "name": "premake"
+    },
+    {
+      "id": 494,
+      "name": "xmake"
+    },
+    {
+      "id": 495,
+      "name": "vcpkg"
+    },
+    {
+      "id": 496,
+      "name": "conan"
+    },
+    {
+      "id": 497,
+      "name": "ccache"
+    },
+    {
+      "id": 498,
+      "name": "sccache"
+    },
+    {
+      "id": 499,
+      "name": "distcc"
+    },
+    {
+      "id": 500,
+      "name": "perf"
+    },
+    {
+      "id": 501,
+      "name": "flamegraph"
+    },
+    {
+      "id": 502,
+      "name": "pprof"
+    }
+  ]
+}

@@ -1,3 +1,3 @@
-import type { StoryDefinition } from '../registry'
+import type { StoryDefinition } from '@unwrapped/model'
 
 export const act3Stories: readonly StoryDefinition[] = []

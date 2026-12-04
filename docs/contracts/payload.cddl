@@ -1,0 +1,185 @@
+; SC42 payload schema, version 1 (RFC 8610 CDDL).
+;
+; The framed string is SC42.1.<base64url(deflate-raw(CBOR(payload)))>.<crc>.
+; CBOR uses deterministic encoding (RFC 8949 section 4.2.1): shortest ints, map keys sorted.
+; Human-readable guide: docs/contracts/payload.md. TS twin: packages/codec/src/schema.ts.
+; "row M-xx" points to the data-matrix row (docs/contracts/data-matrix.md) that uses the field.
+;
+; Conventions
+; - All map keys are small uints. 0 = meta, 1..5 = modules. A disabled module is absent.
+; - Ratios are permille uints (0..1000). No floats.
+; - Timestamps are epoch seconds plus the UTC offset in minutes (stamp).
+; - Dates are local calendar days since 1970-01-01 (day).
+; - Dictionary ids refer to packages/codec/dict/*.json (versions in meta key 7).
+; - Arrays marked "descending" are sorted by their count field, ties by id ascending.
+
+payload = {
+  0: meta,
+  ? 1: git,        ; module "git"      (rows M-G*)
+  ? 2: agent,      ; module "agent"    (rows M-A*)
+  ? 3: shell,      ; module "shell"    (rows M-S*)
+  ? 4: semantic,   ; module "semantic" (rows M-X*)
+  ? 5: leaks,      ; module "leaks"    (rows M-L*)
+}
+
+; ------------------------------------------------------------------ scalars
+permille   = 0..1000
+epoch      = uint                        ; seconds since 1970-01-01T00:00:00Z
+offset     = -720..840                   ; UTC offset in minutes (Taipei = 480)
+day        = uint                        ; local calendar date, days since 1970-01-01
+month      = 1..12
+stamp      = [at: epoch, offset: offset] ; a moment and the offset it was recorded in
+hour-week  = [168*168 uint]              ; index = weekday*24 + hour, weekday 0 = Monday, local time
+repo-hash  = 0..281474976710655          ; 48-bit salted hash, see payload.md "Repo hash"
+
+command-id  = uint   ; commands.json
+language-id = uint   ; languages.json (0 = other)
+model-id    = uint   ; models.json (0 = other)
+tool-id     = uint   ; tools.json (0 = other)
+agent-id    = uint   ; agents.json (0 = none)
+anger-code  = uint   ; codes.json anger
+collab-code = uint   ; codes.json collab
+q-code      = uint   ; codes.json question
+leak-type   = uint   ; codes.json leakType
+leak-source = uint   ; codes.json leakSource
+leak-level  = 1..4   ; codes.json leakLevel (1 = Mostly Harmless)
+source-code = uint   ; codes.json source
+module-code = 1..5   ; codes.json module, equals the top-level key
+shell-code  = 1..3   ; codes.json shell
+
+; ------------------------------------------------------------------ 0 meta
+meta = {
+  0: tstr .size (1..32),     ; collector semver. Shown on the "this is everything you sent" page. row M-M1
+  1: agent-id,               ; agent that ran the semantic step; C card "來自 [agent] 的評價". 0 = none. row M-M2
+  2: 0..4294967295,          ; prompt nonce (prompt generator issues >= 8 random digits); web compares with the prompt it generated (warn only) and derives the repo-hash salt. row M-M3
+  3: epoch,                  ; when finalize ran. row M-M4
+  4: offset,                 ; collector machine's UTC offset at generation. row M-M5
+  5: [* module-code],        ; enabled modules, ascending, unique; equals present module keys. row M-M6
+  6: [* source-range],       ; actual first/last day of every source that produced data. rows M-M7, B card period
+  7: dict-versions,          ; dictionary versions used for ids. row M-M8
+  8: uint,                   ; year covered (2026). row M-M9
+  9: uint,                   ; seconds from collect start to finalize end (prologue "花了 {seconds} 秒"). row M-M10
+}
+source-range  = [source: source-code, first: day, last: day]
+dict-versions = [commands: uint, extensions: uint, languages: uint, models: uint,
+                 tools: uint, agents: uint, codes: uint]
+
+; ------------------------------------------------------------------ 1 git
+git = {
+  0: uint,                   ; commits in the year, dedup by hash, no merges. rows M-G1, card A, answers fallback
+  1: uint,                   ; active days. row M-G2
+  2: uint,                   ; lines added (lock/vendored/binary/>5000-line files skipped). row M-G3
+  3: uint,                   ; lines deleted. row M-G3
+  4: hour-week,              ; commits per weekday x hour. rows M-G4 (coding-place, celebrity late night)
+  5: stamp,                  ; first commit of the year. row M-G5 (first-answer)
+  6: stamp / null,           ; 42nd commit; null if < 42 commits. row M-G6
+  7: [0*12 language-share],  ; top languages by changed lines, descending, sum <= 1000. rows M-G7, card A
+  8: uint,                   ; distinct known languages with >= 1% of lines (planets, babel fish >= 5). row M-G8
+  9: uint,                   ; language entropy in millibits (celebrity "specialist vs polymath"). row M-G9
+  10: permille,              ; commits 00:00-05:59 local ("午夜之後"). rows M-G10, card A
+  11: -1000..1000,           ; burstiness of inter-commit gaps, (sigma-mu)/(sigma+mu) x 1000. row M-G11
+  12: uint,                  ; commits with a whitelisted fix word. row M-G12
+  13: uint,                  ; revert commits. row M-G13
+  ; 14 retired: was force pushes, dropped by G1 decision 2. Never reuse.
+  15: [0*8 offset-count],    ; commits per UTC offset, descending (travel signal). row M-G15
+  16: git-sessions,          ; coding-session features. row M-G16
+  17: [53*53 uint],          ; commits per ISO week 1..53. row M-G17
+  18: git-repos,             ; repo counters for relationship-status. row M-G18
+  19: [0*3 repo-journey],    ; top 3 repos by commits, descending. row M-G19
+  20: uint,                  ; times the UTC offset changed between consecutive commits. row M-G20
+  21: [48*48 uint],          ; commits per local half hour 00:00..23:30, all weekdays. row M-G21
+}
+language-share = [language: language-id, share: permille]
+offset-count   = [offset: offset, commits: uint]
+git-sessions = {
+  0: uint,      ; sessions with >= 5 commits inside 30 minutes ("短時間爆發")
+  1: uint,      ; sessions crossing local midnight ("跨日")
+  2: uint,      ; longest session in minutes
+  3: permille,  ; commits on Saturday/Sunday
+  4: uint,      ; number of sessions (commits <= 2 h apart)
+  5: uint,      ; sessions that are a burst and cross local midnight ("一天之內爆發又跨日")
+  6: uint,      ; longest session starting Mon-Fri 08:00-17:59, minutes ("平日白天，一坐就是 N 小時")
+}
+git-repos = {
+  0: uint,      ; active repos in the year
+  1: uint,      ; repos whose root commit is in the year ("單身：每週開新 repo")
+  2: uint,      ; revivals: commit after 90+ days of silence ("藕斷絲連")
+  3: permille,  ; weeks where top-2 repos both active and >= 80% of commits ("三角戀")
+  4: uint,      ; chronological switches between the top-2 repos ("兩個 repo 輪流，換了 N 次")
+}
+repo-journey = [hash: repo-hash, first: day, hottest-month: month, longest-streak: uint, commits: uint]
+
+; ------------------------------------------------------------------ 2 agent
+agent = {
+  0: [* agent-usage],        ; per agent, descending by messages. row M-A1 (lineup)
+  1: [0*8 model-usage],      ; replies per model family, descending. row M-A2
+  2: uint,                   ; human-started sessions (subagents excluded). row M-A3
+  3: uint,                   ; human messages in the year incl. history.jsonl timestamps. row M-A4
+  4: uint,                   ; graphemes typed, transcript window. row M-A5
+  5: uint,                   ; questions asked, transcript window (C card centre: "1,208 個問題"). row M-A6
+  6: uint,                   ; assistant replies ("答案數 4,213"). row M-A7
+  7: hour-week,              ; human messages per weekday x hour (full year). row M-A8
+  8: stamp,                  ; first message to an agent this year. row M-A9
+  9: stamp / null,           ; 42nd human message; null if < 42. row M-A10
+  10: uint,                  ; interrupted turns. row M-A11
+  11: uint,                  ; sessions that used plan mode. row M-A12
+  12: uint,                  ; longest run of consecutive short corrections ("鬼打牆"). row M-A13
+  13: [0*12 tool-usage],     ; tool calls per tool, descending. row M-A14
+  14: agent-axes,            ; persona axis raw values. row M-A15
+  15: uint,                  ; "why" lexicon hits among questions. row M-A16
+  16: uint,                  ; "are you sure" lexicon hits ("你確定嗎" count). row M-A17
+  17: uint,                  ; overrides of the agent's proposal. row M-A18
+  18: uint,                  ; human messages in the transcript window (denominator). row M-A19
+}
+agent-usage = [agent: agent-id, sessions: uint, messages: uint, replies: uint]
+model-usage = [model: model-id, replies: uint]
+tool-usage  = [tool: tool-id, calls: uint]
+agent-axes = {
+  0: uint,      ; mean graphemes per human message            (H/L)
+  1: uint,      ; mean human messages per session, in tenths   (H/L)
+  2: permille,  ; messages with code/path/line/error/URL       (D/A)
+  3: permille,  ; messages with thanks/please/haha/crying/!/swear (M/F)
+  4: permille,  ; short corrections ("不對","改一下")            (I)
+  5: permille,  ; interrupted turns per human message          (I)
+  6: permille,  ; sessions with plan mode                      (J)
+  7: permille,  ; sessions whose first message is a numbered spec (J)
+}
+
+; ------------------------------------------------------------------ 3 shell
+shell = {
+  0: uint,                   ; commands in history (first token, sudo/env stripped). row M-S1
+  1: [0*20 command-count],   ; top commands, descending. rows M-S2 (playlist, tech age)
+  2: [0*10 typo-count],      ; top typos, descending. row M-S3 ("gti 31 次")
+  3: uint,                   ; all typo occurrences. row M-S3
+  4: [* shell-code],         ; shells read. row M-S4
+  5: bool,                   ; some history had timestamps. row M-S4
+  6: bool,                   ; some history looked cut at HISTSIZE. row M-S4
+  7: uint,                   ; distinct command names. row M-S5
+}
+command-ref   = command-id / tstr .size (1..24)   ; text only when not in commands.json
+command-count = [command: command-ref, count: uint]
+typo-count    = [typed: tstr .size (1..24), intended: command-id, count: uint]
+
+; ------------------------------------------------------------------ 4 semantic
+semantic = {
+  0: [* code-count],         ; anger reasons (codes.json anger), descending. row M-X1
+  1: [24*24 uint],           ; angry messages by local hour. row M-X2
+  2: [* anger-cross],        ; reason x six 4-hour buckets. row M-X2
+  3: [* code-count],         ; collaboration style per sampled session, descending. row M-X3
+  4: [* code-count],         ; question types among sampled questions, descending. rows M-X4, three-whys, group card
+  5: [0*3 verdict],          ; verdicts about the user; agent writes 3, finalize drops rejected ones. row M-X5
+  6: [feeling: permille, judging: permille], ; agent's read of F and J axes. row M-X6
+  7: [anger: uint, sessions: uint, questions: uint], ; sample sizes. row M-X7
+  8: permille,               ; canary accuracy (finalize requires >= 800). row M-X8
+}
+code-count  = [code: uint, count: uint]
+anger-cross = [reason: anger-code, buckets: [6*6 uint]]
+verdict     = tstr .size (1..200)   ; <= 40 graphemes; no URL, path, email, repo name, secret. Untrusted.
+
+; ------------------------------------------------------------------ 5 leaks
+leaks = {
+  0: [0*64 leak-item],       ; grouped findings; never the secret or a fragment of it. row M-L1
+  1: bool,                   ; an official example key (AKIAIOSFODNN7EXAMPLE etc.) was seen. row M-L2
+  2: uint,                   ; total findings = sum of item counts (example keys excluded). row M-L1
+}
+leak-item = [type: leak-type, source: leak-source, month: month, level: leak-level, count: uint]

@@ -235,6 +235,9 @@ importers:
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@unwrapped/model':
+        specifier: workspace:*
+        version: link:../../packages/model
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -361,10 +364,20 @@ importers:
         version: 5.1.2(@types/node@24.19.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/model:
+    dependencies:
+      '@unwrapped/codec':
+        specifier: workspace:*
+        version: link:../codec
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      motion:
+        specifier: ^14.14.0
+        version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)

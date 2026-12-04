@@ -1,0 +1,901 @@
+{
+  "$comment": "Lower-cased file extension (no dot) or exact basename -> language id from languages.json. Ambiguous: .m -> Objective-C, .v -> Verilog, .h -> C. Unknown extensions count as language 0 (other). Append-only.",
+  "version": 1,
+  "entries": [
+    {
+      "id": 1,
+      "ext": "ts",
+      "lang": 1
+    },
+    {
+      "id": 2,
+      "ext": "tsx",
+      "lang": 1
+    },
+    {
+      "id": 3,
+      "ext": "mts",
+      "lang": 1
+    },
+    {
+      "id": 4,
+      "ext": "cts",
+      "lang": 1
+    },
+    {
+      "id": 5,
+      "ext": "js",
+      "lang": 2
+    },
+    {
+      "id": 6,
+      "ext": "jsx",
+      "lang": 2
+    },
+    {
+      "id": 7,
+      "ext": "mjs",
+      "lang": 2
+    },
+    {
+      "id": 8,
+      "ext": "cjs",
+      "lang": 2
+    },
+    {
+      "id": 9,
+      "ext": "py",
+      "lang": 3
+    },
+    {
+      "id": 10,
+      "ext": "pyi",
+      "lang": 3
+    },
+    {
+      "id": 11,
+      "ext": "pyw",
+      "lang": 3
+    },
+    {
+      "id": 12,
+      "ext": "rs",
+      "lang": 4
+    },
+    {
+      "id": 13,
+      "ext": "go",
+      "lang": 5
+    },
+    {
+      "id": 14,
+      "ext": "java",
+      "lang": 6
+    },
+    {
+      "id": 15,
+      "ext": "kt",
+      "lang": 7
+    },
+    {
+      "id": 16,
+      "ext": "kts",
+      "lang": 7
+    },
+    {
+      "id": 17,
+      "ext": "c",
+      "lang": 8
+    },
+    {
+      "id": 18,
+      "ext": "h",
+      "lang": 8
+    },
+    {
+      "id": 19,
+      "ext": "cc",
+      "lang": 9
+    },
+    {
+      "id": 20,
+      "ext": "cpp",
+      "lang": 9
+    },
+    {
+      "id": 21,
+      "ext": "cxx",
+      "lang": 9
+    },
+    {
+      "id": 22,
+      "ext": "hpp",
+      "lang": 9
+    },
+    {
+      "id": 23,
+      "ext": "hh",
+      "lang": 9
+    },
+    {
+      "id": 24,
+      "ext": "hxx",
+      "lang": 9
+    },
+    {
+      "id": 25,
+      "ext": "ipp",
+      "lang": 9
+    },
+    {
+      "id": 26,
+      "ext": "tpp",
+      "lang": 9
+    },
+    {
+      "id": 27,
+      "ext": "cs",
+      "lang": 10
+    },
+    {
+      "id": 28,
+      "ext": "csx",
+      "lang": 10
+    },
+    {
+      "id": 29,
+      "ext": "swift",
+      "lang": 11
+    },
+    {
+      "id": 30,
+      "ext": "m",
+      "lang": 12
+    },
+    {
+      "id": 31,
+      "ext": "mm",
+      "lang": 12
+    },
+    {
+      "id": 32,
+      "ext": "rb",
+      "lang": 13
+    },
+    {
+      "id": 33,
+      "ext": "erb",
+      "lang": 13
+    },
+    {
+      "id": 34,
+      "ext": "rake",
+      "lang": 13
+    },
+    {
+      "id": 35,
+      "ext": "gemspec",
+      "lang": 13
+    },
+    {
+      "id": 36,
+      "ext": "php",
+      "lang": 14
+    },
+    {
+      "id": 37,
+      "ext": "phtml",
+      "lang": 14
+    },
+    {
+      "id": 38,
+      "ext": "pl",
+      "lang": 15
+    },
+    {
+      "id": 39,
+      "ext": "pm",
+      "lang": 15
+    },
+    {
+      "id": 40,
+      "ext": "lua",
+      "lang": 16
+    },
+    {
+      "id": 41,
+      "ext": "r",
+      "lang": 17
+    },
+    {
+      "id": 42,
+      "ext": "rmd",
+      "lang": 17
+    },
+    {
+      "id": 43,
+      "ext": "jl",
+      "lang": 18
+    },
+    {
+      "id": 44,
+      "ext": "scala",
+      "lang": 19
+    },
+    {
+      "id": 45,
+      "ext": "sc",
+      "lang": 19
+    },
+    {
+      "id": 46,
+      "ext": "hs",
+      "lang": 20
+    },
+    {
+      "id": 47,
+      "ext": "lhs",
+      "lang": 20
+    },
+    {
+      "id": 48,
+      "ext": "ml",
+      "lang": 21
+    },
+    {
+      "id": 49,
+      "ext": "mli",
+      "lang": 21
+    },
+    {
+      "id": 50,
+      "ext": "ex",
+      "lang": 22
+    },
+    {
+      "id": 51,
+      "ext": "exs",
+      "lang": 22
+    },
+    {
+      "id": 52,
+      "ext": "heex",
+      "lang": 22
+    },
+    {
+      "id": 53,
+      "ext": "erl",
+      "lang": 23
+    },
+    {
+      "id": 54,
+      "ext": "hrl",
+      "lang": 23
+    },
+    {
+      "id": 55,
+      "ext": "clj",
+      "lang": 24
+    },
+    {
+      "id": 56,
+      "ext": "cljs",
+      "lang": 24
+    },
+    {
+      "id": 57,
+      "ext": "cljc",
+      "lang": 24
+    },
+    {
+      "id": 58,
+      "ext": "edn",
+      "lang": 24
+    },
+    {
+      "id": 59,
+      "ext": "dart",
+      "lang": 25
+    },
+    {
+      "id": 60,
+      "ext": "zig",
+      "lang": 26
+    },
+    {
+      "id": 61,
+      "ext": "nim",
+      "lang": 27
+    },
+    {
+      "id": 62,
+      "ext": "fs",
+      "lang": 28
+    },
+    {
+      "id": 63,
+      "ext": "fsi",
+      "lang": 28
+    },
+    {
+      "id": 64,
+      "ext": "fsx",
+      "lang": 28
+    },
+    {
+      "id": 65,
+      "ext": "f",
+      "lang": 29
+    },
+    {
+      "id": 66,
+      "ext": "f90",
+      "lang": 29
+    },
+    {
+      "id": 67,
+      "ext": "f95",
+      "lang": 29
+    },
+    {
+      "id": 68,
+      "ext": "for",
+      "lang": 29
+    },
+    {
+      "id": 69,
+      "ext": "cob",
+      "lang": 30
+    },
+    {
+      "id": 70,
+      "ext": "cbl",
+      "lang": 30
+    },
+    {
+      "id": 71,
+      "ext": "lisp",
+      "lang": 31
+    },
+    {
+      "id": 72,
+      "ext": "cl",
+      "lang": 31
+    },
+    {
+      "id": 73,
+      "ext": "scm",
+      "lang": 32
+    },
+    {
+      "id": 74,
+      "ext": "ss",
+      "lang": 32
+    },
+    {
+      "id": 75,
+      "ext": "pro",
+      "lang": 33
+    },
+    {
+      "id": 76,
+      "ext": "asm",
+      "lang": 34
+    },
+    {
+      "id": 77,
+      "ext": "s",
+      "lang": 34
+    },
+    {
+      "id": 78,
+      "ext": "sh",
+      "lang": 35
+    },
+    {
+      "id": 79,
+      "ext": "bash",
+      "lang": 35
+    },
+    {
+      "id": 80,
+      "ext": "zsh",
+      "lang": 35
+    },
+    {
+      "id": 81,
+      "ext": "fish",
+      "lang": 35
+    },
+    {
+      "id": 82,
+      "ext": "ps1",
+      "lang": 36
+    },
+    {
+      "id": 83,
+      "ext": "psm1",
+      "lang": 36
+    },
+    {
+      "id": 84,
+      "ext": "sql",
+      "lang": 37
+    },
+    {
+      "id": 85,
+      "ext": "html",
+      "lang": 38
+    },
+    {
+      "id": 86,
+      "ext": "htm",
+      "lang": 38
+    },
+    {
+      "id": 87,
+      "ext": "css",
+      "lang": 39
+    },
+    {
+      "id": 88,
+      "ext": "scss",
+      "lang": 40
+    },
+    {
+      "id": 89,
+      "ext": "sass",
+      "lang": 40
+    },
+    {
+      "id": 90,
+      "ext": "vue",
+      "lang": 41
+    },
+    {
+      "id": 91,
+      "ext": "svelte",
+      "lang": 42
+    },
+    {
+      "id": 92,
+      "ext": "astro",
+      "lang": 43
+    },
+    {
+      "id": 93,
+      "ext": "md",
+      "lang": 44
+    },
+    {
+      "id": 94,
+      "ext": "markdown",
+      "lang": 44
+    },
+    {
+      "id": 95,
+      "ext": "tex",
+      "lang": 45
+    },
+    {
+      "id": 96,
+      "ext": "sty",
+      "lang": 45
+    },
+    {
+      "id": 97,
+      "ext": "cls",
+      "lang": 45
+    },
+    {
+      "id": 98,
+      "ext": "bib",
+      "lang": 45
+    },
+    {
+      "id": 99,
+      "ext": "json",
+      "lang": 46
+    },
+    {
+      "id": 100,
+      "ext": "jsonc",
+      "lang": 46
+    },
+    {
+      "id": 101,
+      "ext": "json5",
+      "lang": 46
+    },
+    {
+      "id": 102,
+      "ext": "yml",
+      "lang": 47
+    },
+    {
+      "id": 103,
+      "ext": "yaml",
+      "lang": 47
+    },
+    {
+      "id": 104,
+      "ext": "toml",
+      "lang": 48
+    },
+    {
+      "id": 105,
+      "ext": "xml",
+      "lang": 49
+    },
+    {
+      "id": 106,
+      "ext": "xsd",
+      "lang": 49
+    },
+    {
+      "id": 107,
+      "ext": "xsl",
+      "lang": 49
+    },
+    {
+      "id": 108,
+      "ext": "plist",
+      "lang": 49
+    },
+    {
+      "id": 109,
+      "ext": "graphql",
+      "lang": 50
+    },
+    {
+      "id": 110,
+      "ext": "gql",
+      "lang": 50
+    },
+    {
+      "id": 111,
+      "ext": "proto",
+      "lang": 51
+    },
+    {
+      "id": 112,
+      "ext": "dockerfile",
+      "lang": 52
+    },
+    {
+      "id": 113,
+      "ext": "mk",
+      "lang": 53
+    },
+    {
+      "id": 114,
+      "ext": "makefile",
+      "lang": 53
+    },
+    {
+      "id": 115,
+      "ext": "cmake",
+      "lang": 54
+    },
+    {
+      "id": 116,
+      "ext": "nix",
+      "lang": 55
+    },
+    {
+      "id": 117,
+      "ext": "hcl",
+      "lang": 56
+    },
+    {
+      "id": 118,
+      "ext": "tf",
+      "lang": 96
+    },
+    {
+      "id": 119,
+      "ext": "tfvars",
+      "lang": 96
+    },
+    {
+      "id": 120,
+      "ext": "sol",
+      "lang": 57
+    },
+    {
+      "id": 121,
+      "ext": "v",
+      "lang": 58
+    },
+    {
+      "id": 122,
+      "ext": "sv",
+      "lang": 58
+    },
+    {
+      "id": 123,
+      "ext": "svh",
+      "lang": 58
+    },
+    {
+      "id": 124,
+      "ext": "vh",
+      "lang": 58
+    },
+    {
+      "id": 125,
+      "ext": "vhd",
+      "lang": 59
+    },
+    {
+      "id": 126,
+      "ext": "vhdl",
+      "lang": 59
+    },
+    {
+      "id": 127,
+      "ext": "vim",
+      "lang": 61
+    },
+    {
+      "id": 128,
+      "ext": "el",
+      "lang": 62
+    },
+    {
+      "id": 129,
+      "ext": "groovy",
+      "lang": 63
+    },
+    {
+      "id": 130,
+      "ext": "gradle",
+      "lang": 63
+    },
+    {
+      "id": 131,
+      "ext": "cr",
+      "lang": 64
+    },
+    {
+      "id": 132,
+      "ext": "gleam",
+      "lang": 66
+    },
+    {
+      "id": 133,
+      "ext": "mojo",
+      "lang": 67
+    },
+    {
+      "id": 134,
+      "ext": "wgsl",
+      "lang": 68
+    },
+    {
+      "id": 135,
+      "ext": "glsl",
+      "lang": 69
+    },
+    {
+      "id": 136,
+      "ext": "vert",
+      "lang": 69
+    },
+    {
+      "id": 137,
+      "ext": "frag",
+      "lang": 69
+    },
+    {
+      "id": 138,
+      "ext": "comp",
+      "lang": 69
+    },
+    {
+      "id": 139,
+      "ext": "hlsl",
+      "lang": 70
+    },
+    {
+      "id": 140,
+      "ext": "cu",
+      "lang": 71
+    },
+    {
+      "id": 141,
+      "ext": "cuh",
+      "lang": 71
+    },
+    {
+      "id": 142,
+      "ext": "ipynb",
+      "lang": 72
+    },
+    {
+      "id": 143,
+      "ext": "ino",
+      "lang": 73
+    },
+    {
+      "id": 144,
+      "ext": "typ",
+      "lang": 74
+    },
+    {
+      "id": 145,
+      "ext": "rkt",
+      "lang": 75
+    },
+    {
+      "id": 146,
+      "ext": "d",
+      "lang": 76
+    },
+    {
+      "id": 147,
+      "ext": "pas",
+      "lang": 77
+    },
+    {
+      "id": 148,
+      "ext": "pp",
+      "lang": 77
+    },
+    {
+      "id": 149,
+      "ext": "adb",
+      "lang": 78
+    },
+    {
+      "id": 150,
+      "ext": "ads",
+      "lang": 78
+    },
+    {
+      "id": 151,
+      "ext": "apl",
+      "lang": 79
+    },
+    {
+      "id": 152,
+      "ext": "bas",
+      "lang": 80
+    },
+    {
+      "id": 153,
+      "ext": "vb",
+      "lang": 80
+    },
+    {
+      "id": 154,
+      "ext": "st",
+      "lang": 81
+    },
+    {
+      "id": 155,
+      "ext": "tcl",
+      "lang": 82
+    },
+    {
+      "id": 156,
+      "ext": "awk",
+      "lang": 83
+    },
+    {
+      "id": 157,
+      "ext": "coffee",
+      "lang": 84
+    },
+    {
+      "id": 158,
+      "ext": "elm",
+      "lang": 85
+    },
+    {
+      "id": 159,
+      "ext": "purs",
+      "lang": 86
+    },
+    {
+      "id": 160,
+      "ext": "re",
+      "lang": 87
+    },
+    {
+      "id": 161,
+      "ext": "rei",
+      "lang": 87
+    },
+    {
+      "id": 162,
+      "ext": "hx",
+      "lang": 88
+    },
+    {
+      "id": 163,
+      "ext": "gd",
+      "lang": 89
+    },
+    {
+      "id": 164,
+      "ext": "mdx",
+      "lang": 90
+    },
+    {
+      "id": 165,
+      "ext": "rst",
+      "lang": 91
+    },
+    {
+      "id": 166,
+      "ext": "adoc",
+      "lang": 92
+    },
+    {
+      "id": 167,
+      "ext": "asciidoc",
+      "lang": 92
+    },
+    {
+      "id": 168,
+      "ext": "less",
+      "lang": 93
+    },
+    {
+      "id": 169,
+      "ext": "styl",
+      "lang": 94
+    },
+    {
+      "id": 170,
+      "ext": "bicep",
+      "lang": 95
+    },
+    {
+      "id": 171,
+      "ext": "jsonnet",
+      "lang": 97
+    },
+    {
+      "id": 172,
+      "ext": "libsonnet",
+      "lang": 97
+    },
+    {
+      "id": 173,
+      "ext": "cue",
+      "lang": 98
+    },
+    {
+      "id": 174,
+      "ext": "bzl",
+      "lang": 99
+    },
+    {
+      "id": 175,
+      "ext": "star",
+      "lang": 99
+    },
+    {
+      "id": 176,
+      "file": "Dockerfile",
+      "lang": 52
+    },
+    {
+      "id": 177,
+      "file": "Makefile",
+      "lang": 53
+    },
+    {
+      "id": 178,
+      "file": "CMakeLists.txt",
+      "lang": 54
+    },
+    {
+      "id": 179,
+      "file": "Justfile",
+      "lang": 53
+    }
+  ]
+}

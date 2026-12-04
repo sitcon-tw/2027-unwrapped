@@ -26,8 +26,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@unwrapped/codec": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "motion": "^14.14.0",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
