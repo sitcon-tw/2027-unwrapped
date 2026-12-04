@@ -30,12 +30,7 @@ export const gesture = {
 export type Axis = 'none' | 'dismiss' | 'swipe' | 'ignored'
 
 /** Decide which way a drag locks once it leaves the slop radius. */
-export function lockAxis(
-  dx: number,
-  dy: number,
-  startX: number,
-  width: number,
-): Axis | null {
+export function lockAxis(dx: number, dy: number, startX: number, width: number): Axis | null {
   if (Math.hypot(dx, dy) < gesture.slopPx) return null
   if (Math.abs(dy) >= Math.abs(dx)) return dy > 0 ? 'dismiss' : 'ignored'
   const fromEdge = startX < gesture.edgePx || startX > width - gesture.edgePx
@@ -79,5 +74,5 @@ export function isTextEntry(el: Element | null): boolean {
       el.type,
     )
   }
-  return el instanceof HTMLElement && el.isContentEditable
+  return el instanceof HTMLElement && el.isContentEditable === true
 }

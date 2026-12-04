@@ -93,13 +93,7 @@ function announcementFor(item: PlayerItem | undefined, vm: ViewModel): string {
 
 function PauseGlyph({ paused }: { paused: boolean }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      stroke="none"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
       {paused ? <path d="M8 5.5v13l10-6.5z" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />}
     </svg>
   )
@@ -569,7 +563,7 @@ export function StoryPlayer({
       </m.div>
 
       <m.div
-        className="absolute inset-x-0 top-0 flex flex-col gap-2 px-safe-3 pt-safe-2"
+        className="absolute inset-x-0 top-0 flex flex-col gap-2 pt-safe-2 px-safe-3"
         animate={{ opacity: uiHidden ? 0 : 1 }}
         transition={transition.exit}
         inert={uiHidden}

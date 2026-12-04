@@ -1,15 +1,7 @@
 import { cubicBezier, type MotionValue, useTransform } from 'motion/react'
 
 import type { Phase } from '@/stories/engine/timeline'
-import {
-  duration,
-  ease,
-  exitY,
-  offset,
-  scale,
-  spring,
-  springEase,
-} from '@/styles/motion'
+import { duration, ease, exitY, offset, scale, spring, springEase } from '@/styles/motion'
 
 import { useLocalProgress, useStoryTimeline } from './timeline-context'
 

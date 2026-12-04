@@ -77,7 +77,10 @@ function Unit({
   const style = useEnterExit({ at, exitAt, direction, phase, length: duration.enter })
   // Units are spans so lines stay phrasing content inside headings and paragraphs.
   return (
-    <m.span className={inline ? 'inline-block whitespace-pre' : className} style={{ opacity: style.opacity, y: style.y, scale: style.scale }}>
+    <m.span
+      className={inline ? 'inline-block whitespace-pre' : className}
+      style={{ opacity: style.opacity, y: style.y, scale: style.scale }}
+    >
       {text}
     </m.span>
   )

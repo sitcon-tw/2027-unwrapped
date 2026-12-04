@@ -92,7 +92,7 @@ function UniverseComposition({ vm }: StoryProps) {
         {rest.map((planet) => (
           <span key={planet.languageId} className="flex w-full justify-between">
             <span>{planet.name}</span>
-            <span className="tabular-nums text-cream-muted">{Math.round(planet.share / 10)}%</span>
+            <span className="text-cream-muted tabular-nums">{Math.round(planet.share / 10)}%</span>
           </span>
         ))}
       </Stagger>

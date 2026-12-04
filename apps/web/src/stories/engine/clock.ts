@@ -102,7 +102,8 @@ export class StoryClock {
       this.lastTs = null
       return
     }
-    const dt = this.lastTs === null ? 0 : Math.min(Math.max(timestamp - this.lastTs, 0), MAX_FRAME_MS)
+    const dt =
+      this.lastTs === null ? 0 : Math.min(Math.max(timestamp - this.lastTs, 0), MAX_FRAME_MS)
     this.lastTs = timestamp
     this.elapsed += dt
     const state = timelineAt(this.spec, this.elapsed, this.doneAt)
