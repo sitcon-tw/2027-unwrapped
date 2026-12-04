@@ -42,3 +42,10 @@
 - **SC42 字串長度維持 1,840 字元**（PLAN 原本估約 1,300）：多出來的是 storyboard 需要的欄位，codec 本身已經是最小編碼。這串字是用剪貼簿或拖檔傳遞，不會讓人手打，只占上限的 23%；為了縮短而量化直方圖不值得。另加 2,000 字元的預算測試，防止 payload 繼續變大。
 - **驗證器只保留一份**：model 的 fixture 驗證器改成 re-export codec 的 validate（交給 B3）。評語的密鑰檢查放在 web 解碼之後再做一次（C1），作為 finalize 之外的第二道防線。
 - **`/lab` 子頁自動收集**：放在 `routes/lab/children/*.tsx` 的檔案會被 `import.meta.glob` 自動收集，避免平行任務編輯同一份路由檔。lab 的開關改用編譯期常數 `__LAB__`（`vite dev` 或 `VITE_LAB=1` 時才是 true），production build 已驗證不會包含任何 lab chunk。
+- **A3 後端的 10 項決定全部接受**：
+  - 新增 `FEATURES` 環境變數，控制 meta 的功能旗標。
+  - production 環境下缺少憑證就拒絕啟動。
+  - origin pattern 的 `*` 只匹配一段 DNS label，而且整串錨定。
+  - GitHub OAuth 錯誤回 400，上游錯誤回 502。
+  - CORP 標頭依路徑套用到整個 app。
+  - CORS 已用 curl 驗證：不允許的 origin 不會拿到 ACAO 標頭。
