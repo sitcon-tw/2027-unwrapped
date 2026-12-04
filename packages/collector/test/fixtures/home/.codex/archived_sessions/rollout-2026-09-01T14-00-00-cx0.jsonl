@@ -1,0 +1,7 @@
+{"timestamp":"2026-09-01T06:00:00.000Z","type":"session_meta","payload":{"id":"cx0","cwd":"${HOME}/code/secret-canary-project"}}
+{"timestamp":"2026-09-01T06:00:00.000Z","type":"turn_context","payload":{"turn_id":"T0a","model":"gpt-5.1-codex-max","collaboration_mode":{"mode":"default"}}}
+{"timestamp":"2026-09-01T06:00:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"T0a","turn_attribution":null}}
+{"timestamp":"2026-09-01T06:00:00.000Z","type":"event_msg","payload":{"type":"user_message","message":"set up the project"}}
+{"timestamp":"2026-09-01T06:01:00.000Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"r0a","content":[]}}
+{"timestamp":"2026-09-01T06:02:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"T0b","turn_attribution":{"turn_trigger":"exec"}}}
+{"timestamp":"2026-09-01T06:03:00.000Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"r0b","content":[]}}
