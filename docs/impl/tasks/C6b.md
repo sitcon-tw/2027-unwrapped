@@ -1,0 +1,34 @@
+# C6b README 卡與連結預覽的上傳，以及「我的上傳」
+
+- **Deps**：B6a、C6a、B8
+- **先讀**：
+  - `docs/impl/README.md`
+  - `docs/impl/PLAN-impl.md` §2.5（同源風險）
+  - `PLAN.md`〈在哪裡算、怎麼追蹤〉〈伺服器只存這些〉
+  - `docs/design/storyboard.md`（`/me` 與 opt-in 頁）
+
+## 你擁有的路徑
+
+- `apps/web/src/cards/optin/**`
+- `apps/web/src/routes/me/**`
+
+## 要求
+
+- 在卡片頁加一個勾選開關：「產生 README 卡與連結預覽」。
+  - 勾選前，先完整列出會上傳的欄位。
+  - 評語預設不上傳，要另外勾選。
+- 上傳完成後提供：
+  - README 的 Markdown 片段，可一鍵複製。
+  - 帶 OG 預覽的短網址。
+  - 一條刪除連結，請使用者自己保存。刪除 token 放在網址的 hash 裡。
+- `/me`
+  - 列出這次 session 上傳過的所有東西（資料來自 sessionStorage）。
+  - 打開 `#del=` 連結時，直接進入刪除確認。
+  - 提供「用 GitHub 重新登入來刪除」的選項。
+  - 每一項都能一鍵刪除，並在畫面上給出明確的結果回饋。
+- 刪除 token **不能存進 localStorage**。
+
+## DoD 證據
+
+- E2E（mock 後端與實際後端各一次）：上傳、複製、刪除；刪除後再讀取，`/s/:id` 回 410。
+- 測試證明 localStorage 裡從頭到尾沒有出現 token。
