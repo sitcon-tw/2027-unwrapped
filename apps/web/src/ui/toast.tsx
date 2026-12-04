@@ -1,6 +1,8 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast'
 import type { ReactNode } from 'react'
 
+import { timing } from '@/styles/motion'
+
 import { cn } from './cn'
 
 /**
@@ -9,7 +11,7 @@ import { cn } from './cn'
  */
 function ToastProvider({ children, ...props }: ToastPrimitive.Provider.Props) {
   return (
-    <ToastPrimitive.Provider timeout={2400} limit={3} {...props}>
+    <ToastPrimitive.Provider timeout={timing.toast} limit={3} {...props}>
       {children}
       <ToastViewport />
     </ToastPrimitive.Provider>
