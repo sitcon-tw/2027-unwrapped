@@ -15,27 +15,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
-/// Contract operations owned by later tasks (B6a cards, B6b twins/groups/questions/admin).
+/// Contract operations owned by later tasks (B6a cards).
 const NOT_IMPLEMENTED: &[(&str, &str)] = &[
     ("post", "/v1/cards"),
     ("delete", "/v1/cards/{id}"),
     ("get", "/v1/cards/{id}/readme.svg"),
     ("get", "/v1/cards/{id}/og.png"),
     ("get", "/s/{id}"),
-    ("post", "/v1/twins"),
-    ("get", "/v1/twins/{id}"),
-    ("delete", "/v1/twins/{id}"),
-    ("post", "/v1/groups"),
-    ("get", "/v1/groups/{code}"),
-    ("post", "/v1/groups/{code}/members"),
-    ("delete", "/v1/groups/{code}/members/me"),
-    ("post", "/v1/questions"),
-    ("delete", "/v1/questions/{id}"),
-    ("get", "/v1/questions/stream"),
-    ("get", "/v1/questions/approved"),
-    ("get", "/v1/admin/questions"),
-    ("post", "/v1/admin/questions/{id}/approve"),
-    ("post", "/v1/admin/questions/{id}/reject"),
     // A3 follow-up (T1): first-party event counter replacing GTM on data pages.
     ("post", "/v1/events"),
     ("get", "/v1/admin/stats"),
