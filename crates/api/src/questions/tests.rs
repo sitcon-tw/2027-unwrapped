@@ -435,16 +435,14 @@ impl EventReader {
         }
     }
 
-    /// The next `event: question`, skipping comments, as `(id, data)`.
-    async fn next_question(&mut self, wait: Duration) -> Option<(String, Value)> {
+    /// The next event, skipping comments, as `(event, id, data)`.
+    async fn next_event(&mut self, wait: Duration) -> Option<(String, Option<String>, Value)> {
         loop {
             let block = self.next_block(wait).await?;
             if block.starts_with(':') {
                 continue;
             }
-            let mut id = None;
-            let mut data = None;
-            let mut event = None;
+            let (mut event, mut id, mut data) = (None, None, None);
             for line in block.lines() {
                 if let Some(v) = line.strip_prefix("id:") {
                     id = Some(v.trim().to_owned());
@@ -454,17 +452,47 @@ impl EventReader {
                     event = Some(v.trim().to_owned());
                 }
             }
-            assert_eq!(event.as_deref(), Some("question"), "{block}");
-            return Some((id.unwrap(), data.unwrap()));
+            return Some((event.expect("event name"), id, data.expect("data")));
         }
     }
+
+    /// The next `event: question`, as `(id, data)`.
+    async fn next_question(&mut self, wait: Duration) -> Option<(String, Value)> {
+        let (event, id, data) = self.next_event(wait).await?;
+        assert_eq!(event, "question");
+        Some((id.expect("question events carry an id"), data))
+    }
+}
+
+/// The question routes on their own, fed by a started hub whose listener is already up.
+async fn wall_app(pool: &PgPool) -> (Router, Arc<Wall>) {
+    let wall = Wall::start(pool.clone(), HEARTBEAT);
+    wait_connections(&wall, 1).await;
+    (app_with(pool, wall.clone()), wall)
+}
+
+fn app_with(pool: &PgPool, wall: Arc<Wall>) -> Router {
+    let state = AppState::new(config(None), pool.clone());
+    let (app, _) = OpenApiRouter::new()
+        .nest("/v1", router_with(&state, wall))
+        .split_for_parts();
+    app.with_state(state)
+}
+
+/// Waits until the hub's listener has connected `n` times.
+async fn wait_connections(wall: &Wall, n: u64) {
+    let mut rx = wall.connections();
+    tokio::time::timeout(WAIT, rx.wait_for(|c| *c >= n))
+        .await
+        .expect("listener connected in time")
+        .unwrap();
 }
 
 const WAIT: Duration = Duration::from_secs(5);
 
 #[sqlx::test(migrator = "crate::MIGRATOR")]
 async fn stream_sends_latest_fifty_then_live(pool: PgPool) {
-    let app = router(&pool, config(None));
+    let (app, _wall) = wall_app(&pool).await;
     let ids = seed_approved(&pool, 55).await;
     let (parts, mut events) =
         EventReader::open(&app, request("GET", "/v1/questions/stream", None, None)).await;
@@ -550,7 +578,7 @@ async fn stream_sends_heartbeats(pool: PgPool) {
     let (app, _) = OpenApiRouter::new()
         .nest(
             "/v1",
-            router_with(&state, Wall::new(Duration::from_millis(100))),
+            router_with(&state, Wall::local(Duration::from_millis(100))),
         )
         .split_for_parts();
     let app = app.with_state(state);
@@ -587,4 +615,192 @@ async fn stream_applies_the_cors_allow_list(pool: PgPool) {
         .insert("origin", "https://evil.example".parse().unwrap());
     let (parts, _) = EventReader::open(&app, req).await;
     assert!(parts.headers.get("access-control-allow-origin").is_none());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cross-instance fan-out (LISTEN/NOTIFY) and retract
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn two_hubs_on_one_database_see_each_others_events(pool: PgPool) {
+    let (a, _wall_a) = wall_app(&pool).await;
+    let (b, _wall_b) = wall_app(&pool).await;
+    let open = |app: &Router| {
+        let app = app.clone();
+        async move {
+            EventReader::open(&app, request("GET", "/v1/questions/stream", None, None))
+                .await
+                .1
+        }
+    };
+    let mut on_a = open(&a).await;
+    let mut on_b = open(&b).await;
+
+    // Approved on instance A: both walls get it, exactly once.
+    let (id, _) = submit(&a, "跨機器？").await;
+    approve_id(&a, &id).await;
+    assert_eq!(on_a.next_question(WAIT).await.unwrap().0, id);
+    assert_eq!(on_b.next_question(WAIT).await.unwrap().0, id);
+
+    // Rejected on instance B: both walls drop it.
+    let r = call(
+        &b,
+        "POST",
+        &format!("/v1/admin/questions/{id}/reject"),
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    for events in [&mut on_a, &mut on_b] {
+        let (event, sse_id, data) = events.next_event(WAIT).await.unwrap();
+        assert_eq!(event, "retract");
+        assert_eq!(
+            sse_id, None,
+            "retract keeps Last-Event-ID on the last question"
+        );
+        assert_eq!(data, json!({ "id": id }));
+        assert!(
+            events
+                .next_event(Duration::from_millis(300))
+                .await
+                .is_none(),
+            "no duplicates"
+        );
+    }
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn retract_on_reject_or_delete_of_approved_only(pool: PgPool) {
+    let (app, _wall) = wall_app(&pool).await;
+    let (_, mut events) =
+        EventReader::open(&app, request("GET", "/v1/questions/stream", None, None)).await;
+
+    // Rejecting or deleting a question that was never approved sends nothing.
+    let (pending, pending_token) = submit(&app, "還沒審？").await;
+    let (pending2, _) = submit(&app, "也還沒？").await;
+    let r = call(
+        &app,
+        "POST",
+        &format!("/v1/admin/questions/{pending2}/reject"),
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = call(
+        &app,
+        "DELETE",
+        &format!("/v1/questions/{pending}"),
+        Some(&bearer(&pending_token)),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    assert!(
+        events
+            .next_event(Duration::from_millis(300))
+            .await
+            .is_none()
+    );
+
+    // The author deletes an approved question: the wall drops it.
+    let (id, token) = submit(&app, "我要撤回？").await;
+    approve_id(&app, &id).await;
+    assert_eq!(events.next_question(WAIT).await.unwrap().0, id);
+    let r = call(
+        &app,
+        "DELETE",
+        &format!("/v1/questions/{id}"),
+        Some(&bearer(&token)),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let (event, _, data) = events.next_event(WAIT).await.unwrap();
+    assert_eq!((event.as_str(), data), ("retract", json!({ "id": id })));
+
+    // A moderator rejects an approved question.
+    let (id, _) = submit(&app, "審過又撤？").await;
+    approve_id(&app, &id).await;
+    assert_eq!(events.next_question(WAIT).await.unwrap().0, id);
+    let r = call(
+        &app,
+        "POST",
+        &format!("/v1/admin/questions/{id}/reject"),
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let (event, _, data) = events.next_event(WAIT).await.unwrap();
+    assert_eq!((event.as_str(), data), ("retract", json!({ "id": id })));
+    // Rejecting it again is not a second retract.
+    let r = call(
+        &app,
+        "POST",
+        &format!("/v1/admin/questions/{id}/reject"),
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    assert!(
+        events
+            .next_event(Duration::from_millis(300))
+            .await
+            .is_none()
+    );
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn listener_reconnects_and_resyncs_streams(pool: PgPool) {
+    let (app, wall) = wall_app(&pool).await;
+    let (_, mut before) =
+        EventReader::open(&app, request("GET", "/v1/questions/stream", None, None)).await;
+
+    // Kill the listener's backend, as a database restart or a proxy idle timeout would.
+    let killed: Vec<bool> = sqlx::query_scalar(
+        "select pg_terminate_backend(pid) from pg_stat_activity
+         where datname = current_database() and query ilike 'listen%'",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(killed, [true], "exactly one listener connection");
+
+    // It comes back by itself, and open streams end so clients resume with Last-Event-ID.
+    wait_connections(&wall, 2).await;
+    assert!(
+        before.next_event(WAIT).await.is_none(),
+        "stream ended after the resync"
+    );
+
+    let (_, mut after) =
+        EventReader::open(&app, request("GET", "/v1/questions/stream", None, None)).await;
+    let (id, _) = submit(&app, "重連了嗎？").await;
+    approve_id(&app, &id).await;
+    assert_eq!(after.next_question(WAIT).await.unwrap().0, id);
+}
+
+#[test]
+fn wall_messages_round_trip_as_tagged_json() {
+    let q = ApprovedQuestion {
+        id: "AAAAAAAAAAAAAAAAAAAAAA".into(),
+        text: "為什麼？".into(),
+        approved_at: time::macros::datetime!(2027-03-13 10:00 UTC),
+    };
+    let msg = WallMessage::Question(q);
+    let json = serde_json::to_value(&msg).unwrap();
+    assert_eq!(json["type"], "question");
+    assert_eq!(json["text"], "為什麼？");
+    assert_eq!(serde_json::from_value::<WallMessage>(json).unwrap(), msg);
+    let r = WallMessage::Retract {
+        id: "AAAAAAAAAAAAAAAAAAAAAA".into(),
+    };
+    assert_eq!(
+        serde_json::to_string(&r).unwrap(),
+        r#"{"type":"retract","id":"AAAAAAAAAAAAAAAAAAAAAA"}"#
+    );
+    // Garbage on the channel is ignored, not a panic.
+    Wall::local(HEARTBEAT).dispatch("not json");
 }

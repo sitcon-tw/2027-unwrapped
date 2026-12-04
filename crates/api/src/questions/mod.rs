@@ -1,12 +1,14 @@
 //! Question wall (B6b): submit, moderate, stream approved questions over SSE.
 //!
 //! Submitted text is untrusted: it is screened by [`filter`] and every question starts as
-//! `pending`. Only the admin token (`ADMIN_TOKEN_HASH`) can approve or reject. Approved questions
-//! are pushed to SSE subscribers of this process through a broadcast channel ([`Wall`]).
+//! `pending`. Only the admin token (`ADMIN_TOKEN_HASH`) can approve or reject. Approvals, and
+//! retractions of approved questions, reach the SSE subscribers of every instance through
+//! Postgres `NOTIFY` (see [`wall`]).
 
 pub mod filter;
 #[cfg(test)]
 mod tests;
+pub mod wall;
 
 use std::collections::{HashSet, VecDeque};
 use std::convert::Infallible;
@@ -43,23 +45,7 @@ pub const HEARTBEAT: Duration = Duration::from_secs(25);
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 100;
 
-/// Live fan-out of newly approved questions to SSE subscribers.
-pub struct Wall {
-    tx: broadcast::Sender<ApprovedQuestion>,
-    heartbeat: Duration,
-}
-
-impl Wall {
-    pub fn new(heartbeat: Duration) -> Arc<Self> {
-        let (tx, _) = broadcast::channel(256);
-        Arc::new(Self { tx, heartbeat })
-    }
-
-    fn publish(&self, q: ApprovedQuestion) {
-        // No subscribers is fine.
-        let _ = self.tx.send(q);
-    }
-}
+pub use wall::{Wall, WallEvent, WallMessage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
@@ -299,10 +285,16 @@ async fn delete(
     if !ct_eq(&presented, &stored) {
         return Err(ApiError::unauthorized());
     }
-    sqlx::query("delete from questions where id = $1")
-        .bind(&id)
-        .execute(&state.db)
-        .await?;
+    let mut tx = state.db.begin().await?;
+    let was: Option<QuestionStatus> =
+        sqlx::query_scalar("delete from questions where id = $1 returning status")
+            .bind(&id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if was == Some(QuestionStatus::Approved) {
+        wall::notify(&mut *tx, &WallMessage::Retract { id }).await?;
+    }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -335,11 +327,26 @@ fn question_event(q: &ApprovedQuestion) -> Event {
         .unwrap_or_else(|_| Event::default().comment("skipped"))
 }
 
+/// `data:` of an `event: retract`.
+#[derive(Debug, Serialize)]
+struct Retracted<'a> {
+    id: &'a str,
+}
+
+/// `event: retract` with `data: {"id": "<question id>"}` and no `id:` field, so the client's
+/// `Last-Event-ID` keeps pointing at the last question it received.
+fn retract_event(id: &str) -> Event {
+    Event::default()
+        .event("retract")
+        .json_data(Retracted { id })
+        .unwrap_or_else(|_| Event::default().comment("skipped"))
+}
+
 struct StreamState {
     backlog: VecDeque<ApprovedQuestion>,
     /// Ids already sent from the backlog; a live copy of one of them is skipped.
     sent: HashSet<String>,
-    rx: broadcast::Receiver<ApprovedQuestion>,
+    rx: broadcast::Receiver<WallEvent>,
 }
 
 fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infallible>> {
@@ -350,14 +357,20 @@ fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infal
         }
         loop {
             match s.rx.recv().await {
-                Ok(q) if s.sent.remove(&q.id) => {}
-                Ok(q) => {
+                Ok(WallEvent::Message(WallMessage::Question(q))) if s.sent.remove(&q.id) => {}
+                Ok(WallEvent::Message(WallMessage::Question(q))) => {
                     let event = question_event(&q);
                     return Some((Ok(event), s));
                 }
-                // Fell behind or shutting down: end the stream; EventSource reconnects with
-                // Last-Event-ID and the backlog fills the gap.
-                Err(
+                Ok(WallEvent::Message(WallMessage::Retract { id })) => {
+                    s.sent.remove(&id);
+                    return Some((Ok(retract_event(&id)), s));
+                }
+                // Fell behind, the listener reconnected (messages may be lost) or shutting
+                // down: end the stream; EventSource reconnects with Last-Event-ID and the
+                // backlog fills the gap.
+                Ok(WallEvent::Resync)
+                | Err(
                     broadcast::error::RecvError::Lagged(_) | broadcast::error::RecvError::Closed,
                 ) => {
                     return None;
@@ -371,6 +384,8 @@ fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infal
 ///
 /// On connect sends the latest 50 approved questions, then each newly approved one.
 /// `event: question` with `id:` = question id and `data:` = `ApprovedQuestion` JSON.
+/// `event: retract` with `data:` = `{"id": "<question id>"}` (no `id:` line) when an approved
+/// question is rejected or deleted: remove it from the wall.
 /// A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
 /// CORS applies the same origin allow-list (EventSource sends `Origin`).
 #[utoipa::path(
@@ -400,7 +415,7 @@ async fn stream(
         .map(str::trim)
         .filter(|id| is_upload_id(id));
     // Subscribe before reading the backlog so nothing approved in between is missed.
-    let rx = wall.tx.subscribe();
+    let rx = wall.subscribe();
     let backlog = backlog(&state.db, last_event_id).await?;
     let sent = backlog.iter().map(|q| q.id.clone()).collect();
     let events = question_stream(StreamState {
@@ -538,7 +553,6 @@ async fn moderation_list(
 )]
 async fn approve(
     State(state): State<AppState>,
-    Extension(wall): Extension<Arc<Wall>>,
     admin: Result<Admin, ApiError>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, ApiError> {
@@ -548,24 +562,26 @@ async fn approve(
         return Err(ApiError::not_found());
     }
     // Only a transition into `approved` is pushed; approving twice is a no-op.
+    let mut tx = state.db.begin().await?;
     let newly: Option<ApprovedQuestion> = sqlx::query_as(
         "update questions set status = 'approved', approved_at = now()
          where id = $1 and status <> 'approved'
          returning id, text, approved_at",
     )
     .bind(&id)
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *tx)
     .await?;
     match newly {
-        Some(q) => wall.publish(q),
+        Some(q) => wall::notify(&mut *tx, &WallMessage::Question(q)).await?,
         None => {
             let exists: Option<i32> = sqlx::query_scalar("select 1 from questions where id = $1")
                 .bind(&id)
-                .fetch_optional(&state.db)
+                .fetch_optional(&mut *tx)
                 .await?;
             exists.ok_or_else(ApiError::not_found)?;
         }
     }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -595,23 +611,32 @@ async fn reject(
     if !is_upload_id(&id) {
         return Err(ApiError::not_found());
     }
-    let updated =
-        sqlx::query("update questions set status = 'rejected', approved_at = null where id = $1")
-            .bind(&id)
-            .execute(&state.db)
-            .await?
-            .rows_affected();
-    if updated == 0 {
-        return Err(ApiError::not_found());
+    let mut tx = state.db.begin().await?;
+    let was: Option<QuestionStatus> = sqlx::query_scalar(
+        "update questions q set status = 'rejected', approved_at = null
+         from (select id, status from questions where id = $1 for update) old
+         where q.id = old.id
+         returning old.status",
+    )
+    .bind(&id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    match was {
+        None => return Err(ApiError::not_found()),
+        Some(QuestionStatus::Approved) => {
+            wall::notify(&mut *tx, &WallMessage::Retract { id }).await?;
+        }
+        Some(_) => {}
     }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
-    router_with(state, Wall::new(HEARTBEAT))
+    router_with(state, Wall::start(state.db.clone(), HEARTBEAT))
 }
 
-/// [`router`] with a given wall (tests use a short heartbeat).
+/// [`router`] with a given wall (tests use a short heartbeat or a second hub).
 pub fn router_with(state: &AppState, wall: Arc<Wall>) -> OpenApiRouter<AppState> {
     let trusted = &state.config.trusted_proxies;
     // Contract x-rate-limit, one bucket per operation: burst, then one token every `period`.

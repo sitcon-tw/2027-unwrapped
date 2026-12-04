@@ -343,9 +343,16 @@ export interface paths {
     }
     /**
      * Server-sent events of approved questions.
-     * @description On connect sends the latest 50 approved questions, then each newly approved one.
-     *     `event: question` with `id:` = question id and `data:` = `ApprovedQuestion` JSON.
-     *     A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
+     * @description On connect sends the latest 50 approved questions (oldest first), then live changes from
+     *     every API instance (Postgres LISTEN/NOTIFY). Two event types:
+     *     - `event: question`, `id:` = question id, `data:` = `ApprovedQuestion` JSON. Add it to the wall.
+     *     - `event: retract`, no `id:` line, `data:` = `QuestionRetract` JSON (`{"id": "<question id>"}`).
+     *       Sent when an approved question is rejected or deleted by its author; remove it from the wall.
+     *       Ignore ids the wall does not show. It carries no `id:` so `Last-Event-ID` stays on the last question.
+     *     A `: heartbeat` comment every 25 s. The server may end the stream (for example after its
+     *     database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
+     *     the approved questions after that id. A question retracted while the client was disconnected is
+     *     not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
      *     CORS applies the same origin allow-list (EventSource sends `Origin`).
      */
     get: operations['streamQuestions']
@@ -674,6 +681,10 @@ export interface components {
       text: string
       /** Format: date-time */
       approved_at: string
+    }
+    /** @description `data:` of an SSE `event: retract`: remove this question from the wall. */
+    QuestionRetract: {
+      id: components['schemas']['UploadId']
     }
     ApprovedQuestionPage: {
       items: components['schemas']['ApprovedQuestion'][]
