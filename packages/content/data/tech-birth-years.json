@@ -1,0 +1,4415 @@
+{
+  "$schema": "./tech-birth-years.schema.json",
+  "version": 1,
+  "description": "技術年齡（story 1.4）用的誕生年表：commands.json 每個指令與 languages.json 每個語言（id 0 除外）的首次公開年份與出處。",
+  "dictVersions": {
+    "commands": 1,
+    "languages": 1
+  },
+  "evidenceKinds": {
+    "wikipedia-infobox": "維基百科條目 infobox 的首次發行／首次出現欄位含此年份（2026-12-04 以 MediaWiki API 機器比對）。",
+    "wikipedia-article": "年份出自維基百科條目內文（例如「first appeared in Version 7 Unix」換算成該版發行年）或所屬工具家族的條目；未經機器比對 infobox。",
+    "repo-created": "GitHub repo 的建立年份等於首次公開年份（2026-12-04 以 GitHub API 比對）。",
+    "release-history": "年份取首次公開發行；GitHub repo 建立日期不同時寫在 note。",
+    "project-page": "年份取自專案官方頁面。"
+  },
+  "weighting": {
+    "summary": "技術年齡 = 使用者常用指令與語言誕生年的加權平均；凶手 = 把平均拉得最老的兩項。",
+    "inputs": {
+      "commands": "shell 1（前 20 名指令與次數）。只算 commands.json 裡、ubiquitous 不為 true 的指令；字典外的字串指令略過。",
+      "languages": "git 7（語言佔比千分比）。略過 id 0（other）。"
+    },
+    "itemWeight": {
+      "commands": "w = count / 所有計入指令的 count 總和",
+      "languages": "w = share / 所有計入語言的 share 總和"
+    },
+    "domainMix": {
+      "commands": 0.5,
+      "languages": 0.5,
+      "rule": "兩邊都有計入項目時各佔 0.5；只有一邊時那一邊佔 1。最終權重 = domainMix × itemWeight。"
+    },
+    "birthYear": "round(Σ 最終權重 × year)，四捨五入到整數年。",
+    "culprits": "對每一項算 pull = 最終權重 × (未四捨五入的平均年 − year)；取 pull > 0 的前兩項，pull 同分時年份較早者優先，再同分依 commands 在前、id 小在前。顯示「名稱 + year」。",
+    "minItems": 3,
+    "minItemsRule": "計入的指令與語言合計少於 3 項時跳過（storyboard 1.4 跳過規則，MissingReason = too-little-data）。",
+    "ubiquitousRule": "ubiquitous = true 的指令（cd、ls、rm、echo、sudo 這類 shell 內建或人人都打的基本指令）權重為 0：每個人都會大量使用，計入會把所有人拉到 1971 年前後、抹平差異。",
+    "example": "shell：git 600、make 200、vim 200；語言：TypeScript 700、C 300。指令端 2005×0.6+1976×0.2+1991×0.2=1996.4；語言端 2012×0.7+1972×0.3=2000.0；技術年齡 = round(0.5×1996.4+0.5×2000.0) = 1998。凶手 = C（pull 0.15×26.2≈3.93）與 make（pull 0.1×22.2≈2.22）。"
+  },
+  "commands": [
+    {
+      "id": 1,
+      "name": "git",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Git",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 2,
+      "name": "ls",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Ls",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 3,
+      "name": "cd",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Cd_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 4,
+      "name": "vim",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Vim_(text_editor)",
+      "evidence": "wikipedia-article",
+      "note": "Vim 1.14 於 1991-11-02 首次公開（Fish Disk #591）；維基 infobox 記為 1992 年 1 月的磁片發行。與 languages.json 的 vim-script 1991 一致。"
+    },
+    {
+      "id": 5,
+      "name": "nvim",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Neovim",
+      "evidence": "wikipedia-article",
+      "note": "Neovim 0.1.0 於 2015 年發行（專案 2014 年開始）。"
+    },
+    {
+      "id": 6,
+      "name": "vi",
+      "year": 1976,
+      "source": "https://en.wikipedia.org/wiki/Vi_(text_editor)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 7,
+      "name": "nano",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/GNU_nano",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 8,
+      "name": "emacs",
+      "year": 1976,
+      "source": "https://en.wikipedia.org/wiki/Emacs",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 9,
+      "name": "code",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Visual_Studio_Code",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 10,
+      "name": "cat",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Cat_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 11,
+      "name": "less",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Less_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 12,
+      "name": "more",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/More_(command)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 13,
+      "name": "head",
+      "year": 1977,
+      "source": "https://en.wikipedia.org/wiki/Head_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 14,
+      "name": "tail",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Tail_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 15,
+      "name": "grep",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Grep",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 16,
+      "name": "rg",
+      "year": 2016,
+      "source": "https://github.com/BurntSushi/ripgrep",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 17,
+      "name": "ag",
+      "year": 2011,
+      "source": "https://github.com/ggreer/the_silver_searcher",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 18,
+      "name": "find",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Find_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 19,
+      "name": "fd",
+      "year": 2017,
+      "source": "https://github.com/sharkdp/fd",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 20,
+      "name": "fzf",
+      "year": 2013,
+      "source": "https://github.com/junegunn/fzf",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 21,
+      "name": "sed",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Sed",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 22,
+      "name": "awk",
+      "year": 1977,
+      "source": "https://en.wikipedia.org/wiki/AWK",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 23,
+      "name": "cut",
+      "year": 1982,
+      "source": "https://en.wikipedia.org/wiki/Cut_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 24,
+      "name": "sort",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Sort_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 25,
+      "name": "uniq",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Uniq",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 26,
+      "name": "wc",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Wc_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 27,
+      "name": "tr",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Tr_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 28,
+      "name": "xargs",
+      "year": 1977,
+      "source": "https://en.wikipedia.org/wiki/Xargs",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 29,
+      "name": "tee",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Tee_(command)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 30,
+      "name": "diff",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Diff",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 31,
+      "name": "patch",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/Patch_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 32,
+      "name": "echo",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Echo_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 33,
+      "name": "printf",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Printf_(Unix)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "printf 指令最早出現在 4.3BSD-Reno（1990）。"
+    },
+    {
+      "id": 34,
+      "name": "touch",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Touch_(command)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 35,
+      "name": "mkdir",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Mkdir",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 36,
+      "name": "rmdir",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Rmdir",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 37,
+      "name": "rm",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Rm_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 38,
+      "name": "cp",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Cp_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 39,
+      "name": "mv",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Mv_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 40,
+      "name": "ln",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Ln_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 41,
+      "name": "chmod",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Chmod",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 42,
+      "name": "chown",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Chown",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 43,
+      "name": "chgrp",
+      "year": 1975,
+      "source": "https://en.wikipedia.org/wiki/Chgrp",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 44,
+      "name": "stat",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Stat_(system_call)",
+      "evidence": "wikipedia-article",
+      "note": "stat 指令包裝 stat() 系統呼叫；系統呼叫出現在 Version 1 Unix（1971），取此年份。"
+    },
+    {
+      "id": 45,
+      "name": "file",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/File_(command)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 46,
+      "name": "du",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Du_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 47,
+      "name": "df",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Df_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 48,
+      "name": "free",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/Procps",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 49,
+      "name": "top",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Top_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 50,
+      "name": "htop",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Htop",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 51,
+      "name": "btop",
+      "year": 2021,
+      "source": "https://github.com/aristocratos/btop",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 52,
+      "name": "ps",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Ps_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 53,
+      "name": "kill",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Kill_(command)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 54,
+      "name": "killall",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/Killall",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 55,
+      "name": "pkill",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Pkill",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 56,
+      "name": "pgrep",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Pgrep",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 57,
+      "name": "jobs",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/C_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "工作控制由 C shell 引進。"
+    },
+    {
+      "id": 58,
+      "name": "fg",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/C_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "工作控制由 C shell 引進。"
+    },
+    {
+      "id": 59,
+      "name": "bg",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/C_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "工作控制由 C shell 引進。"
+    },
+    {
+      "id": 60,
+      "name": "nohup",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Nohup",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 61,
+      "name": "watch",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Watch_(command)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 62,
+      "name": "time",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Time_(Unix)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 63,
+      "name": "timeout",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/GNU_Core_Utilities",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 64,
+      "name": "sleep",
+      "year": 1973,
+      "source": "https://en.wikipedia.org/wiki/Sleep_(command)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 65,
+      "name": "clear",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Clear_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 66,
+      "name": "reset",
+      "year": 1980,
+      "source": "https://en.wikipedia.org/wiki/Tput",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "reset 屬於 tset/tput 一族，System V 初期（1980 年代初）提供。"
+    },
+    {
+      "id": 67,
+      "name": "history",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/C_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "history 由 C shell 引進。"
+    },
+    {
+      "id": 68,
+      "name": "alias",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Alias_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 69,
+      "name": "unalias",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Alias_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 70,
+      "name": "source",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Source_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 71,
+      "name": "export",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Bourne_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "Bourne shell 內建指令。"
+    },
+    {
+      "id": 72,
+      "name": "env",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/Env",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "維基：env 指令最早出現在 4.4BSD；年份取 4.4BSD 發行年 1993。"
+    },
+    {
+      "id": 73,
+      "name": "set",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Bourne_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "Bourne shell 內建指令。"
+    },
+    {
+      "id": 74,
+      "name": "unset",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Bourne_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "Bourne shell 內建指令。"
+    },
+    {
+      "id": 75,
+      "name": "which",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Which_(command)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 76,
+      "name": "whereis",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Whereis",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 77,
+      "name": "type",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Type_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 78,
+      "name": "man",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Man_page",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 79,
+      "name": "tldr",
+      "year": 2014,
+      "source": "https://github.com/tldr-pages/tldr",
+      "evidence": "release-history",
+      "note": "repo 建立於 2013-12-08；年份取首次公開發行。"
+    },
+    {
+      "id": 80,
+      "name": "help",
+      "year": 1989,
+      "source": "https://en.wikipedia.org/wiki/Bash_(Unix_shell)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "bash 內建指令，年份取 bash 首次發行。"
+    },
+    {
+      "id": 81,
+      "name": "exit",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Exit_(command)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 82,
+      "name": "logout",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/C_shell",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true,
+      "note": "logout 由 C shell 引進。"
+    },
+    {
+      "id": 83,
+      "name": "sudo",
+      "year": 1980,
+      "source": "https://en.wikipedia.org/wiki/Sudo",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 84,
+      "name": "su",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Su_(Unix)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 85,
+      "name": "doas",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Doas",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 86,
+      "name": "ssh",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Secure_Shell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 87,
+      "name": "scp",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Secure_copy_protocol",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 88,
+      "name": "sftp",
+      "year": 1997,
+      "source": "https://en.wikipedia.org/wiki/SSH_File_Transfer_Protocol",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 89,
+      "name": "rsync",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/Rsync",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 90,
+      "name": "curl",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/CURL",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 91,
+      "name": "wget",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/Wget",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 92,
+      "name": "http",
+      "year": 2012,
+      "source": "https://github.com/httpie/cli",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 93,
+      "name": "httpie",
+      "year": 2012,
+      "source": "https://github.com/httpie/cli",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 94,
+      "name": "ping",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Ping_(networking_utility)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 95,
+      "name": "traceroute",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/Traceroute",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 96,
+      "name": "dig",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Dig_(command)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 97,
+      "name": "nslookup",
+      "year": 1986,
+      "source": "https://en.wikipedia.org/wiki/Nslookup",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 98,
+      "name": "host",
+      "year": 1986,
+      "source": "https://en.wikipedia.org/wiki/Host_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 99,
+      "name": "netstat",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Netstat",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 100,
+      "name": "ss",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/Iproute2",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 101,
+      "name": "ip",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/Iproute2",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 102,
+      "name": "ifconfig",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Ifconfig",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 103,
+      "name": "nc",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Netcat",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 104,
+      "name": "telnet",
+      "year": 1969,
+      "source": "https://en.wikipedia.org/wiki/Telnet",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 105,
+      "name": "nmap",
+      "year": 1997,
+      "source": "https://en.wikipedia.org/wiki/Nmap",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 106,
+      "name": "tcpdump",
+      "year": 1988,
+      "source": "https://en.wikipedia.org/wiki/Tcpdump",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 107,
+      "name": "openssl",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/OpenSSL",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 108,
+      "name": "gpg",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/GNU_Privacy_Guard",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 109,
+      "name": "ssh-keygen",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Ssh-keygen",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 110,
+      "name": "ssh-add",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Ssh-agent",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 111,
+      "name": "tar",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Tar_(computing)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 112,
+      "name": "zip",
+      "year": 1989,
+      "source": "https://en.wikipedia.org/wiki/ZIP_(file_format)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 113,
+      "name": "unzip",
+      "year": 1989,
+      "source": "https://en.wikipedia.org/wiki/ZIP_(file_format)",
+      "evidence": "wikipedia-infobox",
+      "note": "Info-ZIP 與 PKZIP 同期（1989）。"
+    },
+    {
+      "id": 114,
+      "name": "gzip",
+      "year": 1992,
+      "source": "https://en.wikipedia.org/wiki/Gzip",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 115,
+      "name": "gunzip",
+      "year": 1992,
+      "source": "https://en.wikipedia.org/wiki/Gzip",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 gzip 首次發行。"
+    },
+    {
+      "id": 116,
+      "name": "xz",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/XZ_Utils",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 117,
+      "name": "bzip2",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/Bzip2",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 118,
+      "name": "7z",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/7-Zip",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 119,
+      "name": "zstd",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Zstd",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 120,
+      "name": "make",
+      "year": 1976,
+      "source": "https://en.wikipedia.org/wiki/Make_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 121,
+      "name": "cmake",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/CMake",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 122,
+      "name": "ninja",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Ninja_(build_system)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 123,
+      "name": "meson",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Meson_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 124,
+      "name": "gcc",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/GNU_Compiler_Collection",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 125,
+      "name": "g++",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/GNU_Compiler_Collection",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 GCC 首次發行。"
+    },
+    {
+      "id": 126,
+      "name": "clang",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Clang",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 127,
+      "name": "clang++",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Clang",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Clang 首次發行。"
+    },
+    {
+      "id": 128,
+      "name": "cc",
+      "year": 1972,
+      "source": "https://en.wikipedia.org/wiki/C_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "Unix 的 C 編譯器指令，隨 C 語言 1972 年出現。"
+    },
+    {
+      "id": 129,
+      "name": "ld",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Linker_(computing)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 130,
+      "name": "gdb",
+      "year": 1986,
+      "source": "https://en.wikipedia.org/wiki/GNU_Debugger",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 131,
+      "name": "lldb",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/LLDB_(debugger)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 132,
+      "name": "valgrind",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Valgrind",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 133,
+      "name": "strace",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Strace",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 134,
+      "name": "ltrace",
+      "year": 1997,
+      "source": "https://en.wikipedia.org/wiki/Ltrace",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 135,
+      "name": "objdump",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Objdump",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 136,
+      "name": "nm",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Nm_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 137,
+      "name": "strings",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Strings_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 138,
+      "name": "hexdump",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Hexdump",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 139,
+      "name": "xxd",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Xxd",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 140,
+      "name": "od",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Od_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 141,
+      "name": "python",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 142,
+      "name": "python3",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/History_of_Python",
+      "evidence": "wikipedia-article",
+      "note": "Python 3.0 於 2008-12-03 發行。"
+    },
+    {
+      "id": 143,
+      "name": "pip",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Pip_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 144,
+      "name": "pip3",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Pip_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 145,
+      "name": "pipx",
+      "year": 2018,
+      "source": "https://github.com/pypa/pipx",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 146,
+      "name": "uv",
+      "year": 2024,
+      "source": "https://github.com/astral-sh/uv",
+      "evidence": "release-history",
+      "note": "repo 建立於 2023-10-02；年份取首次公開發行。"
+    },
+    {
+      "id": 147,
+      "name": "poetry",
+      "year": 2018,
+      "source": "https://github.com/python-poetry/poetry",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 148,
+      "name": "pyenv",
+      "year": 2012,
+      "source": "https://github.com/pyenv/pyenv",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 149,
+      "name": "conda",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Conda_(package_manager)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 150,
+      "name": "mamba",
+      "year": 2019,
+      "source": "https://github.com/mamba-org/mamba",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 151,
+      "name": "virtualenv",
+      "year": 2007,
+      "source": "https://github.com/pypa/virtualenv",
+      "evidence": "release-history",
+      "note": "repo 於 2011-03-06 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 152,
+      "name": "ipython",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/IPython",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 153,
+      "name": "jupyter",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Project_Jupyter",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 154,
+      "name": "pytest",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Pytest",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 155,
+      "name": "black",
+      "year": 2018,
+      "source": "https://github.com/psf/black",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 156,
+      "name": "ruff",
+      "year": 2022,
+      "source": "https://github.com/astral-sh/ruff",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 157,
+      "name": "mypy",
+      "year": 2012,
+      "source": "https://github.com/python/mypy",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 158,
+      "name": "flake8",
+      "year": 2010,
+      "source": "https://github.com/PyCQA/flake8",
+      "evidence": "release-history",
+      "note": "repo 於 2014-09-13 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 159,
+      "name": "node",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Node.js",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 160,
+      "name": "npm",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Npm",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 161,
+      "name": "npx",
+      "year": 2017,
+      "source": "https://github.com/npm/npx",
+      "evidence": "release-history",
+      "note": "repo 於 2019-06-26 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 162,
+      "name": "pnpm",
+      "year": 2016,
+      "source": "https://github.com/pnpm/pnpm",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 163,
+      "name": "yarn",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Yarn_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 164,
+      "name": "bun",
+      "year": 2021,
+      "source": "https://en.wikipedia.org/wiki/Bun_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 165,
+      "name": "deno",
+      "year": 2018,
+      "source": "https://en.wikipedia.org/wiki/Deno_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 166,
+      "name": "tsc",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/TypeScript",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 167,
+      "name": "tsx",
+      "year": 2022,
+      "source": "https://github.com/privatenumber/tsx",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 168,
+      "name": "ts-node",
+      "year": 2015,
+      "source": "https://github.com/TypeStrong/ts-node",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 169,
+      "name": "eslint",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/ESLint",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 170,
+      "name": "prettier",
+      "year": 2017,
+      "source": "https://github.com/prettier/prettier",
+      "evidence": "release-history",
+      "note": "repo 建立於 2016-11-29；年份取首次公開發行。"
+    },
+    {
+      "id": 171,
+      "name": "vite",
+      "year": 2020,
+      "source": "https://en.wikipedia.org/wiki/Vite_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 172,
+      "name": "vitest",
+      "year": 2021,
+      "source": "https://github.com/vitest-dev/vitest",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 173,
+      "name": "jest",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Jest_(software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 174,
+      "name": "webpack",
+      "year": 2012,
+      "source": "https://github.com/webpack/webpack",
+      "evidence": "repo-created",
+      "note": "webpack 0.x 於 2012 年發布到 npm；維基 infobox 記的是 1.0（2014）。"
+    },
+    {
+      "id": 175,
+      "name": "nvm",
+      "year": 2010,
+      "source": "https://github.com/nvm-sh/nvm",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 176,
+      "name": "volta",
+      "year": 2019,
+      "source": "https://github.com/volta-cli/volta",
+      "evidence": "release-history",
+      "note": "repo 建立於 2017-09-25；年份取首次公開發行。"
+    },
+    {
+      "id": 177,
+      "name": "corepack",
+      "year": 2020,
+      "source": "https://github.com/nodejs/corepack",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 178,
+      "name": "cargo",
+      "year": 2014,
+      "source": "https://github.com/rust-lang/cargo",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 179,
+      "name": "rustc",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+      "evidence": "wikipedia-article",
+      "note": "與 languages.json 的 rust（2010，首次公開）一致；Rust 0.1 是 2012。"
+    },
+    {
+      "id": 180,
+      "name": "rustup",
+      "year": 2016,
+      "source": "https://github.com/rust-lang/rustup",
+      "evidence": "release-history",
+      "note": "repo 建立於 2015-09-26；年份取首次公開發行。"
+    },
+    {
+      "id": 181,
+      "name": "rust-analyzer",
+      "year": 2018,
+      "source": "https://github.com/rust-lang/rust-analyzer",
+      "evidence": "release-history",
+      "note": "repo 建立於 2017-12-21；年份取首次公開發行。"
+    },
+    {
+      "id": 182,
+      "name": "go",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Go_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 183,
+      "name": "gofmt",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Go_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Go 首次公開（2009）。"
+    },
+    {
+      "id": 184,
+      "name": "java",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Java_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 185,
+      "name": "javac",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Javac",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 186,
+      "name": "mvn",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Apache_Maven",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 187,
+      "name": "gradle",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Gradle",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 188,
+      "name": "kotlin",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Kotlin_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 189,
+      "name": "kotlinc",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Kotlin_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Kotlin 首次公開。"
+    },
+    {
+      "id": 190,
+      "name": "scala",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Scala_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 191,
+      "name": "sbt",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Sbt_(software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 192,
+      "name": "dotnet",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/.NET",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 193,
+      "name": "ruby",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Ruby_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 194,
+      "name": "gem",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/RubyGems",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 195,
+      "name": "bundle",
+      "year": 2010,
+      "source": "https://github.com/rubygems/bundler",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 196,
+      "name": "rails",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Ruby_on_Rails",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 197,
+      "name": "rake",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Rake_(software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 198,
+      "name": "irb",
+      "year": 1997,
+      "source": "https://en.wikipedia.org/wiki/Interactive_Ruby_Shell",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 199,
+      "name": "php",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/PHP",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 200,
+      "name": "composer",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Composer_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 201,
+      "name": "artisan",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Laravel",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 202,
+      "name": "perl",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/Perl",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 203,
+      "name": "lua",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/Lua_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 204,
+      "name": "luarocks",
+      "year": 2007,
+      "source": "https://github.com/luarocks/luarocks",
+      "evidence": "release-history",
+      "note": "repo 於 2010-03-20 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 205,
+      "name": "swift",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Swift_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 206,
+      "name": "swiftc",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Swift_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Swift 首次公開。"
+    },
+    {
+      "id": 207,
+      "name": "xcodebuild",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Xcode",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 208,
+      "name": "xcrun",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Xcode",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 209,
+      "name": "pod",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/CocoaPods",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 210,
+      "name": "flutter",
+      "year": 2017,
+      "source": "https://en.wikipedia.org/wiki/Flutter_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 211,
+      "name": "dart",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Dart_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 212,
+      "name": "elixir",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Elixir_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 213,
+      "name": "mix",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Elixir_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Elixir 首次公開。"
+    },
+    {
+      "id": 214,
+      "name": "iex",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Elixir_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Elixir 首次公開。"
+    },
+    {
+      "id": 215,
+      "name": "erl",
+      "year": 1986,
+      "source": "https://en.wikipedia.org/wiki/Erlang_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 216,
+      "name": "ghc",
+      "year": 1992,
+      "source": "https://en.wikipedia.org/wiki/Glasgow_Haskell_Compiler",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 217,
+      "name": "ghci",
+      "year": 1992,
+      "source": "https://en.wikipedia.org/wiki/Glasgow_Haskell_Compiler",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 218,
+      "name": "cabal",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Cabal_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 219,
+      "name": "stack",
+      "year": 2015,
+      "source": "https://github.com/commercialhaskell/stack",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 220,
+      "name": "ocaml",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/OCaml",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 221,
+      "name": "opam",
+      "year": 2012,
+      "source": "https://github.com/ocaml/opam",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 222,
+      "name": "dune",
+      "year": 2016,
+      "source": "https://github.com/ocaml/dune",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 223,
+      "name": "zig",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Zig_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 224,
+      "name": "nim",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Nim_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 225,
+      "name": "julia",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Julia_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 226,
+      "name": "R",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/R_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 227,
+      "name": "Rscript",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/R_(programming_language)",
+      "evidence": "wikipedia-infobox",
+      "note": "取 R 的首次公開年份。"
+    },
+    {
+      "id": 228,
+      "name": "sqlite3",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/SQLite",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 229,
+      "name": "psql",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/PostgreSQL",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 230,
+      "name": "mysql",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/MySQL",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 231,
+      "name": "redis-cli",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Redis",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 232,
+      "name": "mongosh",
+      "year": 2020,
+      "source": "https://github.com/mongodb-js/mongosh",
+      "evidence": "release-history",
+      "note": "repo 建立於 2019-10-03；年份取首次公開發行。"
+    },
+    {
+      "id": 233,
+      "name": "docker",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Docker_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 234,
+      "name": "docker-compose",
+      "year": 2013,
+      "source": "https://github.com/docker/compose",
+      "evidence": "repo-created",
+      "note": "前身 Fig 於 2013 年底發布。"
+    },
+    {
+      "id": 235,
+      "name": "podman",
+      "year": 2018,
+      "source": "https://en.wikipedia.org/wiki/Podman",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 236,
+      "name": "kubectl",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Kubernetes",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 237,
+      "name": "k9s",
+      "year": 2019,
+      "source": "https://github.com/derailed/k9s",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 238,
+      "name": "helm",
+      "year": 2015,
+      "source": "https://github.com/helm/helm",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 239,
+      "name": "minikube",
+      "year": 2016,
+      "source": "https://github.com/kubernetes/minikube",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 240,
+      "name": "kind",
+      "year": 2018,
+      "source": "https://github.com/kubernetes-sigs/kind",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 241,
+      "name": "terraform",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Terraform_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 242,
+      "name": "tofu",
+      "year": 2023,
+      "source": "https://en.wikipedia.org/wiki/OpenTofu",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 243,
+      "name": "ansible",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Ansible_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 244,
+      "name": "vagrant",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Vagrant_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 245,
+      "name": "aws",
+      "year": 2013,
+      "source": "https://github.com/aws/aws-cli",
+      "evidence": "release-history",
+      "note": "repo 建立於 2012-11-20；年份取首次公開發行。"
+    },
+    {
+      "id": 246,
+      "name": "gcloud",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Google_Cloud_Platform",
+      "evidence": "wikipedia-article",
+      "note": "Google Cloud SDK（gcloud）於 2013 年推出；Google Cloud Platform 本身 2008。"
+    },
+    {
+      "id": 247,
+      "name": "az",
+      "year": 2016,
+      "source": "https://github.com/Azure/azure-cli",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 248,
+      "name": "fly",
+      "year": 2020,
+      "source": "https://github.com/superfly/flyctl",
+      "evidence": "release-history",
+      "note": "repo 建立於 2019-07-26；年份取首次公開發行。"
+    },
+    {
+      "id": 249,
+      "name": "vercel",
+      "year": 2016,
+      "source": "https://github.com/vercel/vercel",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 250,
+      "name": "netlify",
+      "year": 2016,
+      "source": "https://github.com/netlify/cli",
+      "evidence": "release-history",
+      "note": "repo 建立於 2014-10-11；年份取首次公開發行。"
+    },
+    {
+      "id": 251,
+      "name": "heroku",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Heroku",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 252,
+      "name": "wrangler",
+      "year": 2019,
+      "source": "https://github.com/cloudflare/workers-sdk",
+      "evidence": "release-history",
+      "note": "repo 於 2021-11-10 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 253,
+      "name": "firebase",
+      "year": 2014,
+      "source": "https://github.com/firebase/firebase-tools",
+      "evidence": "release-history",
+      "note": "repo 建立於 2013-12-23；年份取首次公開發行。"
+    },
+    {
+      "id": 254,
+      "name": "gh",
+      "year": 2020,
+      "source": "https://github.com/cli/cli",
+      "evidence": "release-history",
+      "note": "repo 建立於 2019-10-03；年份取首次公開發行。"
+    },
+    {
+      "id": 255,
+      "name": "glab",
+      "year": 2020,
+      "source": "https://github.com/profclems/glab",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 256,
+      "name": "hub",
+      "year": 2009,
+      "source": "https://github.com/mislav/hub",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 257,
+      "name": "tig",
+      "year": 2006,
+      "source": "https://github.com/jonas/tig",
+      "evidence": "release-history",
+      "note": "repo 於 2009-03-01 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 258,
+      "name": "lazygit",
+      "year": 2018,
+      "source": "https://github.com/jesseduffield/lazygit",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 259,
+      "name": "git-lfs",
+      "year": 2015,
+      "source": "https://github.com/git-lfs/git-lfs",
+      "evidence": "release-history",
+      "note": "repo 建立於 2013-09-22；年份取首次公開發行。"
+    },
+    {
+      "id": 260,
+      "name": "pre-commit",
+      "year": 2014,
+      "source": "https://github.com/pre-commit/pre-commit",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 261,
+      "name": "brew",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Homebrew_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 262,
+      "name": "apt",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/APT_(software)",
+      "evidence": "wikipedia-article",
+      "note": "apt 指令（非 apt-get）隨 APT 1.0 於 2014 年推出；APT 本身是 1998。"
+    },
+    {
+      "id": 263,
+      "name": "apt-get",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/APT_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 264,
+      "name": "dpkg",
+      "year": 1994,
+      "source": "https://en.wikipedia.org/wiki/Dpkg",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 265,
+      "name": "snap",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Snap_(software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 266,
+      "name": "flatpak",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Flatpak",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 267,
+      "name": "yum",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Yum_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 268,
+      "name": "dnf",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/DNF_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 269,
+      "name": "pacman",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Arch_Linux",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 270,
+      "name": "yay",
+      "year": 2016,
+      "source": "https://github.com/Jguer/yay",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 271,
+      "name": "paru",
+      "year": 2020,
+      "source": "https://github.com/Morganamilo/paru",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 272,
+      "name": "zypper",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/ZYpp",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 273,
+      "name": "nix",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Nix_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 274,
+      "name": "nix-shell",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Nix_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 275,
+      "name": "nix-env",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Nix_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 276,
+      "name": "port",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/MacPorts",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 277,
+      "name": "systemctl",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Systemd",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 278,
+      "name": "journalctl",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Systemd",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 279,
+      "name": "service",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Init",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "SysV init 腳本的包裝指令；年份取 System V（1983），可信度較低。"
+    },
+    {
+      "id": 280,
+      "name": "launchctl",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Launchd",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 281,
+      "name": "crontab",
+      "year": 1975,
+      "source": "https://en.wikipedia.org/wiki/Cron",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 282,
+      "name": "at",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/At_(command)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 283,
+      "name": "mount",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Mount_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 284,
+      "name": "umount",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Mount_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 285,
+      "name": "lsblk",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Util-linux",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 286,
+      "name": "fdisk",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Fdisk",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 287,
+      "name": "mkfs",
+      "year": 1975,
+      "source": "https://en.wikipedia.org/wiki/Mkfs",
+      "evidence": "wikipedia-article",
+      "note": "維基：Version 6 Unix（1975）已有 mkfs。"
+    },
+    {
+      "id": 288,
+      "name": "dd",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Dd_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 289,
+      "name": "blkid",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Util-linux",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 290,
+      "name": "uname",
+      "year": 1977,
+      "source": "https://en.wikipedia.org/wiki/Uname",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 291,
+      "name": "hostname",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Hostname",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 292,
+      "name": "whoami",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Whoami",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 293,
+      "name": "id",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Id_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 294,
+      "name": "uptime",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Uptime",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 295,
+      "name": "date",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Date_(Unix)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 296,
+      "name": "cal",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Cal_(command)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 297,
+      "name": "bc",
+      "year": 1975,
+      "source": "https://en.wikipedia.org/wiki/Bc_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 298,
+      "name": "dc",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Dc_(computer_program)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 299,
+      "name": "expr",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Expr",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 300,
+      "name": "seq",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/Seq_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 301,
+      "name": "yes",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Yes_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 302,
+      "name": "true",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/True_and_false_(commands)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 303,
+      "name": "false",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/True_and_false_(commands)",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 304,
+      "name": "test",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Test_(Unix)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 305,
+      "name": "basename",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Basename",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 306,
+      "name": "dirname",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Dirname",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 307,
+      "name": "realpath",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/GNU_Core_Utilities",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 308,
+      "name": "readlink",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/GNU_Core_Utilities",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 309,
+      "name": "pwd",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/Pwd",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 310,
+      "name": "pushd",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Pushd_and_popd",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 311,
+      "name": "popd",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Pushd_and_popd",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 312,
+      "name": "dirs",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/Pushd_and_popd",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 313,
+      "name": "tree",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/Tree_(command)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 314,
+      "name": "exa",
+      "year": 2014,
+      "source": "https://github.com/ogham/exa",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 315,
+      "name": "eza",
+      "year": 2023,
+      "source": "https://github.com/eza-community/eza",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 316,
+      "name": "bat",
+      "year": 2018,
+      "source": "https://github.com/sharkdp/bat",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 317,
+      "name": "delta",
+      "year": 2019,
+      "source": "https://github.com/dandavison/delta",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 318,
+      "name": "jq",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Jq_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 319,
+      "name": "yq",
+      "year": 2015,
+      "source": "https://github.com/mikefarah/yq",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 320,
+      "name": "fx",
+      "year": 2018,
+      "source": "https://github.com/antonmedv/fx",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 321,
+      "name": "tmux",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Tmux",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 322,
+      "name": "screen",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/GNU_Screen",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 323,
+      "name": "zellij",
+      "year": 2021,
+      "source": "https://github.com/zellij-org/zellij",
+      "evidence": "release-history",
+      "note": "repo 建立於 2020-09-01；年份取首次公開發行。"
+    },
+    {
+      "id": 324,
+      "name": "byobu",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Byobu_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 325,
+      "name": "ranger",
+      "year": 2009,
+      "source": "https://github.com/ranger/ranger",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 326,
+      "name": "nnn",
+      "year": 2016,
+      "source": "https://github.com/jarun/nnn",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 327,
+      "name": "yazi",
+      "year": 2023,
+      "source": "https://github.com/sxyazi/yazi",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 328,
+      "name": "lf",
+      "year": 2016,
+      "source": "https://github.com/gokcehan/lf",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 329,
+      "name": "mc",
+      "year": 1994,
+      "source": "https://en.wikipedia.org/wiki/Midnight_Commander",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 330,
+      "name": "open",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/MacOS",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "macOS（Mac OS X 10.0，2001）內建。"
+    },
+    {
+      "id": 331,
+      "name": "xdg-open",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/Freedesktop.org",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 332,
+      "name": "pbcopy",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/MacOS",
+      "evidence": "wikipedia-article",
+      "note": "macOS（Mac OS X 10.0，2001）內建。"
+    },
+    {
+      "id": 333,
+      "name": "pbpaste",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/MacOS",
+      "evidence": "wikipedia-article",
+      "note": "macOS（Mac OS X 10.0，2001）內建。"
+    },
+    {
+      "id": 334,
+      "name": "xclip",
+      "year": 2001,
+      "source": "https://github.com/astrand/xclip",
+      "evidence": "release-history",
+      "note": "repo 於 2016-02-02 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 335,
+      "name": "xsel",
+      "year": 2001,
+      "source": "https://github.com/kfish/xsel",
+      "evidence": "release-history",
+      "note": "repo 於 2010-11-21 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 336,
+      "name": "wl-copy",
+      "year": 2018,
+      "source": "https://github.com/bugaevc/wl-clipboard",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 337,
+      "name": "wl-paste",
+      "year": 2018,
+      "source": "https://github.com/bugaevc/wl-clipboard",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 338,
+      "name": "say",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/MacOS",
+      "evidence": "wikipedia-article",
+      "note": "macOS（Mac OS X 10.0，2001）內建。"
+    },
+    {
+      "id": 339,
+      "name": "afplay",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/MacOS",
+      "evidence": "wikipedia-article",
+      "note": "Mac OS X 10.5（2007）加入。"
+    },
+    {
+      "id": 340,
+      "name": "ffmpeg",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/FFmpeg",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 341,
+      "name": "ffprobe",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/FFmpeg",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 342,
+      "name": "convert",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/ImageMagick",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 343,
+      "name": "magick",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/ImageMagick",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 344,
+      "name": "pandoc",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/Pandoc",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 345,
+      "name": "latexmk",
+      "year": 1998,
+      "source": "https://ctan.org/pkg/latexmk",
+      "evidence": "project-page"
+    },
+    {
+      "id": 346,
+      "name": "pdflatex",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/PdfTeX",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 347,
+      "name": "xelatex",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/XeTeX",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 348,
+      "name": "lualatex",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/LuaTeX",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 349,
+      "name": "tectonic",
+      "year": 2017,
+      "source": "https://github.com/tectonic-typesetting/tectonic",
+      "evidence": "release-history",
+      "note": "repo 建立於 2016-11-28；年份取首次公開發行。"
+    },
+    {
+      "id": 350,
+      "name": "hugo",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Hugo_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 351,
+      "name": "jekyll",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Jekyll_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 352,
+      "name": "zola",
+      "year": 2017,
+      "source": "https://github.com/getzola/zola",
+      "evidence": "release-history",
+      "note": "repo 建立於 2016-12-06；年份取首次公開發行。"
+    },
+    {
+      "id": 353,
+      "name": "mkdocs",
+      "year": 2014,
+      "source": "https://github.com/mkdocs/mkdocs",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 354,
+      "name": "sphinx-build",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Sphinx_(documentation_generator)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 355,
+      "name": "gatsby",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Gatsby_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 356,
+      "name": "next",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Next.js",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 357,
+      "name": "nuxt",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Nuxt",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 358,
+      "name": "astro",
+      "year": 2021,
+      "source": "https://github.com/withastro/astro",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 359,
+      "name": "ng",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Angular_(web_framework)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 360,
+      "name": "vue",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Vue.js",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 361,
+      "name": "expo",
+      "year": 2015,
+      "source": "https://github.com/expo/expo",
+      "evidence": "release-history",
+      "note": "repo 於 2016-08-15 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 362,
+      "name": "react-native",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/React_Native",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 363,
+      "name": "ionic",
+      "year": 2013,
+      "source": "https://github.com/ionic-team/ionic-framework",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 364,
+      "name": "electron",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Electron_(software_framework)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 365,
+      "name": "tauri",
+      "year": 2019,
+      "source": "https://github.com/tauri-apps/tauri",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 366,
+      "name": "wasm-pack",
+      "year": 2018,
+      "source": "https://github.com/rustwasm/wasm-pack",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 367,
+      "name": "wasmtime",
+      "year": 2017,
+      "source": "https://github.com/bytecodealliance/wasmtime",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 368,
+      "name": "emcc",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Emscripten",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 369,
+      "name": "qemu",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/QEMU",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 370,
+      "name": "virsh",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Libvirt",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 371,
+      "name": "lsof",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Lsof",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 372,
+      "name": "fuser",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/Fuser_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 373,
+      "name": "iotop",
+      "year": 2007,
+      "source": "https://repo.or.cz/iotop.git",
+      "evidence": "project-page"
+    },
+    {
+      "id": 374,
+      "name": "vmstat",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/Vmstat",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 375,
+      "name": "iostat",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Iostat",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 376,
+      "name": "sar",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/Sar_(Unix)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 377,
+      "name": "dmesg",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Dmesg",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 378,
+      "name": "lscpu",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Util-linux",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 379,
+      "name": "lsusb",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Lsusb",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 380,
+      "name": "lspci",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Lspci",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 381,
+      "name": "nvidia-smi",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Nvidia",
+      "evidence": "wikipedia-article",
+      "note": "隨 NVIDIA 驅動程式 2011 年前後提供；年份可信度較低。"
+    },
+    {
+      "id": 382,
+      "name": "sensors",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Lm_sensors",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 383,
+      "name": "chsh",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/Chsh",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 384,
+      "name": "fish",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Fish_(Unix_shell)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 385,
+      "name": "zsh",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Z_shell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 386,
+      "name": "bash",
+      "year": 1989,
+      "source": "https://en.wikipedia.org/wiki/Bash_(Unix_shell)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 387,
+      "name": "sh",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Bourne_shell",
+      "evidence": "wikipedia-infobox",
+      "note": "Bourne shell（Version 7 Unix，1979）。"
+    },
+    {
+      "id": 388,
+      "name": "dash",
+      "year": 1997,
+      "source": "https://en.wikipedia.org/wiki/Almquist_shell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 389,
+      "name": "nu",
+      "year": 2019,
+      "source": "https://github.com/nushell/nushell",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 390,
+      "name": "pwsh",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/PowerShell",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 391,
+      "name": "powershell",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/PowerShell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 392,
+      "name": "code-insiders",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Visual_Studio_Code",
+      "evidence": "wikipedia-infobox",
+      "note": "VS Code 的 Insiders 版本，取 VS Code 首次發行。"
+    },
+    {
+      "id": 393,
+      "name": "cursor",
+      "year": 2023,
+      "source": "https://en.wikipedia.org/wiki/Cursor_(code_editor)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 394,
+      "name": "zed",
+      "year": 2023,
+      "source": "https://github.com/zed-industries/zed",
+      "evidence": "release-history",
+      "note": "repo 建立於 2021-02-20；年份取首次公開發行。"
+    },
+    {
+      "id": 395,
+      "name": "subl",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Sublime_Text",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 396,
+      "name": "atom",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Atom_(text_editor)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 397,
+      "name": "idea",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/IntelliJ_IDEA",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 398,
+      "name": "pycharm",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/PyCharm",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 399,
+      "name": "webstorm",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/JetBrains",
+      "evidence": "wikipedia-article",
+      "note": "WebStorm 1.0 於 2010 年發行。"
+    },
+    {
+      "id": 400,
+      "name": "goland",
+      "year": 2017,
+      "source": "https://en.wikipedia.org/wiki/JetBrains",
+      "evidence": "wikipedia-article",
+      "note": "GoLand 於 2017 年發行。"
+    },
+    {
+      "id": 401,
+      "name": "clion",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/JetBrains",
+      "evidence": "wikipedia-article",
+      "note": "CLion 1.0 於 2015 年發行。"
+    },
+    {
+      "id": 402,
+      "name": "android-studio",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Android_Studio",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 403,
+      "name": "adb",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Android_software_development",
+      "evidence": "wikipedia-article",
+      "note": "Android SDK 首次公開（2007）。"
+    },
+    {
+      "id": 404,
+      "name": "fastboot",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Android_software_development",
+      "evidence": "wikipedia-article",
+      "note": "隨 Android 1.0（2008）。"
+    },
+    {
+      "id": 405,
+      "name": "scrcpy",
+      "year": 2018,
+      "source": "https://github.com/Genymobile/scrcpy",
+      "evidence": "release-history",
+      "note": "repo 建立於 2017-11-21；年份取首次公開發行。"
+    },
+    {
+      "id": 406,
+      "name": "emulator",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Android_software_development",
+      "evidence": "wikipedia-article",
+      "note": "Android SDK 首次公開（2007）。"
+    },
+    {
+      "id": 407,
+      "name": "gradlew",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Gradle",
+      "evidence": "wikipedia-infobox",
+      "note": "Gradle wrapper，取 Gradle 首次發行。"
+    },
+    {
+      "id": 408,
+      "name": "mvnw",
+      "year": 2014,
+      "source": "https://github.com/takari/maven-wrapper",
+      "evidence": "release-history",
+      "note": "repo 於 2015-03-24 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 409,
+      "name": "sail",
+      "year": 2020,
+      "source": "https://github.com/laravel/sail",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 410,
+      "name": "ollama",
+      "year": 2023,
+      "source": "https://github.com/ollama/ollama",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 411,
+      "name": "llm",
+      "year": 2023,
+      "source": "https://github.com/simonw/llm",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 412,
+      "name": "claude",
+      "year": 2025,
+      "source": "https://github.com/anthropics/claude-code",
+      "evidence": "repo-created",
+      "note": "Claude Code 於 2025 年 2 月以研究預覽推出。"
+    },
+    {
+      "id": 413,
+      "name": "codex",
+      "year": 2025,
+      "source": "https://github.com/openai/codex",
+      "evidence": "repo-created",
+      "note": "Codex CLI 於 2025 年 4 月開源。"
+    },
+    {
+      "id": 414,
+      "name": "gemini",
+      "year": 2025,
+      "source": "https://github.com/google-gemini/gemini-cli",
+      "evidence": "repo-created",
+      "note": "Gemini CLI 於 2025 年 6 月開源。"
+    },
+    {
+      "id": 415,
+      "name": "aider",
+      "year": 2023,
+      "source": "https://github.com/Aider-AI/aider",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 416,
+      "name": "opencode",
+      "year": 2025,
+      "source": "https://github.com/sst/opencode",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 417,
+      "name": "copilot",
+      "year": 2025,
+      "source": "https://github.com/github/copilot-cli",
+      "evidence": "release-history",
+      "note": "GitHub Copilot CLI（`copilot` 指令）於 2025 年公開預覽；repo 建立較早。"
+    },
+    {
+      "id": 418,
+      "name": "gptme",
+      "year": 2023,
+      "source": "https://github.com/gptme/gptme",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 419,
+      "name": "mods",
+      "year": 2023,
+      "source": "https://github.com/charmbracelet/mods",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 420,
+      "name": "sgpt",
+      "year": 2023,
+      "source": "https://github.com/TheR1D/shell_gpt",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 421,
+      "name": "cloc",
+      "year": 2006,
+      "source": "https://github.com/AlDanial/cloc",
+      "evidence": "release-history",
+      "note": "repo 於 2015-09-07 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 422,
+      "name": "tokei",
+      "year": 2015,
+      "source": "https://github.com/XAMPPRocky/tokei",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 423,
+      "name": "hyperfine",
+      "year": 2018,
+      "source": "https://github.com/sharkdp/hyperfine",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 424,
+      "name": "entr",
+      "year": 2012,
+      "source": "https://github.com/eradman/entr",
+      "evidence": "release-history",
+      "note": "repo 於 2018-03-27 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 425,
+      "name": "nodemon",
+      "year": 2010,
+      "source": "https://github.com/remy/nodemon",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 426,
+      "name": "pm2",
+      "year": 2013,
+      "source": "https://github.com/Unitech/pm2",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 427,
+      "name": "supervisorctl",
+      "year": 2004,
+      "source": "https://github.com/Supervisor/supervisor",
+      "evidence": "release-history",
+      "note": "repo 於 2010-12-08 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 428,
+      "name": "nginx",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Nginx",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 429,
+      "name": "apachectl",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Apache_HTTP_Server",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 430,
+      "name": "caddy",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Caddy_(web_server)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 431,
+      "name": "certbot",
+      "year": 2015,
+      "source": "https://github.com/certbot/certbot",
+      "evidence": "release-history",
+      "note": "repo 建立於 2014-11-12；年份取首次公開發行。"
+    },
+    {
+      "id": 432,
+      "name": "ufw",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Uncomplicated_Firewall",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 433,
+      "name": "iptables",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/Iptables",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 434,
+      "name": "nft",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Nftables",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 435,
+      "name": "firewall-cmd",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Firewalld",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 436,
+      "name": "fail2ban-client",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Fail2ban",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 437,
+      "name": "passwd",
+      "year": 1971,
+      "source": "https://en.wikipedia.org/wiki/Passwd",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true
+    },
+    {
+      "id": 438,
+      "name": "useradd",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Shadow_password",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "shadow 套件（1990 年前後）；權重為 0。"
+    },
+    {
+      "id": 439,
+      "name": "usermod",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Shadow_password",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "shadow 套件（1990 年前後）；權重為 0。"
+    },
+    {
+      "id": 440,
+      "name": "groupadd",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Shadow_password",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "shadow 套件（1990 年前後）；權重為 0。"
+    },
+    {
+      "id": 441,
+      "name": "visudo",
+      "year": 1980,
+      "source": "https://en.wikipedia.org/wiki/Sudo",
+      "evidence": "wikipedia-infobox",
+      "ubiquitous": true
+    },
+    {
+      "id": 442,
+      "name": "chroot",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Chroot",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 443,
+      "name": "locale",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Locale_(computer_software)",
+      "evidence": "wikipedia-article",
+      "ubiquitous": true,
+      "note": "POSIX locale 工具（1990 年前後）；權重為 0。"
+    },
+    {
+      "id": 444,
+      "name": "timedatectl",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Systemd",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 445,
+      "name": "hostnamectl",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Systemd",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 446,
+      "name": "nmcli",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/NetworkManager",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 447,
+      "name": "nmtui",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/NetworkManager",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 448,
+      "name": "iwctl",
+      "year": 2018,
+      "source": "https://en.wikipedia.org/wiki/Iwd",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 449,
+      "name": "bluetoothctl",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/BlueZ",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 450,
+      "name": "pactl",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/PulseAudio",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 451,
+      "name": "pamixer",
+      "year": 2011,
+      "source": "https://github.com/cdemoulins/pamixer",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 452,
+      "name": "amixer",
+      "year": 1998,
+      "source": "https://en.wikipedia.org/wiki/Advanced_Linux_Sound_Architecture",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 453,
+      "name": "playerctl",
+      "year": 2014,
+      "source": "https://github.com/altdesktop/playerctl",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 454,
+      "name": "neofetch",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Neofetch",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 455,
+      "name": "fastfetch",
+      "year": 2021,
+      "source": "https://github.com/fastfetch-cli/fastfetch",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 456,
+      "name": "screenfetch",
+      "year": 2010,
+      "source": "https://github.com/KittyKatt/screenFetch",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 457,
+      "name": "cowsay",
+      "year": 1999,
+      "source": "https://en.wikipedia.org/wiki/Cowsay",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 458,
+      "name": "fortune",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Fortune_(Unix)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 459,
+      "name": "lolcat",
+      "year": 2011,
+      "source": "https://github.com/busyloop/lolcat",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 460,
+      "name": "figlet",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/FIGlet",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 461,
+      "name": "cmatrix",
+      "year": 1999,
+      "source": "https://github.com/abishekvashok/cmatrix",
+      "evidence": "release-history",
+      "note": "repo 於 2013-10-31 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 462,
+      "name": "asciinema",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Asciinema",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 463,
+      "name": "ngrok",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Ngrok",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 464,
+      "name": "cloudflared",
+      "year": 2018,
+      "source": "https://github.com/cloudflare/cloudflared",
+      "evidence": "release-history",
+      "note": "repo 建立於 2017-10-13；年份取首次公開發行。"
+    },
+    {
+      "id": 465,
+      "name": "tailscale",
+      "year": 2019,
+      "source": "https://en.wikipedia.org/wiki/Tailscale",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 466,
+      "name": "wg",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/WireGuard",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 467,
+      "name": "wg-quick",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/WireGuard",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 468,
+      "name": "mosh",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Mosh_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 469,
+      "name": "autossh",
+      "year": 2002,
+      "source": "https://www.harding.motd.ca/autossh/",
+      "evidence": "project-page"
+    },
+    {
+      "id": 470,
+      "name": "sshfs",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/SSHFS",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 471,
+      "name": "rclone",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Rclone",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 472,
+      "name": "restic",
+      "year": 2014,
+      "source": "https://github.com/restic/restic",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 473,
+      "name": "borg",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Borg_(backup_software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 474,
+      "name": "duplicity",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Duplicity_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 475,
+      "name": "stow",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/GNU_Stow",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 476,
+      "name": "chezmoi",
+      "year": 2018,
+      "source": "https://github.com/twpayne/chezmoi",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 477,
+      "name": "direnv",
+      "year": 2011,
+      "source": "https://github.com/direnv/direnv",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 478,
+      "name": "asdf",
+      "year": 2014,
+      "source": "https://github.com/asdf-vm/asdf",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 479,
+      "name": "mise",
+      "year": 2023,
+      "source": "https://github.com/jdx/mise",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 480,
+      "name": "starship",
+      "year": 2019,
+      "source": "https://github.com/starship/starship",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 481,
+      "name": "zoxide",
+      "year": 2020,
+      "source": "https://github.com/ajeetdsouza/zoxide",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 482,
+      "name": "z",
+      "year": 2009,
+      "source": "https://github.com/rupa/z",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 483,
+      "name": "autojump",
+      "year": 2008,
+      "source": "https://github.com/wting/autojump",
+      "evidence": "release-history",
+      "note": "repo 於 2009-01-14 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 484,
+      "name": "thefuck",
+      "year": 2015,
+      "source": "https://github.com/nvbn/thefuck",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 485,
+      "name": "navi",
+      "year": 2019,
+      "source": "https://github.com/denisidoro/navi",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 486,
+      "name": "just",
+      "year": 2016,
+      "source": "https://github.com/casey/just",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 487,
+      "name": "task",
+      "year": 2017,
+      "source": "https://github.com/go-task/task",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 488,
+      "name": "mage",
+      "year": 2017,
+      "source": "https://github.com/magefile/mage",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 489,
+      "name": "bazel",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Bazel_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 490,
+      "name": "buck2",
+      "year": 2023,
+      "source": "https://github.com/facebook/buck2",
+      "evidence": "release-history",
+      "note": "repo 建立於 2022-01-21；年份取首次公開發行。"
+    },
+    {
+      "id": 491,
+      "name": "pants",
+      "year": 2010,
+      "source": "https://github.com/pantsbuild/pants",
+      "evidence": "release-history",
+      "note": "repo 於 2012-12-17 才搬到 GitHub；年份取更早的首次發行。"
+    },
+    {
+      "id": 492,
+      "name": "scons",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/SCons",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 493,
+      "name": "premake",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Premake",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 494,
+      "name": "xmake",
+      "year": 2015,
+      "source": "https://github.com/xmake-io/xmake",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 495,
+      "name": "vcpkg",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Vcpkg",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 496,
+      "name": "conan",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/Conan_(software)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 497,
+      "name": "ccache",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Ccache",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 498,
+      "name": "sccache",
+      "year": 2016,
+      "source": "https://github.com/mozilla/sccache",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 499,
+      "name": "distcc",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/Distcc",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 500,
+      "name": "perf",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Perf_(Linux)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 501,
+      "name": "flamegraph",
+      "year": 2011,
+      "source": "https://github.com/brendangregg/FlameGraph",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 502,
+      "name": "pprof",
+      "year": 2005,
+      "source": "https://github.com/gperftools/gperftools",
+      "evidence": "release-history",
+      "note": "repo 於 2014-01-28 才搬到 GitHub；年份取更早的首次發行。"
+    }
+  ],
+  "languages": [
+    {
+      "id": 1,
+      "key": "typescript",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/TypeScript",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 2,
+      "key": "javascript",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/JavaScript",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 3,
+      "key": "python",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 4,
+      "key": "rust",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+      "evidence": "wikipedia-article",
+      "note": "首次公開宣布是 2010；Rust 0.1 發行是 2012（維基 infobox）。沿用 languages.json。"
+    },
+    {
+      "id": 5,
+      "key": "go",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Go_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 6,
+      "key": "java",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Java_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 7,
+      "key": "kotlin",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Kotlin_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 8,
+      "key": "c",
+      "year": 1972,
+      "source": "https://en.wikipedia.org/wiki/C_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 9,
+      "key": "cpp",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/C%2B%2B",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 10,
+      "key": "csharp",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/C_Sharp_(programming_language)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 11,
+      "key": "swift",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Swift_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 12,
+      "key": "objective-c",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Objective-C",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 13,
+      "key": "ruby",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Ruby_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 14,
+      "key": "php",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/PHP",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 15,
+      "key": "perl",
+      "year": 1987,
+      "source": "https://en.wikipedia.org/wiki/Perl",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 16,
+      "key": "lua",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/Lua_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 17,
+      "key": "r",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/R_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 18,
+      "key": "julia",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Julia_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 19,
+      "key": "scala",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Scala_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 20,
+      "key": "haskell",
+      "year": 1990,
+      "source": "https://en.wikipedia.org/wiki/Haskell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 21,
+      "key": "ocaml",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/OCaml",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 22,
+      "key": "elixir",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Elixir_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 23,
+      "key": "erlang",
+      "year": 1986,
+      "source": "https://en.wikipedia.org/wiki/Erlang_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 24,
+      "key": "clojure",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/Clojure",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 25,
+      "key": "dart",
+      "year": 2011,
+      "source": "https://en.wikipedia.org/wiki/Dart_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 26,
+      "key": "zig",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Zig_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 27,
+      "key": "nim",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Nim_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 28,
+      "key": "fsharp",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/F_Sharp_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 29,
+      "key": "fortran",
+      "year": 1957,
+      "source": "https://en.wikipedia.org/wiki/Fortran",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 30,
+      "key": "cobol",
+      "year": 1959,
+      "source": "https://en.wikipedia.org/wiki/COBOL",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 31,
+      "key": "lisp",
+      "year": 1958,
+      "source": "https://en.wikipedia.org/wiki/Lisp_(programming_language)",
+      "evidence": "wikipedia-article",
+      "note": "1958 年設計、1960 年論文發表。沿用 languages.json。"
+    },
+    {
+      "id": 32,
+      "key": "scheme",
+      "year": 1975,
+      "source": "https://en.wikipedia.org/wiki/Scheme_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 33,
+      "key": "prolog",
+      "year": 1972,
+      "source": "https://en.wikipedia.org/wiki/Prolog",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 34,
+      "key": "assembly",
+      "year": 1949,
+      "source": "https://en.wikipedia.org/wiki/Assembly_language",
+      "evidence": "wikipedia-article",
+      "note": "沿用 languages.json（1949，EDSAC）。"
+    },
+    {
+      "id": 35,
+      "key": "shell",
+      "year": 1979,
+      "source": "https://en.wikipedia.org/wiki/Bourne_shell",
+      "evidence": "wikipedia-infobox",
+      "note": "以 Bourne shell（1979）為代表。"
+    },
+    {
+      "id": 36,
+      "key": "powershell",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/PowerShell",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 37,
+      "key": "sql",
+      "year": 1974,
+      "source": "https://en.wikipedia.org/wiki/SQL",
+      "evidence": "wikipedia-article",
+      "note": "SEQUEL 1974 年發表；ANSI 標準 1986。沿用 languages.json。"
+    },
+    {
+      "id": 38,
+      "key": "html",
+      "year": 1993,
+      "source": "https://en.wikipedia.org/wiki/HTML",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 39,
+      "key": "css",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/CSS",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 40,
+      "key": "scss",
+      "year": 2006,
+      "source": "https://en.wikipedia.org/wiki/Sass_(style_sheet_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 41,
+      "key": "vue",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Vue.js",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 42,
+      "key": "svelte",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Svelte",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 43,
+      "key": "astro",
+      "year": 2021,
+      "source": "https://github.com/withastro/astro",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 44,
+      "key": "markdown",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/Markdown",
+      "evidence": "wikipedia-article",
+      "note": "Markdown 於 2004 年由 John Gruber 發表。"
+    },
+    {
+      "id": 45,
+      "key": "tex",
+      "year": 1978,
+      "source": "https://en.wikipedia.org/wiki/TeX",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 46,
+      "key": "json",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/JSON",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 47,
+      "key": "yaml",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/YAML",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 48,
+      "key": "toml",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/TOML",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 49,
+      "key": "xml",
+      "year": 1996,
+      "source": "https://en.wikipedia.org/wiki/XML",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 50,
+      "key": "graphql",
+      "year": 2015,
+      "source": "https://en.wikipedia.org/wiki/GraphQL",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 51,
+      "key": "protobuf",
+      "year": 2008,
+      "source": "https://en.wikipedia.org/wiki/Protocol_Buffers",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 52,
+      "key": "dockerfile",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/Docker_(software)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Docker 首次公開（2013）。"
+    },
+    {
+      "id": 53,
+      "key": "makefile",
+      "year": 1976,
+      "source": "https://en.wikipedia.org/wiki/Make_(software)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 make（1976）。"
+    },
+    {
+      "id": 54,
+      "key": "cmake",
+      "year": 2000,
+      "source": "https://en.wikipedia.org/wiki/CMake",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 55,
+      "key": "nix",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Nix_(package_manager)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 56,
+      "key": "hcl",
+      "year": 2014,
+      "source": "https://github.com/hashicorp/hcl",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 57,
+      "key": "solidity",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Solidity",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 58,
+      "key": "verilog",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/Verilog",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 59,
+      "key": "vhdl",
+      "year": 1983,
+      "source": "https://en.wikipedia.org/wiki/VHDL",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 60,
+      "key": "matlab",
+      "year": 1984,
+      "source": "https://en.wikipedia.org/wiki/MATLAB",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 61,
+      "key": "vim-script",
+      "year": 1991,
+      "source": "https://en.wikipedia.org/wiki/Vim_(text_editor)",
+      "evidence": "wikipedia-article",
+      "note": "隨 Vim（1991）。"
+    },
+    {
+      "id": 62,
+      "key": "elisp",
+      "year": 1985,
+      "source": "https://en.wikipedia.org/wiki/Emacs_Lisp",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 63,
+      "key": "groovy",
+      "year": 2003,
+      "source": "https://en.wikipedia.org/wiki/Apache_Groovy",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 64,
+      "key": "crystal",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Crystal_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 65,
+      "key": "v",
+      "year": 2019,
+      "source": "https://en.wikipedia.org/wiki/V_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 66,
+      "key": "gleam",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Gleam_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 67,
+      "key": "mojo",
+      "year": 2023,
+      "source": "https://en.wikipedia.org/wiki/Mojo_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 68,
+      "key": "wgsl",
+      "year": 2021,
+      "source": "https://en.wikipedia.org/wiki/WebGPU_Shading_Language",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 69,
+      "key": "glsl",
+      "year": 2004,
+      "source": "https://en.wikipedia.org/wiki/OpenGL_Shading_Language",
+      "evidence": "wikipedia-article",
+      "note": "維基 infobox 記 2002（ARB 擴充）；GLSL 1.10 隨 OpenGL 2.0 於 2004 年成為核心。沿用 languages.json。"
+    },
+    {
+      "id": 70,
+      "key": "hlsl",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/High-Level_Shader_Language",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 71,
+      "key": "cuda",
+      "year": 2007,
+      "source": "https://en.wikipedia.org/wiki/CUDA",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 72,
+      "key": "jupyter",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Project_Jupyter",
+      "evidence": "wikipedia-article",
+      "note": "Jupyter 從 IPython 分出（2014）。"
+    },
+    {
+      "id": 73,
+      "key": "arduino",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Arduino",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 74,
+      "key": "typst",
+      "year": 2023,
+      "source": "https://en.wikipedia.org/wiki/Typst",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 75,
+      "key": "racket",
+      "year": 1995,
+      "source": "https://en.wikipedia.org/wiki/Racket_(programming_language)",
+      "evidence": "wikipedia-article",
+      "note": "前身 PLT Scheme 1995 年；Racket 改名於 2010。沿用 languages.json。"
+    },
+    {
+      "id": 76,
+      "key": "d",
+      "year": 2001,
+      "source": "https://en.wikipedia.org/wiki/D_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 77,
+      "key": "pascal",
+      "year": 1970,
+      "source": "https://en.wikipedia.org/wiki/Pascal_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 78,
+      "key": "ada",
+      "year": 1980,
+      "source": "https://en.wikipedia.org/wiki/Ada_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 79,
+      "key": "apl",
+      "year": 1966,
+      "source": "https://en.wikipedia.org/wiki/APL_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 80,
+      "key": "basic",
+      "year": 1964,
+      "source": "https://en.wikipedia.org/wiki/BASIC",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 81,
+      "key": "smalltalk",
+      "year": 1972,
+      "source": "https://en.wikipedia.org/wiki/Smalltalk",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 82,
+      "key": "tcl",
+      "year": 1988,
+      "source": "https://en.wikipedia.org/wiki/Tcl",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 83,
+      "key": "awk",
+      "year": 1977,
+      "source": "https://en.wikipedia.org/wiki/AWK",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 84,
+      "key": "coffeescript",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/CoffeeScript",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 85,
+      "key": "elm",
+      "year": 2012,
+      "source": "https://en.wikipedia.org/wiki/Elm_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 86,
+      "key": "purescript",
+      "year": 2013,
+      "source": "https://en.wikipedia.org/wiki/PureScript",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 87,
+      "key": "reason",
+      "year": 2016,
+      "source": "https://en.wikipedia.org/wiki/Reason_(programming_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 88,
+      "key": "haxe",
+      "year": 2005,
+      "source": "https://en.wikipedia.org/wiki/Haxe",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 89,
+      "key": "gdscript",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Godot_(game_engine)",
+      "evidence": "wikipedia-infobox",
+      "note": "隨 Godot 開源（2014）。"
+    },
+    {
+      "id": 90,
+      "key": "mdx",
+      "year": 2018,
+      "source": "https://github.com/mdx-js/mdx",
+      "evidence": "release-history"
+    },
+    {
+      "id": 91,
+      "key": "rst",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/ReStructuredText",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 92,
+      "key": "asciidoc",
+      "year": 2002,
+      "source": "https://en.wikipedia.org/wiki/AsciiDoc",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 93,
+      "key": "less",
+      "year": 2009,
+      "source": "https://en.wikipedia.org/wiki/Less_(style_sheet_language)",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 94,
+      "key": "stylus",
+      "year": 2010,
+      "source": "https://en.wikipedia.org/wiki/Stylus_(style_sheet_language)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 95,
+      "key": "bicep",
+      "year": 2020,
+      "source": "https://github.com/Azure/bicep",
+      "evidence": "repo-created"
+    },
+    {
+      "id": 96,
+      "key": "terraform",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Terraform_(software)",
+      "evidence": "wikipedia-infobox"
+    },
+    {
+      "id": 97,
+      "key": "jsonnet",
+      "year": 2014,
+      "source": "https://en.wikipedia.org/wiki/Jsonnet",
+      "evidence": "wikipedia-article"
+    },
+    {
+      "id": 98,
+      "key": "cue",
+      "year": 2019,
+      "source": "https://github.com/cue-lang/cue",
+      "evidence": "release-history"
+    },
+    {
+      "id": 99,
+      "key": "starlark",
+      "year": 2015,
+      "source": "https://github.com/bazelbuild/starlark",
+      "evidence": "release-history"
+    }
+  ]
+}
