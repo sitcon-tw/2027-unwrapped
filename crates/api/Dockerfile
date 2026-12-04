@@ -14,6 +14,8 @@ ENV CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
     CARGO_TERM_COLOR=never
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+# The twin city list is shared with the web picker; crates/api embeds it with include_str!.
+COPY packages/content/data/cities.json ./packages/content/data/cities.json
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release --locked -p unwrapped-api \
