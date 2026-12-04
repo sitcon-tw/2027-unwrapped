@@ -5,7 +5,7 @@ import { authRoute } from '../routes/auth/route'
 import { cardsRoute } from '../routes/cards/route'
 import { groupsRoute } from '../routes/groups/route'
 import { indexRoute } from '../routes/index/route'
-import { labRoute } from '../routes/lab/route'
+import { LAB_ENABLED, labRouteTree } from '../routes/lab/route'
 import { meRoute } from '../routes/me/route'
 import { privacyRoute } from '../routes/privacy/route'
 import { quizRoute } from '../routes/quiz/route'
@@ -29,7 +29,7 @@ const routeTree = rootRoute.addChildren([
   adminRoute,
   groupsRoute,
   privacyRoute,
-  ...(import.meta.env.DEV ? [labRoute] : []),
+  ...(LAB_ENABLED ? [labRouteTree] : []),
 ])
 
 export const router = createRouter({
