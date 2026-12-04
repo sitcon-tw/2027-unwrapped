@@ -13,7 +13,7 @@ import { runFakeAgent } from './fake-agent'
 import { B5_EMAIL, B5_NONCE, CANARY, makeB5Home } from './fixture-home'
 import { CODE, LOG, maskMessage, PATH, repoMatcher, SECRET } from './mask'
 import { angerScore, skeleton, toolKind } from './select'
-import { repoTerms, verdictProblem } from './validate'
+import { maskSpan, repoTerms, verdictIssue, verdictProblem } from './validate'
 
 describe('masking', () => {
   it('replaces code, logs, secrets, paths, URLs, emails and repo names', () => {
@@ -144,7 +144,65 @@ describe('verdict checks', () => {
 
   it('rejects secrets and multi-sentence verdicts', () => {
     expect(verdictProblem(`key ${SAMPLE_KEYS.aws}`, repos)).toBeDefined()
-    expect(verdictProblem('你很認真。你也很晚睡。', repos)).toBe('is more than one sentence')
+    expect(verdictProblem('你很認真。你也很晚睡。', repos)?.rule).toBe('multi-sentence')
+  })
+})
+
+describe('verdict refusal messages', () => {
+  const repos = repoTerms([`${CANARY.owner}/${CANARY.repo}`])
+  const FILE = '/home/u/.sitcon-unwrapped/labels/verdict.json'
+  const msg = (i: number, text: string) => {
+    const p = verdictProblem(text, repos)
+    if (!p) throw new Error(`no problem found in ${text}`)
+    return verdictIssue(i, p, FILE)
+  }
+  const NEXT = (i: number) => `Next: rewrite verdicts[${i}] in ${FILE}, then run finalize again.`
+
+  it.each([
+    [
+      'too-long',
+      '你'.repeat(45),
+      'is 45 graphemes long, over the limit of 40 (punctuation counts); remove at least 5',
+      undefined,
+    ],
+    ['url', '有問題就去 https://example.com/faq 問吧。', 'contains a URL or domain', 'ht…aq'],
+    ['url', '去 example.com 看看吧。', 'contains a URL or domain', 'ex…om'],
+    ['email', '寄信到 me@example.com，我還有話說。', 'contains an email address', 'me…om'],
+    ['handle', '你跟 @octocat 一樣愛在半夜 push。', 'contains an @ handle', '@o…at'],
+    ['path', '你在 src/index.ts 裡改了四百次。', 'contains a file path', 'sr…ts'],
+    ['placeholder', '你在 ⟦path⟧ 裡改了四百次。', 'placeholder', '⟦…'],
+    ['repo-name', `你在 ${CANARY.repo} 花了最多時間。`, 'names one of your repos', 'ze…b5'],
+    [
+      'secret',
+      `你貼過 ${SAMPLE_KEYS.github} 這種東西。`,
+      'matches a secret pattern',
+      'gh…' + SAMPLE_KEYS.github.slice(-2),
+    ],
+    ['multi-sentence', '你很認真。你也很晚睡。', 'is more than one sentence', undefined],
+  ] as const)('%s: number, rule, masked span and next step', (rule, text, detail, span) => {
+    const m = msg(1, text)
+    expect(m.startsWith(`verdict 2 of 3 refused [rule: ${rule}]: it `)).toBe(true)
+    expect(m).toContain(detail)
+    if (span) expect(m).toContain(`(offending text, masked: "${span}")`)
+    else expect(m).not.toContain('masked:')
+    expect(m.endsWith(NEXT(1))).toBe(true)
+  })
+
+  it('never prints the whole offending span', () => {
+    for (const text of [
+      `你貼過 ${SAMPLE_KEYS.github} 這種東西。`,
+      '有問題就去 https://example.com/faq 問吧。',
+      `你在 ${CANARY.repo} 花了最多時間。`,
+    ]) {
+      const p = verdictProblem(text, repos)!
+      expect(msg(0, text)).not.toContain(p.span!)
+    }
+  })
+
+  it('masks short spans harder', () => {
+    expect(maskSpan('abcdefgh')).toBe('ab…gh')
+    expect(maskSpan('abc')).toBe('a…')
+    expect(maskSpan('ab')).toBe('…')
   })
 })
 
@@ -217,7 +275,9 @@ describe('finalize refuses bad labels', () => {
         verdicts: ['你'.repeat(41), '你很常問為什麼。', '明年也繼續問吧。'],
       }),
     )
-    expect(issues.join('\n')).toMatch(/sentence 1 is longer than 40 graphemes/)
+    expect(issues.join('\n')).toMatch(
+      /^verdict 1 of 3 refused \[rule: too-long\]: it is 41 graphemes long, over the limit of 40/m,
+    )
   })
 
   it('verdict with a URL', async () => {
@@ -227,7 +287,9 @@ describe('finalize refuses bad labels', () => {
         verdicts: ['有問題就去 https://example.com 問吧。', '你很常問為什麼。', '明年也繼續問吧。'],
       }),
     )
-    expect(issues.join('\n')).toMatch(/sentence 1 contains a URL/)
+    expect(issues.join('\n')).toMatch(
+      /^verdict 1 of 3 refused \[rule: url\]: .*masked: "ht…om"\)\. Next: rewrite verdicts\[0\] in .*labels\/verdict\.json, then run finalize again\.$/m,
+    )
   })
 
   it('verdict with a repo name', async () => {
@@ -237,14 +299,18 @@ describe('finalize refuses bad labels', () => {
         verdicts: ['你很常問為什麼。', `你在 ${CANARY.repo} 花了最多時間。`, '明年也繼續問吧。'],
       }),
     )
-    expect(issues.join('\n')).toMatch(/sentence 2 names a repo or project/)
+    expect(issues.join('\n')).toMatch(
+      /^verdict 2 of 3 refused \[rule: repo-name\]: .*masked: "ze…b5"\)\. Next: rewrite verdicts\[1\] in /m,
+    )
   })
 
   it('not exactly three verdicts', async () => {
     const issues = await refused(() =>
       write('verdict', { ...original.verdict, verdicts: ['你很常問為什麼。'] }),
     )
-    expect(issues.join('\n')).toMatch(/exactly 3 strings/)
+    expect(issues.join('\n')).toMatch(
+      /exactly 3 strings\. Next: rewrite "verdicts" in .*verdict\.json, then run finalize again\./,
+    )
   })
 
   it('accepts the original labels afterwards', async () => {

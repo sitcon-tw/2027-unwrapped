@@ -46,7 +46,12 @@ describe('revokeToken (F-WEB-4)', () => {
     const { calls } = mockFetch({ [`POST ${REVOKE}`]: ok })
     await expect(revokeToken(TOKEN, API)).resolves.toBe(true)
     const [c] = revokeCalls(calls)
-    expect(c).toMatchObject({ keepalive: true, credentials: 'omit', body: { token: TOKEN } })
+    expect(c).toMatchObject({
+      keepalive: true,
+      credentials: 'omit',
+      contentType: 'text/plain;charset=UTF-8',
+      body: { token: TOKEN },
+    })
     expect(liveTokenCount()).toBe(0)
   })
 
@@ -131,7 +136,7 @@ describe('revokeToken (F-WEB-4)', () => {
 })
 
 describe('login flow revoke', () => {
-  it('retries a 429 revoke after the snapshot, through the backend the token came from', async () => {
+  it('resolves as soon as the snapshot is stored while revoke retries a 429 in the background', async () => {
     const { calls } = mockFetch({
       'config.json': () => json({ apiBase: API, allowedBackends: [API] }),
       [`GET ${API}/v1/meta`]: () => json(META_ON),
@@ -151,10 +156,15 @@ describe('login flow revoke', () => {
     const state = new URL(authorize).searchParams.get('state')!
     history.replaceState(null, '', `/auth/github?code=c&state=${state}`)
     const done = completeGitHubLogin()
-    await vi.advanceTimersByTimeAsync(REVOKE_BACKOFF_MS[0] + 10)
+    // Resolves without waiting for any backoff: no timer has advanced yet.
     await expect(done).resolves.toMatchObject({ purpose: 'snapshot' })
+    expect(store.getState().github).toMatchObject({ token: null, status: 'ready' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(revokeCalls(calls)).toHaveLength(1)
+    // still retrying in the background, token held only by revoke.ts
+    expect(liveTokenCount()).toBe(1)
+    await vi.advanceTimersByTimeAsync(REVOKE_BACKOFF_MS[0])
     expect(revokeCalls(calls)).toHaveLength(2)
-    expect(store.getState().github.token).toBeNull()
     expect(liveTokenCount()).toBe(0)
     expect(allStorage()).not.toContain(TOKEN)
   })

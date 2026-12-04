@@ -150,6 +150,10 @@ describe('completeGitHubLogin', () => {
     expect(location.search).toBe('')
     expect(replace).toHaveBeenCalledTimes(1)
     await expect(pending).resolves.toEqual({ purpose: 'snapshot', returnTo: null })
+    // revoke runs in the background
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.url === `${TRUSTED}/v1/github/revoke`)).toHaveLength(1),
+    )
 
     const after = calls.slice(before)
     for (const c of after) {
@@ -193,6 +197,7 @@ describe('completeGitHubLogin', () => {
     await initBackend(false)
     await roundTrip()
     await completeGitHubLogin()
+    await vi.waitFor(() => expect(tokenDuringRevoke).not.toBe('unset'))
     expect(tokenDuringRevoke).toBeNull()
   })
 
@@ -203,7 +208,9 @@ describe('completeGitHubLogin', () => {
     await initBackend(false)
     await roundTrip()
     await expect(completeGitHubLogin()).rejects.toMatchObject({ code: 'snapshot-failed' })
-    expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1)
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
+    )
     expect(store.getState().github).toMatchObject({ token: null, status: 'error' })
     expect(allStorage()).not.toContain(TOKEN)
   })
@@ -273,7 +280,9 @@ describe('identity re-auth (F-WEB-3)', () => {
     expect(header).toBe(`GitHub ${TOKEN}`)
     expect(tokenInStoreDuringUse).toBeNull()
     expect(store.getState().github.token).toBeNull()
-    expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1)
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
+    )
     await expect(withIdentityToken(() => Promise.resolve(1))).rejects.toMatchObject({
       code: 'no-token',
     })
@@ -299,7 +308,9 @@ describe('identity re-auth (F-WEB-3)', () => {
     expect(fn).not.toHaveBeenCalled()
     // the token is revoked rather than left around
     expect(store.getState().github.token).toBeNull()
-    expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1)
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
+    )
   })
 
   it('refuses to use the token once GTM is in the document', async () => {

@@ -4,7 +4,7 @@
 import { SemanticKey, type CodeCount, type SemanticModule } from '@unwrapped/codec/node'
 import codes from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
 
-import { hasSecret } from '../leaks/rules'
+import { scan } from '../leaks/rules'
 import { axisPermille, type Axis } from './axes'
 import { graphemeList } from './mask'
 import { LABEL_TASKS, TASK_SECTION, taskCodes, type LabelTask, type SemanticKeyFile } from './tasks'
@@ -23,6 +23,8 @@ export interface ValidateInput {
   key: SemanticKeyFile
   labels: Labels
   repoNames: readonly string[]
+  /** Path of labels/verdict.json, quoted in refusal messages. */
+  verdictFile?: string
 }
 
 export type ValidateResult =
@@ -55,31 +57,106 @@ export function repoTerms(names: readonly string[]): string[] {
   return [...out]
 }
 
-const LINK =
-  /https?:|ftp:|www\.|@|[/\\]|⟦|⟧|\b[\w-]+\.(?:com|org|net|io|dev|tw|app|ai|co|me|gov|edu)\b|\b[\w-]+\.(?:ts|js|py|rs|go|md|json|ya?ml|toml|sh)\b/i
 const SENTENCE_END = /[。！？!?.…～~]+$/
 const INNER_STOP = /[。！？!?]|\.\s/
 
-/** Why a verdict sentence is rejected, or undefined when it passes. */
-export function verdictProblem(text: string, repos: readonly string[]): string | undefined {
+/** Rules a verdict sentence can break (finalize refuses; it never drops a sentence). */
+export type VerdictRule =
+  | 'empty'
+  | 'too-long'
+  | 'multi-line'
+  | 'multi-sentence'
+  | 'secret'
+  | 'url'
+  | 'email'
+  | 'handle'
+  | 'path'
+  | 'placeholder'
+  | 'repo-name'
+
+export interface VerdictProblem {
+  rule: VerdictRule
+  /** What is wrong, in one clause. */
+  detail: string
+  /** The offending text, masked (never the full span). */
+  span?: string
+}
+
+const URL_SPAN =
+  /\b(?:https?|ftp|ssh|git|wss?):\/\/\S+|\bwww\.\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|tw|app|ai|co|me|gov|edu)\b\S*/i
+const EMAIL_SPAN = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/
+const HANDLE_SPAN = /@[\w.-]*/
+const PLACEHOLDER_SPAN = /⟦[^⟧]*⟧?|⟧/
+const PATH_SPAN =
+  /(?:~|\.{1,2}|[\w.@+-]+)?\/[\w.@+-]*(?:\/[\w.@+-]*)*|[A-Za-z]:\\\S*|\\[\w.-]+|\b[\w-]+\.(?:ts|tsx|js|jsx|py|rs|go|md|json|ya?ml|toml|sh|env|txt)\b/
+
+/** Mask a span for a refusal message: first 2 and last 2 characters, or less when short. */
+export function maskSpan(span: string): string {
+  const g = graphemeList(span.replace(/\s+/g, ' '))
+  if (g.length >= 8) return `${g.slice(0, 2).join('')}…${g.slice(-2).join('')}`
+  if (g.length >= 3) return `${g[0]}…`
+  return '…'
+}
+
+/** Why a verdict sentence is refused, or undefined when it passes. */
+export function verdictProblem(text: string, repos: readonly string[]): VerdictProblem | undefined {
   const t = text.trim()
-  if (t.length === 0) return 'is empty'
-  if (graphemeList(t).length > MAX_VERDICT_GRAPHEMES)
-    return `is longer than ${MAX_VERDICT_GRAPHEMES} graphemes`
-  if (/[\n\r]/.test(t)) return 'spans several lines'
-  if (INNER_STOP.test(t.replace(SENTENCE_END, ''))) return 'is more than one sentence'
-  if (hasSecret(t)) return 'looks like it contains a secret'
-  if (LINK.test(t)) return 'contains a URL, path, email or handle'
+  if (t.length === 0) return { rule: 'empty', detail: 'is empty' }
+  // secrets first: the most serious problem, reported even when other rules also fail
+  const hit = scan(t)[0]
+  if (hit)
+    return {
+      rule: 'secret',
+      detail: 'matches a secret pattern (leak rules); never put keys or tokens in a verdict',
+      span: hit.secret,
+    }
+  const n = graphemeList(t).length
+  if (n > MAX_VERDICT_GRAPHEMES)
+    return {
+      rule: 'too-long',
+      detail: `is ${n} graphemes long, over the limit of ${MAX_VERDICT_GRAPHEMES} (punctuation counts); remove at least ${n - MAX_VERDICT_GRAPHEMES}`,
+    }
+  if (/[\n\r]/.test(t)) return { rule: 'multi-line', detail: 'spans several lines; write one line' }
+  if (INNER_STOP.test(t.replace(SENTENCE_END, '')))
+    return {
+      rule: 'multi-sentence',
+      detail: 'is more than one sentence; keep a single sentence with no inner 。！？',
+    }
+  const checks: [VerdictRule, RegExp, string][] = [
+    ['email', EMAIL_SPAN, 'contains an email address; remove it'],
+    ['url', URL_SPAN, 'contains a URL or domain; remove it'],
+    ['handle', HANDLE_SPAN, 'contains an @ handle or @ sign; remove it'],
+    ['placeholder', PLACEHOLDER_SPAN, 'contains a ⟦…⟧ placeholder; describe the habit instead'],
+    ['path', PATH_SPAN, 'contains a file path or file name; remove it'],
+  ]
+  for (const [rule, re, detail] of checks) {
+    const m = re.exec(t)
+    if (m) return { rule, detail, span: m[0] }
+  }
   const low = t.toLowerCase()
   const isWord = (c: string | undefined) => c !== undefined && /[a-z0-9_-]/i.test(c)
   for (const r of repos) {
     let at = low.indexOf(r)
     while (at !== -1) {
-      if (!isWord(low[at - 1]) && !isWord(low[at + r.length])) return 'names a repo or project'
+      if (!isWord(low[at - 1]) && !isWord(low[at + r.length]))
+        return {
+          rule: 'repo-name',
+          detail: 'names one of your repos or projects; describe it without the name',
+          span: t.slice(at, at + r.length),
+        }
       at = low.indexOf(r, at + 1)
     }
   }
   return undefined
+}
+
+/** Refusal message for verdict `index` (0-based): number, rule, masked span, next step. */
+export function verdictIssue(index: number, p: VerdictProblem, labelsFile: string): string {
+  const span = p.span === undefined ? '' : ` (offending text, masked: "${maskSpan(p.span)}")`
+  return (
+    `verdict ${index + 1} of 3 refused [rule: ${p.rule}]: it ${p.detail}${span}. ` +
+    `Next: rewrite verdicts[${index}] in ${labelsFile}, then run finalize again.`
+  )
 }
 
 function counts(entries: Iterable<number>): CodeCount[] {
@@ -134,19 +211,22 @@ export function validateLabels(input: ValidateInput): ValidateResult {
 
   // verdict + axes
   const v = labels.verdict
+  const verdictFile = input.verdictFile ?? 'labels/verdict.json'
   let verdicts: string[] = []
   const axes: [number, number] = [500, 500]
   if (!isObj(v)) issues.push('labels/verdict.json is missing or is not a JSON object')
   else {
     const vs = v.verdicts
     if (!Array.isArray(vs) || vs.length !== 3 || !vs.every((s) => typeof s === 'string'))
-      issues.push('verdict: "verdicts" must be exactly 3 strings')
+      issues.push(
+        `verdicts refused [rule: count]: "verdicts" must be an array of exactly 3 strings. Next: rewrite "verdicts" in ${verdictFile}, then run finalize again.`,
+      )
     else {
       verdicts = vs.map((s) => s.normalize('NFC').trim())
       const repos = repoTerms(input.repoNames)
       verdicts.forEach((s, i) => {
         const p = verdictProblem(s, repos)
-        if (p) issues.push(`verdict: sentence ${i + 1} ${p}`)
+        if (p) issues.push(verdictIssue(i, p, verdictFile))
       })
     }
     const ax = isObj(v.axes) ? v.axes : {}
