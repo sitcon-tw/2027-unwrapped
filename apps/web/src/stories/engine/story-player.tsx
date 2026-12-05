@@ -15,6 +15,7 @@ import {
   useMotionValue,
 } from 'motion/react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
@@ -800,33 +801,41 @@ export function StoryPlayer({
         </div>
       </m.div>
 
-      {saveSheet !== null ? (
-        <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-navy-veil pt-safe-4 px-safe-6 pb-safe-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={flowCopy.playerShareImage.text}
-          data-no-tap
-          data-player-save-sheet
-        >
-          <img
-            src={saveSheet}
-            alt={flowCopy.playerShareImage.text}
-            className="h-auto max-h-3/4 w-auto max-w-full rounded-xl"
-          />
-          <p className="text-sm text-cream-muted">{flowCopy.playerSaveHint.text}</p>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={flowCopy.close.text}
-            onClick={closeSaveSheet}
-            ref={saveCloseRef}
-            data-player-save-close
-          >
-            <CloseIcon />
-          </Button>
-        </div>
-      ) : null}
+      {/*
+       * Long-press save sheet (iOS without file sharing). Portalled out of the player: its
+       * gesture surface turns off the iOS callout and the context menu, which is exactly
+       * the long press this sheet needs.
+       */}
+      {saveSheet !== null
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-navy-veil pt-safe-4 px-safe-6 pb-safe-4 text-cream"
+              role="dialog"
+              aria-modal="true"
+              aria-label={flowCopy.playerShareImage.text}
+              data-no-tap
+              data-player-save-sheet
+            >
+              <img
+                src={saveSheet}
+                alt={flowCopy.playerShareImage.text}
+                className="h-auto max-h-3/4 w-auto max-w-full rounded-xl"
+              />
+              <p className="text-sm text-cream-muted">{flowCopy.playerSaveHint.text}</p>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={flowCopy.close.text}
+                onClick={closeSaveSheet}
+                ref={saveCloseRef}
+                data-player-save-close
+              >
+                <CloseIcon />
+              </Button>
+            </div>,
+            document.body,
+          )
+        : null}
     </m.div>
   )
 }
