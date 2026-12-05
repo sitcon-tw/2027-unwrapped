@@ -81,6 +81,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/github/users/{login}/snapshot': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A user's public GitHub year, looked up with the server's token.
+     * @description Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase),
+     *     with `emails` always empty. The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`,
+     *     a token with no scopes, so only public data is read. `features.githubLookup` in
+     *     `/v1/meta` says whether a token is configured.
+     *
+     *     Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+     *     for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+     *     never logged or stored, and nothing is written to the database.
+     *
+     *     Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+     *     `upstream` (502), `unavailable` (503). 503 covers both "no token configured" and
+     *     "GitHub's remaining budget is below the floor (200 points)"; both carry `Retry-After`.
+     *     The whole GitHub lookup times out after 8 s (502).
+     */
+    get: operations['getGithubSnapshot']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/cards': {
     parameters: {
       query?: never
@@ -567,7 +599,7 @@ export interface components {
       /** @enum {string} */
       status: 'ok'
     }
-    /** @description Feature flags of this backend. After `purge_after`, twins, groups and questions are reported as false (their writes answer 410); cards and github stay as configured. */
+    /** @description Feature flags of this backend. After `purge_after`, twins, groups and questions are reported as false (their writes answer 410); cards, github and githubLookup stay as configured. */
     Features: {
       /** @description README card, link preview, /s/{id}. */
       cards: boolean
@@ -579,6 +611,8 @@ export interface components {
       questions: boolean
       /** @description OAuth token exchange and revoke. */
       github: boolean
+      /** @description Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can still answer 503 while GitHub's budget is low. */
+      githubLookup: boolean
     }
     Meta: {
       /** @description Backend semver. */
@@ -608,6 +642,46 @@ export interface components {
     }
     GithubRevokeRequest: {
       token: string
+    }
+    /** @description A user's public GitHub year; `GitHubSnapshot` in packages/model/src/types.ts. */
+    GitHubSnapshot: {
+      /** @description Canonical login as GitHub spells it. */
+      login: string
+      /** @description Display name; null when unset. */
+      name: string | null
+      avatarUrl: string
+      /** @description Always empty; the lookup sees public data only. */
+      emails: string[]
+      year: number
+      /** @description Contribution calendar of `year`: one count per day starting at `firstDay`. */
+      calendar: {
+        /** Format: date */
+        firstDay: string
+        counts: number[]
+      }
+      /** @description Sum of `calendar.counts`. */
+      totalContributions: number
+      /** @description Descending. */
+      contributionYears: number[]
+      /** @description Ascending by year. */
+      contributionsByYear: {
+        year: number
+        total: number
+      }[]
+      /** @description Year of the user's oldest owned repo; null if none is visible. */
+      firstRepoYear: number | null
+      pullRequests: number
+      reviews: number
+      externalPullRequests: number
+      mergedExternalPullRequests: number
+      publicRepos: {
+        nameWithOwner: string
+      }[]
+      /**
+       * Format: date-time
+       * @description When GitHub was queried; a cached answer keeps its time.
+       */
+      fetchedAt: string
     }
     /**
      * @description Which server-rendered card the fields are for; both images are always available.
@@ -904,6 +978,7 @@ export interface components {
     /** @description Short because GitHub camo caches README images. */
     CacheShort: 'public, max-age=300'
     CacheLong: 'public, max-age=86400'
+    CachePrivate: 'private, max-age=300'
   }
   pathItems: never
 }
@@ -1011,6 +1086,56 @@ export interface operations {
       404: components['responses']['FeatureOff']
       429: components['responses']['TooManyRequests']
       502: components['responses']['Upstream']
+    }
+  }
+  getGithubSnapshot: {
+    parameters: {
+      query?: {
+        /** @description Year of the calendar, 2008 to the current year (400 otherwise). */
+        year?: number
+      }
+      header?: never
+      path: {
+        /** @description GitHub login, case-insensitive. */
+        login: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The snapshot. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          'cache-control': components['headers']['CachePrivate']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GitHubSnapshot']
+        }
+      }
+      400: components['responses']['BadRequest']
+      /** @description GitHub has no such user. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+      429: components['responses']['TooManyRequests']
+      502: components['responses']['Upstream']
+      /** @description Lookup unavailable, no server token, or GitHub's budget is nearly spent. */
+      503: {
+        headers: {
+          'Retry-After': components['headers']['RetryAfter']
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
     }
   }
   createCard: {
