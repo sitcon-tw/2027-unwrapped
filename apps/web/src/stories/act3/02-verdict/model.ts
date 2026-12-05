@@ -2,26 +2,32 @@ import { act3Copy } from '@unwrapped/content/copy/act3'
 import type { AgentVerdictVM, ViewModel } from '@unwrapped/model'
 
 import { fill, formatNumber } from '@/stories/common'
-import { spring, springSettleMs } from '@/styles/motion'
+import { duration, spring, springSettleMs } from '@/styles/motion'
 
 import { safeText } from '../common/text'
 
 /**
- * Storyboard 3.2 timeline (ms). The engine's interactive main phase is
- * `interactiveTimeline.introMs` (2s) long and anything later lands at its end, so the
- * storyboard's 4.4s lead-in is compressed into it in the same order: answers line, the
- * listen line in its place, the source, the verdicts, the hint. The reveal phase is counted
- * from the pick.
+ * Storyboard 3.2 timeline (ms). The story's own interactive main phase is `T32_TIMING.introMs`
+ * long, so the lead-in plays at the storyboard's pace: the answers line holds from 120 to 2400
+ * (long enough to read), then the listen line, the source, the verdicts and the hint at 4400.
+ * The reveal phase is counted from the pick.
  */
 export const T32 = {
   answers: 120,
-  listen: 1000,
-  from: 1300,
-  verdicts: 1400,
-  hint: 1850,
+  listen: 2400,
+  from: 3000,
+  verdicts: 3200,
+  hint: 4400,
   /** Reveal phase: the pick settles in the centre on spring.calm, the rest leave at once. */
   settle: springSettleMs(spring.calm),
 } as const
+
+/**
+ * Interactive phase lengths (`StoryDefinition.interactive`). The main phase runs until the hint,
+ * which enters at 4400, has finished entering; a main phase of exactly 4400 would make the hint
+ * appear at once instead of rising in.
+ */
+export const T32_TIMING = { introMs: T32.hint + duration.enter } as const
 
 /** Verdicts as display text: the quote marks add 2, so 40 keeps `verdictQuote` within 42. */
 export const VERDICT_MAX = act3Copy.verdictQuote.max - 2

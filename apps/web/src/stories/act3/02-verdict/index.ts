@@ -5,7 +5,7 @@ import { store } from '@/data/store'
 import { preloadStoryText, storyFrame } from '@/stories/common'
 
 import { verdictScene } from '../common/scene'
-import { answersText, fromText, quote, verdictAnnounce, verdictsValue } from './model'
+import { answersText, fromText, quote, T32_TIMING, verdictAnnounce, verdictsValue } from './model'
 import { Verdict } from './verdict'
 
 /** Card C's lower half: the source and the picked verdict (the first until one is picked). */
@@ -25,6 +25,8 @@ export const verdictStory: StoryDefinition = {
   id: 'agent-verdict',
   act: 3,
   duration: 'interactive',
+  // Storyboard 3.2: 120 / 2400 / 3000 / 3200 / 4400.
+  interactive: T32_TIMING,
   available: (vm) => availableFor('agent-verdict')(vm) && verdictsValue(vm) !== null,
   scene: verdictScene,
   prepare: (vm) => {
