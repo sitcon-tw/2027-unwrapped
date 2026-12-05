@@ -3,8 +3,9 @@ import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
+import { fitText, sizeSteps } from './fit'
 import { fitSize, formatCount } from './format'
-import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
+import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
 
 /** A 程式人格卡 (storyboard K-A, CONCEPT.jpg A). Every string is resolved by specs.ts. */
 export interface CardAData {
@@ -36,7 +37,15 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
   layout(spec, size) {
     const d = readData<CardAData>(spec)
     const g = geometry(size)
-    const nameSize = fitSize(d.name, INNER, by(g, 96, 84), 60)
+    // Long names step down to the format's minimum on up to two lines, never cut (fit.ts).
+    const name = fitText(d.name, {
+      sizes: sizeSteps(by(g, 96, 84), by(g, 56, 50)),
+      width: INNER,
+      height: by(g, 160, 140),
+      maxLines: 2,
+      weight: 900,
+      lineHeight: 1.2,
+    })
     const statsY = by(g, 1040, 700)
     const valueSize = by(g, 72, 64)
 
@@ -98,10 +107,10 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
             y: by(g, 18, 10),
             width: INNER,
             text: d.name,
-            size: nameSize,
+            size: name.size,
             weight: 900,
             lineHeight: 1.2,
-            maxLines: 2,
+            maxLines: name.maxLines,
           },
           {
             type: 'text',
@@ -143,17 +152,14 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
       },
       ...statNodes,
       ...(d.relation
-        ? [
-            {
-              type: 'pill',
-              x: MX,
-              y: relationY,
-              text: `${cardsCopy.aRelation.text} | ${d.relation}`,
-              size: 32,
-              height: 68,
-              color: 'orbit',
-            } satisfies LayoutNode,
-          ]
+        ? backedPill({
+            x: MX,
+            y: relationY,
+            text: `${cardsCopy.aRelation.text} | ${d.relation}`,
+            size: 32,
+            height: 68,
+            color: 'orbit',
+          })
         : []),
       {
         type: 'text',
