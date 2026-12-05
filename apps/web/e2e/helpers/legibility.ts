@@ -184,7 +184,20 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       const r = el.getBoundingClientRect()
       const seen = clipOf(el, r)
       // Only controls fully in view (and not clipped by a scroller) have all four sides to judge.
-      if (!seen || !onScreen(r) || r.top < 0 || r.bottom > vh || seen.height < r.height - 1) continue
+      if (
+        !seen ||
+        !onScreen(r) ||
+        r.top < 0 ||
+        r.bottom > vh ||
+        seen.height < r.height - 1 ||
+        seen.width < r.width - 1
+      )
+        continue
+      // Fading under the action bar's own scrim (as for text lines): an edge is painted over by
+      // the scrim, by design, so the boundary is not judged.
+      const edge = (y: number) => document.elementFromPoint((r.left + r.right) / 2, y)
+      if ([edge(r.top + 1), edge(r.bottom - 1)].some((hit) => hit?.matches('[data-action-bar]')))
+        continue
       // A control drawn as text only (a disclosure row, a text link) has no boundary to judge;
       // its label is audited as text (WCAG 1.4.11 asks for the indicator, not a box).
       const cs = getComputedStyle(el)

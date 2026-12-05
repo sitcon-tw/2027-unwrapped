@@ -1,11 +1,12 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import AxeBuilder from '@axe-core/playwright'
-import { type Browser, expect, type Page, type Route, test } from '@playwright/test'
+import { type Browser, expect, type Page, test } from '@playwright/test'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 
-import { API, GOLDEN, mockWorld } from './c1-mocks'
+import { GOLDEN } from './c1-mocks'
+import { CONTRIBUTIONS, type LookupMode, mockLookup } from './helpers/lookup'
 
 /*
  * U2a username-first flow: home → your GitHub (mocked lookup, confirm card) → prompt (ready at
@@ -15,71 +16,6 @@ import { API, GOLDEN, mockWorld } from './c1-mocks'
  */
 const out = join(import.meta.dirname, '..', '..', '..', 'evidence', 'U2a')
 const c = flowCopy
-
-const fixture = JSON.parse(
-  readFileSync(
-    join(import.meta.dirname, '..', '..', '..', 'packages/model/fixtures/full/github.json'),
-    'utf8',
-  ),
-) as Record<string, unknown>
-const SNAPSHOT = { ...fixture, login: 'octo-cat', name: 'Octo Cat', emails: [] }
-const CONTRIBUTIONS = new Intl.NumberFormat('zh-TW').format(fixture.totalContributions as number)
-
-const META = {
-  version: '1.0.0',
-  features: {
-    cards: true,
-    twins: true,
-    groups: true,
-    questions: true,
-    github: true,
-    githubLookup: true,
-  },
-  github_client_id: 'Iv1.testclient',
-  purge_after: '2027-03-13T23:59:59+08:00',
-}
-
-const CORS = { 'access-control-allow-origin': '*' }
-const AVATAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect width="56" height="56" fill="#5b7cfa"/><circle cx="28" cy="22" r="10" fill="#f4ecd8"/><rect x="12" y="36" width="32" height="14" rx="7" fill="#f4ecd8"/></svg>`
-
-type LookupMode = 'ok' | 'unavailable' | 'off'
-
-/** The shared world, plus the username lookup: answering, busy (503), or switched off. */
-async function mockLookup(page: Page, mode: LookupMode) {
-  await mockWorld(page)
-  await page.route(`${API}/v1/meta`, (route) =>
-    route.fulfill({
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify(
-        mode === 'off' ? { ...META, features: { ...META.features, githubLookup: false } } : META,
-      ),
-    }),
-  )
-  await page.route(`${API}/v1/github/users/**`, (route: Route) => {
-    const login = new URL(route.request().url()).pathname.split('/')[4] ?? ''
-    if (mode === 'unavailable') {
-      return route.fulfill({
-        status: 503,
-        headers: { ...CORS, 'content-type': 'application/problem+json', 'retry-after': '60' },
-        body: JSON.stringify({ type: 'about:blank', title: 'Unavailable', status: 503 }),
-      })
-    }
-    if (login.toLowerCase() !== 'octo-cat') {
-      return route.fulfill({
-        status: 404,
-        headers: { ...CORS, 'content-type': 'application/problem+json' },
-        body: JSON.stringify({ type: 'about:blank', title: 'Not Found', status: 404 }),
-      })
-    }
-    return route.fulfill({
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify(SNAPSHOT),
-    })
-  })
-  await page.route('https://avatars.githubusercontent.com/**', (route) =>
-    route.fulfill({ contentType: 'image/svg+xml', body: AVATAR }),
-  )
-}
 
 const stepIs = (page: Page, step: string) =>
   expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
@@ -321,6 +257,12 @@ test.describe('evidence', () => {
 
       await page.getByRole('button', { name: c.next.text, exact: true }).click()
       await stepIs(page, 'prompt')
+      // Prompt first: the copy button is whole in the first screen, clear of the action bar.
+      await settle(page)
+      const copyBox = await page.locator('[data-copy]').boundingBox()
+      const barTop = await page.locator('[data-action-bar] [data-story-count]').boundingBox()
+      expect(copyBox && barTop && copyBox.y >= 0).toBeTruthy()
+      expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(barTop!.y)
       await shot('2-prompt-collapsed')
       await shot('2-prompt-collapsed-viewport', false)
       await page.locator('[data-copy]').click()
