@@ -690,14 +690,17 @@ export interface components {
       /** @description Present on 201 (first join) only. */
       delete_token?: components['schemas']['DeleteToken']
     }
+    /** @description k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3 members are merged into `other` (persona) or code 0 (question type, codes.json OTHER), and `commits` is rounded to 2 significant figures. */
     GroupAggregate: {
       code: components['schemas']['GroupCode']
       name: string
       members: number
       personas: {
-        persona: components['schemas']['PersonaCode']
+        /** @description A persona code, or `other` for personas held by fewer than 3 members together. */
+        persona: string
         count: number
       }[]
+      /** @description Total commits, rounded to 2 significant figures. */
       commits: number
       question_types: {
         code: components['schemas']['CodeId']

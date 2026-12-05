@@ -129,7 +129,8 @@ pub struct GroupJoined {
 
 #[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct PersonaCount {
-    #[schema(pattern = "^[HL][DA][MF][IJ]$")]
+    /// A persona code, or `other` for personas held by fewer than 3 members together.
+    #[schema(pattern = "^([HL][DA][MF][IJ]|other)$")]
     pub persona: String,
     #[schema(minimum = 1)]
     pub count: i64,
@@ -137,6 +138,7 @@ pub struct PersonaCount {
 
 #[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct QuestionTypeCount {
+    /// codes.json `question` id; 0 (OTHER) also holds types shared by fewer than 3 members.
     #[schema(minimum = 0, maximum = 65535)]
     pub code: i32,
     #[schema(minimum = 1)]
@@ -152,10 +154,46 @@ pub struct GroupAggregate {
     pub members: i64,
     #[schema(inline)]
     pub personas: Vec<PersonaCount>,
+    /// Total commits rounded to 2 significant figures (D3-10).
     #[schema(minimum = 0)]
     pub commits: i64,
     #[schema(inline)]
     pub question_types: Vec<QuestionTypeCount>,
+}
+
+/// A distribution bucket is shown only with at least this many members; smaller ones are
+/// merged into `other` so a member cannot be singled out (D3-10).
+pub const MIN_BUCKET: i64 = 3;
+
+/// Rounds to 2 significant figures: 1234 -> 1200, 99 -> 99, 995 -> 1000.
+pub fn round_2_sig(n: i64) -> i64 {
+    if n.abs() < 100 {
+        return n;
+    }
+    let digits = n.abs().ilog10();
+    let unit = 10_i64.pow(digits - 1);
+    let q = n / unit;
+    let r = n % unit;
+    (q + i64::from(r * 2 >= unit)) * unit
+}
+
+/// Keeps buckets with at least [`MIN_BUCKET`] members, sums the rest into `other`, and drops
+/// `other` when nothing was merged. Order: count descending, then key; `other` last.
+fn suppress_small<K: Ord + Clone>(buckets: Vec<(K, i64)>, other: K) -> Vec<(K, i64)> {
+    let mut merged = 0;
+    let mut kept: Vec<(K, i64)> = Vec::new();
+    for (k, n) in buckets {
+        if n >= MIN_BUCKET && k != other {
+            kept.push((k, n));
+        } else {
+            merged += n;
+        }
+    }
+    kept.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    if merged > 0 {
+        kept.push((other, merged));
+    }
+    kept
 }
 
 fn feature_on(state: &AppState) -> Result<(), ApiError> {
@@ -438,12 +476,12 @@ async fn get(
         code,
         name,
         members,
-        personas: personas
+        personas: suppress_small(personas, "other".to_owned())
             .into_iter()
             .map(|(persona, count)| PersonaCount { persona, count })
             .collect(),
-        commits,
-        question_types: question_types
+        commits: round_2_sig(commits),
+        question_types: suppress_small(question_types, 0)
             .into_iter()
             .map(|(code, count)| QuestionTypeCount { code, count })
             .collect(),

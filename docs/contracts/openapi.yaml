@@ -1043,6 +1043,10 @@ components:
           description: Present on 201 (first join) only.
     GroupAggregate:
       type: object
+      description: >-
+        k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3
+        members are merged into `other` (persona) or code 0 (question type, codes.json OTHER),
+        and `commits` is rounded to 2 significant figures.
       required: [code, name, members, personas, commits, question_types]
       properties:
         code: { $ref: '#/components/schemas/GroupCode' }
@@ -1054,9 +1058,12 @@ components:
             type: object
             required: [persona, count]
             properties:
-              persona: { $ref: '#/components/schemas/PersonaCode' }
+              persona:
+                type: string
+                pattern: '^([HL][DA][MF][IJ]|other)$'
+                description: A persona code, or `other` for personas held by fewer than 3 members together.
               count: { type: integer, minimum: 1 }
-        commits: { type: integer, minimum: 0 }
+        commits: { type: integer, minimum: 0, description: 'Total commits, rounded to 2 significant figures.' }
         question_types:
           type: array
           items:

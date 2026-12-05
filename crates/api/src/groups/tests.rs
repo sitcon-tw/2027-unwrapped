@@ -284,7 +284,8 @@ async fn aggregate_hidden_until_ten_members(pool: PgPool) {
             "personas": [
                 { "persona": "HDMI", "count": 6 },
                 { "persona": "LAFJ", "count": 3 },
-                { "persona": "HAMJ", "count": 1 },
+                // A single HAMJ member is merged into `other` (D3-10).
+                { "persona": "other", "count": 1 },
             ],
             "commits": 550,
             "question_types": [
@@ -446,4 +447,69 @@ async fn d3_5_bad_group_names_are_422_through_the_api(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(stored, 0);
+}
+
+#[test]
+fn d3_10_rounding_and_suppression() {
+    for (n, r) in [
+        (0, 0),
+        (5, 5),
+        (99, 99),
+        (100, 100),
+        (550, 550),
+        (937, 940),
+        (1234, 1200),
+        (995, 1000),
+        (1_000_000, 1_000_000),
+    ] {
+        assert_eq!(round_2_sig(n), r, "{n}");
+    }
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_10_nine_sybils_cannot_single_out_the_tenth_member(pool: PgPool) {
+    // The report's attack: 9 accounts the attacker controls join with known values, then one
+    // target joins; the aggregate minus the 9 known rows would be the target's row.
+    let gh = github_users(1..=10).await;
+    let app = router(&pool, config(Some(&gh)));
+    let code = create_group(&app, 1, "Sybil").await;
+    for who in 1..=9u64 {
+        let r = call(
+            &app,
+            "POST",
+            &format!("/v1/groups/{code}/members"),
+            Some(&github(who)),
+            Some(&member("HDMI", 100, Some(1))),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::CREATED);
+    }
+    call(
+        &app,
+        "POST",
+        &format!("/v1/groups/{code}/members"),
+        Some(&github(10)),
+        Some(&member("LAFJ", 37, Some(5))),
+    )
+    .await;
+
+    let r = call(&app, "GET", &format!("/v1/groups/{code}"), None, None).await;
+    assert_eq!(
+        r.status,
+        StatusCode::OK,
+        "the 10-member threshold is unchanged"
+    );
+    assert_eq!(r.json["members"], 10);
+    // The target's persona and question type are hidden in `other` / code 0.
+    assert_eq!(
+        r.json["personas"],
+        json!([{ "persona": "HDMI", "count": 9 }, { "persona": "other", "count": 1 }])
+    );
+    assert_eq!(
+        r.json["question_types"],
+        json!([{ "code": 1, "count": 9 }, { "code": 0, "count": 1 }])
+    );
+    // 937 rounds to 940: subtracting the known 900 no longer gives the target's 37 commits.
+    assert_eq!(r.json["commits"], 940);
+    assert!(!r.json.to_string().contains("LAFJ"));
 }
