@@ -82,7 +82,15 @@ describe('2.5 agent persona: self-reported MBTI and quiz comparison', () => {
 
   it('places dots by permille (data) and by quiz step', () => {
     const p = personaValue(fixtureViewModel('full'))!
-    expect(axisFraction(p.axes[0])).toBeCloseTo(0.638)
+    const energy = p.axes[0]
+    // The dot sits where the model put the axis (no constant pinned here, so recalibrating the
+    // model's scales does not break this test); the full fixture is an H on ENERGY.
+    expect(energy.axis).toBe('energy')
+    expect(energy.letter).toBe('H')
+    if (energy.position.kind !== 'data') throw new Error('full fixture: expected a data position')
+    expect(axisFraction(energy)).toBeCloseTo(energy.position.permille / 1000)
+    expect(axisFraction(energy)).toBeGreaterThan(0)
+    expect(axisFraction(energy)).toBeLessThan(1)
     expect(axisFraction({ ...p.axes[0], position: { kind: 'quiz', highVotes: 2 } })).toBeCloseTo(
       0.625,
     )

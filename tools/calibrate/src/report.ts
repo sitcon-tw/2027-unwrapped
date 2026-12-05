@@ -3,6 +3,7 @@
 import {
   CONCENTRATED_SHARE,
   HOT_SHARE,
+  SCALE_QUANTILES,
   MIN_REAL_SAMPLES,
   type Analysis,
   type CelebrityResult,
@@ -72,24 +73,30 @@ export function analysisMarkdown(a: Analysis, heading: string, small: boolean): 
   lines.push(
     '### Four persona axes',
     '',
-    `Users whose story 2.5 plays from data (agent module, transcript messages ≥ 30): ${a.personaEligible}. Position = mbti.json \`position\` rule on the data alone; the semantic mix only touches the user's own card (PLAN) and is not part of the threshold. Threshold = median position, rounded.`,
+    `Users whose story 2.5 plays from data (agent module, transcript messages ≥ 30): ${a.personaEligible}. Position = mbti.json \`position\` rule on the data alone; the semantic mix only touches the user's own card (PLAN) and is not part of the threshold.`,
     '',
-    '| axis | n | threshold before | threshold after (median) | position p10 / p25 / p50 / p75 / p90 | high letter before → after |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...a.axes.map(
-      (x) =>
-        `| ${x.code} (${x.low}/${x.high}) | ${x.n} | ${x.provisional} | **${x.calibrated}** | ${spread(x.positions)} | ${pct(x.highShare.provisional)} → ${pct(x.highShare.calibrated)} |`,
-    ),
+    '#### Scale ends',
     '',
-    'Raw inputs (agent 14.x). The scale maps lo..hi to 0..1 and clips outside it; a large clipped share means the scale ends need moving too, not just the threshold.',
+    `Each input goes through its mbti.json \`transform\` (log10p1 = log10(1 + x), for heavy-tailed lengths and counts; none = linear), then maps from lo..hi to 0..1 and is clipped outside, so values beyond the ends all look the same. Proposed ends = p${100 * SCALE_QUANTILES[0]} / p${100 * SCALE_QUANTILES[1]} of the raw values, taken in the transformed space and mapped back (percentiles commute with a monotone transform, so these are the same raw numbers; the transform only matters for the mapping between the ends). Clipped = share strictly beyond an end (a value exactly at an end still maps to 0 or 1 without loss).`,
     '',
-    '| axis | input | scale lo..hi | p10 / p25 / p50 / p75 / p90 | ≤ lo | ≥ hi |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| axis | input | transform | p10 / p25 / p50 / p75 / p90 | scale before | clipped before (< lo / > hi) | scale proposed | clipped after (< lo / > hi) |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...a.axes.flatMap((x) =>
       x.inputs.map(
         (i) =>
-          `| ${x.code} | ${i.raw} | ${i.lo}..${i.hi} | ${spread(i.summary)} | ${pct(i.atLo)} | ${pct(i.atHi)} |`,
+          `| ${x.code} | ${i.raw} | ${i.proposed.log ? 'log10p1' : 'linear'} | ${spread(i.summary)} | ${i.lo}..${i.hi} | ${pct(i.atLo)} / ${pct(i.atHi)} | ${i.proposed.kept ? `${i.lo}..${i.hi} (kept: too little data)` : `**${i.proposed.lo}..${i.proposed.hi}**`} | ${pct(i.atLoAfter)} / ${pct(i.atHiAfter)} |`,
       ),
+    ),
+    '',
+    '#### Thresholds',
+    '',
+    'Threshold after = median position with the proposed scale ends (transforms as in mbti.json), rounded. "Before" is the current scales and threshold.',
+    '',
+    '| axis | n | threshold before | threshold after | position before p10 / p25 / p50 / p75 / p90 | position after | high letter before → after |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...a.axes.map(
+      (x) =>
+        `| ${x.code} (${x.low}/${x.high}) | ${x.n} | ${x.provisional} | **${x.calibrated}** | ${spread(x.positionsBefore)} | ${spread(x.positions)} | ${pct(x.highShare.provisional)} → ${pct(x.highShare.calibrated)} |`,
     ),
     '',
     '### Six coding-persona features',
@@ -106,7 +113,7 @@ export function analysisMarkdown(a: Analysis, heading: string, small: boolean): 
     ...celebritySection(a.celebrity, a.celebrityProvisional, small),
     '### 16 types',
     '',
-    `Same ${a.types.n} users as the axes. "After" uses the calibrated thresholds. Concentrated = above ${pct(CONCENTRATED_SHARE)} (twice uniform).`,
+    `Same ${a.types.n} users as the axes. "After" uses the proposed scale ends and thresholds. Concentrated = above ${pct(CONCENTRATED_SHARE)} (twice uniform).`,
     '',
     '| type | before | after |',
     '| --- | --- | --- |',
@@ -184,9 +191,9 @@ export function reportMarkdown(r: ReportInput): string {
     '## Patches',
     '',
     `- \`${r.patchPaths.calibration}\`: \`USER_FEATURE_STATS\` μ/σ in \`packages/model/src/calibration.ts\`.`,
-    `- \`${r.patchPaths.mbti}\`: the four \`threshold.value\` in \`packages/content/data/mbti.json\` (the axis thresholds live there, not in calibration.ts).`,
+    `- \`${r.patchPaths.mbti}\`: in \`packages/content/data/mbti.json\`, the \`lo\`/\`hi\` of all eight axis inputs and the four \`threshold.value\` (the axis rules live there, not in calibration.ts).`,
     '',
-    'Apply after G3, from the repository root: `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.',
+    'G3 (2026-12-05): not applied. The provisional constants stay until real play-test samples exist; then rerun this tool, and if the new patches pass review apply them from the repository root with `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.',
     '',
   )
   return lines.join('\n')

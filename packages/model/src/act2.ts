@@ -14,7 +14,14 @@ import {
 } from '@unwrapped/codec'
 
 import { DAYTIME_HOURS, THRESHOLDS } from './calibration'
-import { agentName, code, modelName, personaAxes, type PersonaAxisRule } from './data'
+import {
+  agentName,
+  code,
+  modelName,
+  personaAxes,
+  type PersonaAxisRule,
+  type ScaleTransform,
+} from './data'
 import { scale } from './rules'
 import { missing, ok } from './section'
 import type {
@@ -203,6 +210,11 @@ function semanticValue(s: SemanticModule, ref: string): number | null {
   return s[SemanticKey.axes][Number(m[1])] ?? null
 }
 
+/** mbti.json `position.transform`: applied to the input and to both scale ends. */
+export function transformed(x: number, t: ScaleTransform | undefined): number {
+  return t === 'log10p1' ? Math.log10(1 + Math.max(0, x)) : x
+}
+
 /** Data-derived position on one axis per mbti.json `position`. */
 export function axisPosition(
   rule: PersonaAxisRule,
@@ -214,7 +226,8 @@ export function axisPosition(
   const scaled = rule.scales.map((sc) => {
     const x = rawValue(a, sc.raw)
     inputs[sc.raw] = x
-    return { w: sc.weight, s: scale(x, sc.lo, sc.hi) }
+    const t = (v: number): number => transformed(v, sc.transform)
+    return { w: sc.weight, s: scale(t(x), t(sc.lo), t(sc.hi)) }
   })
   if (scaled.every((x) => x.w > 0)) {
     const den = sum(scaled.map((x) => x.w))

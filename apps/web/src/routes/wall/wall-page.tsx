@@ -14,7 +14,15 @@ import {
   useMotionValue,
   useTransform,
 } from 'motion/react'
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 
 import { call } from '@/api/client'
 import { getApi, isBackendUsable, whenBackendReady } from '@/api/backend'
@@ -23,6 +31,8 @@ import { store } from '@/data/store'
 import { useFlowScene } from '@/flow/ui'
 import { ACT_PALETTE } from '@/stories/common/scene'
 import { duration, ease, seconds } from '@/styles/motion'
+import type { DimRect } from '@/universe'
+import { useUniverse } from '@/universe/host'
 
 import {
   connectWall,
@@ -33,6 +43,7 @@ import {
   wallReducer,
 } from './feed'
 import { GATHER_MS, ParticleText } from './particle-text'
+import { fitWithoutOrphan, HERO_CLASSES, ORBIT_CLASSES } from './wrap'
 
 /** Act 3's universe, the black hole in the middle of the screen (storyboard O1). */
 export const WALL_SCENE: UniverseScene = {
@@ -82,6 +93,29 @@ function useViewport() {
   return size
 }
 
+/** An orbit question's text at the largest size without an orphaned last line. */
+function OrbitText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const [size, setSize] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setSize(fitWithoutOrphan(el, ORBIT_CLASSES))
+    let live = true
+    void document.fonts?.ready.then(() => {
+      if (live && ref.current) setSize(fitWithoutOrphan(ref.current, ORBIT_CLASSES))
+    })
+    return () => {
+      live = false
+    }
+  }, [text])
+  return (
+    <p ref={ref} data-wall-orbit-text className={ORBIT_CLASSES[size]}>
+      {text}
+    </p>
+  )
+}
+
 function OrbitQuestion({
   question,
   slot,
@@ -105,8 +139,7 @@ function OrbitQuestion({
       className="absolute top-1/2 left-1/2 w-80 -translate-x-1/2 -translate-y-1/2"
       style={{ x, y }}
     >
-      <m.p
-        className="line-clamp-3 text-center text-2xl font-bold text-cream-muted"
+      <m.div
         initial={{ opacity: 0, scale: 1.6 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{
@@ -115,8 +148,8 @@ function OrbitQuestion({
         }}
         transition={{ duration: seconds(duration.scene), ease: [...ease.move] }}
       >
-        {question.text}
-      </m.p>
+        <OrbitText text={question.text} />
+      </m.div>
     </m.div>
   )
 }
@@ -126,10 +159,12 @@ function Hero({
   question,
   reduced,
   gone,
+  onLayout,
 }: {
   question: WallQuestion
   reduced: boolean
   gone: readonly string[]
+  onLayout: (box: DOMRect) => void
 }) {
   return (
     <m.div
@@ -149,7 +184,8 @@ function Hero({
         id={question.id}
         text={question.text}
         reduced={reduced}
-        className="text-center text-5xl font-black text-cream"
+        classes={HERO_CLASSES}
+        onLayout={onLayout}
       />
     </m.div>
   )
@@ -161,6 +197,29 @@ export function WallPage() {
   const scene = useMemo(() => WALL_SCENE, [])
   useFlowScene(scene, duration.actScene)
   const { w, h } = useViewport()
+
+  // The universe dims itself under the hero (the picture under text dims, PLAN-impl §2.3).
+  // The feather of a dim rect is 0.035 of the frame, so the rect reaches that far past the box.
+  const { setDimRects, ready } = useUniverse()
+  const [heroBox, setHeroBox] = useState<DimRect | null>(null)
+  const heroLayout = useCallback((box: DOMRect) => {
+    const pad = 0.045
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    setHeroBox({
+      x: Math.max(0, box.left / vw - pad),
+      y: Math.max(0, box.top / vh - pad),
+      width: Math.min(1, box.width / vw + 2 * pad),
+      height: Math.min(1, box.height / vh + 2 * pad),
+      strength: 1,
+    })
+  }, [])
+  const hasHero = state.hero !== null
+  // Applied again once the renderer exists: before that the host drops the call.
+  useEffect(() => {
+    setDimRects(hasHero && heroBox ? [heroBox] : [])
+  }, [hasHero, heroBox, ready, setDimRects])
+  useEffect(() => () => setDimRects([]), [setDimRects])
 
   // Connect once the backend is known; reconnects are connectWall's job.
   useEffect(() => {
@@ -241,7 +300,13 @@ export function WallPage() {
         <div className="absolute inset-0 flex items-center justify-center">
           <AnimatePresence>
             {state.hero && (
-              <Hero key={state.hero.id} question={state.hero} reduced={reduced} gone={state.gone} />
+              <Hero
+                key={state.hero.id}
+                question={state.hero}
+                reduced={reduced}
+                gone={state.gone}
+                onLayout={heroLayout}
+              />
             )}
           </AnimatePresence>
         </div>
