@@ -1,0 +1,42 @@
+# gitleaks configuration (security.yml scans the full history with it).
+# Extends the default rules. Only deliberate, documented non-secrets are allowlisted here;
+# anything else gitleaks finds is real: rotate it, never add it below.
+# Historical findings pinned to one commit are in .gitleaksignore.
+
+title = "sitcon 2027-unwrapped"
+
+[extend]
+useDefault = true
+
+# The collector's secret scanner is tested with fake keys on purpose (canaries, fixtures),
+# and ships the gitleaks rule set itself, whose patterns look like keys.
+[[allowlists]]
+description = "Collector test fixtures, canaries and vendored rule definitions"
+paths = [
+  '''^packages/collector/test/''',
+  '''^packages/collector/src/leaks/fixtures\.ts$''',
+  '''^packages/collector/src/.*\.test\.ts$''',
+  '''^packages/collector/src/leaks/rules\.generated\.json$''',
+  '''^packages/collector/vendor/''',
+  '''(^|/)fixtures?/''',
+  '''(^|/)canar(y|ies)[^/]*$''',
+]
+
+# Copy-deck key names such as titleKey: "act1.placeTopBunk" trip generic-api-key.
+[[allowlists]]
+description = "Copy deck key references"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''(?:title|copy|label|body)Key["']?\s*[:=]\s*["'][a-z0-9]+\.[A-Za-z0-9]+["']''']
+
+# Development placeholders that are public by design: the HMAC test key used by the API's
+# tests, and ADMIN_TOKEN_HASH = sha256("dev-admin-token") in .env.example / docker-compose.yml
+# (production refuses neither, but deploy/README.md says to replace both).
+[[allowlists]]
+description = "Documented development placeholders"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = [
+  '''0123456789abcdef0123456789abcdef''',
+  '''1734d503f6aa6a047c36d113cbad769f719c93784b469b771c4c3e7c63adbefd''',
+]
