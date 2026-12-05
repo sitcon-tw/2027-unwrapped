@@ -21,6 +21,16 @@ export const T17 = {
   typo: interactiveTimeline.holdMs + 2400,
 } as const
 
+/**
+ * Interactive phase lengths (`StoryDefinition.interactive`). Storyboard 1.7: the reveal shows
+ * for 6s, counted from the end of the 400ms hold after the answer, the same way the engine's
+ * default reveal is the hold plus 4s.
+ */
+export const T17_TIMING = { revealMs: interactiveTimeline.holdMs + 6000 } as const
+
+/** The timeline spec this story plays on, for `progressWindow` outside the player. */
+export const T17_SPEC = { kind: 'interactive', ...T17_TIMING } as const
+
 export function playlistValue(vm: ViewModel): CommandPlaylistVM | null {
   const section = vm['command-playlist']
   return section.ok && section.value.top.length >= 4 && section.value.guessOptions.length >= 2

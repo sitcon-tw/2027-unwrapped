@@ -746,6 +746,14 @@ export interface StoryProps {
    * are independent: the clock runs only when none is set. Absent outside the player.
    */
   hold?: (on: boolean) => void
+  /**
+   * Replace this visit's share frame when the story's live state changes what may be shared
+   * (2.6 once matched, 3.2 once a verdict is picked). `null` hides the share button. The player
+   * renders the PNG ahead of time again (latest call wins), so the share itself stays synchronous
+   * in the tap. Only the story on screen can set it; the definition's `shareFrame(vm)` is the
+   * starting value of every visit. Absent outside the player.
+   */
+  setShareFrame?: (spec: CardSpec<'story'> | null) => void
   /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
   services: StoryServices
 }
@@ -819,6 +827,12 @@ export interface StoryDefinition {
   Component: ComponentType<StoryProps>
   /** Share frame for this story; absent when the story has none. */
   shareFrame?(vm: ViewModel): CardSpec<'story'>
+  /**
+   * Whether this view-model may be shared at all (absent = true). False: no share button when
+   * the visit starts (2.6 before a match); the story may still offer one later through
+   * `StoryProps.setShareFrame`.
+   */
+  shareable?(vm: ViewModel): boolean
   /** Text for aria-live when the story becomes current. */
   announce(vm: ViewModel): string
 }

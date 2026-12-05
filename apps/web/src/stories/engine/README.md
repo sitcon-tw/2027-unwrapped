@@ -79,8 +79,33 @@ The player shows a 44px share button at the bottom right of `Z4` once the story'
 3. Without file sharing it downloads the PNG; on iOS it shows a long-press save sheet instead.
 4. Playback resumes when the share sheet (or the save sheet) closes. A user pause stays.
 
-A story that must not be shared in some state (2.6 before matching) returns no `shareFrame`
-for that view-model, or leaves it undefined.
+### When a story may be shared: `shareable` and `setShareFrame`
+
+- `StoryDefinition.shareable?(vm)` (absent = true) gates the visit's starting frame: false means
+  no PNG and no share button (and the lab's `sharePng` throws "no share frame"). `shareFrame(vm)`
+  itself stays non-null.
+- `StoryProps.setShareFrame?(spec | null)` replaces the frame for the rest of the visit when the
+  story's live state changes what may be shared. Each call cancels the pending render and makes
+  the PNG again ahead of time (latest wins), so the tap still shares synchronously; `null` hides
+  the button. Only the story on screen can set it (calls from a pre-mounted or leaving story are
+  ignored), every visit starts again from `shareable`/`shareFrame(vm)`, and it is absent outside
+  the player. The engine never reads a story's store: the story tells it.
+
+```tsx
+// 2.6: A and B have nothing to share; a match made during the visit is the moment to share.
+export const universeTwinStory: StoryDefinition = {
+  shareable: () => store.getState().twin.state.status === 'matched',
+  shareFrame, // the matched frame
+  // …
+}
+function UniverseTwin({ active, vm, services, setShareFrame }: StoryProps) {
+  useEffect(() => {
+    if (active) setShareFrame?.(twinShareFrame(vm, services.twin)) // null unless matched
+  }, [active, vm, services.twin, setShareFrame])
+}
+```
+
+3.2 uses the same call after the pick, so the shared card carries the chosen verdict.
 
 ## `active`: when a story may have side effects
 
