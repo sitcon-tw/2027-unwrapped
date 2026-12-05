@@ -388,3 +388,62 @@ async fn leave_with_github_or_token(pool: PgPool) {
         .unwrap();
     assert_eq!(left, 0);
 }
+
+#[test]
+fn d3_5_group_names_are_validated_and_screened() {
+    for ok in [
+        "中原資工",
+        "SITCON 2027",
+        "台大 CSIE 系學會",
+        "R&D Club",
+        "高中生程式社（北區）",
+        "C++ 讀書會",
+    ] {
+        assert_eq!(clean_name(ok).unwrap(), ok);
+    }
+    assert_eq!(clean_name("  SITCON  ").unwrap(), "SITCON");
+    for bad in [
+        "ｅｖｉｌ．ｃｏｍ 社",
+        "evil。com",
+        "join me@evil.com",
+        "靠北社",
+        "fu\u{2060}ck club",
+        "a\u{200B}b",
+        "rtl \u{202E}club",
+        "🚀 club",
+        "x  y",
+        "<script>",
+        "",
+    ] {
+        let err = clean_name(bad).unwrap_err();
+        assert_eq!(
+            err.problem.errors.as_ref().unwrap()[0].pointer,
+            "/name",
+            "{bad:?}"
+        );
+    }
+    assert!(clean_name(&"字".repeat(40)).is_ok());
+    assert!(clean_name(&"字".repeat(41)).is_err());
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_5_bad_group_names_are_422_through_the_api(pool: PgPool) {
+    let gh = github_users([1]).await;
+    let app = router(&pool, config(Some(&gh)));
+    for name in ["快來 ｅｖｉｌ．ｃｏｍ", "what the fuck"] {
+        let r = call(
+            &app,
+            "POST",
+            "/v1/groups",
+            Some(&github(1)),
+            Some(&json!({ "name": name })),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{name}");
+    }
+    let stored: i64 = sqlx::query_scalar("select count(*) from groups")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}

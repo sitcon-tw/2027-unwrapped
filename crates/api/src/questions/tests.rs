@@ -103,7 +103,12 @@ async fn submissions_are_screened_and_start_pending(pool: PgPool) {
         ("寫信 a@b.co", "must not contain email addresses"),
         ("靠北 bug", "contains a word that is not allowed"),
         (&"問".repeat(81), "must be at most 80 characters"),
-        ("a\nb", "must be a single line without control characters"),
+        // D3-6: full-width and invisible-character bypasses (were 201).
+        ("看 ｅｖｉｌ．ｃｏｍ 這網站", "must not contain links"),
+        (
+            "what the f\u{200C}uck",
+            "contains a word that is not allowed",
+        ),
     ] {
         let r = call(
             &app,

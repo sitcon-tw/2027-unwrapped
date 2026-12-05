@@ -175,15 +175,31 @@ fn invalid(pointer: &str, detail: &str) -> ApiError {
         }])
 }
 
-/// A group name: trimmed, 1-40 characters, no control characters.
-fn clean_name(name: &str) -> Result<String, ApiError> {
+/// Punctuation a club, school or community name may use besides letters, digits and spaces.
+const NAME_PUNCTUATION: &str = "-_.,&'+#()/·・:!?、，。！？：（）「」『』～~";
+
+/// A group name, drawn on a public card (D3-5): trimmed, 1-40 characters, letters (any
+/// script), digits, single spaces and a little punctuation; no control, bidi, zero-width or
+/// private-use characters; and the question-wall content checks (links, emails, secrets, bad
+/// words) on the normalized text.
+pub fn clean_name(name: &str) -> Result<String, ApiError> {
     let name = name.trim();
     let len = name.chars().count();
-    if !(1..=40).contains(&len) || name.chars().any(char::is_control) {
+    if !(1..=40).contains(&len) || crate::questions::filter::grapheme_len(name) > 40 {
+        return Err(invalid("/name", "must be 1-40 characters"));
+    }
+    let charset_ok = name.chars().all(|c| {
+        !crate::cards::validate::is_forbidden_char(c)
+            && (c.is_alphanumeric() || c == ' ' || NAME_PUNCTUATION.contains(c))
+    }) && !name.contains("  ");
+    if !charset_ok {
         return Err(invalid(
             "/name",
-            "must be 1-40 characters without control characters",
+            "may use letters, digits, single spaces and simple punctuation only",
         ));
+    }
+    if let Err(r) = crate::questions::filter::screen_content(name) {
+        return Err(invalid("/name", r.detail()));
     }
     Ok(name.to_owned())
 }
