@@ -1,0 +1,113 @@
+name: E2E
+
+# Playwright on the iPhone 15 (WebKit) and Pixel 7 (Chromium) projects of
+# apps/web/playwright.config.ts, visual regression included (toHaveScreenshot baselines live
+# next to the specs). On failure the HTML report, traces, screenshots and videos are uploaded.
+# Lighthouse CI runs against apps/web/lighthouserc.json when it exists.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+
+jobs:
+  playwright:
+    name: Playwright (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: iPhone 15
+            browser: webkit
+            slug: iphone-15
+          - project: Pixel 7
+            browser: chromium
+            slug: pixel-7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # Playwright's default browser path; outside the workspace so `eslint .` never sees it.
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install browser
+        run: pnpm --filter web exec playwright install --with-deps "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
+      # The config's webServer builds the app (VITE_LAB=1) and serves it with vite preview.
+      - name: Run Playwright
+        run: pnpm --filter web exec playwright test --project="$PROJECT" --workers="$PW_WORKERS"
+        env:
+          PROJECT: ${{ matrix.project }}
+          # GitHub's 4-vCPU runners; also keeps local `act` runs bounded.
+          PW_WORKERS: '2'
+      - name: Upload report, traces, screenshots and videos
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.slug }}
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: Lighthouse CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for lighthouserc.json
+        id: config
+        run: |
+          if [ -f apps/web/lighthouserc.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/web/lighthouserc.json is missing; Lighthouse skipped."
+          fi
+      - if: steps.config.outputs.present == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.config.outputs.present == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.config.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+      # Production build (no /lab), the same one web-deploy.yml ships.
+      - if: steps.config.outputs.present == 'true'
+        run: pnpm --filter web... build
+      # LHCI comes from the action, not from the repo's dependencies.
+      - if: steps.config.outputs.present == 'true'
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          configPath: apps/web/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false

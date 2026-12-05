@@ -1,14 +1,16 @@
-// Celebrity match (story 1.10, card A). G2 contract, mean-impute:
+// Celebrity match (story 1.10, card A). G2 contract, mean-impute, plus the G3 hubness bias:
 // - celebrity z-scores use the list's own per-feature mean and standard deviation over the
 //   known scores; a null score counts as z = 0;
 // - the user vector always has all six features (a null user feature, i.e. collab without
 //   GitHub, is z = 0 too); cosine over all six dimensions;
-// - ties by celebrity id ascending;
+// - ranked by score = cosine + CELEBRITY_BIAS (calibration.ts), ties by celebrity id ascending;
+//   the displayed similarity maps the same score, so display order always follows rank;
 // - reasons: features known for the celebrity with z(u,j)·z(c,j) > 0, top two by contribution.
 
 import { GitKey, type Payload } from '@unwrapped/codec'
 
 import {
+  CELEBRITY_BIAS,
   SCORE_CUTS,
   THRESHOLDS,
   USER_FEATURE_STATS,
@@ -108,28 +110,29 @@ function cosine(u: Vec, c: Vec): number {
   return uu > 0 && cc > 0 ? dot / Math.sqrt(uu * cc) : 0
 }
 
-/** Rank celebrities for a user z-vector (null = z 0). Pure; exported for the distribution report. */
+/**
+ * Rank celebrities for a user z-vector (null = z 0) by score = cosine + bias (CELEBRITY_BIAS,
+ * hubness correction), ties by id. Pure; exported for the distribution report.
+ */
 export function rankCelebrities(
   zu: readonly (number | null)[],
   list: readonly Celebrity[] = celebrities,
   stats = celebrityStats(list),
-): { celebrity: Celebrity; cosine: number; zc: (number | null)[] }[] {
+  bias: Readonly<Record<string, number>> = CELEBRITY_BIAS,
+): { celebrity: Celebrity; cosine: number; score: number; zc: (number | null)[] }[] {
   const u = zu.map((z) => z ?? 0)
   return list
     .map((celebrity) => {
       const zc = celebrityZ(celebrity, stats)
-      return {
-        celebrity,
-        zc,
-        cosine: cosine(
-          u,
-          zc.map((z) => z ?? 0),
-        ),
-      }
+      const cos = cosine(
+        u,
+        zc.map((z) => z ?? 0),
+      )
+      return { celebrity, zc, cosine: cos, score: cos + (bias[celebrity.id] ?? 0) }
     })
     .sort(
       (a, b) =>
-        b.cosine - a.cosine ||
+        b.score - a.score ||
         (a.celebrity.id < b.celebrity.id ? -1 : a.celebrity.id > b.celebrity.id ? 1 : 0),
     )
 }
@@ -161,13 +164,13 @@ export function celebrityMatch(p: Payload, gh: GitHubSnapshot | null): Section<C
   const zu = CELEBRITY_FEATURES.map((f) => z[f])
   const matches: CelebrityMatch[] = rankCelebrities(zu)
     .slice(0, 3)
-    .map(({ celebrity: c, cosine: cos, zc }) => ({
+    .map(({ celebrity: c, score, zc }) => ({
       celebrityId: c.id,
       name: c.name,
       discipline: c.discipline,
       era: c.era,
       anecdote: c.anecdote,
-      similarity: similarityPermille(cos),
+      similarity: similarityPermille(score),
       reasons: reasonsFor(zu, zc),
       anecdoteId: c.id,
     }))

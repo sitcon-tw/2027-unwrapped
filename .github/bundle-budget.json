@@ -1,0 +1,10 @@
+{
+  "$comment": "Gzip ceilings in KiB for apps/web/dist, checked by .github/scripts/bundle-budget.mjs in ci.yml. About 10% above the build measured on 2026-12-05 (entryJs 374.5, entryCss 54.2, totalJs 547.3, totalCss 214.5 incl. font subset CSS, chunkJs 374.5). Lower them as code splitting lands; raise them only on purpose.",
+  "gzipKiB": {
+    "entryJs": 412,
+    "entryCss": 60,
+    "totalJs": 600,
+    "totalCss": 236,
+    "chunkJs": 412
+  }
+}

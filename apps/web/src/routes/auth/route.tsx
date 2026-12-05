@@ -63,19 +63,24 @@ function AuthCallback() {
   return (
     <FlowFrame route="auth" className="justify-center">
       <Enter at={0} className="flex flex-col items-start gap-4">
-        <p role="status" aria-live="polite" className="text-2xl font-black text-cream">
-          {failed ? flowCopy.authFailed.text : flowCopy.authLoading.text}
-        </p>
-        {failed && (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="accent" onClick={retry} disabled={busy}>
-              {flowCopy.authRetry.text}
-            </Button>
-            <Button variant="ghost" onClick={() => void navigate({ to: '/start', replace: true })}>
-              {flowCopy.authSkip.text}
-            </Button>
-          </div>
-        )}
+        <div data-legible className="flex flex-col items-start gap-4">
+          <p role="status" aria-live="polite" className="text-2xl font-black text-cream">
+            {failed ? flowCopy.authFailed.text : flowCopy.authLoading.text}
+          </p>
+          {failed && (
+            <div className="flex flex-wrap gap-3">
+              <Button variant="accent" onClick={retry} disabled={busy}>
+                {flowCopy.authRetry.text}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => void navigate({ to: '/start', replace: true })}
+              >
+                {flowCopy.authSkip.text}
+              </Button>
+            </div>
+          )}
+        </div>
       </Enter>
     </FlowFrame>
   )

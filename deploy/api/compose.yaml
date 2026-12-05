@@ -1,0 +1,117 @@
+# Production stack for the SITCON VPS: Caddy (TLS, reverse proxy) -> api -> Postgres 17, plus
+# a daily database backup. Copy this directory to DEPLOY_DIR (default /srv/unwrapped) together
+# with a filled-in .env (from env.example). api-deploy.yml updates API_IMAGE and runs
+# `docker compose pull api && docker compose up -d`.
+#
+# Nothing here builds the image: it comes from GHCR (api-image.yml).
+
+name: unwrapped
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.42.10
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    image: ${API_IMAGE:?set API_IMAGE in .env}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      PORT: '8080'
+      DATABASE_URL: postgres://${POSTGRES_USER:-unwrapped}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-unwrapped}
+      # Only Caddy (fixed address above) may set X-Forwarded-For.
+      TRUSTED_PROXIES: 172.30.42.10
+    # Not published: reachable only through Caddy.
+    expose:
+      - '8080'
+    networks:
+      - edge
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-unwrapped}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-unwrapped}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 256m
+
+  # Daily pg_dump into ./backups. Retention follows the purge promise: see backup.sh.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-unwrapped}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-unwrapped}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      PURGE_AFTER: ${PURGE_AFTER:-2027-03-13T23:59:59+08:00}
+      TZ: Asia/Taipei
+    volumes:
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      [
+        '/bin/bash',
+        '-c',
+        'while true; do /usr/local/bin/backup.sh || echo "backup failed" >&2; sleep 86400; done',
+      ]
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
+  # The database network has no route out.
+  data:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  db-data:
