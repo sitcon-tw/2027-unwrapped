@@ -3,17 +3,7 @@
 
 import type { SVGProps } from 'react'
 
-import {
-  type AgentMark,
-  claudeCodeMark,
-  copilotMark,
-  cursorMark,
-  geminiMark,
-} from '@/assets/agents/marks'
-
-import type { AgentId } from './agents'
-
-type IconProps = SVGProps<SVGSVGElement>
+export type IconProps = SVGProps<SVGSVGElement>
 
 function Line({ children, ...props }: IconProps) {
   return (
@@ -122,39 +112,4 @@ export function AgentGlyphIcon(props: IconProps) {
       <path d="M9 9.5l2.5 2.5L9 14.5M13 14.5h2.5" />
     </Line>
   )
-}
-
-function Mark({ mark, ...props }: IconProps & { mark: AgentMark }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-      data-mark={mark.slug}
-      {...props}
-    >
-      <path d={mark.path} />
-    </svg>
-  )
-}
-
-/** The picker's picture for each choice: the vendor mark where we have one, else a glyph. */
-export function AgentLogo({ agent, ...props }: IconProps & { agent: AgentId }) {
-  switch (agent) {
-    case 'claude-code':
-      return <Mark mark={claudeCodeMark} {...props} />
-    case 'gemini':
-      return <Mark mark={geminiMark} {...props} />
-    case 'cursor':
-      return <Mark mark={cursorMark} {...props} />
-    case 'copilot':
-      return <Mark mark={copilotMark} {...props} />
-    case 'codex':
-      return <AgentGlyphIcon {...props} />
-    case 'other':
-      return <ChatIcon {...props} />
-    case 'terminal':
-      return <TerminalIcon {...props} />
-  }
 }
