@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -49,17 +49,7 @@ describe('AgentPicker', () => {
     ).toBe('true')
   })
 
-  it('moves and picks with the arrow keys, like a native radio set', () => {
-    render(<Harness initial="claude-code" />)
-    const first = screen.getByRole('radio', { name: flowCopy.agentClaudeCode.text })
-    act(() => first.focus())
-    fireEvent.keyDown(first, { key: 'ArrowRight' })
-    expect(value()).toBe('codex')
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
-    expect(value()).toBe('gemini')
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
-    expect(value()).toBe('codex')
-  })
+  // Arrow-key movement needs real layout (Base UI's composite); e2e/u1-onboarding.spec.ts covers it.
 
   it('preselects the terminal for the no-agent entry', () => {
     render(<Harness initial="terminal" />)
