@@ -20,7 +20,7 @@ import { cardGroupTemplate } from './card-group'
 import { SAFE } from './frame'
 import { markIn } from './mark'
 import { campaignUrl, cardEntries, groupCardSpec } from './specs'
-import { storyFrameTemplate } from './story-frame'
+import { artSlot, storyFrameTemplate } from './story-frame'
 
 const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
 const FIXTURES = join(import.meta.dirname, '../../../../../packages/model/fixtures')
@@ -222,4 +222,47 @@ describe('042° mark', () => {
           expect(y, at).toBeLessThan(size === '9x16' ? height - SAFE : height - 150)
         }
   })
+})
+
+describe('story frame art slot', () => {
+  for (const size of ['9x16', '4x5'] as const)
+    it(`never shares space with text (${size})`, () => {
+      const layout = (storyFrameTemplate as LayoutTemplate).layout(
+        {
+          kind: 'story',
+          storyId: 'relationship-status',
+          scene: cardEntries(vmOf('full'))[0]!.specs[size].scene,
+          data: {
+            act: 1,
+            kicker: 'A kicker long enough to wrap onto a second line of text in Z1 here',
+            hero: 'Long-distance',
+            heroUnit: null,
+            support: ['one', 'two', 'three', 'four'],
+            clue: 'clue',
+            badge: 'badge',
+            meter: null,
+            illustration: 'badge-relation-long-distance',
+            illustrationHoles: null,
+          },
+          utmContent: 'story-relationship-status',
+        },
+        size,
+        CARD_PIXELS[size],
+      )
+      const slot = artSlot(size)
+      for (const n of layout.nodes) {
+        if (n.type === 'safeAreaGuide' || n.type === 'stack') continue
+        const top = n.y
+        const bottom =
+          n.type === 'text'
+            ? n.y + n.size * (n.lineHeight ?? 1.4) * (n.maxLines ?? 1)
+            : n.type === 'bigNumber'
+              ? n.y + n.size
+              : n.type === 'pill'
+                ? n.y + (n.height ?? n.size * 2)
+                : n.y + 12
+        const overlaps = bottom > slot.y && top < slot.y + slot.size
+        expect(overlaps, `${n.type} ${'text' in n ? n.text : ''} ${top}-${bottom}`).toBe(false)
+      }
+    })
 })
