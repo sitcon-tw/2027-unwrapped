@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clampText,
@@ -8,7 +8,11 @@ import {
   ORBIT_SIZE,
   parseQuestion,
   parseRetract,
+  parseRetryAfter,
+  probeRetryAfter,
+  RECONNECT_MAX_MS,
   RECONNECT_MIN_MS,
+  RETRY_AFTER_MAX_MS,
   type StreamLike,
   type WallAction,
   type WallQuestion,
@@ -132,6 +136,8 @@ class FakeStream implements StreamLike {
   onopen: ((e: Event) => void) | null = null
   onerror: ((e: Event) => void) | null = null
   closed = false
+  /** EventSource.readyState: 0 connecting, 1 open, 2 closed. */
+  readyState = 0
   listeners = new Map<string, ((e: MessageEvent<string>) => void)[]>()
   constructor(readonly url: string) {}
   addEventListener(type: string, fn: (e: MessageEvent<string>) => void) {
@@ -148,10 +154,11 @@ class FakeStream implements StreamLike {
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
-function harness(lists: unknown[][]) {
+function harness(lists: unknown[][], retryAfter: (number | null)[] = []) {
   const streams: FakeStream[] = []
   const timers: { fn: () => void; ms: number }[] = []
   const actions: WallAction[] = []
+  const probes: string[] = []
   let fetches = 0
   const stop = connectWall({
     base: 'https://api.test',
@@ -167,8 +174,25 @@ function harness(lists: unknown[][]) {
     },
     setTimer: (fn, ms) => timers.push({ fn, ms }),
     clearTimer: () => undefined,
+    probeRetryAfter: (url) => {
+      probes.push(url)
+      return Promise.resolve(retryAfter[probes.length - 1] ?? null)
+    },
   })
-  return { streams, timers, actions, stop, fetches: () => fetches }
+  return { streams, timers, actions, probes, stop, fetches: () => fetches }
+}
+
+/** The browser refuses a stream with a non-200 (e.g. 503 over the caps): closed, never opened. */
+function refuse(s: FakeStream) {
+  s.readyState = 2
+  s.onerror?.(new Event('error'))
+}
+
+/** A stream that was open drops (network): the browser would retry, but the wall takes over. */
+function drop(s: FakeStream) {
+  s.onopen?.(new Event('open'))
+  s.readyState = 0
+  s.onerror?.(new Event('error'))
 }
 
 describe('connectWall', () => {
@@ -186,17 +210,57 @@ describe('connectWall', () => {
   it('on error closes the stream, reconnects with backoff and resyncs from the list', async () => {
     const h = harness([[], [{ id: q(9).id, text: 'nine' }]])
     await flush()
-    h.streams[0]!.onerror?.(new Event('error'))
+    drop(h.streams[0]!)
     expect(h.streams[0]!.closed).toBe(true)
     expect(h.timers[0]?.ms).toBe(RECONNECT_MIN_MS)
+    expect(h.probes).toHaveLength(0)
     h.timers[0]!.fn()
     expect(h.streams).toHaveLength(2)
     await flush()
     expect(h.fetches()).toBe(2)
     const last = h.actions.at(-1)
     expect(last).toEqual({ type: 'reset', questions: [{ id: q(9).id, text: 'nine' }] })
-    h.streams[1]!.onerror?.(new Event('error'))
-    expect(h.timers[1]?.ms).toBe(RECONNECT_MIN_MS * 2)
+    // Opened, then dropped again: back to the first step.
+    drop(h.streams[1]!)
+    expect(h.timers[1]?.ms).toBe(RECONNECT_MIN_MS)
+  })
+
+  it('a refused stream (503 over the caps) waits Retry-After, then reconnects and resyncs', async () => {
+    const h = harness([[], [{ id: q(5).id, text: 'five' }]], [30_000])
+    await flush()
+    refuse(h.streams[0]!)
+    expect(h.streams[0]!.closed).toBe(true)
+    await flush()
+    expect(h.probes).toEqual(['https://api.test/v1/questions/stream'])
+    expect(h.timers[0]?.ms).toBe(30_000)
+    h.timers[0]!.fn()
+    expect(h.streams).toHaveLength(2)
+    await flush()
+    expect(h.actions.at(-1)).toEqual({ type: 'reset', questions: [{ id: q(5).id, text: 'five' }] })
+  })
+
+  it('without Retry-After backs off 2 s, 4 s, 8 s … up to 30 s, and resets once a stream opens', async () => {
+    const h = harness([[]])
+    const waits: number[] = []
+    for (let i = 0; i < 7; i++) {
+      refuse(h.streams[i]!)
+      await flush()
+      waits.push(h.timers[i]!.ms)
+      h.timers[i]!.fn()
+    }
+    expect(waits).toEqual([2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000])
+    expect(RECONNECT_MIN_MS).toBe(2_000)
+    expect(RECONNECT_MAX_MS).toBe(30_000)
+    drop(h.streams[7]!)
+    expect(h.timers[7]!.ms).toBe(RECONNECT_MIN_MS)
+  })
+
+  it('stopping while the refusal is probed schedules nothing', async () => {
+    const h = harness([[]], [5_000])
+    refuse(h.streams[0]!)
+    h.stop()
+    await flush()
+    expect(h.timers).toHaveLength(0)
   })
 
   it('applies the list even when the stream drops before the list answers', async () => {
@@ -216,5 +280,41 @@ describe('connectWall', () => {
     expect(h.streams[0]!.closed).toBe(true)
     h.streams[0]!.emit('question', { id: q(2).id, text: 'two' })
     expect(h.actions).toHaveLength(1)
+  })
+})
+
+describe('parseRetryAfter', () => {
+  it('reads delta-seconds and HTTP dates, ignores junk and the past, caps the wait', () => {
+    expect(parseRetryAfter('30')).toBe(30_000)
+    expect(parseRetryAfter(' 7 ')).toBe(7_000)
+    const now = Date.parse('2027-03-13T01:00:00Z')
+    expect(parseRetryAfter('Sat, 13 Mar 2027 01:00:05 GMT', now)).toBe(5_000)
+    expect(parseRetryAfter('Sat, 13 Mar 2027 00:59:00 GMT', now)).toBeNull()
+    expect(parseRetryAfter(null)).toBeNull()
+    expect(parseRetryAfter('soon')).toBeNull()
+    expect(parseRetryAfter('0')).toBeNull()
+    expect(parseRetryAfter('999999')).toBe(RETRY_AFTER_MAX_MS)
+  })
+})
+
+describe('probeRetryAfter', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('reads the refusal header without credentials and aborts the request', async () => {
+    const calls: RequestInit[] = []
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      calls.push(init)
+      return Promise.resolve(new Response(null, { status: 503, headers: { 'retry-after': '30' } }))
+    })
+    expect(await probeRetryAfter('https://api.test/v1/questions/stream')).toBe(30_000)
+    expect(calls[0]?.credentials).toBe('omit')
+    expect(calls[0]?.signal?.aborted).toBe(true)
+  })
+
+  it('is null when the stream is accepted now or the network fails', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 200 })))
+    expect(await probeRetryAfter('https://api.test/s')).toBeNull()
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+    expect(await probeRetryAfter('https://api.test/s')).toBeNull()
   })
 })

@@ -12,9 +12,11 @@
 export const MAX_TEXT = 80
 /** Older questions on the orbits around the black hole. */
 export const ORBIT_SIZE = 12
-/** Wait before reconnecting after the stream drops: 1 s, doubling up to 30 s. */
-export const RECONNECT_MIN_MS = 1_000
+/** Wait before reconnecting after the stream drops: 2 s, doubling up to 30 s. */
+export const RECONNECT_MIN_MS = 2_000
 export const RECONNECT_MAX_MS = 30_000
+/** A Retry-After longer than this is not believed (a broken header must not park the wall). */
+export const RETRY_AFTER_MAX_MS = 10 * 60_000
 
 const ID = /^[A-Za-z0-9_-]{10,22}$/
 
@@ -145,8 +147,13 @@ export const HERO_BUSY_MS = 4_000
 // ---------------------------------------------------------------------------
 // Connection
 
+/** EventSource.CLOSED: the browser gave up and will not retry on its own. */
+const CLOSED = 2
+
 /** The few EventSource members the wall uses (a fake stands in for it in tests). */
 export interface StreamLike {
+  /** 0 connecting, 1 open, 2 closed (absent in fakes: treated as closed after an error). */
+  readonly readyState?: number
   addEventListener(type: string, listener: (event: MessageEvent<string>) => void): void
   onopen: ((event: Event) => void) | null
   onerror: ((event: Event) => void) | null
@@ -162,6 +169,46 @@ export interface WallSourceOptions {
   createStream?: (url: string) => StreamLike
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (handle: unknown) => void
+  /**
+   * Asked when a stream is refused before it opened (EventSource hides the status and headers
+   * of a non-200 answer): the server's Retry-After in ms, or null when unknown.
+   */
+  probeRetryAfter?: (url: string) => Promise<number | null>
+}
+
+/**
+ * A Retry-After header value in ms: delta-seconds or an HTTP date. Null when absent, malformed
+ * or in the past; at most RETRY_AFTER_MAX_MS.
+ */
+export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
+  if (value === null) return null
+  const v = value.trim()
+  const ms = /^\d+$/.test(v) ? Number(v) * 1000 : Date.parse(v) - now
+  if (!Number.isFinite(ms) || ms <= 0) return null
+  return Math.min(ms, RETRY_AFTER_MAX_MS)
+}
+
+/**
+ * Ask the stream URL once more, by fetch, to read what EventSource cannot: a refusal's
+ * Retry-After (the API sends 503 + Retry-After when its stream caps are hit, and exposes the
+ * header to CORS). The body is never read: the request is aborted as soon as headers arrive,
+ * so a stream that happens to be accepted now is dropped at once and the reconnect opens it.
+ */
+export async function probeRetryAfter(url: string): Promise<number | null> {
+  const ctl = new AbortController()
+  try {
+    const res = await fetch(url, {
+      headers: { accept: 'text/event-stream' },
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: ctl.signal,
+    })
+    return res.ok ? null : parseRetryAfter(res.headers.get('retry-after'))
+  } catch {
+    return null
+  } finally {
+    ctl.abort()
+  }
 }
 
 /**
@@ -175,6 +222,7 @@ export function connectWall(opts: WallSourceOptions): () => void {
   const setTimer = opts.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms))
   const clearTimer =
     opts.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>))
+  const probe = opts.probeRetryAfter ?? probeRetryAfter
   const url = `${opts.base}/v1/questions/stream`
 
   let stopped = false
@@ -228,18 +276,37 @@ export function connectWall(opts: WallSourceOptions): () => void {
       const id = parseRetract(parseJson(String(e.data)))
       if (id) apply({ type: 'retract', id })
     })
+    let opened = false
     s.onopen = () => {
+      opened = true
       delay = RECONNECT_MIN_MS
     }
     let failed = false
     s.onerror = () => {
       if (failed || gen !== generation || stopped) return
       failed = true
+      // Refused before it opened (e.g. 503 over the stream caps): EventSource has closed for
+      // good and never retries a non-200, so the wall must. Only then is Retry-After worth a look.
+      const refused = !opened && (s.readyState ?? CLOSED) === CLOSED
       // Close it ourselves: the next connection starts fresh and resyncs from the list.
       s.close()
       stream = null
-      timer = setTimer(open, delay)
+      const backoff = delay
       delay = Math.min(delay * 2, RECONNECT_MAX_MS)
+      if (!refused) {
+        timer = setTimer(open, backoff)
+        return
+      }
+      void probe(url).then(
+        (retryAfter) => {
+          if (gen !== generation || stopped) return
+          timer = setTimer(open, retryAfter ?? backoff)
+        },
+        () => {
+          if (gen !== generation || stopped) return
+          timer = setTimer(open, backoff)
+        },
+      )
     }
   }
 
