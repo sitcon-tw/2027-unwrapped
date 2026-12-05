@@ -212,3 +212,4 @@
 - **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
 - 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
 - **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
+- **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。
