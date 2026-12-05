@@ -1,6 +1,8 @@
 import codesDict from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
+import { CARD_PIXELS } from '@unwrapped/model'
 import { describe, expect, it } from 'vitest'
 
+import type { LayoutTemplate } from '@/cards/compositor'
 import { cardGroupTemplate, groupCardSpec } from '@/cards/templates'
 
 import { groupCardData, OTHER_PERSONA } from './group-card'
@@ -53,7 +55,11 @@ describe('group card from the k-anonymous aggregate (D3-10)', () => {
 
   it('lays the card out with the "other" label under its dot and the rounded commits', () => {
     const spec = groupCardSpec(groupCardData(group({ commits: 4200 })), { seed: 1 })
-    const { nodes } = cardGroupTemplate.layout(spec, '9x16')
+    const { nodes } = (cardGroupTemplate as LayoutTemplate).layout(
+      spec,
+      '9x16',
+      CARD_PIXELS['9x16'],
+    )
     const texts = nodes.flatMap((n) => ('text' in n && typeof n.text === 'string' ? [n.text] : []))
     expect(texts).toContain(OTHER)
     expect(texts).not.toContain(OTHER_PERSONA)
