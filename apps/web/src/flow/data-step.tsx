@@ -103,7 +103,7 @@ export function DataStep() {
               at={400}
               className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil pt-3 px-safe-7 pb-safe-6"
             >
-              <Button variant="primary" size="lg" onClick={start}>
+              <Button variant="accent" size="lg" onClick={start}>
                 {flowCopy.dataStart.text}
               </Button>
             </Enter>

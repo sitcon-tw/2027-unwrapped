@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { ALL_ON, initialSelection } from './modules'
@@ -11,6 +14,14 @@ import {
   normalizeEmails,
 } from './prompt'
 
+/** The final step-2 text from B5's PROMPT.md (authoritative for the agent instructions). */
+function promptMdStep(): string {
+  const path = join(import.meta.dirname, '../../../../packages/collector/src/semantic/PROMPT.md')
+  const block = /```text\n([^\n]+)\n```/.exec(readFileSync(path, 'utf8'))
+  if (!block?.[1]) throw new Error('PROMPT.md has no text block')
+  return block[1]
+}
+
 const base = { modules: ALL_ON, emails: ['you@example.com'], nonce: 42130613, noAgent: false }
 
 describe('prompt', () => {
@@ -23,6 +34,13 @@ describe('prompt', () => {
     expect(lines[2]).toMatch(/^2\. /)
     expect(lines[3]).toBe(`3. 執行：npx ${COLLECTOR_SPEC} finalize`)
     expect(lines[4]).toMatch(/^4\. /)
+  })
+
+  it('carries the PROMPT.md labelling step word for word', () => {
+    const step = promptMdStep()
+    expect(step).toMatch(/^2\. /)
+    expect(buildPromptLines(base)[2]).toBe(step)
+    expect(buildPrompt(base)).toContain(step)
   })
 
   it('drops the labelling step and renumbers when semantic is off', () => {

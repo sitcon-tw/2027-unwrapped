@@ -1,6 +1,12 @@
-import type { Act } from '@unwrapped/model'
+import type { Act, CardSize } from '@unwrapped/model'
 
-import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
+import {
+  drawHalftone,
+  type HalftoneData,
+  type IllustrationName,
+  loadIllustrationData,
+} from '@/assets/illustrations'
+import { defineLayoutTemplate, type LayoutNode, type LayoutTemplate } from '@/cards/compositor'
 
 import { readData } from './data'
 import { fitSize } from './format'
@@ -22,25 +28,46 @@ export interface StoryFrameData {
   badge: string | null
   /** 0..1 filled bar (the prologue at 100%); null for none. */
   meter: number | null
+  /** The page's illustration (E1 halftone), drawn in the art slot; null for none. */
+  illustration: IllustrationName | null
+  /** Cheese only: holes 1..n open. */
+  illustrationHoles: number | null
+}
+
+/**
+ * The art slot per format: a square centred under the kicker (Z1 holds at most two kicker
+ * lines and ends above it); the hero, badge and support move below it. Nothing else is ever
+ * drawn inside it.
+ */
+export function artSlot(size: CardSize): { x: number; y: number; size: number } {
+  const side = size === '9x16' ? 420 : 290
+  return { x: (1080 - side) / 2, y: size === '9x16' ? 440 : 268, size: side }
+}
+
+const ART: Map<IllustrationName, HalftoneData> = new Map()
+
+function readFrame(raw: Partial<StoryFrameData>): StoryFrameData {
+  return {
+    act: raw.act ?? 0,
+    kicker: raw.kicker ?? null,
+    hero: raw.hero ?? '',
+    heroUnit: raw.heroUnit ?? null,
+    support: raw.support ?? [],
+    clue: raw.clue ?? null,
+    badge: raw.badge ?? null,
+    meter: raw.meter ?? null,
+    illustration: raw.illustration ?? null,
+    illustrationHoles: raw.illustrationHoles ?? null,
+  }
 }
 
 const ACT_COLOR = { 1: 'orbit', 2: 'lavender', 3: 'signal' } as const
 
-export const storyFrameTemplate = defineLayoutTemplate<'story'>({
+const layoutTemplate = defineLayoutTemplate<'story'>({
   kind: 'story',
   sizes: ['9x16', '4x5'],
   layout(spec, size) {
-    const raw = readData<Partial<StoryFrameData>>(spec)
-    const d: StoryFrameData = {
-      act: raw.act ?? 0,
-      kicker: raw.kicker ?? null,
-      hero: raw.hero ?? '',
-      heroUnit: raw.heroUnit ?? null,
-      support: raw.support ?? [],
-      clue: raw.clue ?? null,
-      badge: raw.badge ?? null,
-      meter: raw.meter ?? null,
-    }
+    const d = readFrame(readData<Partial<StoryFrameData>>(spec))
     const g = geometry(size)
     const tag = actName(d.act)
     const color = d.act === 0 ? 'cream' : ACT_COLOR[d.act]
@@ -49,13 +76,15 @@ export const storyFrameTemplate = defineLayoutTemplate<'story'>({
     const z2 = by(g, 0.24 * 1920, 250)
     const z2h = by(g, 0.36 * 1920, 560)
     const z3 = by(g, 0.6 * 1920 + 20, 840)
+    const art = d.illustration ? artSlot(size) : null
     const heroSize = fitSize(
       d.hero + (d.heroUnit ? ` ${d.heroUnit}` : ''),
       INNER,
-      by(g, 180, 150),
+      art ? by(g, 150, 110) : by(g, 180, 150),
       56,
     )
-    const heroTop = z2 + z2h / 2 - heroSize * 0.6
+    // With art the hero sits right under the slot; without, centred in Z2.
+    const heroTop = art ? art.y + art.size + by(g, 30, 18) : z2 + z2h / 2 - heroSize * 0.6
 
     const nodes: LayoutNode[] = []
     if (tag) nodes.push(...header(g, tag, color))
@@ -107,14 +136,19 @@ export const storyFrameTemplate = defineLayoutTemplate<'story'>({
       )
       y += 50
     }
-    if (d.badge) nodes.push(...backedPill({ x: MX, y, text: d.badge, size: 30, height: 64, color }))
+    if (d.badge) {
+      nodes.push(...backedPill({ x: MX, y, text: d.badge, size: 30, height: 64, color }))
+      y += 64 + 24
+    }
+    // Z3, or lower when the hero block (art, meter, badge) reaches into it.
+    const z3Top = Math.max(z3, y)
     const supportStep = by(g, 58, 52)
     const support = d.support.slice(0, by(g, 4, 3))
     support.forEach((line, i) =>
       nodes.push({
         type: 'text',
         x: MX,
-        y: z3 + i * supportStep,
+        y: z3Top + i * supportStep,
         width: INNER,
         text: line,
         size: by(g, 36, 32),
@@ -136,10 +170,41 @@ export const storyFrameTemplate = defineLayoutTemplate<'story'>({
     nodes.push(...footer(g, 'short'))
     return {
       scrims: [
-        scrimPx(g, z1 - 30, z3 + support.length * supportStep + 30 - (z1 - 30), 0.45),
+        scrimPx(g, z1 - 30, z3Top + support.length * supportStep + 30 - (z1 - 30), 0.45),
         footerScrim(g),
+        // The art reads on its own patch of dark sky.
+        ...(art ? [scrimPx(g, art.y - 40, art.size + 80, 0.55, art.x - 60, art.size + 120)] : []),
       ],
       nodes,
     }
   },
 })
+
+/**
+ * The story frame template. `prepare` loads the illustration's point list before the
+ * compositor draws; a failed load rejects the render (never a frame silently without its art).
+ */
+export const storyFrameTemplate: LayoutTemplate<'story'> = {
+  ...layoutTemplate,
+  async prepare(spec) {
+    const name = readFrame(readData<Partial<StoryFrameData>>(spec)).illustration
+    if (!name || ART.has(name)) return
+    ART.set(name, await loadIllustrationData(name))
+  },
+  draw(ctx, spec, size, px) {
+    const d = readFrame(readData<Partial<StoryFrameData>>(spec))
+    if (d.illustration) {
+      const data = ART.get(d.illustration)
+      if (!data) throw new Error(`story frame: illustration ${d.illustration} not prepared`)
+      const slot = artSlot(size)
+      const scale = Math.min(slot.size / data.width, slot.size / data.height)
+      drawHalftone(ctx, data, {
+        x: slot.x + (slot.size - data.width * scale) / 2,
+        y: slot.y + (slot.size - data.height * scale) / 2,
+        scale,
+        openHoles: d.illustrationHoles ?? 0,
+      })
+    }
+    layoutTemplate.draw(ctx, spec, size, px)
+  },
+}

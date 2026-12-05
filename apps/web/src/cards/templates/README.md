@@ -23,3 +23,14 @@ Every outline pill (tag, relationship, leak level, story badge) sits on a solid 
 ## 042°
 
 The universe draws the mark on an orbit. `mark.ts` picks the orbit and angle per card and size, so the mark lands inside the frame, on the right and clear of the brand row and the footer.
+
+## Story frame art
+
+A story passes `illustration: { name, openHoles? }` to `storyFrame()` (`stories/common/share.ts`). The frame draws it with E1's `drawHalftone` in a fixed square slot (`artSlot` in `story-frame.ts`), centred under the kicker:
+
+| Format | Slot (card px)     | Hero top               |
+| ------ | ------------------ | ---------------------- |
+| 9:16   | 420 × 420 at y 440 | 890 (slot bottom + 30) |
+| 4:5    | 290 × 290 at y 268 | 576 (slot bottom + 18) |
+
+Z1 holds at most two kicker lines and ends above the slot; the hero, badge and support all start below it, and support moves down if the hero block reaches into Z3. A unit test checks that no text node intersects the slot in either format. The point list is loaded by the template's `prepare` (awaited by the compositor); a failed load fails the render, never a frame without its art.

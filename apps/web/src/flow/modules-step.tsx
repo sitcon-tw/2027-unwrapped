@@ -78,7 +78,7 @@ export function ModulesStep({ onNext }: { onNext: () => void }) {
           {fill(flowCopy.modulesStoryCount.text, 'count', count)}
         </p>
         <div className="grid flex-1">
-          <Button variant="primary" size="lg" disabled={!hasLocalModules(modules)} onClick={onNext}>
+          <Button variant="accent" size="lg" disabled={!hasLocalModules(modules)} onClick={onNext}>
             {flowCopy.next.text}
           </Button>
         </div>

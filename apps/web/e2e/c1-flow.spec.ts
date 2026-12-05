@@ -41,7 +41,10 @@ async function noSeriousAxe(page: Page, label: string) {
   await page.waitForTimeout(900)
   const results = await new AxeBuilder({ page }).analyze()
   const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), label).toEqual([])
+  expect(
+    bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+    label,
+  ).toEqual([])
 }
 
 async function paste(page: Page, text: string) {
@@ -126,7 +129,9 @@ test('no agent', async ({ page }) => {
   await expect(page.getByRole('heading', { name: c.promptTitleNoAgent.text })).toBeVisible()
   const lines = page.locator('[data-prompt] p')
   await expect(lines).toHaveCount(1)
-  await expect(lines.first()).toContainText(/^npx .* collect --modules git,agent,shell,leaks .* && npx .* finalize$/)
+  await expect(lines.first()).toContainText(
+    /^npx .* collect --modules git,agent,shell,leaks .* && npx .* finalize$/,
+  )
   await finishFromPrompt(page, GOLDEN.noAgent)
 })
 
@@ -151,7 +156,8 @@ test('quiz only', async ({ page }) => {
 test('CRC error asks to copy again, then recovers', async ({ page }) => {
   await page.goto('/start?step=paste')
   await stepIs(page, 'paste')
-  const broken = GOLDEN.full.slice(0, 40) + (GOLDEN.full[40] === 'A' ? 'B' : 'A') + GOLDEN.full.slice(41)
+  const broken =
+    GOLDEN.full.slice(0, 40) + (GOLDEN.full[40] === 'A' ? 'B' : 'A') + GOLDEN.full.slice(41)
   await paste(page, broken)
   await expect(status(page)).toHaveText(c.errChecksum.text)
   await expect(status(page)).toHaveAttribute('data-paste-status', 'crc_mismatch')

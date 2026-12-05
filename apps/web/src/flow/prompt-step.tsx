@@ -110,7 +110,7 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
           {flowCopy.back.text}
         </Button>
         <div className="grid flex-1">
-          <Button variant={copied ? 'primary' : 'secondary'} size="lg" onClick={onDone}>
+          <Button variant={copied ? 'accent' : 'secondary'} size="lg" onClick={onDone}>
             {flowCopy.promptDone.text}
           </Button>
         </div>
