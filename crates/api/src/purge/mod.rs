@@ -92,6 +92,23 @@ pub async fn run_at(
     Ok(PurgeOutcome::Purged(counts))
 }
 
+/// 410 Gone once `purge_after` has passed: twins, groups and questions stop storing new data,
+/// so nothing arrives between the deadline and the next hourly purge (D3-11).
+pub fn ensure_before_purge(
+    config: &crate::config::Config,
+    what: &str,
+) -> Result<(), crate::error::ApiError> {
+    if OffsetDateTime::now_utc() > config.purge_after {
+        Err(
+            crate::error::ApiError::new(crate::error::ProblemKind::Gone).with_detail(format!(
+                "The event is over: {what} no longer accepts new data."
+            )),
+        )
+    } else {
+        Ok(())
+    }
+}
+
 /// Runs one pass now.
 pub async fn run(state: &AppState) -> Result<PurgeOutcome, PurgeError> {
     run_at(

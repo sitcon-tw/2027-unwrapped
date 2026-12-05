@@ -265,15 +265,19 @@ async fn exchange_token(
         (status = 204, description = "Revoked (or already invalid).", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "The Origin header names a site outside the CORS allowlist.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
         (status = 502, description = "GitHub failed or timed out.", body = Problem, content_type = "application/problem+json"),
     )
 )]
 async fn revoke_token(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     body: Result<SimpleJson<GithubRevokeRequest>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
     let gh = github_config(&state)?;
+    // A simple request: any site could make a visitor's browser send it (D3-7).
+    crate::middleware::require_allowed_origin(&headers, &state.config.cors)?;
     let SimpleJson(req) = body?;
     if req.token.is_empty() || req.token.len() > 256 || !no_control_chars(&req.token) {
         return Err(ApiError::invalid_fields(vec![field(

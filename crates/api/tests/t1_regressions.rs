@@ -197,14 +197,16 @@ async fn f_web_4_revoke_has_its_own_lenient_bucket_sized_for_nat() {
 }
 
 #[test]
-fn f_api_4_multi_tenant_suffixes_are_refused() {
-    let load = |pattern: &str| {
+fn f_api_4_and_d3_9_wildcards_need_an_allowlisted_suffix() {
+    let load = |pattern: &str, suffixes: Option<&str>| {
         let pattern = pattern.to_owned();
+        let suffixes = suffixes.map(str::to_owned);
         Config::from_lookup(move |k| match k {
             "APP_ENV" => Some("production".into()),
             "DATABASE_URL" => Some("postgres://u:p@db/u".into()),
             "CORS_ALLOWED_ORIGINS" => Some("https://sitcon.org".into()),
             "CORS_ALLOWED_ORIGIN_PATTERNS" => Some(pattern.clone()),
+            "CORS_PATTERN_SUFFIXES" => suffixes.clone(),
             "ADMIN_TOKEN_HASH" => {
                 Some("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08".into())
             }
@@ -215,28 +217,60 @@ fn f_api_4_multi_tenant_suffixes_are_refused() {
             _ => None,
         })
     };
-    // The report's three, plus the rest of the list.
-    for suffix in MULTI_TENANT_SUFFIXES {
-        for pattern in [
-            format!("https://*.{suffix}"),
-            format!("https://pr-*.{suffix}"),
-        ] {
-            let err = load(&pattern).unwrap_err();
-            assert!(
-                err.0.iter().any(|m| m.contains("too broad")),
-                "{pattern}: {err}"
-            );
-        }
-    }
-    assert_eq!(MULTI_TENANT_SUFFIXES.len(), 18);
-    // A project of your own under a shared host is fine (the .env.example case).
-    for ok in [
-        "https://*.unwrapped.pages.dev",
-        "https://*.sitcon.github.io",
-        "https://pr-*.preview.sitcon.org",
+    // D3-9 repro (evidence/D3/config-recheck.txt): all of these started in production before.
+    // T1's three (pages.dev, github.io, vercel.app) too.
+    for pattern in [
+        "https://*.com.tw",
+        "https://*.org.tw",
+        "https://*.co.uk",
+        "https://*.gitlab.io",
+        "https://*.azurewebsites.net",
+        "https://*.appspot.com",
+        "https://*.surge.sh",
+        "https://*.r2.dev",
+        "https://*.deno.dev",
+        "https://*.up.railway.app",
+        "https://*.pages.dev",
+        "https://*.github.io",
+        "https://*.vercel.app",
     ] {
-        load(ok).unwrap_or_else(|e| panic!("{ok}: {e}"));
+        let err = load(pattern, None).unwrap_err();
+        assert!(
+            err.0
+                .iter()
+                .any(|m| m.contains("needs CORS_PATTERN_SUFFIXES")),
+            "{pattern}: {err}"
+        );
+        let err = load(pattern, Some("sitcon.org")).unwrap_err();
+        assert!(
+            err.0
+                .iter()
+                .any(|m| m.contains("not in CORS_PATTERN_SUFFIXES")),
+            "{pattern}: {err}"
+        );
     }
+    // The allowlist itself refuses shared suffixes, so a typo cannot reopen them.
+    for shared in MULTI_TENANT_SUFFIXES {
+        let err = load(&format!("https://*.{shared}"), Some(shared)).unwrap_err();
+        assert!(
+            err.0.iter().any(|m| m.contains("shared suffix")),
+            "{shared}: {err}"
+        );
+    }
+    // Wildcards right under a listed domain load.
+    for (pattern, suffixes) in [
+        ("https://*.sitcon.org", "sitcon.org"),
+        ("https://pr-*.preview.sitcon.org", "preview.sitcon.org"),
+        ("https://*.unwrapped.pages.dev", "unwrapped.pages.dev"),
+        (
+            "https://*.sitcon.org,https://*.unwrapped.pages.dev",
+            "sitcon.org, unwrapped.pages.dev",
+        ),
+    ] {
+        load(pattern, Some(suffixes)).unwrap_or_else(|e| panic!("{pattern}: {e}"));
+    }
+    // Exactly the listed domain: a deeper wildcard needs its own entry.
+    assert!(load("https://*.preview.sitcon.org", Some("sitcon.org")).is_err());
 }
 
 #[tokio::test]

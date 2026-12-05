@@ -3,7 +3,7 @@
 //! A rejection names the field and the reason, never the text.
 
 use crate::error::{ApiError, FieldError, ProblemKind};
-use crate::questions::filter::{grapheme_len, has_email, has_url, looks_like_secret};
+use crate::questions::filter::{grapheme_len, screen_content};
 
 use super::CardCreate;
 use super::content;
@@ -33,7 +33,7 @@ fn field(pointer: &str, detail: &str) -> FieldError {
 
 /// Control and format characters (newlines included: card text is laid out by the server),
 /// bidi overrides, zero-width characters and private-use code points.
-fn is_forbidden_char(c: char) -> bool {
+pub fn is_forbidden_char(c: char) -> bool {
     c.is_control()
         || matches!(c,
             '\u{00AD}'
@@ -74,16 +74,9 @@ pub fn verdict_problem(text: &str) -> Option<&'static str> {
     if text.chars().any(is_forbidden_char) {
         return Some("must be a single line without control characters");
     }
-    if looks_like_secret(text) {
-        return Some("looks like it contains a key or token");
-    }
-    if has_email(text) {
-        return Some("must not contain email addresses");
-    }
-    if has_url(text) {
-        return Some("must not contain links");
-    }
-    None
+    // The question-wall filters on the normalized text: full-width links, look-alike dots
+    // and bad words are refused on public cards too (D3-5).
+    screen_content(text).err().map(|r| r.detail())
 }
 
 pub fn validate(req: &CardCreate) -> Result<ValidCard, ApiError> {
@@ -193,6 +186,15 @@ mod tests {
         assert!(verdict_problem("see https://x.y").is_some(), "url");
         assert!(verdict_problem("go to evil.com now").is_some(), "bare host");
         assert!(verdict_problem("").is_some(), "empty");
+        // D3-5 (evidence/D3/cards.txt C1): both were 201 before.
+        assert_eq!(
+            verdict_problem("快來 ｅｖｉｌ．ｃｏｍ 領獎"),
+            Some("must not contain links")
+        );
+        assert_eq!(
+            verdict_problem("what the fuck 這 agent"),
+            Some("contains a word that is not allowed")
+        );
     }
 
     #[test]

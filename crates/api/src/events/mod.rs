@@ -17,7 +17,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::AppState;
 use crate::error::{ApiError, FieldError, Problem, SimpleJson};
-use crate::middleware::rate_limited;
+use crate::middleware::{rate_limited, require_allowed_origin};
 use crate::questions::Admin;
 
 /// Calendar days are counted in Taipei time, the campaign's audience.
@@ -76,12 +76,46 @@ pub struct Stats {
     pub days: Vec<DayCount>,
 }
 
-/// `^[a-z0-9-]{1,40}$`.
+/// Story ids, as in `packages/model/src/types.ts` `STORY_IDS` (a test keeps them equal).
+pub const STORY_IDS: &[&str] = &[
+    "prologue-computing",
+    "first-answer",
+    "year-in-answers",
+    "universe-composition",
+    "tech-age",
+    "relationship-status",
+    "answer-journeys",
+    "command-playlist",
+    "coding-place",
+    "time-machine",
+    "celebrity-match",
+    "agent-lineup",
+    "anger-reasons",
+    "collab-styles",
+    "mostly-harmless",
+    "agent-persona",
+    "universe-twin",
+    "three-whys",
+    "agent-verdict",
+    "bring-your-question",
+    "credits",
+];
+
+/// Card kinds, as cards and as `card-<kind>` landing values.
+const CARD_KINDS: &[&str] = &["a", "b", "c", "leak", "group", "readme"];
+
+/// A known `card` value (D3-7): a card kind, `story-<id>` with a known story, `direct`,
+/// `card-<kind>`, `cfp` or `tickets`. Anything else would let a link sender mint a counter
+/// per recipient.
 pub fn is_card(card: &str) -> bool {
-    (1..=40).contains(&card.len())
-        && card
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    CARD_KINDS.contains(&card)
+        || matches!(card, "direct" | "cfp" | "tickets")
+        || card
+            .strip_prefix("story-")
+            .is_some_and(|id| STORY_IDS.contains(&id))
+        || card
+            .strip_prefix("card-")
+            .is_some_and(|kind| CARD_KINDS.contains(&kind))
 }
 
 /// First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
@@ -96,31 +130,40 @@ pub fn is_card(card: &str) -> bool {
     request_body(content((EventIn = "application/json"), (EventIn = "text/plain"))),
     responses(
         (status = 204, description = "Counted.", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
-        (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
+        (status = 400, description = "Malformed request, or an unknown card.", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "The Origin header names a site outside the CORS allowlist.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
 )]
 async fn post_event(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     body: Result<SimpleJson<EventIn>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
+    // A cross-site page can send this simple request from any visitor's browser (D3-7).
+    require_allowed_origin(&headers, &state.config.cors)?;
     let SimpleJson(event) = body?;
-    // Absent is stored as ''; a present card (even an empty string) must match the pattern.
+    // Absent is stored as ''; a present card must be a known kind.
     if event.card.as_deref().is_some_and(|c| !is_card(c)) {
         return Err(ApiError::invalid_fields(vec![FieldError {
             pointer: "/card".to_owned(),
-            detail: "must match ^[a-z0-9-]{1,40}$".to_owned(),
+            detail: "must be a known card kind".to_owned(),
         }]));
     }
     let card = event.card.unwrap_or_default();
+    // A new (name, card) row is only created while today has fewer than
+    // EVENTS_MAX_ROWS_PER_DAY rows; beyond that the event is dropped, still with 204.
     sqlx::query(
         "insert into event_counts (day, name, card, count)
-         values ((now() at time zone $1)::date, $2, $3, 1)
+         select t.day, $2, $3, 1 from (select (now() at time zone $1)::date as day) t
+         where exists (select 1 from event_counts e where e.day = t.day and e.name = $2 and e.card = $3)
+            or (select count(*) from event_counts e where e.day = t.day) < $4
          on conflict (day, name, card) do update set count = event_counts.count + 1",
     )
     .bind(TIME_ZONE)
     .bind(event.name.as_str())
     .bind(&card)
+    .bind(state.config.events_max_rows_per_day)
     .execute(&state.db)
     .await?;
     Ok(StatusCode::NO_CONTENT)
