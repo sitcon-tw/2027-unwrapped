@@ -7,6 +7,23 @@
   - `PLAN.md`〈在哪裡算、怎麼追蹤〉〈伺服器只存這些〉
   - `docs/design/storyboard.md`（`/me` 與 opt-in 頁）
 
+## 開工前要知道的決定（2026-12-05）
+
+- **基礎設施**：
+  - 全 app 只有一個宇宙：用 `useUniverse()`（`apps/web/src/universe/host.tsx`），不要另外 mount canvas。
+  - 不可以用任何 Web Storage 存 token、payload 或上傳紀錄（PLAN-impl §2.5）。刪除連結交給使用者自己保存。
+  - 後端呼叫一律走 B8 的 client。分享、下載與 CTA 送 `/v1/events`，app 預設沒有 GTM。
+  - 按鈕：一般主要動作用 `accent`（Orbit Blue）；Signal Pink（`primary`）只留給 SITCON 的行動呼籲與問題。
+  - 資料標籤用 `codes.json` 的中文 label；句子放在 copy deck。
+  - lab 頁放在 `routes/lab/children/`；e2e 加在 `apps/web/e2e/<task>-*.spec.ts`；證據跑 `scripts/heavy.sh`，並且只開 1 個 worker。
+- **檢查**：自己路徑的檢查先跑；最後用 heavy.sh 對全 repo 跑一次 lint、typecheck、test。
+
+- **README／連結預覽**：
+  - `POST /v1/cards` 的欄位見 openapi。名人只傳 id，由伺服器查表。
+  - 回應的 `share_url` 是 `/s/{id}`（UTM 為 `utm_source=unwrapped`，medium 是 `link`），README 的 markdown 用 `readme_url`。
+  - 刪除可以用 bearer token，也可以用 GitHub 身分（B8 的 `reauthForIdentity`／`withIdentityToken`）。
+  - `/me` 的清單只放在記憶體，重新整理就會消失，所以畫面要提醒使用者保存刪除連結。
+
 ## 你擁有的路徑
 
 - `apps/web/src/cards/optin/**`
