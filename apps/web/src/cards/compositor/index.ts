@@ -38,6 +38,8 @@ export {
   type PreparedShare,
   prepareShare,
   releaseShare,
+  type ShareEnv,
+  type ShareExtras,
   type ShareOutcome,
   type ShareRoute,
   shareNow,

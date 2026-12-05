@@ -1,4 +1,5 @@
 import type { StoryDefinition, StoryId, StoryProps, StoryServices } from '@unwrapped/model'
+import type { MotionValue } from 'motion/react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -361,5 +362,91 @@ describe('StoryPlayer', () => {
       await settle()
       expect(() => p.unmount()).not.toThrow()
     })
+  })
+})
+
+describe('advanceNow (StoryProps.advanceNow)', () => {
+  /** A story with a button that calls advanceNow, and one that answers normally. */
+  const advancing = (id: StoryId, act: 1 | 2, extra: Partial<StoryDefinition> = {}) =>
+    story(id, act, {
+      Component: (props: StoryProps) => (
+        <div data-active={String(props.active)}>
+          <button type="button" onClick={() => props.advanceNow?.()}>
+            advance {id}
+          </button>
+          <button type="button" onClick={() => props.onInteractiveDone()}>
+            answer {id}
+          </button>
+        </div>
+      ),
+      ...extra,
+    })
+
+  it('skips the reveal and goes straight to the next story', async () => {
+    const list = [advancing('first-answer', 1, { duration: 'interactive' }), story('tech-age', 1)]
+    const p = mount({ list })
+    frames(1650 + 2000)
+    await settle()
+    expect(p.item()).toBe('first-answer')
+    fireEvent.click(screen.getByRole('button', { name: 'advance first-answer' }))
+    await settle()
+    // No 4.4s reveal: the next story is on screen at once.
+    expect(p.item()).toBe('tech-age')
+    // And the skipped story did not push the player one page further later on.
+    frames(5000)
+    await settle()
+    expect(p.item()).toBe('tech-age')
+  })
+
+  it('keeps the reveal for a normal answer', async () => {
+    const list = [advancing('first-answer', 1, { duration: 'interactive' }), story('tech-age', 1)]
+    const p = mount({ list })
+    frames(1650 + 2000)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'answer first-answer' }))
+    frames(4000)
+    await settle()
+    expect(p.item()).toBe('first-answer')
+    frames(500)
+    await settle()
+    expect(p.item()).toBe('tech-age')
+  })
+
+  it('does nothing when the story is not the one on screen', async () => {
+    const list = [advancing('first-answer', 1), advancing('tech-age', 1), story('time-machine', 1)]
+    const p = mount({ list })
+    frames(1650)
+    await settle()
+    expect(p.item()).toBe('first-answer')
+    // The pre-mounted next story is inert in the DOM; call it anyway.
+    const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
+    expect(pre.textContent).toBe('advance tech-age')
+    act(() => pre.click())
+    await settle()
+    expect(p.item()).toBe('first-answer')
+  })
+
+  it("uses the story's own intro length", async () => {
+    let progress: MotionValue<number> | null = null
+    const list = [
+      story('first-answer', 1, {
+        duration: 'interactive',
+        interactive: { introMs: 4400 },
+        Component: (props: StoryProps) => {
+          if (props.active) progress = props.progress
+          return null
+        },
+      }),
+    ]
+    mount({ list })
+    frames(1650)
+    await settle()
+    const at = () => progress?.get() ?? Number.NaN
+    frames(2200)
+    // Halfway through a 4.4s intro, not yet holding at the split (0.5) as the 2s default would.
+    expect(at()).toBeGreaterThan(0.2)
+    expect(at()).toBeLessThan(0.3)
+    frames(2400)
+    expect(at()).toBeCloseTo(0.5, 2)
   })
 })
