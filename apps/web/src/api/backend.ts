@@ -248,8 +248,8 @@ export async function refreshMeta(): Promise<void> {
       features: {
         ...NO_FEATURES,
         ...meta.features,
-        // Until the generated client knows the flag: anything but a literal true is off.
-        githubLookup: (meta.features as Record<string, unknown>).githubLookup === true,
+        // A backend that omits the flag, or sends anything but true, has no lookup.
+        githubLookup: meta.features.githubLookup === true,
       },
       githubClientId: meta.github_client_id ?? null,
     })

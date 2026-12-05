@@ -1,10 +1,10 @@
 // F2 username lookup: `GET /v1/github/users/{login}/snapshot?year=2026` on the SITCON backend,
-// which asks GitHub for public data and keeps nothing (U2b). Hand-validated until the generated
-// client knows the endpoint; the answer is treated as untrusted and checked field by field.
+// which asks GitHub for public data and keeps nothing (U2b). Called through the generated
+// client; the answer is still treated as untrusted and checked field by field.
 
 import { type GitHubSnapshot, UNWRAPPED_YEAR } from '@unwrapped/model'
 
-import { type FetchLike, guardedFetch } from './client'
+import { type FetchLike, createApiClient } from './client'
 
 /** GitHub's login rule: 1–39 letters, digits or single inner hyphens. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/
@@ -126,28 +126,24 @@ export async function lookupGithubUser(
 ): Promise<LookupResult> {
   if (!isGithubLogin(login)) return { kind: 'not-found' }
   const year = options.year ?? UNWRAPPED_YEAR
-  const url = `${base}/v1/github/users/${encodeURIComponent(login)}/snapshot?year=${year}`
-  const fetchImpl = guardedFetch(LOOKUP_TIMEOUT_MS, options.fetch)
-  let res: Response
+  const api = createApiClient(base, {
+    timeoutMs: LOOKUP_TIMEOUT_MS,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  })
+  let result
   try {
-    res = await fetchImpl(
-      new Request(url, {
-        headers: { accept: 'application/json' },
-        ...(options.signal ? { signal: options.signal } : {}),
-      }),
-    )
+    result = await api.GET('/v1/github/users/{login}/snapshot', {
+      params: { path: { login }, query: { year } },
+      ...(options.signal ? { signal: options.signal } : {}),
+    })
   } catch (cause) {
+    // Network failure, timeout or a body that is not JSON; an abort belongs to the caller.
     if (options.signal?.aborted) throw cause
     return { kind: 'unavailable', retryAfter: null }
   }
+  const res = result.response
   if (res.status === 404 || res.status === 400) return { kind: 'not-found' }
   if (!res.ok) return { kind: 'unavailable', retryAfter: retryAfter(res) }
-  let body: unknown
-  try {
-    body = await res.json()
-  } catch {
-    return { kind: 'unavailable', retryAfter: null }
-  }
-  const snapshot = parseSnapshot(body, login, year)
+  const snapshot = parseSnapshot(result.data as unknown, login, year)
   return snapshot ? { kind: 'ok', snapshot } : { kind: 'unavailable', retryAfter: null }
 }
