@@ -6,7 +6,7 @@ import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
 import { loadIllustration } from '@/stories/common/illustration'
 
 import { whysScene } from '../common/scene'
-import { beatNumber, beats, whysAnnounce, whysValue, WHYS_MS } from './model'
+import { beatNumber, beats, holeCount, whysAnnounce, whysValue, WHYS_MS } from './model'
 import { ThreeWhys } from './three-whys'
 
 /** Last frame: the cheese, the question count and the three numbers side by side. */
@@ -14,14 +14,14 @@ function shareFrame(vm: ViewModel) {
   const w = whysValue(vm)
   const scene = whysScene(vm)
   if (!w) return storyFrame('three-whys', 3, scene, { kicker: null, hero: '' })
-  const spec = storyFrame('three-whys', 3, scene, {
+  // The cheese is the frame's art, with as many holes open as the story ended with.
+  return storyFrame('three-whys', 3, scene, {
     kicker: null,
     hero: formatNumber(w.questions),
     heroUnit: act3Copy.whyQuestionsUnit.text,
     support: beats(w).map((b) => `${beatNumber(b)} ${b.label}`),
+    illustration: { name: CHEESE, openHoles: holeCount(w) },
   })
-  // C6a's story frame loads and draws this illustration (decision 2026-12-05).
-  return { ...spec, data: { ...spec.data, illustration: CHEESE } }
 }
 
 export const threeWhysStory: StoryDefinition = {
