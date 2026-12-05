@@ -3,10 +3,10 @@ import type { StoryProps } from '@unwrapped/model'
 import { useRef } from 'react'
 
 import { CountUp, Reveal, Stagger } from '@/motion'
-import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { StoryStage, useTextDim } from '@/stories/common'
 import { stagger } from '@/styles/motion'
 
-import { DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
+import { ACT2_DIM, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
 import {
   isSolo,
   lineup42Text,
@@ -61,7 +61,12 @@ function OrbitLabel({
         x={x + (right ? 14 : -14)}
         y={y * FLATTEN + (y < 0 ? -10 : 40)}
         textAnchor={right ? 'start' : 'end'}
-        className="fill-cream text-4xl font-bold"
+        // The names sit on the lit planet, which 2.1 keeps bright: a navy halo behind the
+        // glyphs (stroke painted first) keeps them >= 4.5:1 without dimming the planet (V1-9).
+        className="fill-cream stroke-navy text-4xl font-bold"
+        strokeWidth={14}
+        strokeLinejoin="round"
+        paintOrder="stroke"
       >
         {children}
       </text>
@@ -78,7 +83,7 @@ export function AgentLineup(props: StoryProps) {
 function Lineup({ vm, active }: StoryProps) {
   const stage = useRef<HTMLDivElement>(null)
   const rect = usePlanetRect(stage, active)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z4])
+  useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z4])
   const l = lineupValue(vm)
   if (!l) return null
   const agents = orbitAgents(l)
@@ -167,12 +172,20 @@ function Lineup({ vm, active }: StoryProps) {
                   <circle key={k} cx={x} cy={y} r={7} className="fill-cream" />
                 ))}
               </Fade>
-              <OrbitLabel r={r} turn={LABEL_TURN[i]!} at={at + T21.orbitDraw / 2}>
-                {a.name}
-              </OrbitLabel>
             </g>
           )
         })}
+        {/* Names after every orbit, so no later orbit's dots are drawn over a name. */}
+        {agents.map((a, i) => (
+          <OrbitLabel
+            key={a.id}
+            r={RADII[i]!}
+            turn={LABEL_TURN[i]!}
+            at={orbitAt(i) + T21.orbitDraw / 2}
+          >
+            {a.name}
+          </OrbitLabel>
+        ))}
       </PlanetOverlay>
     </StoryStage>
   )

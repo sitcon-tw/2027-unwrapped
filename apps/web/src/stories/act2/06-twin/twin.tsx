@@ -5,12 +5,12 @@ import { m, useTransform } from 'motion/react'
 import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 
 import { Reveal, useLocalProgress } from '@/motion'
-import { Headline, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { Headline, StoryStage, useTextDim } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration } from '@/styles/motion'
 import { Button, Checkbox } from '@/ui'
 
-import { DrawnPath, Fade } from '../common'
+import { ACT2_DIM, DrawnPath, Fade } from '../common'
 import {
   canJoin,
   CITIES,
@@ -263,7 +263,7 @@ export function UniverseTwin(props: StoryProps) {
   useEffect(() => {
     finish.current = () => props.onInteractiveDone()
   })
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z3, ACT2_DIM.z4])
 
   const complete = () => {
     if (done.current) return
