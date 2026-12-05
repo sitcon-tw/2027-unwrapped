@@ -24,14 +24,14 @@ const leakScene = (vm: ViewModel) => act2Scene(vm, { nebula: 0.3, litRatio: 0.3 
 /**
  * Share frame: total, detail lines and the stamp, but never the two source
  * lines (storyboard: do not publish "I pasted a key myself"). The stamp goes
- * along as `illustration` for C6a's story frame to draw.
+ * along as the frame's illustration, which C6a's story template draws.
  */
 function shareFrame(vm: ViewModel) {
   const l = leakValue(vm)
   const scene = leakScene(vm)
   if (!l) return storyFrame('mostly-harmless', 2, scene, { kicker: null, hero: '' })
   const found = hasFindings(l)
-  const frame = storyFrame('mostly-harmless', 2, scene, {
+  return storyFrame('mostly-harmless', 2, scene, {
     kicker: act2Copy.leakLabel.text,
     hero: found ? formatNumber(l.total) : act2Copy.leakZero.text,
     heroUnit: found ? act2Copy.leakTotalUnit.text : null,
@@ -40,8 +40,8 @@ function shareFrame(vm: ViewModel) {
       ...(exampleLine(l) ? [exampleLine(l)!] : []),
     ],
     badge: stampText(l),
+    illustration: { name: stampIllustration(stampLevel(l)) },
   })
-  return { ...frame, data: { ...frame.data, illustration: stampIllustration(stampLevel(l)) } }
 }
 
 /** 2.4 Mostly Harmless?. Skipped with the Leak module off (or without agent data: 2.0 instead). */

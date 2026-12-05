@@ -3,7 +3,7 @@ import type { AngerReasonsVM, ViewModel } from '@unwrapped/model'
 
 import { angerText } from '@/cards/templates/labels'
 import { fill, percent } from '@/stories/common'
-import { duration, stagger } from '@/styles/motion'
+import { duration } from '@/styles/motion'
 
 import { spoken } from '../common'
 
@@ -43,14 +43,11 @@ export function quoteText(a: AngerReasonsVM): string {
   return top ? fill(act2Copy.angerQuote.text, { reason: top.text }) : ''
 }
 
-const graphemes = new Intl.Segmenter('zh-Hant-TW', { granularity: 'grapheme' })
-
-/** When the quote has fully entered (grapheme by grapheme), so the percentage can follow. */
-export function quoteEnd(a: AngerReasonsVM): number {
-  const n = [...graphemes.segment(quoteText(a))].length
-  const spread = Math.min(n * stagger.grapheme, stagger.graphemeLineMax)
-  return T22.quote + spread + duration.enter
-}
+/**
+ * When the quote has entered, so the percentage can follow. The quote enters
+ * whole, as the hero, through Headline (balanced lines, no orphaned 」).
+ */
+export const QUOTE_END = T22.quote + duration.enterHero
 
 /** "1 到 3 點，機率是白天的 3.2 倍"; null when the ring is not shown (ratio < 1.5). */
 export function peakText(a: AngerReasonsVM): string | null {

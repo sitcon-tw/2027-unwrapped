@@ -3,7 +3,7 @@ import type { StoryProps } from '@unwrapped/model'
 import type { ReactNode } from 'react'
 
 import { CountUp, countUpEnds, Reveal, Stagger } from '@/motion'
-import { formatNumber, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { formatNumber, Headline, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useIllustrationSvg } from '@/stories/common/illustration'
 import { stagger } from '@/styles/motion'
 
@@ -70,7 +70,9 @@ export function MostlyHarmless({ vm, active }: StoryProps) {
             </p>
           ) : (
             <Reveal at={T24.total} variant="hero" className="origin-left">
-              <p className="text-5xl font-black text-lavender">{act2Copy.leakZero.text}</p>
+              <Headline size="text-5xl" className="font-black text-lavender">
+                {act2Copy.leakZero.text}
+              </Headline>
             </Reveal>
           )}
           {found ? (
@@ -94,17 +96,12 @@ export function MostlyHarmless({ vm, active }: StoryProps) {
         </div>
       }
       z3={
-        <div className="relative flex flex-col gap-1 text-base">
+        <div className="relative flex flex-col gap-1 text-sm">
           <Stagger at={times.types} step={stagger.line} className="flex flex-col gap-0.5 pr-28">
             {rows.map((r) => (
               <Row key={r.label} label={r.label} value={formatNumber(r.count)} />
             ))}
           </Stagger>
-          {example ? (
-            <Reveal at={exampleAt} className="pr-28 text-sm text-cream-muted">
-              <p>{example}</p>
-            </Reveal>
-          ) : null}
           <Reveal
             at={T24.stamp}
             variant="hero"
@@ -131,17 +128,24 @@ export function MostlyHarmless({ vm, active }: StoryProps) {
         </div>
       }
       z4={
-        <Reveal at={T24.link} className="border-t border-dashed border-cream-line pt-1">
-          <a
-            href={ROTATE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-base font-bold text-celestial underline underline-offset-4 focus-ring"
-            tabIndex={active ? undefined : -1}
-          >
-            {act2Copy.leakRotateLink.text}
-          </a>
-        </Reveal>
+        <div className="flex flex-col border-t border-dashed border-cream-line">
+          {example ? (
+            <Reveal at={exampleAt} className="text-xs text-cream-muted">
+              <p>{example}</p>
+            </Reveal>
+          ) : null}
+          <Reveal at={T24.link}>
+            <a
+              href={ROTATE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center text-base font-bold text-celestial underline underline-offset-4 focus-ring"
+              tabIndex={active ? undefined : -1}
+            >
+              {act2Copy.leakRotateLink.text}
+            </a>
+          </Reveal>
+        </div>
       }
     />
   )

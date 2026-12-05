@@ -5,7 +5,7 @@ import { m, useTransform } from 'motion/react'
 import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 
 import { Reveal, useLocalProgress } from '@/motion'
-import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { Headline, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration } from '@/styles/motion'
 import { Button, Checkbox } from '@/ui'
@@ -27,7 +27,7 @@ import {
 const W = 900
 const H = 1600
 /** Where the bodies sit without a universe (lab freeze, tests): the scene's intended spots. */
-const FALLBACK = { you: [540, 896], twin: [279, 432] } as const
+const FALLBACK = { you: [540, 992], twin: [279, 688] } as const
 
 type Point = readonly [number, number]
 
@@ -90,8 +90,8 @@ function Invite({
     <m.div className="absolute inset-0" style={{ opacity }} data-twin-invite>
       <StoryStage
         z2={
-          <Reveal at={T26.invite} className="text-3xl font-black">
-            <p>{optinCopy.twinInvite.text}</p>
+          <Reveal at={T26.invite} className="font-black">
+            <Headline size="text-3xl">{optinCopy.twinInvite.text}</Headline>
           </Reveal>
         }
         z3={
@@ -221,18 +221,20 @@ function Matched({
           </text>
         </Fade>
       </svg>
-      <StoryStage
-        z3={
-          <Reveal at={giftAt} phase="reveal" className="flex flex-wrap items-baseline gap-3">
-            <span className="text-xl font-bold">{act2Copy.twinGift.text}</span>
-            {cmd ? (
-              <code className="rounded-full border border-lavender px-4 py-1 text-2xl font-black text-lavender">
-                {cmd}
-              </code>
-            ) : null}
-          </Reveal>
-        }
-      />
+      <div className="absolute inset-0">
+        <StoryStage
+          z3={
+            <Reveal at={giftAt} phase="reveal" className="flex flex-wrap items-baseline gap-3">
+              <span className="text-xl font-bold">{act2Copy.twinGift.text}</span>
+              {cmd ? (
+                <code className="rounded-full border border-lavender px-4 py-1 text-2xl font-black text-lavender">
+                  {cmd}
+                </code>
+              ) : null}
+            </Reveal>
+          }
+        />
+      </div>
     </>
   )
 }
@@ -261,15 +263,24 @@ export function UniverseTwin(props: StoryProps) {
     finish.current()
   }
 
-  // Already joined: nothing to ask. Re-check a waiting twin, then play the page through.
+  // Already joined: nothing to ask. Re-check a waiting twin while on screen.
+  useEffect(() => {
+    if (active && entry === 'waiting') void services.refreshTwin()
+  }, [active, entry, services])
+
+  // ...and play the page through. Not from a mount effect: the player loads
+  // this story (current key, clock) in its own effect, which runs after ours,
+  // and would drop the call. The first tick of this story's progress comes
+  // after that load, so answer then.
   useEffect(() => {
     if (!active || entry === 'invite') return
-    if (entry === 'waiting') void services.refreshTwin()
-    if (!done.current) {
-      done.current = true
-      finish.current()
-    }
-  }, [active, entry, services])
+    return props.progress.on('change', (p) => {
+      if (p > 0 && !done.current) {
+        done.current = true
+        finish.current()
+      }
+    })
+  }, [active, entry, props.progress])
 
   if (!t) return null
 
@@ -289,13 +300,15 @@ export function UniverseTwin(props: StoryProps) {
 
   return (
     <div ref={stage} className="relative h-full w-full" data-twin-view={result ?? 'invite'}>
-      <StoryStage
-        z1={
-          <Reveal at={T26.label} className="text-lg font-bold text-cream-muted">
-            <h2>{act2Copy.twinLabel.text}</h2>
-          </Reveal>
-        }
-      />
+      <div className="absolute inset-0">
+        <StoryStage
+          z1={
+            <Reveal at={T26.label} className="text-lg font-bold text-cream-muted">
+              <h2>{act2Copy.twinLabel.text}</h2>
+            </Reveal>
+          }
+        />
+      </div>
       {showInvite ? (
         <Invite
           active={active && !answered}
@@ -313,13 +326,15 @@ export function UniverseTwin(props: StoryProps) {
           >
             <LoneStar at={bodies.twin} />
           </svg>
-          <StoryStage
-            z3={
-              <Reveal at={T26.waiting} phase="reveal" className="text-2xl font-bold">
-                <p>{optinCopy.twinWaiting.text}</p>
-              </Reveal>
-            }
-          />
+          <div className="absolute inset-0">
+            <StoryStage
+              z3={
+                <Reveal at={T26.waiting} phase="reveal" className="text-2xl font-bold">
+                  <p>{optinCopy.twinWaiting.text}</p>
+                </Reveal>
+              }
+            />
+          </div>
         </>
       ) : null}
       {result === 'matched' && services.twin.status === 'matched' ? (

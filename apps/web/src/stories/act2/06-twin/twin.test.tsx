@@ -129,7 +129,8 @@ describe('2.6 universe twin: API (mocked services)', () => {
     const onInteractiveDone = vi.fn()
     const mock = mockServices({ twin: { status: 'waiting', id: 't1' } })
     const { services } = mock
-    const { rerenderWith } = renderStory(UniverseTwin, vm, {
+    const { rerenderWith, progress } = renderStory(UniverseTwin, vm, {
+      at: 0,
       active: false,
       interactive: true,
       services,
@@ -140,6 +141,11 @@ describe('2.6 universe twin: API (mocked services)', () => {
     expect(onInteractiveDone).not.toHaveBeenCalled()
     rerenderWith({ active: true })
     expect(mock.refreshTwin).toHaveBeenCalledTimes(1)
+    // Answered on the first tick of the clock, after the player has loaded the story.
+    expect(onInteractiveDone).not.toHaveBeenCalled()
+    act(() => progress.set(0.01))
+    expect(onInteractiveDone).toHaveBeenCalledTimes(1)
+    act(() => progress.set(0.2))
     expect(onInteractiveDone).toHaveBeenCalledTimes(1)
   })
 

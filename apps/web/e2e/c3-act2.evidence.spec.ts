@@ -185,17 +185,16 @@ test.describe('C3 evidence', () => {
       }
       await expect(player).toHaveAttribute('data-item', 'act-2')
       await expect(player).toHaveAttribute('data-item', 'agent-lineup', { timeout: 10_000 })
-      await expect(page.locator('[data-story-player]')).toContainText(/\S/)
-      // After 2.0 (5s) the player goes straight to act 3 (or ends when act 3 has no stories yet).
-      await expect(player).not.toHaveAttribute('data-item', 'agent-lineup', { timeout: 20_000 })
-      const next = await player.getAttribute('data-item').catch(() => null)
-      expect(next === null || next === 'act-3').toBe(true)
+      // Nothing else of act 2 plays: after 2.0 the player goes straight to act 3.
+      // Timeouts are generous: under recording load the player's clock (capped per
+      // frame) runs about 3x slower than the wall clock, so 5s of 2.0 can take 15s+.
+      await expect(player).toHaveAttribute('data-item', 'act-3', { timeout: 60_000 })
       await page.waitForTimeout(2000)
       await saveVideo(page, 'no-agent-act2')
     })
 
     test('act 2 under reduced motion', async ({ page }) => {
-      test.setTimeout(240_000)
+      test.setTimeout(360_000)
       mkdirSync(join(out, 'videos'), { recursive: true })
       await page.goto('/story?fixture=full&reduced=1&twin=matched')
       const player = page.locator('[data-story-player]')
@@ -205,9 +204,10 @@ test.describe('C3 evidence', () => {
         await page.keyboard.press('ArrowRight')
         await page.waitForTimeout(150)
       }
-      await expect(player).toHaveAttribute('data-item', 'agent-lineup', { timeout: 10_000 })
-      await expect(player).toHaveAttribute('data-item', 'universe-twin', { timeout: 90_000 })
-      await expect(player).not.toHaveAttribute('data-item', 'universe-twin', { timeout: 30_000 })
+      await expect(player).toHaveAttribute('data-item', 'agent-lineup', { timeout: 20_000 })
+      await expect(player).toHaveAttribute('data-item', 'universe-twin', { timeout: 180_000 })
+      // A matched twin plays through (no question) and the player moves on to act 3.
+      await expect(player).toHaveAttribute('data-item', 'act-3', { timeout: 60_000 })
       await saveVideo(page, 'full-act2-reduced')
     })
   })

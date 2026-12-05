@@ -61,7 +61,7 @@ export function PlanetOverlay({
   )
   if (!rect) {
     return (
-      <div className="pointer-events-none absolute top-56/100 left-60/100 aspect-square w-4/5 -translate-1/2">
+      <div className="pointer-events-none absolute top-62/100 left-60/100 aspect-square w-4/5 -translate-1/2">
         {svg}
       </div>
     )

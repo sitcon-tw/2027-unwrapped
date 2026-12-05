@@ -1,8 +1,8 @@
 import { act2Copy } from '@unwrapped/content/copy/act2'
 import type { StoryProps } from '@unwrapped/model'
 
-import { KineticText } from '@/motion'
-import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { Reveal } from '@/motion'
+import { Headline, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 
 import { T20 } from './model'
 
@@ -15,9 +15,11 @@ export function Solo({ active }: StoryProps) {
   return (
     <StoryStage
       z3={
-        <h2 className="text-4xl font-black">
-          <KineticText text={act2Copy.soloTitle.text} at={T20.sentence} granularity="grapheme" />
-        </h2>
+        <Reveal at={T20.sentence} variant="hero" className="origin-left">
+          <Headline as="h2" size="text-4xl" className="font-black">
+            {act2Copy.soloTitle.text}
+          </Headline>
+        </Reveal>
       }
     />
   )

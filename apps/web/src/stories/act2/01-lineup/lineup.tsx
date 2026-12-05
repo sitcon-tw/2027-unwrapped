@@ -78,7 +78,7 @@ export function AgentLineup(props: StoryProps) {
 function Lineup({ vm, active }: StoryProps) {
   const stage = useRef<HTMLDivElement>(null)
   const rect = usePlanetRect(stage, active)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z4])
   const l = lineupValue(vm)
   if (!l) return null
   const agents = orbitAgents(l)
@@ -97,34 +97,33 @@ function Lineup({ vm, active }: StoryProps) {
         </Reveal>
       }
       z2={
-        <p className="flex flex-col self-start" data-hero>
-          <Reveal
-            inline
-            at={T21.sessions}
-            variant="hero"
-            className="origin-left text-6xl font-black text-lavender"
-          >
-            <CountUp value={l.sessions} at={T21.sessions} />
-          </Reveal>
-          <Reveal inline at={times.count.label} className="text-xl font-bold">
-            {act2Copy.lineupSessionsUnit.text}
-          </Reveal>
-        </p>
-      }
-      z3={
-        <div className="flex items-start justify-between gap-4">
-          <Stagger at={times.models} className="flex flex-col items-start gap-2">
+        // Top-aligned: the orbits own the space below (around your planet in Z3).
+        <div className="flex h-full flex-col items-start justify-start gap-3" data-hero>
+          <p className="flex flex-col">
+            <Reveal
+              inline
+              at={T21.sessions}
+              variant="hero"
+              className="origin-left text-6xl font-black text-lavender"
+            >
+              <CountUp value={l.sessions} at={T21.sessions} />
+            </Reveal>
+            <Reveal inline at={times.count.label} className="text-xl font-bold">
+              {act2Copy.lineupSessionsUnit.text}
+            </Reveal>
+          </p>
+          <Stagger at={times.models} className="flex flex-wrap gap-2" inline>
             {models.map((name) => (
               <span
                 key={name}
-                className="rounded-full border border-lavender px-3 py-1 text-sm font-bold whitespace-nowrap"
+                className="inline-block rounded-full border border-lavender px-3 py-1 text-sm font-bold whitespace-nowrap"
               >
                 {name}
               </span>
             ))}
           </Stagger>
-          <Reveal at={times.words} className="flex flex-col items-end text-right">
-            <CountUp value={l.charsTyped} at={times.words} className="text-3xl font-black" />
+          <Reveal at={times.words} className="flex items-baseline gap-2">
+            <CountUp value={l.charsTyped} at={times.words} className="text-2xl font-black" />
             <span className="text-sm font-bold text-cream-muted">
               {act2Copy.lineupWordsUnit.text}
             </span>

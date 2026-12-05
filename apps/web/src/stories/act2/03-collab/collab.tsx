@@ -37,8 +37,9 @@ export function CollabStyles({ vm, active }: StoryProps) {
         </Reveal>
       }
       z2={
-        <div className="flex flex-col self-start" data-hero>
-          <p className="flex items-baseline gap-3">
+        // Top-aligned: the arcs own Z3 around your planet.
+        <div className="flex h-full flex-col items-start justify-start" data-hero>
+          <p className="flex flex-col">
             <span className="flex items-baseline font-black text-lavender">
               <Reveal inline at={T23.pct} variant="hero" className="origin-left text-6xl">
                 <CountUp value={pct} at={T23.pct} />
@@ -47,7 +48,7 @@ export function CollabStyles({ vm, active }: StoryProps) {
                 %
               </Reveal>
             </span>
-            <Reveal inline at={nameAt} className="text-3xl font-black">
+            <Reveal inline at={nameAt} className="text-4xl font-black">
               {typeName(c.top.code)}
             </Reveal>
           </p>
