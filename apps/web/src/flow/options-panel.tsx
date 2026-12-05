@@ -21,7 +21,12 @@ import {
 } from '@/ui'
 
 import { Details } from './details'
-import { LOCAL_MODULES, type LocalModule, type ModuleSelection, storyCount } from './modules'
+import {
+  effectiveSelection,
+  LOCAL_MODULES,
+  type LocalModule,
+  type ModuleSelection,
+} from './modules'
 import { isPlainEmail } from './prompt'
 import { addEmail, setEmail, setModule, useFlow } from './state'
 
@@ -61,9 +66,6 @@ const COPY: Record<LocalModule, { name: FlowKey; gives: FlowKey; reads: FlowKey;
     },
   }
 
-const fill = (text: string, key: string, value: string | number) =>
-  text.replace(`{${key}}`, String(value))
-
 export function OptionsPanel({
   modules,
   github,
@@ -75,21 +77,14 @@ export function OptionsPanel({
   /** The terminal path has no agent to label anything. */
   semanticUnavailable: boolean
 }) {
-  const effective = {
-    ...modules,
-    github,
-    semantic: modules.semantic && !semanticUnavailable,
-  }
+  const effective = effectiveSelection(modules, { github, semanticUnavailable })
   // The collector needs at least one module: the last one on cannot be switched off.
   const onCount = LOCAL_MODULES.filter((m) => effective[m]).length
   const [open, setOpen] = useState(false)
   return (
     <CollapsiblePrimitive.Root open={open} onOpenChange={setOpen} data-options>
-      <div data-legible className="-ml-5">
-        <CollapsiblePrimitive.Trigger
-          render={<Button variant="ghost" />}
-          data-options-toggle
-        >
+      <div data-legible>
+        <CollapsiblePrimitive.Trigger render={<Button variant="ghost" />} data-options-toggle>
           {flowCopy.optionsToggle.text}
           <span
             aria-hidden="true"
@@ -119,15 +114,6 @@ export function OptionsPanel({
               </li>
             ))}
           </ul>
-          <p
-            data-legible
-            role="status"
-            aria-live="polite"
-            data-story-count
-            className="pt-3 text-sm text-cream-muted tabular-nums"
-          >
-            {fill(flowCopy.modulesStoryCount.text, 'count', storyCount(effective))}
-          </p>
         </div>
       </CollapsiblePanel>
     </CollapsiblePrimitive.Root>
@@ -205,7 +191,7 @@ function ExtraEmails() {
           </Field>
         )
       })}
-      <div data-legible className="-ml-5">
+      <div data-legible>
         <Button variant="ghost" onClick={addEmail}>
           <PlusIcon />
           {flowCopy.emailAdd.text}

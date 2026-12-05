@@ -11,6 +11,7 @@ import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/ui'
 import { useUniverse } from '@/universe/host'
 
 import { type DataGroup, dataGroups, type FieldValue, rawView, verdictAgentName } from './data-view'
+import { StepBar } from './flow-steps'
 import { dataScene, fallInScene } from './scenes'
 import { flowStore } from './state'
 import { Enter, useFlowScene, usePageExit } from './ui'
@@ -76,7 +77,7 @@ export function DataStep() {
               </Enter>
             )}
 
-            <div className="mt-6 flex flex-col gap-6 pb-28">
+            <div className="mt-6 flex flex-col gap-6">
               {groups.map((group, i) => (
                 <Enter key={group.module} as="section" at={200 + i * 60}>
                   <GroupView group={group} />
@@ -87,7 +88,7 @@ export function DataStep() {
                   <CollapsibleTrigger>{flowCopy.dataRaw.text}</CollapsibleTrigger>
                   <CollapsiblePanel>
                     <pre
-                      className="max-h-80 overflow-auto rounded-md border border-cream-line bg-navy-deep p-3 text-xs break-all whitespace-pre-wrap"
+                      className="max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-3 text-xs break-all whitespace-pre-wrap"
                       data-raw
                       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                       tabIndex={0}
@@ -101,14 +102,12 @@ export function DataStep() {
               </Enter>
             </div>
 
-            <Enter
-              at={400}
-              className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil pt-3 px-safe-7 pb-safe-6"
-            >
-              <Button variant="accent" size="lg" onClick={start} data-legible>
+            <div className="flex-1" />
+            <StepBar at={400}>
+              <Button variant="accent" size="lg" onClick={start}>
                 {flowCopy.dataStart.text}
               </Button>
-            </Enter>
+            </StepBar>
           </div>
         )}
       </Presence>

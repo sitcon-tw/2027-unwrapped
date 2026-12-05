@@ -16,8 +16,9 @@ import {
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
 import { AgentLogo, ClipboardIcon, HourglassIcon, LockIcon } from './flow-icons'
-import { FlowActions, FlowSteps } from './flow-steps'
+import { FlowSteps, StepBar } from './flow-steps'
 import { commandLogin, useConfirmed, useIdentity } from './identity'
+import { effectiveSelection, storyCount } from './modules'
 import { OptionsPanel } from './options-panel'
 import { buildPrompt, buildPromptLines, COLLECTOR_NAME, lineSegments } from './prompt'
 import { promptScene } from './scenes'
@@ -94,6 +95,12 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
     [agent, modules, nonce, github, extras],
   )
   const lines = useMemo(() => buildPromptLines(input), [input])
+  const stories = storyCount(
+    effectiveSelection(modules, {
+      github: confirmed !== null,
+      semanticUnavailable: agent === 'terminal',
+    }),
+  )
   const text = useMemo(() => buildPrompt(input), [input])
   const copied = copiedText === text
 
@@ -144,18 +151,21 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
 
       <div className="flex-1" />
 
-      <Enter at={480}>
-        <FlowActions>
-          <Button variant="secondary" size="lg" onClick={onBack}>
-            {flowCopy.back.text}
-          </Button>
-          <div className="grid flex-1">
-            <Button variant="accent" size="lg" onClick={onDone}>
-              {flowCopy.promptDone.text}
-            </Button>
-          </div>
-        </FlowActions>
-      </Enter>
+      <StepBar
+        at={480}
+        aside={
+          <p role="status" aria-live="polite" data-story-count>
+            {fill(flowCopy.modulesStoryCount.text, 'count', String(stories))}
+          </p>
+        }
+      >
+        <Button variant="secondary" size="lg" onClick={onBack}>
+          {flowCopy.back.text}
+        </Button>
+        <Button variant="accent" size="lg" onClick={onDone}>
+          {flowCopy.promptDone.text}
+        </Button>
+      </StepBar>
     </div>
   )
 }
@@ -234,11 +244,11 @@ function StepItem({
   return (
     <li data-legible className="relative flex gap-4">
       {!last && (
-        <span aria-hidden="true" className="absolute top-11 -bottom-4 left-5 w-px bg-cream-line" />
+        <span aria-hidden="true" className="absolute top-11 -bottom-4 left-5 w-px bg-hairline" />
       )}
       <span
         aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-cream-line bg-navy text-cream [&_svg]:size-5"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-ink text-cream [&_svg]:size-5"
       >
         {icon}
       </span>
@@ -285,7 +295,7 @@ function CopyButton({ copied, onCopy }: { copied: boolean; onCopy: () => void })
       onClick={onCopy}
       data-copy
       data-copied={copied || undefined}
-      className="flex min-h-16 w-full motion-press cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-orbit bg-navy-deep px-5 text-lg font-bold text-cream focus-ring motion-state hover:border-celestial data-copied:border-celestial [&_svg]:size-6 [&_svg]:text-celestial"
+      className="flex min-h-16 w-full motion-press cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-orbit bg-surface px-5 text-lg font-bold text-cream focus-ring motion-state hover:border-celestial data-copied:border-celestial [&_svg]:size-6 [&_svg]:text-celestial"
     >
       {copied ? <CheckIcon /> : <ClipboardIcon />}
       {flowCopy.promptCopy.text}
@@ -305,7 +315,7 @@ function PromptBlock({ lines }: { lines: string[] }) {
       data-legible
       role="region"
       aria-label={flowCopy.promptShow.text}
-      className="max-h-80 overflow-auto rounded-md border border-cream-line bg-navy-deep p-4 text-sm font-medium text-cream"
+      className="max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-4 text-sm font-medium text-cream"
       // Keyboard users must be able to scroll a long prompt.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}

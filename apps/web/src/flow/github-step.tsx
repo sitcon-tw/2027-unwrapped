@@ -11,7 +11,7 @@ import { countUpTransition } from '@/styles/motion'
 import { Button, Field, FieldDescription, Input } from '@/ui'
 
 import { Details } from './details'
-import { FlowActions, FlowSteps } from './flow-steps'
+import { FlowSteps, StepBar } from './flow-steps'
 import {
   canContinue,
   identityStore,
@@ -83,23 +83,14 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
 
       <div className="flex-1" />
 
-      <Enter at={400}>
-        <FlowActions>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={() => setNoGithub(!noGithub)}
-            data-no-github
-          >
-            {noGithub ? flowCopy.haveGithub.text : flowCopy.noGithub.text}
-          </Button>
-          <div className="grid flex-1">
-            <Button variant="accent" size="lg" disabled={!ready} onClick={submit}>
-              {flowCopy.next.text}
-            </Button>
-          </div>
-        </FlowActions>
-      </Enter>
+      <StepBar at={400}>
+        <Button variant="secondary" size="lg" onClick={() => setNoGithub(!noGithub)} data-no-github>
+          {noGithub ? flowCopy.haveGithub.text : flowCopy.noGithub.text}
+        </Button>
+        <Button variant="accent" size="lg" disabled={!ready} onClick={submit}>
+          {flowCopy.next.text}
+        </Button>
+      </StepBar>
     </div>
   )
 }
@@ -143,7 +134,7 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
             inputMode="text"
             maxLength={64}
             data-github-login
-            className="min-h-12 w-full min-w-0 rounded-md border border-cream-line bg-cream-wash py-2 pr-4 pl-9 text-base text-cream focus-ring motion-state placeholder:text-cream-faint hover:border-cream-muted focus-visible:border-celestial data-invalid:border-signal"
+            className="min-h-12 w-full min-w-0 rounded-md border border-hairline bg-surface py-2 pr-4 pl-9 text-base text-cream focus-ring motion-state placeholder:text-cream-faint hover:border-cream-muted focus-visible:border-celestial data-invalid:border-signal"
           />
         </div>
         <FieldDescription>
@@ -179,7 +170,7 @@ function ConfirmCard({ snapshot, onNotYou }: { snapshot: GitHubSnapshot; onNotYo
       data-legible
       data-confirm-card
       aria-label={snapshot.login}
-      className="flex flex-col gap-4 rounded-lg border border-cream-line bg-navy-deep p-4"
+      className="flex flex-col gap-4 rounded-lg border border-hairline bg-surface p-4"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
     >
@@ -192,12 +183,12 @@ function ConfirmCard({ snapshot, onNotYou }: { snapshot: GitHubSnapshot; onNotYo
             height={56}
             referrerPolicy="no-referrer"
             onError={() => setAvatarFailed(true)}
-            className="size-14 shrink-0 rounded-full border border-cream-line bg-navy"
+            className="size-14 shrink-0 rounded-full border border-hairline bg-ink"
           />
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-full border border-cream-line bg-navy text-2xl font-black text-cream uppercase"
+            className="flex size-14 shrink-0 items-center justify-center rounded-full border border-hairline bg-ink text-2xl font-black text-cream uppercase"
           >
             {snapshot.login.slice(0, 1)}
           </span>

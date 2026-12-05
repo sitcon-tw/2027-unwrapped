@@ -1,10 +1,13 @@
-// F3 agent picker: one tile per agent, a monochrome mark (or neutral glyph) over its name.
-// A radio group: Tab lands on the picked tile (or the first), arrow keys move and pick, as in
-// any native radio set. The marks only show compatibility (assets/agents/README.md).
+// F3 agent picker: one chip per agent, a monochrome mark (or neutral glyph) beside its name.
+// Optional and light: one row that scrolls sideways on a phone (the cut-off chip at the edge
+// says there is more) and wraps on a wider screen, so the copy button below stays in the first
+// screen. A radio group: Tab lands on the picked chip (or the first), arrow keys move and pick,
+// as in any native radio set. The marks only show compatibility (assets/agents/README.md).
 
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { flowCopy } from '@unwrapped/content/copy/flow'
+import { useEffect, useRef } from 'react'
 
 import { AGENTS, type AgentId, isAgentId } from './agents'
 import { AgentLogo } from './flow-icons'
@@ -30,15 +33,25 @@ export function AgentPicker({
   /** Id of the visible question that names the group. */
   labelledBy: string
 }) {
+  const row = useRef<HTMLDivElement>(null)
+  // A pick kept from earlier in the session may sit past the edge: bring it into the row, once.
+  useEffect(() => {
+    const el = row.current
+    const picked = el?.querySelector<HTMLElement>('[data-checked]')
+    if (!el || !picked || el.scrollWidth <= el.clientWidth) return
+    el.scrollLeft = picked.offsetLeft - (el.clientWidth - picked.offsetWidth) / 2
+  }, [])
   return (
     <RadioGroup
+      ref={row}
       aria-labelledby={labelledBy}
       value={value}
       onValueChange={(next) => {
         if (isAgentId(next)) onChange(next)
       }}
       data-agent-picker
-      className="grid grid-cols-4 gap-2"
+      // The 4 px inset keeps the focus ring inside the scrolling row.
+      className="relative -m-1 flex gap-2 overflow-x-auto p-1 sm:flex-wrap"
     >
       {AGENTS.map((agent) => (
         <Radio.Root
@@ -46,13 +59,13 @@ export function AgentPicker({
           value={agent}
           data-agent={agent}
           data-legible
-          className="group flex min-h-20 motion-press cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-1 py-2 text-center focus-ring motion-state hover:border-cream-muted data-checked:border-celestial data-checked:bg-celestial-wash"
+          className="group flex min-h-11 shrink-0 motion-press cursor-pointer items-center gap-2 rounded-full border border-hairline bg-surface pr-4 pl-3 focus-ring motion-state hover:border-cream-muted data-checked:border-celestial data-checked:bg-celestial-wash"
         >
           <AgentLogo
             agent={agent}
-            className="size-7 text-cream-muted motion-state group-data-checked:text-cream"
+            className="size-5 shrink-0 text-cream-muted motion-state group-data-checked:text-cream"
           />
-          <span className="text-xs leading-tight font-bold text-cream-muted group-data-checked:text-cream">
+          <span className="text-sm font-bold whitespace-nowrap text-cream-muted group-data-checked:text-cream">
             {AGENT_NAME[agent]}
           </span>
         </Radio.Root>

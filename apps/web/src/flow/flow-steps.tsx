@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { CheckIcon, cn } from '@/ui'
 
 import { AtIcon, GiftIcon, LaptopIcon, LockIcon } from './flow-icons'
+import { ActionBar, Enter } from './ui'
 
 type Step = 1 | 2 | 3
 type Variant = 'compact' | 'home'
@@ -110,14 +111,22 @@ function PrivacyNote() {
 }
 
 /**
- * The step's actions, inline at the end of the content until U1a's ActionBar lands. The aside
- * (e.g. the story count) takes its own line, so it can never run into the buttons.
+ * The step's bottom bar: U1a's ActionBar, entering at its storyboard time. The Enter wrapper is
+ * the sticky box (an ActionBar nested in a wrapper of its own height could not stick), so the bar
+ * still sits at the foot of the screen on a long step and at the foot of the column on a short one.
  */
-export function FlowActions({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
+export function StepBar({
+  at,
+  aside,
+  children,
+}: {
+  at: number
+  aside?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <div data-legible className="mt-8 flex flex-col gap-2 pb-2">
-      {aside}
-      <div className="flex items-center gap-3">{children}</div>
-    </div>
+    <Enter at={at} className="sticky bottom-0 z-10">
+      <ActionBar aside={aside}>{children}</ActionBar>
+    </Enter>
   )
 }
