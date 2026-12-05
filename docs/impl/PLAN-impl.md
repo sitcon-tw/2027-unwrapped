@@ -22,7 +22,7 @@
 
 - 不設上線日期，依品質與相依順序推進。
 - 資料庫用 PostgreSQL。
-- 前端放在 sitcon.org 的子路徑，base path 可設定。
+- 前端放在獨立子網域（2026-12-05 改；原本是 sitcon.org 子路徑），base path 仍可設定。
 - 介面只做 zh-TW。
 
 ---

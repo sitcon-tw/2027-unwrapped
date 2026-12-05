@@ -192,3 +192,13 @@
   - **小偏差**：V1 認為合理的位置差異，在 storyboard 追認。
   - **按鈕顏色**：分享卡片與加入配對不是 SITCON 的行動呼籲，改用 accent（P2）。
   - **其他**：首頁字標在 375/393 寬會被切（P2）；2.4 的「安全」那句只在 onlyExampleKeys 時出現（P2）；2.0、2.1、2.5、2.6 的文字底下加強調暗（P2）。
+
+## 2026-12-05 使用者決定（醒來後）
+
+- **GTM**：確認 app 預設不載入 GTM，成效量測全部走第一方計數器。
+- **部署網域**：前端改用獨立子網域（例如 unwrapped.sitcon.org），`VITE_BASE_PATH=/`。原本 sitcon.org 共用 origin 的風險因此從根本消失；程式裡的防護仍然保留。
+- **聯絡信箱**：`contact@sitcon.org`。**索票網址**：暫時用 `https://sitcon.org/2027/`，部署時可以改 `config.json`。
+- **校準（G3）**：用合成資料完成，不招募志願者。D1 的工具會調整合成資料，讓它更貼近真實分布（長尾，並以本機唯一的真實樣本作為錨點），然後套用 patch。
+- **npm 發佈**：GitHub CI 是主要的發佈方式。推 `collector-v*` tag 就自動發佈：npm trusted publishing（OIDC），prerelease 發到 `next`、stable 發到 `latest`。
+- **API 部署**：SITCON 自己的 VPS，用 Docker compose 跑 api、Postgres 與 Caddy（TLS），並設定備份；GitHub Actions 透過 SSH 部署，需要手動核准。
+- **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
