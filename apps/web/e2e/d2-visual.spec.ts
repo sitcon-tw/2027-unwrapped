@@ -1,7 +1,10 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { flowCopy as c } from '@unwrapped/content/copy/flow'
+
 import type { CardTemplatesHandle } from '../src/routes/cards/lab/harness'
 import { advance, freezeClock } from './helpers/clock'
+import { mockLookup } from './helpers/lookup'
 
 /*
  * D2 visual regression, iPhone 15 (WebKit) only so the baselines stay one set:
@@ -10,7 +13,8 @@ import { advance, freezeClock } from './helpers/clock'
  *   with the page clock installed and never run past settling, so the universe is the same
  *   frame every time;
  * - every share card exported as a PNG through the C6a templates, full fixture and the
- *   quiz edition, 9:16.
+ *   quiz edition, 9:16;
+ * - home and each entry step (U1a's quiet mask, U2a's steps) on the same still clock.
  *
  * Baselines live next to this file (d2-visual.spec.ts-snapshots/). After an intended visual
  * change: scripts/heavy.sh pnpm --filter web exec playwright test d2-visual --workers=1
@@ -91,4 +95,57 @@ test('every card exported as PNG', async ({ page }) => {
       expect(png).toMatchSnapshot(`card-${role}-${id}-9x16.png`, { maxDiffPixelRatio: 0.002 })
     }
   }
+})
+
+/** Run the still page clock until enter animations and fonts have settled. */
+async function settleStill(page: Page) {
+  await advance(page, 2500)
+  await page.evaluate(() => document.fonts.ready)
+  await advance(page, 100)
+}
+
+test('home and the entry steps', async ({ page }) => {
+  test.setTimeout(300_000)
+  await mockLookup(page, 'ok')
+  await freezeClock(page)
+  const shot = (name: string) =>
+    expect(page).toHaveScreenshot(`route-${name}.png`, {
+      animations: 'disabled',
+      caret: 'hide',
+      // The prompt carries a fresh nonce on every visit.
+      mask: [page.locator('[data-prompt]')],
+      maxDiffPixelRatio: 0.01,
+    })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeAttached()
+  await settleStill(page)
+  await shot('home')
+
+  await page.goto('/start')
+  const field = page.getByRole('textbox', { name: c.githubTitle.text })
+  await expect(field).toBeVisible()
+  await settleStill(page)
+  await shot('start-github')
+
+  await field.fill('octo-cat')
+  const card = page.locator('[data-confirm-card]')
+  // The lookup waits for typing to pause; only the page clock moves it.
+  for (let i = 0; i < 40 && !(await card.isVisible()); i++) await advance(page, 100)
+  await expect(card).toBeVisible()
+  await expect(card.locator('img')).toBeVisible()
+  await settleStill(page)
+  await shot('start-github-confirmed')
+
+  await page.getByRole('button', { name: c.next.text, exact: true }).click()
+  await advance(page, 200)
+  await expect(page.locator('[data-step="prompt"]')).toBeVisible()
+  await settleStill(page)
+  await shot('start-prompt')
+
+  await page.getByRole('button', { name: c.promptDone.text }).click()
+  await advance(page, 200)
+  await expect(page.locator('[data-step="paste"]')).toBeVisible()
+  await settleStill(page)
+  await shot('start-paste')
 })
