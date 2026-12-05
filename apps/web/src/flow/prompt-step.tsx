@@ -183,11 +183,17 @@ function AgentSteps({
           <span>{terminal ? flowCopy.promptPasteTerminal.text : flowCopy.promptPaste.text}</span>
           {terminal && <PromptBlock lines={lines} />}
           <CopyButton copied={copied} onCopy={onCopy} />
-          <Swap id={agent} className="text-sm font-medium text-celestial" data-agent-hint>
+          <Swap
+            id={agent}
+            className="text-sm font-medium text-pretty text-celestial"
+            data-agent-hint
+          >
             {HINT[agent]}
           </Swap>
           {dropsSemantic && (
-            <p className="text-sm font-medium text-cream-muted">{flowCopy.promptNoSemantic.text}</p>
+            <p className="text-sm font-medium text-pretty text-cream-muted">
+              {flowCopy.promptNoSemantic.text}
+            </p>
           )}
         </StepItem>
         <StepItem icon={<HourglassIcon />} last>
@@ -196,7 +202,7 @@ function AgentSteps({
       </ol>
 
       <div data-legible className="flex flex-col gap-1">
-        <p className="flex items-start gap-2 text-sm text-cream-muted">
+        <p className="flex items-start gap-2 text-sm text-pretty text-cream-muted">
           <LockIcon className="mt-0.5 size-4 shrink-0 text-celestial" />
           <span>{fill(flowCopy.promptSummary.text, 'tool', COLLECTOR_NAME)}</span>
         </p>
@@ -234,7 +240,7 @@ function StepItem({
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-2 text-base font-bold text-cream">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-2 text-base font-bold text-pretty text-cream">
         {children}
       </div>
     </li>
