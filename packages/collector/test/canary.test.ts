@@ -5,9 +5,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { decodeSync } from '@unwrapped/codec/node'
+import { decodeSync, type Payload } from '@unwrapped/codec/node'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { freeTextViolations } from './payload-text'
 import { runFixture, type FixtureRun } from './run-fixture'
 
 const CANARIES = [
@@ -77,36 +78,34 @@ describe('canaries never leave the machine', () => {
     }
   })
 
-  // Shell names used 3+ times that would otherwise be stored as text (fixture .zsh_history).
+  // Custom command names used 3+ times (fixture .zsh_history), including ones that look like an
+  // account, a host, an email local part, a repo or an id. Command names are dictionary-only.
   it.each([
-    ['OS user name (case-insensitive)', 'CANARYACCT-bk'],
-    ['hostname', 'canary-laptopx'],
-    ['email local part', 'dev-tools'],
-    ['repo name', 'hidden-repo-cli'],
-    ['hex id', 'deadbeefcafe'],
-    ['hex run inside a name', 'abcdefab-tool'],
-  ])('shell name with %s is not stored as text', (_, name) => {
+    'hermes',
+    'dps',
+    'CANARYACCT-bk',
+    'canary-laptopx',
+    'dev-tools',
+    'hidden-repo-cli',
+    'deadbeefcafe',
+    'abcdefab-tool',
+  ])('custom command %s is not stored as text', (name) => {
     if (!run.result.ok) throw new Error()
-    expect(decodedJson.toLowerCase()).not.toContain(name.toLowerCase())
+    expect(decodedJson.toLowerCase()).not.toContain(`"${name.toLowerCase()}"`)
     expect(run.result.framed).not.toContain(name)
   })
 
-  it('anonymized shell names still count in totals', () => {
+  it('unknown commands still count in the totals (anonymous other)', () => {
     const shell = (JSON.parse(decodedJson) as Record<string, Record<string, unknown>>)['3']!
-    // 39 ordinary commands + 6 identity canaries x 3 uses.
+    // 39 ordinary commands + 6 custom canaries x 3 uses.
     expect(shell['0']).toBe(57)
     expect(shell['7']).toBe(25)
+    const listed = (shell['1'] as [number, number][]).reduce((a, [, n]) => a + n, 0)
+    expect(57 - listed).toBeGreaterThanOrEqual(4 + 3 + 18) // hermes, dps, canaries at least
   })
 
-  it('every string in the payload is a version or a plain command name', () => {
-    const strings: string[] = []
-    const walk = (v: unknown) => {
-      if (typeof v === 'string') strings.push(v)
-      else if (Array.isArray(v)) v.forEach(walk)
-      else if (v && typeof v === 'object') Object.values(v).forEach(walk)
-    }
-    walk(JSON.parse(decodedJson))
-    for (const s of strings) expect(s).toMatch(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,23}$/)
+  it('no free text: only the version, vocabulary typos and verdicts are strings', () => {
+    expect(freeTextViolations(JSON.parse(decodedJson) as Payload)).toEqual([])
   })
 
   it('forbidden fields and subagent prompts never reach the in-memory message list', () => {

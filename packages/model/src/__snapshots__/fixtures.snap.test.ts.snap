@@ -870,7 +870,7 @@ exports[`fixture snapshots > full 1`] = `
           "name": "make",
         },
       ],
-      "scored": 24,
+      "scored": 25,
     },
   },
   "three-whys": {
@@ -2387,7 +2387,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "name": "make",
         },
       ],
-      "scored": 24,
+      "scored": 25,
     },
   },
   "three-whys": {
