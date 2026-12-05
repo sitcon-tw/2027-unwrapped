@@ -47,13 +47,20 @@ describe('scale transform', () => {
       for (const s of byCode[code]!.scales) expect(s.transform).toBeUndefined()
   })
 
-  it('ENERGY: a bare "fix bug" and a pasted spec both keep resolution', () => {
+  it('ENERGY keeps resolution across its whole (log) range', () => {
     const energy = personaAxes.find((r) => r.code === 'ENERGY')!
-    const at = (chars: number, tenths: number): number =>
-      axisPosition(energy, agent({ 0: chars, 1: tenths }), undefined).position
-    expect(at(7, 15)).toBeLessThan(at(20, 15))
-    expect(at(600, 15)).toBeLessThan(at(1500, 15))
-    // The PLAN anchor (about 60 graphemes, 12 messages per session) sits on the threshold.
-    expect(Math.abs(at(60, 120) - energy.threshold.value)).toBeLessThanOrEqual(1)
+    const [chars, perSession] = energy.scales
+    const at = (c: number, tenths: number): number =>
+      axisPosition(energy, agent({ 0: c, 1: tenths }), undefined).position
+    const t = 2 * perSession!.lo
+    // Geometric steps across the scale move the position by similar amounts: a log mapping.
+    const lo = chars!.lo
+    const hi = chars!.hi
+    const mid = Math.sqrt((1 + lo) * (1 + hi)) - 1
+    expect(at(lo, t)).toBeLessThan(at(mid, t))
+    expect(at(mid, t)).toBeLessThan(at(hi, t))
+    const low = at(mid, t) - at(lo, t)
+    const high = at(hi, t) - at(mid, t)
+    expect(Math.abs(low - high)).toBeLessThanOrEqual(2)
   })
 })

@@ -35,7 +35,17 @@ tools/calibrate/calibrate.sh run \
 
 產出 `docs/calibration/report.md`、`calibration.ts.patch`、`mbti.json.patch`（八個輸入的 scale 兩端 lo／hi 與四個門檻）。真人樣本達到 30 份，patch 就改從真人資料計算，並把門檻標成定案（`provisional: false`）；不到 30 份，patch 來自對照資料，所有數值都標為暫定。對照資料的產生方式見 [`tools/calibrate/README.md`](../../tools/calibrate/README.md)。
 
-G3（2026-12-05）決定先不套用：一份真人樣本不算校準，合成資料只是重複我們自己的假設，所以暫定常數維持到有真人試玩樣本為止。有了樣本就重跑，新的 patch 通過審查後，在 repo 根目錄執行 `git apply docs/calibration/*.patch`，再更新受影響的測試：`packages/model` 的 fixture snapshot，以及 `celebrity.test.ts` 裡假設 μ = 2.3（200 commits 時 z ≈ 0）的那一條。
+G3（2026-12-05，使用者決定）：用合成資料校準，不招募志願者。工具先依原型、長尾分布與相關性產生 3000 位合成使用者（seed 2027），校準後的常數已經套用到 `calibration.ts` 與 `mbti.json`，另用 3000 位（seed 2028）做保留驗證；細節見 [`report.md`](report.md)。重跑指令：
+
+```sh
+tools/calibrate/calibrate.sh synth --out evidence/D1/samples/synthetic3000 --n 3000 --seed 2027
+tools/calibrate/calibrate.sh synth --out evidence/D1/samples/holdout3000 --n 3000 --seed 2028
+tools/calibrate/calibrate.sh run --real evidence/D1/samples/real \
+  --control evidence/D1/samples/synthetic3000 --holdout evidence/D1/samples/holdout3000 \
+  --mode synthetic --private-report evidence/D1/report-real.md
+```
+
+這個試玩流程保留給之後的真人校準：收到 30 份以上真人字串後，拿掉 `--mode synthetic`、用 `--real` 重跑，審過 patch 再 `git apply docs/calibration/*.patch`。測試大多已改成從 model 推導期望值，通常只需要更新 `packages/model` 的 fixture snapshot。
 
 ## 4. 發布到 npm `next` tag（需要使用者同意，本任務不執行）
 

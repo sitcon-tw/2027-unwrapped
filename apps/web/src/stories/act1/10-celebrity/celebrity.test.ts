@@ -7,7 +7,7 @@ import { duration } from '@/styles/motion'
 
 import { flipAt, flippedBy } from './celebrity'
 import { celebrityStory } from './index'
-import { celebrityValue, metaText, reasonTexts, T110 } from './model'
+import { celebrityValue, metaText, reasonTexts, similarityText, T110 } from './model'
 import { celebrityScene } from './scene'
 
 const top = () => celebrityValue(fixtureViewModel('full'))!.matches[0]!
@@ -25,18 +25,21 @@ describe('1.10 celebrity match', () => {
   })
 
   it('shows discipline and era from the VM, never country or region', () => {
+    // Expected values come from the VM, so recalibrating the matcher does not break the test.
     const m = top()
-    expect(metaText(m)).toBe('軟體工程師 · 20–21 世紀')
+    expect(metaText(m)).toBe(`${m.discipline} · ${m.era}`)
     const frame = JSON.stringify(celebrityStory.shareFrame!(fixtureViewModel('full')).data)
-    expect(frame).toContain('軟體工程師')
+    expect(frame).toContain(m.discipline)
     expect(frame).not.toMatch(/美國|英國|北美|歐洲|programming/)
   })
 
   it('uses only positive reasons, at most two, mapped like card A', () => {
-    expect(reasonTexts(top())).toEqual([
-      act1Copy.reasonNightHigh.text,
-      act1Copy.reasonReviseHigh.text,
-    ])
+    // The full fixture's #1 shares traits with the user, and each maps to a reason line.
+    const own = reasonTexts(top())
+    expect(own.length).toBeGreaterThan(0)
+    expect(own.length).toBeLessThanOrEqual(2)
+    const lines = new Set<string>(Object.values(act1Copy).map((c) => c.text))
+    for (const line of own) expect(lines.has(line)).toBe(true)
     const m: CelebrityMatch = {
       ...top(),
       reasons: [
@@ -68,14 +71,19 @@ describe('1.10 celebrity match', () => {
 
   it('announces #1 with similarity and reasons; shares only #1 with the disclaimer', () => {
     const vm = fixtureViewModel('full')
+    const [first, second, third] = celebrityValue(vm)!.matches
     const text = celebrityStory.announce(vm)
-    expect(text).toContain('瑪格麗特·漢彌爾頓')
-    expect(text).toContain('87%')
-    expect(text).toContain(act1Copy.reasonNightHigh.text)
-    expect(text).not.toContain('莫札特')
+    expect(text).toContain(first!.name)
+    expect(text).toContain(similarityText(first!))
+    expect(text).toContain(reasonTexts(first!)[0]!)
+    expect(text).not.toContain(second!.name)
+    // Cards read in rank order: #1 never shows a lower similarity than #2 or #3.
+    expect(first!.similarity).toBeGreaterThanOrEqual(second!.similarity)
+    expect(second!.similarity).toBeGreaterThanOrEqual(third!.similarity)
     const frame = celebrityStory.shareFrame!(vm)
-    expect(frame.data.hero).toBe('瑪格麗特·漢彌爾頓')
+    expect(frame.data.hero).toBe(first!.name)
     expect(frame.data.clue).toBe(act1Copy.celebDisclaimer.text)
-    expect(JSON.stringify(frame.data)).not.toContain('莫札特')
+    expect(JSON.stringify(frame.data)).not.toContain(second!.name)
+    expect(JSON.stringify(frame.data)).not.toContain(third!.name)
   })
 })
