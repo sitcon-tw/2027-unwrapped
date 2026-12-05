@@ -118,7 +118,11 @@ function flushCompose(): void {
 const q8 = (n: number) => Math.round(n / 8) * 8
 
 function measureFrame(main: HTMLElement, kind: Composition['kind']): FrameLayout {
-  const viewport = { width: q8(window.innerWidth), height: q8(window.innerHeight) }
+  // The canvas spans the layout viewport: without a classic scrollbar (clientWidth), not innerWidth.
+  const viewport = {
+    width: q8(document.documentElement.clientWidth || window.innerWidth),
+    height: q8(window.innerHeight),
+  }
   const r = main.getBoundingClientRect()
   const cs = getComputedStyle(main)
   const column: Column = {

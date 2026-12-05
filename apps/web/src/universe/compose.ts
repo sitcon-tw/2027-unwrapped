@@ -95,7 +95,8 @@ function calm(scene: UniverseScene, column: Column | null, vp: Viewport): Univer
   const side = column ? Math.min(column.left, vp.width - column.right) : 0
   if (column && side >= Math.max(SIDE_MIN, vp.width * 0.22)) {
     // Desktop: out to the side, in the wider margin, a little below the middle.
-    const right = vp.width - column.right >= column.left
+    // The right margin unless the left one is clearly wider (a scrollbar is not "clearly").
+    const right = vp.width - column.right >= column.left - 24
     const sx = right ? column.right + side / 2 : column.left - side / 2
     return placeCore(quiet, core, sx, vp.height * 0.6, zoom, vp)
   }
