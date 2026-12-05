@@ -194,3 +194,25 @@ async fn d3_11_after_the_deadline_nothing_new_is_stored(pool: PgPool) {
     .await;
     assert_eq!(r.status, StatusCode::CREATED);
 }
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn meta_turns_event_features_off_after_the_deadline(pool: PgPool) {
+    let before = router(&pool, config(None));
+    let r = call(&before, "GET", "/v1/meta", None, None).await;
+    assert_eq!(r.json["features"]["questions"], true);
+
+    let mut c = config(None);
+    c.purge_after = OffsetDateTime::now_utc() - time::Duration::minutes(1);
+    let after = router(&pool, c);
+    let r = call(&after, "GET", "/v1/meta", None, None).await;
+    assert_eq!(r.status, StatusCode::OK);
+    let f = &r.json["features"];
+    assert_eq!(
+        (&f["twins"], &f["groups"], &f["questions"]),
+        (&json!(false), &json!(false), &json!(false))
+    );
+    assert_eq!(
+        f["cards"], true,
+        "cards stay until their owner deletes them"
+    );
+}

@@ -567,6 +567,7 @@ export interface components {
       /** @enum {string} */
       status: 'ok'
     }
+    /** @description Feature flags of this backend. After `purge_after`, twins, groups and questions are reported as false (their writes answer 410); cards and github stay as configured. */
     Features: {
       /** @description README card, link preview, /s/{id}. */
       cards: boolean
