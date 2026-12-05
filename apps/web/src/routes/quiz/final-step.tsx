@@ -12,8 +12,8 @@ import { starterCaret, STARTERS } from '@/stories/act3/03-bring-question/model'
 import { stagger, transition } from '@/styles/motion'
 import { Button, Checkbox, Input, Progress } from '@/ui'
 
-import { phraseBreaks, progressLabel, T, TOTAL } from './model'
-import { type Direction, In, QuizPage, TITLE, TITLE_BOX } from './page'
+import { progressLabel, T, TOTAL } from './model'
+import { type Direction, In, QuizPage, TITLE } from './page'
 import { QUESTION_MAX, sendToWall } from './submit'
 
 type Status =
@@ -82,11 +82,9 @@ export function FinalStep({ dir, initial, onDone }: FinalStepProps) {
       </Progress>
 
       <In at={T.prompt} dir={dir} className="mt-10">
-        <div className={TITLE_BOX}>
-          <Headline as="h2" size="text-2xl" className={TITLE}>
-            {phraseBreaks(quizCopy.q13.text)}
-          </Headline>
-        </div>
+        <Headline as="h2" size="text-2xl" className={TITLE}>
+          {quizCopy.q13.text}
+        </Headline>
       </In>
 
       <In at={T.input} dir={dir} className="mt-8">
