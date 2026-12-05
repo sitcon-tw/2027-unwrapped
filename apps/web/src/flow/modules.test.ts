@@ -9,7 +9,14 @@ describe('modules', () => {
   })
 
   it('loses stories as modules go off', () => {
-    const none = { github: false, git: false, agent: false, shell: false, semantic: false, leaks: false }
+    const none = {
+      github: false,
+      git: false,
+      agent: false,
+      shell: false,
+      semantic: false,
+      leaks: false,
+    }
     expect(storyCount(none)).toBe(3) // prologue, bring-your-question, credits
     expect(storyCount({ ...ALL_ON, semantic: false })).toBe(STORY_IDS.length - 3)
   })

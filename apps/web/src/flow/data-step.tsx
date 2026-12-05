@@ -101,9 +101,9 @@ export function DataStep() {
 
             <Enter
               at={400}
-              className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil px-safe-7 pt-3 pb-safe-6"
+              className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil pt-3 px-safe-7 pb-safe-6"
             >
-              <Button variant="primary" size="lg" onClick={start}>
+              <Button variant="accent" size="lg" onClick={start}>
                 {flowCopy.dataStart.text}
               </Button>
             </Enter>
@@ -135,7 +135,9 @@ function GroupView({ group }: { group: DataGroup }) {
         <h2 id={id} className="text-lg font-bold text-cream">
           {flowCopy[group.title].text}
         </h2>
-        {group.range && <span className="text-xs text-cream-muted tabular-nums">{group.range}</span>}
+        {group.range && (
+          <span className="text-xs text-cream-muted tabular-nums">{group.range}</span>
+        )}
       </div>
       <dl className="mt-2 flex flex-col gap-2">
         {group.fields.map((f, i) => (

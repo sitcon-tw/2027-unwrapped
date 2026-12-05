@@ -68,7 +68,7 @@ export function FlowFrame({
     <main
       data-route={route}
       className={cn(
-        'relative mx-auto flex min-h-dvh w-full max-w-md flex-col px-safe-7 pt-safe-6 pb-safe-6',
+        'relative mx-auto flex min-h-dvh w-full max-w-md flex-col pt-safe-6 px-safe-7 pb-safe-6',
         className,
       )}
     >
