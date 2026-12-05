@@ -2,13 +2,19 @@
 
 import {
   CONCENTRATED_SHARE,
-  HOT_SHARE,
+  FIT_ITERATIONS,
+  FIT_RATE,
+  outcomeChecks,
+  SIMILARITY_TARGETS,
+  type Check,
+  type Holdout,
   SCALE_QUANTILES,
   MIN_REAL_SAMPLES,
   type Analysis,
   type CelebrityResult,
 } from './analyze.ts'
 import type { Rejected } from './samples.ts'
+import { CELEBRITY_BIAS_BOUND } from './workspace.ts'
 import type { Summary } from './stats.ts'
 
 const pct = (x: number): string => (Number.isFinite(x) ? `${(100 * x).toFixed(1)}%` : '–')
@@ -25,46 +31,55 @@ export interface DatasetRow {
   analysis: Analysis
 }
 
-function celebritySection(c: CelebrityResult, before: CelebrityResult, small: boolean): string[] {
+function celebritySection(
+  c: CelebrityResult,
+  before: CelebrityResult,
+  a: Analysis,
+  small: boolean,
+): string[] {
   const lines = [
     '### Celebrity match',
     '',
-    `Users whose story 1.10 plays: ${c.n}. Matcher: the production rule (G2 mean-impute, cosine over six z, ties by id) with the calibrated μ/σ; the "before" column uses the provisional μ/σ.`,
+    `Users whose story 1.10 plays: ${c.n}. Matcher: the production rule (G2 mean-impute, cosine over six z, ties by id) ranked by score = cosine + CELEBRITY_BIAS. "After" uses the calibrated μ/σ, the fitted bias and the new similarity anchors; "before" uses the constants currently in calibration.ts.`,
     '',
-    '| # | id | name | top-1 | in top-3 | top-1 before |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| # | id | name | bias | top-1 | in top-3 | top-1 before |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...c.rows.slice(0, 10).map((r, i) => {
       const b = before.rows.find((x) => x.id === r.id)!
-      return `| ${i + 1} | ${r.id} | ${r.name} | ${share(r.top1, c.n)} | ${share(r.top3, c.n)} | ${share(b.top1, before.n)} |`
+      return `| ${i + 1} | ${r.id} | ${r.name} | ${r.bias >= 0 ? '+' : ''}${r.bias.toFixed(3)} | ${share(r.top1, c.n)} | ${share(r.top3, c.n)} | ${share(b.top1, before.n)} |`
     }),
     '',
-    `Distinct top-1 celebrities: ${c.rows.filter((r) => r.top1 > 0).length} of ${c.rows.length}. Never in anyone's top 3: ${c.rows.filter((r) => r.top3 === 0).length}.`,
-    '',
-    `"風格相似度" of each user's top match (‰, p10 / p25 / median / p75 / p90): ${spread(c.similarity)}. The card formula stays 500 + 500·cos (decision of 2026-12-05).`,
-    '',
-    `**Hot-match check (top-1 > ${pct(HOT_SHARE)}).**`,
+    `Top-1 share: max ${pct(c.maxShare)} after (before ${pct(before.maxShare)}); celebrities never anyone's top match: ${c.unreachable.length} after (${c.unreachable.join(', ') || 'none'}), ${before.unreachable.length} before.`,
     '',
   ]
-  if (small)
+  if (small) {
     lines.push(
-      `Skipped: with ${c.n} user${c.n === 1 ? '' : 's'} one person is already ${pct(1 / Math.max(1, c.n))}; the check is not meaningful below ${MIN_REAL_SAMPLES}.`,
+      `With ${c.n} user${c.n === 1 ? '' : 's'} one person is already ${pct(1 / Math.max(1, c.n))}; shares are not meaningful below ${MIN_REAL_SAMPLES}.`,
       '',
     )
-  else if (c.hot.length === 0)
-    lines.push('No celebrity is above the limit. No reweighting needed.', '')
-  else
-    lines.push(
-      '',
-      '| id | top-1 | most extreme feature (z) | suggested shrink | top-1 after |',
-      '| --- | --- | --- | --- | --- |',
-      ...c.hot.map(
-        (h) =>
-          `| ${h.id} ${h.name} | ${pct(h.share)} | ${h.feature} (${num(h.z, 2)}) | ${h.factor === null ? 'none down to ×0.3: review the profile' : `×${h.factor}`} | ${h.shareAfter === null ? '–' : pct(h.shareAfter)} |`,
+    return lines
+  }
+  lines.push(
+    '#### Hubness correction (CELEBRITY_BIAS)',
+    '',
+    `In six dimensions a few celebrity profiles sit in directions many users point to and win far more often; others are never anyone's nearest (PLAN anticipates reweighting). The fit starts every offset at 0 and moves it toward the uniform share 1/${c.rows.length} (bias += ${FIT_RATE} × (1/${c.rows.length} − share)), then re-centred (ranking depends only on differences) and clamped to ±${CELEBRITY_BIAS_BOUND} so nobody is pushed onto a clearly mismatched profile; it is deterministic and keeps the best of ${FIT_ITERATIONS} iterations (smallest max share, then fewest unreachable). Best iterate: ${a.fit.iterations}; bound binding: ${a.fit.bound ? 'yes' : 'no'}.`,
+    '',
+    '| id | bias | top-1 after |',
+    '| --- | --- | --- |',
+    ...[...c.rows]
+      .sort((x, y) => x.bias - y.bias || (x.id < y.id ? -1 : 1))
+      .map(
+        (r) =>
+          `| ${r.id} | ${r.bias >= 0 ? '+' : ''}${r.bias.toFixed(3)} | ${share(r.top1, c.n)} |`,
       ),
-      '',
-      'Suggestion: multiply that one z of the celebrity profile by the factor (only the matcher; the card scores stay), recompute, and rerun this report. The shrink is the smallest that brings the celebrity to the limit with everyone else fixed.',
-      '',
-    )
+    '',
+    '#### Similarity mapping (SIMILARITY_ANCHORS)',
+    '',
+    `The card shows "風格相似度" = piecewise-linear map of the clamped score (cosine + bias) through [score, ‰] anchors. Rank and display use the same score, so the three cards always read in descending order. Before: 500 + 500·cos, which put almost everyone's top match between ${num(before.similarity.p10)}‰ and ${num(before.similarity.p90)}‰ and made the number say little. After: the top-1 score percentiles p5 / p50 / p95 map to ${SIMILARITY_TARGETS.map(([, v]) => `${v}‰`).join(' / ')}, so a typical top match reads about 80% and the spread is visible.`,
+    '',
+    `Anchors: ${a.anchors.map(([x, y]) => `[${x}, ${y}]`).join(', ')}. Top-1 score p10 / p25 / p50 / p75 / p90: ${spread(c.topScore, 3)}. Displayed top-1 ‰ after: ${spread(c.similarity)} (before ${spread(before.similarity)}). Display follows rank for every user: ${c.displayFollowsRank ? 'yes' : 'NO'}.`,
+    '',
+  )
   return lines
 }
 
@@ -110,7 +125,7 @@ export function analysisMarkdown(a: Analysis, heading: string, small: boolean): 
         `| ${f.feature} | ${f.transform} | ${f.n} | ${f.provisional.mu} | ${f.provisional.sigma} | **${f.calibrated.mu}** | **${f.calibrated.sigma}** | ${num(f.median, 3)} | ${f.note ?? ''} |`,
     ),
     '',
-    ...celebritySection(a.celebrity, a.celebrityProvisional, small),
+    ...celebritySection(a.celebrity, a.celebrityProvisional, a, small),
     '### 16 types',
     '',
     `Same ${a.types.n} users as the axes. "After" uses the proposed scale ends and thresholds. Concentrated = above ${pct(CONCENTRATED_SHARE)} (twice uniform).`,
@@ -138,10 +153,28 @@ export interface ReportInput {
   /** Real samples are too few to print without identifying the volunteer. */
   realPrivate: string | null
   patchPaths: { calibration: string; mbti: string }
+  /** "synthetic": G3 calibrates on the synthetic basis (user decision); "real"; or "check". */
+  mode: 'synthetic' | 'real' | 'check'
+  /** Generator description for a synthetic basis. */
+  synthetic: string | null
+  /** Fitted constants applied to another synthetic sample. */
+  holdout: { description: string; result: Holdout } | null
+}
+
+function checksMarkdown(checks: readonly Check[]): string[] {
+  return [
+    '| check | target | result | |',
+    '| --- | --- | --- | --- |',
+    ...checks.map(
+      (c) => `| ${c.check} | ${c.target} | ${c.value} | ${c.pass ? 'pass' : '**FAIL**'} |`,
+    ),
+    '',
+  ]
 }
 
 export function reportMarkdown(r: ReportInput): string {
   const basis = r.datasets.find((d) => d.set === r.basis)!
+  const checks = outcomeChecks(basis.analysis, r.holdout?.result ?? null)
   const lines = [
     '# D1 calibration report',
     '',
@@ -151,6 +184,16 @@ export function reportMarkdown(r: ReportInput): string {
     r.command,
     '```',
     '',
+  ]
+  if (r.mode === 'synthetic')
+    lines.push(
+      `**Status: calibrated (synthetic, ${r.date}).** G3 was decided by the user on 2026-12-05: calibrate on synthetic data, no volunteers. The constants below are applied to \`packages/model/src/calibration.ts\` and \`packages/content/data/mbti.json\`. The play-test path (\`docs/calibration/volunteer.md\`, \`--real\`) stays for a later re-calibration on real strings.`,
+      '',
+      '## Outcome checks',
+      '',
+      ...checksMarkdown(checks),
+    )
+  lines.push(
     '## Data',
     '',
     '| dataset | what | files | decoded | rejected | story 1.10 plays | story 2.5 plays |',
@@ -160,16 +203,22 @@ export function reportMarkdown(r: ReportInput): string {
         `| ${d.set} | ${d.description} | ${d.files} | ${d.analysis.samples} | ${d.rejected.length ? d.rejected.map((x) => x.error).join(', ') : 0} | ${d.analysis.celebrityEligible} | ${d.analysis.personaEligible} |`,
     ),
     '',
-  ]
-  if (r.realCount < MIN_REAL_SAMPLES)
+  )
+  if (r.mode === 'synthetic')
     lines.push(
       '## Limitation',
       '',
-      `Only ${r.realCount} real sample${r.realCount === 1 ? '' : 's'} (fewer than ${MIN_REAL_SAMPLES}). The medians and spreads below are **not a calibration**. As the spec requires, the tool was also run on synthetic data as a control; the patch is computed from the \`${r.basis}\` dataset to show the pipeline end to end and marks every value as provisional. Rerun with at least ${MIN_REAL_SAMPLES} play-test strings before G3 accepts final numbers.`,
-      '',
-      'The synthetic users are drawn around the provisional constants themselves, so on them the thresholds land near 500 and the μ/σ near the guesses by construction. What the control run does show: the decoder, the eligibility rules, the matcher and the type split behave on a few hundred users, and how concentrated the celebrity match and the 16 types are when the population looks like our guesses.',
+      `Synthetic users are a model of the audience, not the audience. The generator below encodes our assumptions (archetype mix, medians, spreads, correlations), anchored on one real sample; the thresholds and μ/σ inherit those assumptions. Thresholds are medians, so the letter split stays near 50/50 whatever the scale, and the hubness fit and the similarity anchors depend on the shape of the population more than on its centre. Rerun with real strings (\`--real\`, at least ${MIN_REAL_SAMPLES}) when they exist.`,
       '',
     )
+  else if (r.realCount < MIN_REAL_SAMPLES)
+    lines.push(
+      '## Limitation',
+      '',
+      `Only ${r.realCount} real sample${r.realCount === 1 ? '' : 's'} (fewer than ${MIN_REAL_SAMPLES}). The numbers below are **not a calibration**; the patch is computed from the \`${r.basis}\` dataset to show the pipeline end to end and marks every value as provisional.`,
+      '',
+    )
+  if (r.synthetic) lines.push(r.synthetic)
   if (r.realPrivate)
     lines.push(
       '## Real samples',
@@ -180,7 +229,9 @@ export function reportMarkdown(r: ReportInput): string {
   else {
     const real = r.datasets.find((d) => d.set === 'real')
     if (real && r.basis !== 'real')
-      lines.push(analysisMarkdown(real.analysis, 'Real samples', true))
+      lines.push(
+        analysisMarkdown(real.analysis, 'Real samples', real.analysis.samples < MIN_REAL_SAMPLES),
+      )
   }
   lines.push(
     analysisMarkdown(
@@ -188,12 +239,31 @@ export function reportMarkdown(r: ReportInput): string {
       `Analysis: ${basis.set} (${basis.description})`,
       basis.set === 'real' && r.realCount < MIN_REAL_SAMPLES,
     ),
+  )
+  if (r.holdout) {
+    const h = r.holdout.result
+    lines.push(
+      '## Held-out check',
+      '',
+      `The fitted constants (μ/σ, scale ends, thresholds, bias, anchors) applied unchanged to ${r.holdout.description}: ${h.celebrity.n} users with story 1.10, ${h.types.n} with story 2.5. Guards against fitting the bias and thresholds to one sample's noise.`,
+      '',
+      `Celebrity top-1 share max ${pct(h.celebrity.maxShare)} (${h.celebrity.rows[0]!.id}); unreachable: ${h.celebrity.unreachable.length ? h.celebrity.unreachable.join(', ') : 'none'}. Displayed top-1 ‰ p10 / p25 / p50 / p75 / p90: ${spread(h.celebrity.similarity)}.`,
+      '',
+      '| type | held out |',
+      '| --- | --- |',
+      ...h.types.codes.map((c) => `| ${c} | ${share(h.types.calibrated[c]!, h.types.n)} |`),
+      '',
+    )
+  }
+  lines.push(
     '## Patches',
     '',
-    `- \`${r.patchPaths.calibration}\`: \`USER_FEATURE_STATS\` μ/σ in \`packages/model/src/calibration.ts\`.`,
-    `- \`${r.patchPaths.mbti}\`: in \`packages/content/data/mbti.json\`, the \`lo\`/\`hi\` of all eight axis inputs and the four \`threshold.value\` (the axis rules live there, not in calibration.ts).`,
+    `- \`${r.patchPaths.calibration}\`: \`packages/model/src/calibration.ts\`: \`USER_FEATURE_STATS\` μ/σ, \`SIMILARITY_ANCHORS\`, \`CELEBRITY_BIAS\`.`,
+    `- \`${r.patchPaths.mbti}\`: \`packages/content/data/mbti.json\`: the \`lo\`/\`hi\` of all eight axis inputs and the four \`threshold.value\`.`,
     '',
-    'G3 (2026-12-05): not applied. The provisional constants stay until real play-test samples exist; then rerun this tool, and if the new patches pass review apply them from the repository root with `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.',
+    r.mode === 'synthetic'
+      ? 'Applied in the same change as this report (the patches show the diff against the constants before G3). Unchanged on purpose: `SCORE_CUTS` (normal quintiles of the calibrated z, display only), `DAYTIME_HOURS`, the story skip `THRESHOLDS`, and `collab` μ/σ (strings carry no GitHub data).'
+      : 'Not applied. Rerun on real strings, review, then `git apply docs/calibration/*.patch` and update the tests pinned to the old constants.',
     '',
   )
   return lines.join('\n')

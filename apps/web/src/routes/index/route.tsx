@@ -3,10 +3,13 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 import { useMemo } from 'react'
 
 import { rootRoute } from '@/app/root-route'
+import { FlowSteps } from '@/flow/flow-steps'
 import { homeScene } from '@/flow/scenes'
 import { setNoAgent } from '@/flow/state'
 import { Enter, FlowFrame, useFlowScene, usePageExit } from '@/flow/ui'
 import { Button } from '@/ui'
+
+import { Wordmark } from './wordmark'
 
 /** F1 首頁 (storyboard §F1): the wordmark, one way in, two side doors and the privacy promise. */
 function HomePage() {
@@ -32,9 +35,7 @@ function HomePage() {
               </p>
             </Enter>
             <Enter at={120} hero className="mt-6">
-              <h1 className="text-6xl font-black tracking-tight text-cream">
-                {flowCopy.homeTitle.text}
-              </h1>
+              <Wordmark>{flowCopy.homeTitle.text}</Wordmark>
             </Enter>
             <Enter at={360} className="mt-3">
               <p className="text-lg text-cream-muted">{flowCopy.homeSubtitle.text}</p>
@@ -43,16 +44,17 @@ function HomePage() {
             <div className="flex-1" />
 
             <Enter at={640}>
-              <p className="mb-2 text-center text-sm text-cream-muted">
-                {flowCopy.homeDuration.text}
-              </p>
+              <p className="mb-2 text-sm text-cream-muted">{flowCopy.homeDuration.text}</p>
             </Enter>
             <Enter at={600} className="grid">
               <Button variant="accent" size="lg" onClick={() => start(false)}>
                 {flowCopy.homeStart.text}
               </Button>
             </Enter>
-            <Enter at={720} className="mt-3 flex justify-center gap-2">
+            {/* One column (V1-2 follow-up): everything starts at the column's left edge, like the
+                kicker and wordmark. The ghost buttons have a visible surface (U1a), so their edge,
+                not their text, lines up with it. */}
+            <Enter at={720} className="mt-3 flex flex-wrap gap-2">
               <Button variant="ghost" onClick={() => start(true)}>
                 {flowCopy.homeNoAgent.text}
               </Button>
@@ -60,7 +62,11 @@ function HomePage() {
                 {flowCopy.homeQuizOnly.text}
               </Button>
             </Enter>
-            <Enter at={800} className="mt-6 text-center">
+            {/* The deal in three steps, before anyone has to ask (U1b, storyboard §F1). */}
+            <Enter at={760} className="mt-6">
+              <FlowSteps variant="home" />
+            </Enter>
+            <Enter at={800} className="mt-4">
               <Link
                 to="/privacy"
                 className="inline-flex min-h-11 items-center text-xs text-cream-muted underline underline-offset-4 focus-ring"

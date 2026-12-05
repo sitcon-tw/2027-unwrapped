@@ -2972,6 +2972,7 @@ dependencies = [
  "tower_governor",
  "tracing",
  "tracing-subscriber",
+ "unicode-normalization",
  "usvg",
  "utoipa",
  "utoipa-axum",

@@ -78,10 +78,29 @@ pub struct GithubConfig {
     pub client_secret: Secret,
 }
 
-/// Hosting suffixes under which anyone can publish a site. A pattern whose fixed part right
-/// after the last `*` is one of these would admit strangers, so it is refused. Hard-coded on
-/// purpose: no public-suffix-list dependency.
+/// Suffixes under which anyone can publish a site or register a domain. They may never be
+/// listed in `CORS_PATTERN_SUFFIXES` (a typo guard on top of the allowlist; D3-9). Hard-coded
+/// on purpose: no public-suffix-list dependency.
 pub const MULTI_TENANT_SUFFIXES: &[&str] = &[
+    "com.tw",
+    "org.tw",
+    "net.tw",
+    "edu.tw",
+    "gov.tw",
+    "idv.tw",
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "co.jp",
+    "com.cn",
+    "com.hk",
+    "gitlab.io",
+    "azurewebsites.net",
+    "appspot.com",
+    "surge.sh",
+    "r2.dev",
+    "deno.dev",
+    "up.railway.app",
     "pages.dev",
     "github.io",
     "vercel.app",
@@ -155,16 +174,6 @@ impl OriginPattern {
                 "origin pattern {raw:?} is too broad; the part after the last `*` must be like .example.org"
             ));
         }
-        // `*.pages.dev` has two dots but matches anyone's project (T1 F-API-4).
-        let tail = suffix
-            .trim_start_matches(|c: char| c != '.')
-            .trim_start_matches('.');
-        if let Some(shared) = MULTI_TENANT_SUFFIXES.iter().find(|s| **s == tail) {
-            return Err(format!(
-                "origin pattern {raw:?} is too broad: {shared} hosts other people's sites; \
-                 put your own project name before it, like https://*.myproject.{shared}"
-            ));
-        }
         Ok(Self {
             raw: raw.to_owned(),
             parts: raw.split('*').map(str::to_owned).collect(),
@@ -173,6 +182,14 @@ impl OriginPattern {
 
     pub fn as_str(&self) -> &str {
         &self.raw
+    }
+
+    /// The domain after the last `*.` (port dropped), e.g. `sitcon.org` for
+    /// `https://pr-*.sitcon.org:8443`; `None` when the last `*` is not followed by a dot.
+    pub fn suffix(&self) -> Option<&str> {
+        let after = &self.raw[self.raw.rfind('*')? + 1..];
+        let host = after.split(':').next().unwrap_or(after);
+        host.strip_prefix('.')
     }
 
     pub fn matches(&self, origin: &str) -> bool {
@@ -231,6 +248,9 @@ pub struct Config {
     pub cors: CorsConfig,
     /// `None` when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are unset; github is then off.
     pub github: Option<GithubConfig>,
+    /// `GITHUB_LOOKUP_TOKEN`: a token with no scopes, used only to read public data for
+    /// `GET /v1/github/users/{login}/snapshot`. `None` turns the lookup off (503).
+    pub github_lookup_token: Option<Secret>,
     /// `https://github.com`; tests point it at a mock server.
     pub github_oauth_base: Url,
     /// `https://api.github.com`; tests point it at a mock server.
@@ -244,12 +264,58 @@ pub struct Config {
     pub features: Features,
     pub purge_after: OffsetDateTime,
     /// `QUESTIONS_PENDING_MAX`: submissions are refused (429) while this many questions wait
-    /// for moderation. IP-independent anti-flood for the 3/13 venue NAT.
+    /// for moderation, whoever sent them. The last line of defence (D3-2).
     pub questions_pending_max: i64,
+    /// `QUESTIONS_PENDING_PER_SOURCE`: pending questions one source (daily-salted client
+    /// key, see `questions::source`) may have before its submissions get 429 (D3-2).
+    pub questions_pending_per_source: i64,
+    /// `SSE_MAX_STREAMS`: concurrent `/questions/stream` connections per instance (D3-4).
+    pub sse_max_streams: usize,
+    /// `SSE_MAX_STREAMS_PER_SOURCE`: concurrent streams per client key (D3-4).
+    pub sse_max_streams_per_source: usize,
+    /// `SSE_MAX_LIFETIME_SECS`: a stream ends after this long; EventSource reconnects (D3-4).
+    pub sse_max_lifetime: std::time::Duration,
+    /// `EVENTS_MAX_ROWS_PER_DAY`: distinct (name, card) counters per day; beyond it new
+    /// combinations are dropped with 204 (D3-7).
+    pub events_max_rows_per_day: i64,
 }
 
 /// Default `QUESTIONS_PENDING_MAX`.
-pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 300;
+pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 2000;
+/// Default `QUESTIONS_PENDING_PER_SOURCE`.
+pub const DEFAULT_QUESTIONS_PENDING_PER_SOURCE: i64 = 40;
+/// Default `SSE_MAX_STREAMS`.
+pub const DEFAULT_SSE_MAX_STREAMS: usize = 1000;
+/// Default `SSE_MAX_STREAMS_PER_SOURCE` (one venue NAT address can hold several walls).
+pub const DEFAULT_SSE_MAX_STREAMS_PER_SOURCE: usize = 20;
+/// Default `SSE_MAX_LIFETIME_SECS`: 30 minutes.
+pub const DEFAULT_SSE_MAX_LIFETIME: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+/// Default `EVENTS_MAX_ROWS_PER_DAY`.
+pub const DEFAULT_EVENTS_MAX_ROWS_PER_DAY: i64 = 2000;
+
+/// Reads an optional integer variable in `range`, recording an error otherwise.
+fn int_var(
+    value: Option<String>,
+    name: &str,
+    default: i64,
+    range: std::ops::RangeInclusive<i64>,
+    errors: &mut Vec<String>,
+) -> i64 {
+    match value {
+        None => default,
+        Some(v) => match v.parse::<i64>() {
+            Ok(n) if range.contains(&n) => n,
+            _ => {
+                errors.push(format!(
+                    "{name} must be an integer from {} to {}",
+                    range.start(),
+                    range.end()
+                ));
+                default
+            }
+        },
+    }
+}
 
 /// Every problem found while reading the environment.
 #[derive(Debug, thiserror::Error)]
@@ -302,6 +368,7 @@ impl Config {
         let cors = parse_cors(
             get("CORS_ALLOWED_ORIGINS").as_deref(),
             get("CORS_ALLOWED_ORIGIN_PATTERNS").as_deref(),
+            get("CORS_PATTERN_SUFFIXES").as_deref(),
             production,
             &mut errors,
         );
@@ -319,6 +386,19 @@ impl Config {
                 None
             }
         };
+
+        let github_lookup_token = get("GITHUB_LOOKUP_TOKEN").and_then(|t| {
+            if t.len() <= 255 && t.bytes().all(|b| b.is_ascii_graphic()) {
+                Some(Secret::new(t))
+            } else {
+                errors.push(
+                    "GITHUB_LOOKUP_TOKEN must be a GitHub token (at most 255 printable ASCII \
+                     characters, no spaces)"
+                        .to_owned(),
+                );
+                None
+            }
+        });
 
         let admin_token_hash = match get("ADMIN_TOKEN_HASH") {
             Some(hex) => match decode_hex32(&hex) {
@@ -430,18 +510,52 @@ impl Config {
             );
         }
 
-        let questions_pending_max = match get("QUESTIONS_PENDING_MAX") {
-            None => DEFAULT_QUESTIONS_PENDING_MAX,
-            Some(v) => match v.parse::<i64>() {
-                Ok(n) if (1..=1_000_000).contains(&n) => n,
-                _ => {
-                    errors.push(
-                        "QUESTIONS_PENDING_MAX must be an integer from 1 to 1000000".to_owned(),
-                    );
-                    DEFAULT_QUESTIONS_PENDING_MAX
-                }
-            },
-        };
+        let questions_pending_max = int_var(
+            get("QUESTIONS_PENDING_MAX"),
+            "QUESTIONS_PENDING_MAX",
+            DEFAULT_QUESTIONS_PENDING_MAX,
+            1..=1_000_000,
+            &mut errors,
+        );
+        let questions_pending_per_source = int_var(
+            get("QUESTIONS_PENDING_PER_SOURCE"),
+            "QUESTIONS_PENDING_PER_SOURCE",
+            DEFAULT_QUESTIONS_PENDING_PER_SOURCE,
+            1..=1_000_000,
+            &mut errors,
+        );
+        let as_usize = |n: i64| usize::try_from(n).unwrap_or(1);
+        let sse_max_streams = as_usize(int_var(
+            get("SSE_MAX_STREAMS"),
+            "SSE_MAX_STREAMS",
+            DEFAULT_SSE_MAX_STREAMS as i64,
+            1..=1_000_000,
+            &mut errors,
+        ));
+        let sse_max_streams_per_source = as_usize(int_var(
+            get("SSE_MAX_STREAMS_PER_SOURCE"),
+            "SSE_MAX_STREAMS_PER_SOURCE",
+            DEFAULT_SSE_MAX_STREAMS_PER_SOURCE as i64,
+            1..=1_000_000,
+            &mut errors,
+        ));
+        let sse_max_lifetime = std::time::Duration::from_secs(
+            u64::try_from(int_var(
+                get("SSE_MAX_LIFETIME_SECS"),
+                "SSE_MAX_LIFETIME_SECS",
+                DEFAULT_SSE_MAX_LIFETIME.as_secs() as i64,
+                30..=86_400,
+                &mut errors,
+            ))
+            .unwrap_or(1800),
+        );
+        let events_max_rows_per_day = int_var(
+            get("EVENTS_MAX_ROWS_PER_DAY"),
+            "EVENTS_MAX_ROWS_PER_DAY",
+            DEFAULT_EVENTS_MAX_ROWS_PER_DAY,
+            1..=1_000_000,
+            &mut errors,
+        );
 
         let (Some(public_base_url), Some(frontend_url)) = (public_base_url, frontend_url) else {
             return Err(ConfigError(errors));
@@ -454,6 +568,7 @@ impl Config {
             database_url,
             cors,
             github,
+            github_lookup_token,
             github_oauth_base: default_github_oauth_base(),
             github_api_base: default_github_api_base(),
             admin_token_hash,
@@ -464,6 +579,11 @@ impl Config {
             features,
             purge_after: DEFAULT_PURGE_AFTER,
             questions_pending_max,
+            questions_pending_per_source,
+            sse_max_streams,
+            sse_max_streams_per_source,
+            sse_max_lifetime,
+            events_max_rows_per_day,
         })
     }
 
@@ -478,6 +598,7 @@ impl Config {
                 allow_any: false,
             },
             github: None,
+            github_lookup_token: None,
             github_oauth_base: default_github_oauth_base(),
             github_api_base: default_github_api_base(),
             admin_token_hash: None,
@@ -491,6 +612,11 @@ impl Config {
             },
             purge_after: DEFAULT_PURGE_AFTER,
             questions_pending_max: DEFAULT_QUESTIONS_PENDING_MAX,
+            questions_pending_per_source: DEFAULT_QUESTIONS_PENDING_PER_SOURCE,
+            sse_max_streams: DEFAULT_SSE_MAX_STREAMS,
+            sse_max_streams_per_source: DEFAULT_SSE_MAX_STREAMS_PER_SOURCE,
+            sse_max_lifetime: DEFAULT_SSE_MAX_LIFETIME,
+            events_max_rows_per_day: DEFAULT_EVENTS_MAX_ROWS_PER_DAY,
         }
     }
 
@@ -525,12 +651,47 @@ pub fn canonical_ip(ip: IpAddr) -> IpAddr {
     }
 }
 
+/// Validates `CORS_PATTERN_SUFFIXES`: lowercase domains of at least two labels that are not
+/// a shared hosting or registry suffix.
+fn parse_pattern_suffixes(raw: Option<&str>, errors: &mut Vec<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for entry in raw
+        .iter()
+        .flat_map(|s| s.split(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let entry = entry.trim_start_matches("*.").trim_start_matches('.');
+        let labels_ok = entry.split('.').count() >= 2
+            && entry.split('.').all(|l| {
+                !l.is_empty()
+                    && l.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            });
+        if !labels_ok {
+            errors.push(format!(
+                "CORS_PATTERN_SUFFIXES entry {entry:?} must be a lowercase domain like sitcon.org"
+            ));
+        } else if MULTI_TENANT_SUFFIXES.contains(&entry) {
+            errors.push(format!(
+                "CORS_PATTERN_SUFFIXES entry {entry:?} is a shared suffix anyone can publish \
+                 under; list your own domain instead"
+            ));
+        } else {
+            out.push(entry.to_owned());
+        }
+    }
+    out
+}
+
 fn parse_cors(
     origins: Option<&str>,
     patterns: Option<&str>,
+    pattern_suffixes: Option<&str>,
     production: bool,
     errors: &mut Vec<String>,
 ) -> CorsConfig {
+    let suffixes = parse_pattern_suffixes(pattern_suffixes, errors);
     let mut cors = CorsConfig::default();
     let Some(origins) = origins else {
         errors.push("CORS_ALLOWED_ORIGINS is required".to_owned());
@@ -560,8 +721,20 @@ fn parse_cors(
             errors.push("CORS_ALLOWED_ORIGIN_PATTERNS must not be `*`".to_owned());
             continue;
         }
+        // D3-9: a wildcard is accepted only right under a domain the operator listed.
         match OriginPattern::parse(raw) {
-            Ok(p) => cors.patterns.push(p),
+            Ok(p) if p.suffix().is_some_and(|s| suffixes.iter().any(|x| x == s)) => {
+                cors.patterns.push(p);
+            }
+            Ok(_) if suffixes.is_empty() => errors.push(format!(
+                "origin pattern {raw:?} needs CORS_PATTERN_SUFFIXES: list the domain right after \
+                 its `*.` (for example sitcon.org) to allow wildcards under it"
+            )),
+            Ok(p) => errors.push(format!(
+                "origin pattern {raw:?} is not allowed: {:?} after `*.` is not in \
+                 CORS_PATTERN_SUFFIXES",
+                p.suffix().unwrap_or("")
+            )),
             Err(e) => errors.push(e),
         }
     }
@@ -800,10 +973,13 @@ mod tests {
 
     #[test]
     fn patterns_load_from_env() {
-        let c = Config::from_lookup(env(&with(&[(
-            "CORS_ALLOWED_ORIGIN_PATTERNS",
-            "https://*.unwrapped.pages.dev",
-        )])))
+        let c = Config::from_lookup(env(&with(&[
+            (
+                "CORS_ALLOWED_ORIGIN_PATTERNS",
+                "https://*.unwrapped.pages.dev",
+            ),
+            ("CORS_PATTERN_SUFFIXES", "unwrapped.pages.dev"),
+        ])))
         .unwrap();
         assert!(c.cors.allows("https://abc.unwrapped.pages.dev"));
         let e = errors(&with(&[("CORS_ALLOWED_ORIGIN_PATTERNS", "https://*")]));
@@ -872,6 +1048,28 @@ mod tests {
             e.iter().any(|m| m.contains("FEATURES lists github")),
             "{e:?}"
         );
+    }
+
+    #[test]
+    fn github_lookup_token_is_optional_secret_and_validated() {
+        let c = Config::from_lookup(env(PROD)).unwrap();
+        assert!(c.github_lookup_token.is_none());
+        let c = Config::from_lookup(env(&with(&[(
+            "GITHUB_LOOKUP_TOKEN",
+            "github_pat_CANARYLOOKUP",
+        )])))
+        .unwrap();
+        assert_eq!(
+            c.github_lookup_token.as_ref().map(Secret::expose),
+            Some("github_pat_CANARYLOOKUP")
+        );
+        assert!(!format!("{c:?}").contains("CANARYLOOKUP"));
+        let long: &'static str = Box::leak("x".repeat(256).into_boxed_str());
+        for bad in ["has space", "tab\there", long] {
+            let e = errors(&with(&[("GITHUB_LOOKUP_TOKEN", bad)]));
+            assert!(e.iter().any(|m| m.contains("GITHUB_LOOKUP_TOKEN")), "{e:?}");
+            assert!(!e.iter().any(|m| m.contains(bad)), "token echoed: {e:?}");
+        }
     }
 
     #[test]

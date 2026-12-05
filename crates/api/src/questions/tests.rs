@@ -103,7 +103,12 @@ async fn submissions_are_screened_and_start_pending(pool: PgPool) {
         ("寫信 a@b.co", "must not contain email addresses"),
         ("靠北 bug", "contains a word that is not allowed"),
         (&"問".repeat(81), "must be at most 80 characters"),
-        ("a\nb", "must be a single line without control characters"),
+        // D3-6: full-width and invisible-character bypasses (were 201).
+        ("看 ｅｖｉｌ．ｃｏｍ 這網站", "must not contain links"),
+        (
+            "what the f\u{200C}uck",
+            "contains a word that is not allowed",
+        ),
     ] {
         let r = call(
             &app,
@@ -1038,5 +1043,273 @@ async fn a_full_moderation_queue_answers_429_with_a_friendly_detail(pool: PgPool
     )
     .await;
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(crate::config::DEFAULT_QUESTIONS_PENDING_MAX, 300);
+    assert_eq!(crate::config::DEFAULT_QUESTIONS_PENDING_MAX, 2000);
+}
+
+// ---------------------------------------------------------------------------------------------
+// D3-2: queue flood
+
+fn submit_from(ip: [u8; 4], text: &str) -> Request<Body> {
+    let mut req = request(
+        "POST",
+        "/v1/questions",
+        None,
+        Some(&json!({ "text": text, "source": "story" })),
+    );
+    req.extensions_mut()
+        .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+            ip, 1,
+        ))));
+    req
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_2_ten_ips_of_junk_no_longer_lock_everyone_out(pool: PgPool) {
+    // D3's repro: 10 client IPs send 30 different junk questions each (300 in a few seconds).
+    let app = router(&pool, config(None));
+    for ip in 1..=10u8 {
+        for i in 0..30 {
+            let r = crate::twins::test_support::send(
+                &app,
+                submit_from([203, 0, 113, ip], &format!("junk {ip} {i} zz")),
+            )
+            .await;
+            assert_eq!(r.status, StatusCode::CREATED, "ip {ip} #{i}");
+        }
+    }
+    // A legitimate attendee from a fresh IP still gets in (the queue now holds 2000).
+    let r =
+        crate::twins::test_support::send(&app, submit_from([198, 51, 100, 7], "我真的有問題？"))
+            .await;
+    assert_eq!(r.status, StatusCode::CREATED);
+    assert_eq!(crate::config::DEFAULT_QUESTIONS_PENDING_MAX, 2000);
+    assert_eq!(crate::config::DEFAULT_QUESTIONS_PENDING_PER_SOURCE, 40);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_2_one_source_is_capped_and_others_are_not(pool: PgPool) {
+    let mut c = config(None);
+    c.questions_pending_per_source = 5;
+    let app = router(&pool, c);
+    let flood = [203, 0, 113, 66];
+    for i in 0..5 {
+        let r = crate::twins::test_support::send(&app, submit_from(flood, &format!("spam {i} zz")))
+            .await;
+        assert_eq!(r.status, StatusCode::CREATED);
+    }
+    let r = crate::twins::test_support::send(&app, submit_from(flood, "spam 5 zz")).await;
+    assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        r.json["detail"],
+        "The question queue is busy. Please try again in a minute."
+    );
+    assert_eq!(r.headers["retry-after"], "60");
+    // Everyone else is unaffected.
+    let r = crate::twins::test_support::send(&app, submit_from([198, 51, 100, 7], "正常的問題？"))
+        .await;
+    assert_eq!(r.status, StatusCode::CREATED);
+    let legit = r.json["id"].as_str().unwrap().to_owned();
+
+    // Only an HMAC is stored, only on pending rows, and moderation drops it.
+    let hashes: Vec<Option<Vec<u8>>> = sqlx::query_scalar("select source_hash from questions")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert!(
+        hashes
+            .iter()
+            .all(|h| h.as_ref().is_some_and(|h| h.len() == 32))
+    );
+    let row: String = sqlx::query_scalar("select row_to_json(q)::text from questions q limit 1")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(!row.contains("203.0.113"), "no IP stored: {row}");
+    approve_id(&app, &legit).await;
+    let cleared: Option<Vec<u8>> =
+        sqlx::query_scalar("select source_hash from questions where id = $1")
+            .bind(&legit)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(cleared, None);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_2_reject_source_clears_a_flood_in_one_action(pool: PgPool) {
+    let app = router(&pool, config(None));
+    let mut flood_ids = Vec::new();
+    for i in 0..6 {
+        let r = crate::twins::test_support::send(
+            &app,
+            submit_from([203, 0, 113, 66], &format!("spam {i} zz")),
+        )
+        .await;
+        flood_ids.push(r.json["id"].as_str().unwrap().to_owned());
+    }
+    let r = crate::twins::test_support::send(&app, submit_from([198, 51, 100, 7], "正常的問題？"))
+        .await;
+    let legit = r.json["id"].as_str().unwrap().to_owned();
+
+    let uri = format!("/v1/admin/questions/{}/reject-source", flood_ids[2]);
+    assert_eq!(
+        call(&app, "POST", &uri, None, None).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(&app, "POST", &uri, Some(&bearer("nope")), None)
+            .await
+            .status,
+        StatusCode::FORBIDDEN
+    );
+    let r = call(&app, "POST", &uri, Some(&admin()), None).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.json, json!({ "rejected": 6 }));
+
+    let pending: Vec<String> =
+        sqlx::query_scalar("select id from questions where status = 'pending'")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(pending, [legit]);
+    let left: i64 = sqlx::query_scalar(
+        "select count(*) from questions where source_hash is not null and status <> 'pending'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(left, 0);
+    // Again on a moderated question: nothing else to reject.
+    let r = call(&app, "POST", &uri, Some(&admin()), None).await;
+    assert_eq!(r.json, json!({ "rejected": 0 }));
+    let r = call(
+        &app,
+        "POST",
+        "/v1/admin/questions/AAAAAAAAAAAAAAAAAAAAAA/reject-source",
+        Some(&admin()),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+#[test]
+fn d3_2_source_hash_is_daily_salted_and_per_slash_64() {
+    use time::macros::datetime;
+    let ip = |s: &str| crate::middleware::rate_limit_key(s.parse().unwrap());
+    let day1 = datetime!(2027-03-13 10:00 +08:00);
+    let same_day = datetime!(2027-03-13 23:59 +08:00);
+    let next_day = datetime!(2027-03-14 00:00 +08:00);
+    let h = |addr: &str, at| source_hash("secret-0123456789abcdef0123456789", ip(addr), at);
+    assert_eq!(h("203.0.113.1", day1), h("203.0.113.1", same_day));
+    assert_ne!(
+        h("203.0.113.1", day1),
+        h("203.0.113.1", next_day),
+        "a new Taipei day, a new salt"
+    );
+    assert_ne!(h("203.0.113.1", day1), h("203.0.113.2", day1));
+    assert_eq!(
+        h("2001:db8:1:2::1", day1),
+        h("2001:db8:1:2::ffff", day1),
+        "same /64"
+    );
+    assert_ne!(h("2001:db8:1:2::1", day1), h("2001:db8:1:3::1", day1));
+}
+
+// ---------------------------------------------------------------------------------------------
+// D3-4: SSE limits
+
+fn stream_from(ip: [u8; 4]) -> Request<Body> {
+    let mut req = request("GET", "/v1/questions/stream", None, None);
+    req.extensions_mut()
+        .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+            ip, 1,
+        ))));
+    req
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_4_streams_are_capped_globally_and_per_source(pool: PgPool) {
+    // D3's repro held 100 streams from 10 IPs; here the caps are 3 per source, 8 in total.
+    let mut c = config(None);
+    c.sse_max_streams = 8;
+    c.sse_max_streams_per_source = 3;
+    let app = router(&pool, c);
+    let mut held = Vec::new();
+    for _ in 0..3 {
+        let (parts, events) = EventReader::open(&app, stream_from([203, 0, 113, 1])).await;
+        assert_eq!(parts.status, StatusCode::OK);
+        held.push(events);
+    }
+    let (parts, mut refused) = EventReader::open(&app, stream_from([203, 0, 113, 1])).await;
+    assert_eq!(
+        parts.status,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "4th stream from one network"
+    );
+    assert_eq!(parts.headers["retry-after"], "30");
+    assert_eq!(parts.headers["content-type"], "application/problem+json");
+    let body = refused.next_block(Duration::from_millis(500)).await;
+    assert!(body.is_none() || !body.unwrap().contains("event:"));
+
+    for ip in 2..=6u8 {
+        let (parts, events) = EventReader::open(&app, stream_from([203, 0, 113, ip])).await;
+        assert_eq!(parts.status, StatusCode::OK, "ip {ip}");
+        held.push(events);
+    }
+    let (parts, _) = EventReader::open(&app, stream_from([203, 0, 113, 9])).await;
+    assert_eq!(
+        parts.status,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "9th stream on the instance"
+    );
+
+    // A client that goes away frees its slot.
+    drop(held.pop());
+    let (parts, _keep) = EventReader::open(&app, stream_from([203, 0, 113, 9])).await;
+    assert_eq!(parts.status, StatusCode::OK);
+    assert_eq!(
+        (
+            crate::config::DEFAULT_SSE_MAX_STREAMS,
+            crate::config::DEFAULT_SSE_MAX_STREAMS_PER_SOURCE
+        ),
+        (1000, 20)
+    );
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_4_streams_end_after_their_lifetime_despite_heartbeats(pool: PgPool) {
+    let state = AppState::new(
+        {
+            let mut c = config(None);
+            c.sse_max_lifetime = Duration::from_millis(600);
+            c
+        },
+        pool.clone(),
+    );
+    // Heartbeats every 100 ms would keep it alive forever without the lifetime cap.
+    let (app, _) = OpenApiRouter::new()
+        .nest(
+            "/v1",
+            router_with(&state, Wall::local(Duration::from_millis(100))),
+        )
+        .split_for_parts();
+    let app = app.with_state(state);
+    let started = tokio::time::Instant::now();
+    let (_, mut events) = EventReader::open(&app, stream_from([203, 0, 113, 1])).await;
+    let mut heartbeats = 0;
+    while let Some(block) = events.next_block(WAIT).await {
+        assert_eq!(block, ": heartbeat");
+        heartbeats += 1;
+    }
+    let lived = started.elapsed();
+    assert!(heartbeats >= 2, "{heartbeats}");
+    assert!(
+        lived >= Duration::from_millis(600) && lived < Duration::from_secs(3),
+        "{lived:?}"
+    );
+    assert_eq!(
+        crate::config::DEFAULT_SSE_MAX_LIFETIME,
+        Duration::from_secs(1800)
+    );
 }

@@ -1,0 +1,5 @@
+# Stripe's public documentation test keys, used by the collector as an allowlist of known
+# example keys (packages/collector/src/leaks/rules.ts EXAMPLE_KEYS). They remain in history
+# at this commit even after the file stopped carrying them verbatim.
+5347535b80172182fd4fddb3464843852725a616:packages/collector/src/leaks/rules.ts:stripe-access-token:119
+5347535b80172182fd4fddb3464843852725a616:packages/collector/src/leaks/rules.ts:stripe-access-token:121

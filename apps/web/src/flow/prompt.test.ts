@@ -10,6 +10,8 @@ import {
   collectCommand,
   COLLECTOR_SPEC,
   hasLocalModules,
+  isPlainEmail,
+  lineSegments,
   newNonce,
   normalizeEmails,
 } from './prompt'
@@ -22,14 +24,43 @@ function promptMdStep(): string {
   return block[1]
 }
 
-const base = { modules: ALL_ON, emails: ['you@example.com'], nonce: 42130613, noAgent: false }
+/** F3's defaults (U2a): every module on, the login from F2, no extra addresses. */
+const base = {
+  modules: ALL_ON,
+  github: 'octo-cat',
+  emails: [] as string[],
+  nonce: 42130613,
+  noAgent: false,
+}
+
+/**
+ * The whole clipboard text with the defaults. U2a replaced `--emails` by `--github`: the
+ * collector finds the addresses itself. The agent picker never changes this.
+ */
+const GOLDEN_FULL = [
+  '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。',
+  '1. 執行：npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613',
+  '2. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔，先讀檔案裡 rubric 指向的判讀規則，再照任務檔的 output 格式把結果寫進 ~/.sitcon-unwrapped/labels/<任務>.json。只輸出規定的代碼與 3 句評語，不要引用原文，也不要寫進任何密鑰、路徑、repo 名稱或個資。',
+  '3. 執行：npx @sitcon/unwrapped@1.0.0 finalize',
+  '4. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。',
+].join('\n')
+
+const GOLDEN_TERMINAL =
+  'npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,leaks --github octo-cat --nonce 42130613 && npx @sitcon/unwrapped@1.0.0 finalize'
 
 describe('prompt', () => {
+  it('is byte-for-byte the golden prompt', () => {
+    expect(buildPrompt(base)).toBe(GOLDEN_FULL)
+    expect(buildPrompt({ ...base, noAgent: true, modules: { ...ALL_ON, semantic: false } })).toBe(
+      GOLDEN_TERMINAL,
+    )
+  })
+
   it('matches the PLAN template with everything on', () => {
     const lines = buildPromptLines(base)
     expect(lines).toHaveLength(5)
     expect(lines[1]).toBe(
-      `1. 執行：npx ${COLLECTOR_SPEC} collect --modules git,agent,shell,semantic,leaks --emails you@example.com --nonce 42130613`,
+      `1. 執行：npx ${COLLECTOR_SPEC} collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613`,
     )
     expect(lines[2]).toMatch(/^2\. /)
     expect(lines[3]).toBe(`3. 執行：npx ${COLLECTOR_SPEC} finalize`)
@@ -54,21 +85,61 @@ describe('prompt', () => {
   it('leaves switched-off modules out of --modules and GitHub never appears there', () => {
     const cmd = collectCommand({ ...base, modules: { ...ALL_ON, shell: false, leaks: false } })
     expect(cmd).toContain('--modules git,agent,semantic ')
-    expect(cmd).not.toContain('github')
+    expect(/--modules (\S+)/.exec(cmd)?.[1]).not.toContain('github')
   })
 
-  it('omits --emails without git, and without any address', () => {
-    expect(collectCommand({ ...base, modules: { ...ALL_ON, git: false } })).not.toContain(
-      '--emails',
+  it('carries no --emails by default and the login only when there is a valid one', () => {
+    expect(collectCommand(base)).not.toContain('--emails')
+    expect(collectCommand({ ...base, github: null })).not.toContain('--github')
+    expect(collectCommand({ ...base, github: null })).toBe(
+      `npx ${COLLECTOR_SPEC} collect --modules git,agent,shell,semantic,leaks --nonce 42130613`,
     )
-    expect(collectCommand({ ...base, emails: [' '] })).not.toContain('--emails')
   })
 
-  it('merges GitHub and typed addresses, lower-cased and de-duplicated', () => {
+  it('never puts an unvalidated login into the command', () => {
+    for (const bad of ['octo cat', '-octo', 'a;rm -rf ~', '$(id)', 'x'.repeat(40), 'a--b', '']) {
+      const cmd = collectCommand({ ...base, github: bad })
+      expect(cmd, bad).not.toContain('--github')
+    }
+  })
+
+  it('adds extra addresses after the login, and both only while git is read', () => {
+    const extra = { ...base, emails: ['Work@Corp.example', 'school@uni.example'] }
+    expect(collectCommand(extra)).toContain(
+      '--github octo-cat --emails work@corp.example,school@uni.example --nonce',
+    )
+    const noGit = collectCommand({ ...extra, modules: { ...ALL_ON, git: false } })
+    expect(noGit).not.toContain('--emails')
+    expect(noGit).not.toContain('--github')
+    expect(collectCommand({ ...base, emails: [' ', ''] })).not.toContain('--emails')
+  })
+
+  it('lower-cases and de-duplicates addresses, dropping anything not plain', () => {
     expect(normalizeEmails(['A@x.io', 'a@x.io', 'bad', '1+me@users.noreply.github.com'])).toEqual([
       'a@x.io',
       '1+me@users.noreply.github.com',
     ])
+  })
+
+  it('never lets a shell-active address into the command', () => {
+    for (const bad of [
+      'a$(id)@x.io',
+      'a`id`@x.io',
+      "a'b@x.io",
+      'a;b@x.io',
+      'a b@x.io',
+      'a,b@x.io',
+      'a@x',
+      'a@x.io;rm',
+      'a|b@x.io',
+      'a&b@x.io',
+      'a>b@x.io',
+      '"a"@x.io',
+    ]) {
+      expect(isPlainEmail(bad), bad).toBe(false)
+      expect(collectCommand({ ...base, emails: [bad] }), bad).not.toContain('--emails')
+    }
+    expect(isPlainEmail(' Me+tag@Mail.Example.org ')).toBe(true)
   })
 
   it('gives people without an agent one terminal line', () => {
@@ -102,5 +173,71 @@ describe('prompt', () => {
       }),
     ).toBe(false)
     expect(hasLocalModules(ALL_ON)).toBe(true)
+  })
+})
+
+describe('lineSegments', () => {
+  const lines = [
+    ...buildPromptLines(base),
+    ...buildPromptLines({ ...base, noAgent: true }),
+    ...buildPromptLines({
+      ...base,
+      emails: ['a.very.long.name@example.com', '1+me@users.noreply.github.com'],
+    }),
+    ...buildPromptLines({ ...base, github: null }),
+  ]
+
+  it('gives every line back unchanged', () => {
+    for (const line of lines)
+      expect(
+        lineSegments(line)
+          .map((s) => s.text)
+          .join(''),
+      ).toBe(line)
+  })
+
+  it('keeps every space-free ASCII token in one code run', () => {
+    for (const line of lines) {
+      const code = lineSegments(line)
+        .filter((s) => s.code)
+        .map((s) => s.text)
+      for (const word of line.split(' ')) {
+        // Pure ASCII words (commands, flags, paths) must each be exactly one run.
+        if (/^[!-~]+$/.test(word)) expect(code, word).toContain(word)
+      }
+      for (const run of code) expect(run).not.toMatch(/\s/)
+    }
+  })
+
+  it('never splits the words the old renderer broke, nor a path with a placeholder', () => {
+    const code = lines.flatMap((l) =>
+      lineSegments(l)
+        .filter((s) => s.code)
+        .map((s) => s.text),
+    )
+    for (const token of [
+      'collect',
+      'finalize',
+      '--modules',
+      'git,agent,shell,semantic,leaks',
+      '--github',
+      'octo-cat',
+      '@sitcon/unwrapped@1.0.0',
+      '~/.sitcon-unwrapped/tasks/',
+      '~/.sitcon-unwrapped/labels/<任務>.json',
+      'a.very.long.name@example.com,1+me@users.noreply.github.com',
+    ]) {
+      expect(code).toContain(token)
+    }
+  })
+
+  it('leaves CJK prose and spaces outside code runs, so they wrap normally', () => {
+    const segs = lineSegments('2. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔。')
+    expect(segs).toEqual([
+      { text: '2.', code: true },
+      { text: ' 打開 ', code: false },
+      { text: '~/.sitcon-unwrapped/tasks/', code: true },
+      { text: ' 裡的每個任務檔。', code: false },
+    ])
   })
 })

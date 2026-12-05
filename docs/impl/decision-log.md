@@ -161,7 +161,7 @@
   - 接受它的 5 個決定，包括 Q13 只在沒有 payload 時寫入 `selections.question`、Q13 不放返回鍵。
   - 補強：題目改用 Headline 平衡斷行；選項卡要有不透明的底，對比度 ≥4.5:1。
 - **G3 校準（coordinator 決定：暫緩套用）**：真實樣本只有本機 1 份，patch 是由合成資料推出來的，拿來校準等於重複自己的假設。暫定常數維持不變，等真人試玩之後再套用。
-  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均 909 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
+  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均約 900 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
   - **待使用者決定**：試玩字串交給誰、保存多久；collector 的版本號。發佈 npm 的 `next` tag 屬於對外動作，等使用者確認。
 - **問卷（C5）合併**：標題用 Headline，選項卡有不透明底，對比度最差也有 12:1；整個 repo 的測試都通過。
   - 共用 Headline 的修正，交給 C5 的 worker：
@@ -171,3 +171,61 @@
   - 「每則訊息字數」與「每個 session 的訊息數」改用 log10(1+x)。這是依資料的分布形狀做的建模選擇，不是校準：從「修 bug」到貼上數千字的規格，線性尺度表達不了。
   - lo/hi 與門檻仍標成 provisional，等試玩資料出來再定。
 - **問題牆可讀性（C7）合併**：主問題對比度最低 11.9:1、環繞問題最低 8.2:1（需求分別是 ≥7 與 ≥4.5），20 則測試問題都沒有孤字。
+- **共用 Headline 修正（C5）合併**：用 `<wbr>` 在 CJK 標點後提供斷點，文字內容保持不變；只依寬度變化反應，並加上 hysteresis，不再來回跳動；也拿掉了問卷的固定高度。
+- **首頁 bundle**：387KB gzip，超出 180KB 的預算，原因是所有路由都 eager import。改成 lazy 路由元件；資料頁（F5）預先載入 /story，第三幕預先載入 /cards，轉場不會卡在網路上。
+- **首頁 bundle 降到 183.3kB gzip（約 179KiB）**：route 層級的 lazy 拆分，加上 sideEffects 設定。sideEffects 有風險，必須在 production build 上跑完整 e2e 驗證；另加一條 >180KiB 就失敗的測試。
+- **Lighthouse 不加入 repo 依賴**：本機用 Playwright 搭配 CDP 量測，CI 用 GitHub Action 跑。
+- **D3 安全與隱私總審**：沒有新的 High；T1 的 High 與 Medium 都已修正並有回歸測試。新的 4 個 Medium 分派如下：
+  - **D3-1**（我自己的 bug：events 的 DB CHECK 沒跟著擴充）→ 我修了，加上 migration 與測試。
+  - **D3-2**：每個來源的待審上限（每日加鹽的 HMAC，只留在待審列上），加上依來源一鍵拒收。
+  - **D3-3**（coordinator 決定）：指令名稱只收字典內的。隱私承諾「只輸出數字與代碼」優先於顯示自訂工具名稱。
+  - **D3-4**：SSE 加上全域與每個來源的連線上限，以及存活時間上限。
+  - **其他修正**：檢查前先做 NFKC 正規化，並去掉不可見字元；`/v1/events` 的 card 改成白名單，並檢查 Origin；萬用字元 pattern 只接受自有網域（allowlist）；社群卡的小群組做 k-匿名；purge 之後寫入一律回 410；initial load 不帶 referrer；隱私文案和實作對齊。
+  - **接受為 info**：卡片只能用刪除連結刪除、OAuth 往返期間用 sessionStorage、雙胞胎可被探測。
+  - **建議使用者**：改用獨立子網域（unwrapped.sitcon.org），可以從根本消除同源風險。
+- **V1 獨立驗證**：PLAN 的功能全部都在，9 個 42 線索也都在；唯一缺的是「每個 story 單獨分享」。coordinator 的決定如下：
+  - **每個 story 的分享鈕**：放在 player chrome，progress 到 0.7 時淡入；圖片在 active 時就預先產生（iOS 手勢限制）；網址帶 `utm_content=story-<id>`（P1）。
+  - **interactive timeline**：每頁可以自訂 `introMs`、`revealMs`，並加上 `advanceNow()`。「先不要」「拿卡」「先不寫」都直接前進，不讓人對著沒變化的畫面等 4.4 秒（P1 提供 API，P2 套用）。
+  - **KineticText**：拉丁單字當成一個單位，避免片尾的 "and t/hanks" 斷在單字中間（P1）。
+  - **3.1**：三數並列出現時，第三段要退場，不重複顯示同一句；起司底下加調暗，黑洞讓位（P2）。
+  - **字型**：指令名稱也用 Noto Sans。這是 PLAN 的明文規定，優先於 storyboard 的等寬字。
+  - **小偏差**：V1 認為合理的位置差異，在 storyboard 追認。
+  - **按鈕顏色**：分享卡片與加入配對不是 SITCON 的行動呼籲，改用 accent（P2）。
+  - **其他**：首頁字標在 375/393 寬會被切（P2）；2.4 的「安全」那句只在 onlyExampleKeys 時出現（P2）；2.0、2.1、2.5、2.6 的文字底下加強調暗（P2）。
+
+## 2026-12-05 使用者決定（醒來後）
+
+- **GTM**：確認 app 預設不載入 GTM，成效量測全部走第一方計數器。
+- **部署網域**：前端改用獨立子網域（例如 unwrapped.sitcon.org），`VITE_BASE_PATH=/`。原本 sitcon.org 共用 origin 的風險因此從根本消失；程式裡的防護仍然保留。
+- **聯絡信箱**：`contact@sitcon.org`。**索票網址**：暫時用 `https://sitcon.org/2027/`，部署時可以改 `config.json`。
+- **校準（G3）**：用合成資料完成，不招募志願者。D1 的工具會調整合成資料，讓它更貼近真實分布（長尾，並以本機唯一的真實樣本作為錨點），然後套用 patch。
+- **npm 發佈**：GitHub CI 是主要的發佈方式。推 `collector-v*` tag 就自動發佈：npm trusted publishing（OIDC），prerelease 發到 `next`、stable 發到 `latest`。
+- **API 部署**：SITCON 自己的 VPS，用 Docker compose 跑 api、Postgres 與 Caddy（TLS），並設定備份；GitHub Actions 透過 SSH 部署，需要手動核准。
+- **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
+- **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
+- **D3-3 修正合併**：shell 指令只收字典內的 id，打錯字也只在字典之間比對；canary 與 fuzz 測試會擋住任何文字。契約（CDDL、validate）也同步收緊成只接受字典 id，作為縱深防禦。
+- **推送 main 被 GitHub push protection 擋下**：commit 5347535 的 `leaks/rules.ts` 裡有兩把 Stripe 官方文件的測試 key（`EXAMPLE_KEYS` 白名單，用來「不」把它們算成外洩）。不改寫歷史（會打斷所有進行中的 worker 分支），改由使用者在 GitHub 上把這兩筆標記為 used in tests 放行。後續：collector worker 把原始碼裡的字面值換成 SHA-256 摘要；D4 的 gitleaks job 對測試 fixture 與這兩筆歷史紀錄設白名單。
+
+## 2026-12-05 使用者實測回饋（筆電）→ U1a、U1b
+
+- **可讀性**（"REALLY, REALLY bad"）：問題出在系統而不是單一顏色。亮的 halftone 直接壓在文字與按鈕後面。U1a 用 DOM 驅動的 quiet mask（`data-legible`）讓宇宙在文字下自己變暗，不在上面加卡片：首頁的亮核心移到沒有字的地方，表單步驟改用安靜的背景，裝飾線不進入內容欄，另加 `ActionBar` 與 ghost 按鈕的 affordance。驗收用像素取樣量最差對比與紋理。
+- **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
+- 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
+- **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
+- **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。
+- **P1 合併**（f2be4e9）：每個 story 的分享鈕、`interactive {introMs, revealMs}`、`advanceNow`，以及 KineticText 不再拆開拉丁字。已確認的決定：`advanceNow` 是選用的；`shareNow` 可另帶 URL；長按存圖的面板用 portal 放在 player 外（因為 player 關掉了 iOS 的長按選單），storyboard 由 P2b 補上；揭曉長度在每個 story 的定義裡固定。檢查結果：typecheck、lint、web 405 個測試、model 148 個測試全過。P2b 已啟動（`ctx_e49c8b3f3412`，Sonnet high）。
+- **Collector 合併**：契約、validator 與 CDDL 都只接受字典 id（D3-3 完整關閉）；`leaks/rules.ts` 的 Stripe 文件 key 改存 SHA-256；collector fixture 裡形狀像密鑰的字串改成分段組合。之後的 push 不會再因為這些被擋。
+- **P2a 合併**：Wordmark 元件會挑欄寬放得下的最大字級，桌面也成立；首頁的 header 與 CTA 共用同一條左緣；2.4 的「安全」那句只在 onlyExampleKeys 時出現；3.1 起司加強調暗；第二幕強調暗（像素取樣最低 6.17:1）；按鈕改用 accent；社群卡的 k-anonymity「其他」桶；/wall 遇到 503 依 Retry-After 退避重連；指令名改用 Noto Sans。已確認的決定：download 也用 accent；persona 的「其他」借用問題段的 OTHER 標籤；首頁 CTA 靠左；Retry-After 探測會多打一個 request。
+- **D4 合併**：8 個 workflow，加上 Dependabot、PR template、gitleaks 設定、`deploy/`（compose、Caddy、Postgres 17、會照顧 purge 的備份、CSP header 產生器）。actionlint 與 shellcheck 都過；act 只跑 dry-run（記憶體規則）；gitleaks 掃完整歷史 0 筆（白名單只有 fixture、文件 key 與 dev placeholder）。**修正 coordinator 自己 spec 的錯**：D4.md 要求 `_redirects` 寫 `/* /index.html 200`，但 Cloudflare Pages 不管有沒有對應的 asset 都會套用 `_redirects`，這條規則會讓 JS bundle 和 `config.json` 都回傳 HTML。Pages 只要沒有頂層 `404.html` 就會自動做 SPA fallback，所以 prepare.mjs 不再產生 `_redirects`；dist 裡如果有 `404.html` 或 `_redirects` 就直接失敗。部署行為：web 與 api 的部署只能手動觸發（workflow_dispatch），並受 environment 保護；npm 只在推 `collector-v*` tag 時發佈；push 到 main 會自動建 API image 並推上 GHCR。
+
+## 2026-12-05 使用者重新定義進入流程 → U2a、U2b
+
+- **新流程**：首頁 → 輸入 GitHub 帳號（附確認卡：頭像、名字、2026 貢獻數）→ 立刻顯示提示詞與複製鈕；模組勾選收進一顆次要按鈕（「調整要讀的資料」），跟首頁的次要按鈕同一個層級 → 貼回字串。原本獨立的模組步驟、「卡片上的名字」與 email 欄位都拿掉。
+- **email**：使用者問為什麼要問 git email。答：只用來在共用 repo 裡分辨哪些 commit 是你的，collector 在本機就能自己判斷：全域與各 repo 的 `user.email`（含 includeIf），加上由 `--github <login>` 推出的 noreply 位址。所以不再問，只在選項裡保留「其他 commit email」。
+- **本機 git 保留，預設開啟**：GitHub 只有公開資料，給得出每天的貢獻數、PR 與 review；但給不出一天中的時段、改動行數與語言組成，也看不到私人、公司、學校或 GitLab 的 repo，這些都只能從本機讀。agent 本來就在本機跑，多讀 git 不增加使用者的步驟。
+- **用帳號取得 GitHub 資料**：GraphQL 需要 token，未登入的 REST 每個 IP 每小時只有 60 次，會場 NAT 一下就用完。所以由 API 用一把沒有任何 scope 的 server token 查公開資料（`GET /v1/github/users/{login}/snapshot`）：快取 10 分鐘、同一帳號的並發請求合併、依 IP 限流、剩餘額度低時回 503；不記錄帳號、不存資料庫。查不到時，退回原本的 OAuth 登入（次要按鈕），或略過 GitHub 的 story。隱私頁要寫明帳號會送到 SITCON 的伺服器。
+- U2a 從 U1b 的分支開工；U2b 與它平行做 API。D2 的最後一輪改到 U1a、U2a、U2b 都合併之後再跑。
+- **P2b 合併**：3.2 的鋪陳句停留 2.3 秒（introMs 4880）；3.3 與 2.6 按下按鈕後 <20ms 就前進；1.7 揭曉 6 秒；2.6 在配對到的當下出現分享鈕，A、B 兩種狀態不能分享（`StoryDefinition.shareable` 搭配 `StoryProps.setShareFrame`）；KineticText 以 Intl.Segmenter 依詞分組並套用避頭尾點規則，逐字動畫不變；3.3 送出成功的 toast 移到 app 的 ToastProvider。檢查結果：typecheck、lint、web 431 個測試、model 151 個測試全過。
+- **U2b 合併**：`GET /v1/github/users/{login}/snapshot`，以 server token 查詢，並與 TS mapper 做 parity 測試；快取 10 分鐘並合併並發請求；每個 IP burst 10、每 2 秒 1 次；額度低於 200 點時回 503。request span 只記錄路由樣板，所以 log 裡不會出現 login 或 card id。部署時需要 `GITHUB_LOOKUP_TOKEN`（沒有任何 scope）。驗證：fmt、clippy、189 個 Rust 測試，跑在用完即刪的 Postgres 上，全過。只用 mock 測過，第一次打真的 GitHub 是部署之後。
+- **U1a 合併（可讀性）**：quiet mask 由 DOM 驅動，用 RG 遮罩貼圖：R 通道來自 `data-legible` 與 `data-legible-scope`，G 通道來自 `setDimRects`。裝飾元素避開內容欄；首頁的星系移到中間的空白帶，表單步驟改用安靜的背景；次要與 ghost 按鈕加上底面（ink、surface、hairline token）；新增 `ActionBar`。像素 audit：10 個頁面 × 4 種尺寸 × 3 個捲動位置，加上 WebGL2、reduced motion 與 Canvas2D fallback，共 128 種狀態全過。舊 main 有 779 行文字、218 個控制項不合格，現在都是 0。效能沒有退步。行內 bar 的文字重疊，等 U2a 改用 ActionBar 時解決。
+- **U2a 合併**：首頁 → GitHub 帳號（確認卡：頭像、名字、2026 貢獻數；「我沒有 GitHub」改填暱稱；查不到時可改用 OAuth 或略過 GitHub）→ 提示詞立刻顯示，agent 改成一列 logo chip，375×812 下「複製指令」完整可見，不用捲動；「調整要讀的資料」是次要按鈕，展開後是模組開關與「其他 commit email」，提示詞即時更新 → 貼回字串。collector 用 `--github` 加上 git config（含 includeIf）與 noreply 位址找出使用者的 commit，login 與 email 都不會進 payload（有 canary 測試）。ActionBar 改成 32px 漸層加上實心 ink 底；audit 在 166 種狀態下全過。檢查結果：typecheck、lint，以及 web、collector、content、model 共 1,163 個測試全過。舊的 `c1-flow` 與 `u1-onboarding` e2e 還在測已經拿掉的模組步驟，交給 D2 處理。p2a-polish 有一個第二幕對比降到 4.33:1，可能是 U1a 的遮罩改動造成，也交給 D2 修。

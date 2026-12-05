@@ -7,10 +7,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { mockServices, renderStory } from '../test-utils'
-import { canJoin, cityName, twinValue, twinView } from './model'
+import { initialState, store } from '@/data/store'
+
+import { universeTwinStory } from './index'
+import { canJoin, cityName, T26, twinValue, twinView, WAITING_END } from './model'
 import { UniverseTwin } from './twin'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  store.setState(initialState())
+})
 
 const vm = fixtureViewModel('full')
 
@@ -46,6 +52,12 @@ describe('2.6 universe twin: 18+ gate', () => {
     expect(mock.joinTwin).not.toHaveBeenCalled()
     tickAdult(container)
     expect(isDisabled(joinButton())).toBe(false)
+  })
+
+  it('joins with the accent button: Signal Pink stays for SITCON calls to action (V1-10)', () => {
+    renderStory(UniverseTwin, vm, { at: 0.5, interactive: true })
+    expect(joinButton().className).toContain('bg-orbit')
+    expect(joinButton().className).not.toContain('bg-signal')
   })
 
   it('lists the 22 cities plus overseas, and states what is uploaded and for how long', () => {
@@ -98,6 +110,55 @@ describe('2.6 universe twin: API (mocked services)', () => {
     expect(onInteractiveDone).toHaveBeenCalledTimes(1)
   })
 
+  it('"not now" skips the reveal: advanceNow, once (V1-5)', () => {
+    const onInteractiveDone = vi.fn()
+    const advanceNow = vi.fn()
+    const mock = mockServices()
+    const { rerenderWith } = renderStory(UniverseTwin, vm, {
+      at: 0.5,
+      interactive: true,
+      services: mock.services,
+      onInteractiveDone,
+    })
+    rerenderWith({ advanceNow })
+    fireEvent.click(screen.getByText(optinCopy.decline.text))
+    fireEvent.click(screen.getByText(optinCopy.decline.text))
+    expect(mock.declineTwin).toHaveBeenCalledTimes(1)
+    expect(advanceNow).toHaveBeenCalledTimes(1)
+    expect(onInteractiveDone).not.toHaveBeenCalled()
+  })
+
+  it('B (waiting) ends itself 5s into the 7s reveal, on the clock', () => {
+    expect(universeTwinStory.interactive).toEqual({ revealMs: T26.matchedMs })
+    expect([T26.waitingMs, T26.matchedMs]).toEqual([5000, 7000])
+    const advanceNow = vi.fn()
+    const mock = mockServices({ twin: { status: 'waiting', id: 't1' } })
+    const { rerenderWith, progress } = renderStory(UniverseTwin, vm, {
+      at: 0.5,
+      interactive: true,
+      services: mock.services,
+    })
+    rerenderWith({ advanceNow })
+    act(() => progress.set(WAITING_END - 0.01))
+    expect(advanceNow).not.toHaveBeenCalled()
+    act(() => progress.set(WAITING_END))
+    act(() => progress.set(WAITING_END + 0.01))
+    expect(advanceNow).toHaveBeenCalledOnce()
+  })
+
+  it('C (matched) never ends early', () => {
+    const advanceNow = vi.fn()
+    const twin: TwinState = { status: 'matched', id: 't1', match: { city: 'TXG', giftCommand: 1, similarity: 912 } }
+    const { rerenderWith, progress } = renderStory(UniverseTwin, vm, {
+      at: 0.5,
+      interactive: true,
+      services: mockServices({ twin }).services,
+    })
+    rerenderWith({ advanceNow })
+    act(() => progress.set(0.99))
+    expect(advanceNow).not.toHaveBeenCalled()
+  })
+
   it('shows the waiting state after joining', () => {
     const mock = mockServices({ twin: { status: 'waiting', id: 't1' } })
     const { services } = mock
@@ -121,7 +182,10 @@ describe('2.6 universe twin: API (mocked services)', () => {
     const text = container.textContent ?? ''
     expect(text).toContain(act2Copy.twinFrom.text.replace('{city}', cityName('TXG')!))
     expect(text).toContain(act2Copy.twinGift.text)
-    expect(container.querySelector('code')?.textContent).toBe('git')
+    const gift = container.querySelector('code')!
+    expect(gift.textContent).toBe('git')
+    // Noto Sans like everywhere else (PLAN), not the UA's monospace for <code>.
+    expect(gift.classList).toContain('font-sans')
     expect(text).not.toContain('TXG')
   })
 
@@ -159,5 +223,48 @@ describe('2.6 universe twin: API (mocked services)', () => {
 
   it('is left out without a command to gift (no shell module)', () => {
     expect(twinValue(fixtureViewModel('sparse'))).toBeNull()
+  })
+})
+
+describe('2.6 universe twin: share only once matched', () => {
+  const matched: TwinState = {
+    status: 'matched',
+    id: 't1',
+    match: { city: 'TXG', giftCommand: 1, similarity: 912 },
+  }
+
+  it('is not shareable when the visit starts in A or B; is when matched', () => {
+    expect(universeTwinStory.shareable!(vm)).toBe(false)
+    store.setState({ twin: { ...store.getState().twin, state: { status: 'waiting', id: 't1' } } })
+    expect(universeTwinStory.shareable!(vm)).toBe(false)
+    store.setState({ twin: { ...store.getState().twin, state: matched } })
+    expect(universeTwinStory.shareable!(vm)).toBe(true)
+    const frame = universeTwinStory.shareFrame!(vm)
+    expect(frame.data.hero).toBe(act2Copy.twinFrom.text.replace('{city}', cityName('TXG')!))
+    expect(JSON.stringify(frame.data)).toContain('git')
+  })
+
+  it('offers the frame live: none while inviting or waiting, the match once matched', () => {
+    const setShareFrame = vi.fn()
+    const mock = mockServices()
+    const { rerenderWith, props } = renderStory(UniverseTwin, vm, {
+      at: 0.5,
+      interactive: true,
+      services: mock.services,
+    })
+    rerenderWith({ setShareFrame })
+    expect(setShareFrame).toHaveBeenLastCalledWith(null)
+    rerenderWith({ setShareFrame, services: { ...props.services, twin: { status: 'waiting', id: 't1' } } })
+    expect(setShareFrame).toHaveBeenLastCalledWith(null)
+    rerenderWith({ setShareFrame, services: { ...props.services, twin: matched } })
+    const frame = setShareFrame.mock.lastCall![0] as { data: { hero: string } }
+    expect(frame.data.hero).toBe(act2Copy.twinFrom.text.replace('{city}', cityName('TXG')!))
+  })
+
+  it('offers nothing while pre-mounted (inactive)', () => {
+    const setShareFrame = vi.fn()
+    const { rerenderWith } = renderStory(UniverseTwin, vm, { at: 0, active: false, interactive: true })
+    rerenderWith({ setShareFrame, active: false })
+    expect(setShareFrame).not.toHaveBeenCalled()
   })
 })

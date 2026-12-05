@@ -410,11 +410,18 @@ export const ShellKey = {
   distinct: 7,
 } as const
 
-/** A command name: dictionary id, or the bare name (1..24 chars) when it is not in commands.json. */
-export type CommandRef = CommandId | string
+/**
+ * A command: commands.json id only. Names outside the dictionary are never written (D3-3); they
+ * count in `total` and `distinct`, so "other" = total minus the listed counts.
+ */
+export type CommandRef = CommandId
 /** `[command, count]`. */
 export type CommandCount = readonly [command: CommandRef, count: Uint]
-/** `[typed, intended, count]`, e.g. `["gti", <git id>, 31]`. typed is 1..24 chars. */
+/**
+ * `[typed, intended, count]`, e.g. `["gti", <git id>, 31]`. typed is not user text: it must be an
+ * entry of the dictionary-generated typo vocabulary (validate.ts TYPO_VOCABULARY) whose source
+ * command is `intended`.
+ */
 export type TypoCount = readonly [typed: string, intended: CommandId, count: Uint]
 
 export interface ShellModule {
@@ -422,7 +429,7 @@ export interface ShellModule {
   [ShellKey.total]: Uint
   /** Top commands by count, at most 20, descending. */
   [ShellKey.top]: readonly CommandCount[]
-  /** Top typos (edit distance <= 2 to a dictionary command, not itself a known command), at most 10. */
+  /** Top typos (dictionary-generated vocabulary: one adjacent swap, drop or doubling of a top-200 command), at most 10. */
   [ShellKey.typos]: readonly TypoCount[]
   /** All typo occurrences. */
   [ShellKey.typoTotal]: Uint

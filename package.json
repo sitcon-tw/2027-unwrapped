@@ -13,7 +13,11 @@
     "build": "pnpm -r build",
     "e2e": "pnpm --filter web e2e",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev": "pnpm --filter web dev",
+    "dev:api": "scripts/dev-api.sh",
+    "build:collector": "pnpm --filter @sitcon/unwrapped build",
+    "unwrapped": "node packages/collector/dist/cli.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

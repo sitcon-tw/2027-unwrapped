@@ -25,10 +25,10 @@ export function resetAuthCallbackForTests(): void {
 
 /** Only app-relative paths are followed after login. */
 function safeReturn(path: string | null): string {
-  return path && path.startsWith('/') && !path.startsWith('//') ? path : '/start'
+  return path && path.startsWith('/') && !path.startsWith('//') ? path : '/start?step=github'
 }
 
-/** F6 GitHub 回呼 (storyboard §F6): wait, and when it fails, retry or go on with a nickname. */
+/** F6 GitHub 回呼 (storyboard §F6): wait, and when it fails, retry or go on without signing in. */
 export function AuthCallback() {
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
@@ -55,26 +55,33 @@ export function AuthCallback() {
     setBusy(true)
     pending = null
     whenBackendReady()
-      .then(() => startGitHubLogin({ returnTo: '/start' }))
+      .then(() => startGitHubLogin({ returnTo: '/start?step=github' }))
       .catch(() => setBusy(false))
   }
 
   return (
     <FlowFrame route="auth" className="justify-center">
       <Enter at={0} className="flex flex-col items-start gap-4">
-        <p role="status" aria-live="polite" className="text-2xl font-black text-cream">
-          {failed ? flowCopy.authFailed.text : flowCopy.authLoading.text}
-        </p>
-        {failed && (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="accent" onClick={retry} disabled={busy}>
-              {flowCopy.authRetry.text}
-            </Button>
-            <Button variant="ghost" onClick={() => void navigate({ to: '/start', replace: true })}>
-              {flowCopy.authSkip.text}
-            </Button>
-          </div>
-        )}
+        <div data-legible className="flex flex-col items-start gap-4">
+          <p role="status" aria-live="polite" className="text-2xl font-black text-cream">
+            {failed ? flowCopy.authFailed.text : flowCopy.authLoading.text}
+          </p>
+          {failed && (
+            <div className="flex flex-wrap gap-3">
+              <Button variant="accent" onClick={retry} disabled={busy}>
+                {flowCopy.authRetry.text}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  void navigate({ to: '/start', search: { step: 'github' }, replace: true })
+                }
+              >
+                {flowCopy.authSkip.text}
+              </Button>
+            </div>
+          )}
+        </div>
       </Enter>
     </FlowFrame>
   )

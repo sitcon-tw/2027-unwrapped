@@ -10,6 +10,7 @@ import {
   type ModuleAdapter,
   type ModuleResult,
 } from '../modules/types'
+import { resolveAuthor } from '../identity'
 import { dayString, localTime } from '../time'
 import { discoverRepos } from './discover'
 import { gitFeatures, type Commit, type RepoInfo } from './features'
@@ -26,12 +27,19 @@ export const gitModule: ModuleAdapter<GitModule> = {
       excludes: ctx.excludes,
       cwds: ctx.agentCwds,
     })
+    const author = await resolveAuthor({
+      home: ctx.home,
+      env: ctx.env,
+      github: ctx.github,
+      extras: ctx.emails,
+      repos: repos.map((r) => r.top),
+    })
     const seen = new Set<string>()
     const commits: Commit[] = []
     const infos: RepoInfo[] = []
     let failed = 0
     for (const loc of repos) {
-      const raw = await readCommits(loc.top, ctx.emails, ctx.year, commitWordMatcher)
+      const raw = await readCommits(loc.top, author, ctx.year, commitWordMatcher)
       if (raw === undefined) {
         failed++
         continue

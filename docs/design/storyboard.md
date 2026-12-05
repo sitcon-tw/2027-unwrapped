@@ -35,6 +35,9 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 暫停鈕 | 圖示，無文字 | `chrome` 右側，44px | WCAG 2.2.2；長按以外的明確暫停方式 |
 | 關閉鈕 | 圖示，無文字 | `chrome` 最右，44px | 隨時能離開，不必學手勢 |
 | 分享鈕 | 圖示，無文字 | `Z4` 右下，44px，只在 story 播完 70% 後淡入 | 每個 story 都能分享；太早出現會搶主角 |
+| 長按存圖頁 | 分享卡圖片（alt 與 dialog 名稱 `flow.playerShareImage`）、提示 `flow.playerSaveHint`、關閉鈕（圖示，`flow.close`） | 全螢幕，portal 到 player 之外 | iOS 沒有檔案分享時，按分享鈕的唯一存圖方式是長按圖片；放在 player 外，才不會被 player 關掉 iOS 長按選單的手勢層擋住。開著時計時暫停，關閉後恢復（使用者自己的暫停不受影響） |
+
+分享鈕只出現在「這一刻能分享」的頁：story 可以宣告某個狀態不能分享（2.6 的 A、B），也可以在畫面狀態改變時換掉分享卡（2.6 配對成功、3.2 選定評語後）。實作見 `apps/web/src/stories/engine/README.md`。
 
 手勢、時長、計時規則見 PLAN-impl §2.3-3。互動卡在等作答時，點擊左 1/3 仍可回上一張，但右 2/3 交給互動元素。
 
@@ -44,6 +47,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - 文字元素預設 `KineticText` 逐行（`stagger.line`），進場 `duration.enter`、`ease.enter`、`offset.enterY`。
 - 數字預設 `CountUp`；標籤在數字落定後 +120ms。
 - 主角預設 `duration.enterHero` + `scale.heroFrom`。
+- 逐字（`grapheme`）的 `KineticText` 仍然一個字一個字進場，但換行只發生在詞與詞之間（V1 D-16、X-2）：中文依詞切（「為什麼」不會拆成「為什 / 麼」），英文單字、數字與指令保持完整；收尾標點（，。？」）不會出現在行首，開頭標點（「（）不會留在行尾。
 
 ### 0.4 分享框（每個 story 共用的框）
 
@@ -112,6 +116,20 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 ---
 
+### 0.7 V1 驗證報告的結案狀態（P2b）
+
+[`docs/verification/V1-report.md`](../verification/V1-report.md) 中以下各列已由 P2b 修正，證據在 P2b 的 `evidence/P2b/`：
+
+| V1 列 | 內容 | 修正 |
+| --- | --- | --- |
+| 前 10 項 #5、X-4 | 2.6 按「先不要」後空等 4.4s | 立刻前進（見 2.6 計時） |
+| 前 10 項 #6、X-5 | 3.3 拿卡／略過後空等 4.4s | 立刻前進；送出時有處理中回饋（見 3.3 計時） |
+| 前 10 項 #7、X-6 | 3.2 鋪陳句不到 1 秒 | 恢復 120 / 2400 / 3000 / 3200 / 4400（見 3.2 計時） |
+| X-10 | 1.7 揭曉 6s、2.6 B 5s / C 7s | 每頁自訂揭曉長度（見 1.7、2.6 計時） |
+| X-2 | 片尾英文句被切在單字中間 | 換行只在詞之間（§0.3） |
+| D-16 | 逐字 KineticText 拆詞、標點落到行首 | 同上（§0.3） |
+| 前 10 項 #1 的 2.6 部分 | 2.6 狀態 A、B 不顯示分享鈕 | `shareable` 與頁面即時更新分享卡（§0.2） |
+
 ## F. 進入流程
 
 整段流程宇宙持續存在：鏡頭在星系外的遠景，粒子尚未點亮（還沒有資料）。頁與頁之間不硬切：舊頁前景整頁退場，新頁元素依各自時間進場，宇宙 tween `duration.scene`，鏡頭每一步往星系靠近一點，暗示「越來越接近你的宇宙」。按鈕與輸入元件是 A2 的 KV 風格 Base UI。
@@ -131,64 +149,77 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
 | 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
 | 隱私連結 | `flow.homePrivacy` → `/privacy` | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮 | 800ms | 整頁 |
+| 三步驟條（精簡） | `FlowSteps variant="home"`：①`flow.step1`（@）②`flow.step2`（筆電）③`flow.step3`（禮物盒）；② 下掛鎖頭 + `flow.step2Note` | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：給 GitHub 帳號、貼給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私承諾掛在「貼給 agent」那一步，疑慮出現的地方。用和下方隱私連結不同的字，避免同一句出現兩次 | 760ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
 - **無障礙**：頁面 `<h1>` 是 `flow.homeTitle`；不用 announce。
 
-### F2 勾選模組 `/start`
+### F2 你的 GitHub `/start`（`?step=github`）
 
-- **意圖**：「我知道每個開關讀什麼、送什麼，而且決定權在我。」
-- **主角**：模組清單（6 個開關）。
-- **宇宙**：比 F1 近一步；每打開一個本機模組，星系裡對應的區域亮起一點（git → 盤面粒子、agent → 軌道、shell → 外圈 ASCII 點、semantic → 黑洞輪廓、leaks → 粉紅訊號點），關掉就暗下來。用圖說明「這個開關影響什麼」，不必多寫字。
+- **意圖**：「先說我是誰。打個帳號，它馬上認出我，我就能繼續。」
+- **主角**：帳號輸入框與確認卡。
+- **宇宙**：比 F1 近一步（沿用 `modulesScene`，模組全開）。
+- **可讀性**：所有文字與控制項帶 `data-legible`（U1a 的安靜區）。
+- **為什麼是第一步**：使用者 2026-12-05 重新定義流程：先問 GitHub 帳號，再給 prompt。帳號是公開的，不用登入就能查；它同時讓 collector 在本機認出你的 commit（GitHub noreply 地址），所以 email 欄拿掉了。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 步驟點 | 3 個點，第 1 個亮 | Z1 上緣 | 讓人知道只有三步；用點不用字 | 0ms | 整頁 |
-| 標題 | `flow.modulesTitle` | Z1 | 把決定交給使用者的問句 | 80ms | 整頁 |
-| 模組列 ×6 | 名稱（`flow.module*`）+ Switch | Z2–Z3，清單 | 主角；每個模組都能單獨關閉（PLAN） | 160ms 起，`stagger.item` | 整頁 |
-| 讀／送說明 | `flow.module*Reads`、`flow.module*Sends`，收在 `flow.moduleDetails` Collapsible | 每列下方，預設收合 | 想查證的人展開；不想看的人不被文字淹沒 | 跟隨該列 | Collapsible 收合 `duration.exitFast` |
-| GitHub 登入 | `flow.githubLogin`；登入後 `flow.githubLoggedIn` | GitHub 列右側 | GitHub 走 OAuth，不經過字串，所以動作在這裡 | 跟隨該列 | — |
-| 暱稱欄 | `flow.nicknameLabel` | GitHub 關閉或未登入時取代登入鈕 | 卡片上需要一個名字；只在沒有 GitHub 時才問 | GitHub 關閉時 `duration.ui` | `duration.exitFast` |
-| email 欄 | `flow.emailLabel` + `flow.emailHint`；`flow.emailAdd` | 本機 git 列展開區 | collector 用 email 篩 commit；hint 回答「要 email 做什麼」 | 本機 git 開啟時 | git 關閉時收起 |
-| story 數 | `flow.modulesStoryCount` | 下一步按鈕左側 | 把取捨變成數字：關掉模組會少幾張，不用解釋 | 隨開關即時 count | — |
-| 下一步 | `flow.next` | Z4，滿寬 | 唯一前進動作 | 400ms | 整頁 |
+| 步驟指示 | `FlowSteps variant="compact" current=1` | Z1 上緣 | 三步中的第一步；標籤和首頁的三步驟條相同 | 0ms | 整頁 |
+| 標題 | `flow.githubTitle`；沒有 GitHub 時 `flow.nicknameTitle` | Z1 | 一個問句，也是輸入框的名稱 | 80ms | 整頁 |
+| 帳號欄 | 前綴 `@`；`autocapitalize=none`、`autocomplete=username`、`spellcheck=false`、`enterkeyhint=next`；貼上網址或 `@` 會自動清掉 | 標題下方，滿寬 | 主角。放在上半部，手機鍵盤彈出時仍看得到確認卡 | 160ms | 整頁 |
+| 說明 | `flow.githubHint`；查詢功能關閉時 `flow.githubHintLocal` | 欄位下方 | 回答「要登入嗎、會讀什麼」：只讀公開資料，不用登入 | 跟隨欄位 | — |
+| 狀態列 | `flow.githubChecking`、`flow.githubInvalid`、`flow.githubNotFound` | 說明下方 | 停止輸入約 400ms 後查詢；格式不對、查無此人都在原地說，不跳對話框 | 有狀態時 | — |
+| 確認卡 | 頭像（只載入 avatars.githubusercontent.com，否則用首字母）、名字、`@login`、2026 年貢獻數（count-up）+ `flow.githubYear`；`flow.githubNotYou` | 狀態列下方 | 讓人一眼確認「這是我」。一個數字當預告，不搶 story 的戲 | 查到時 `duration.ui` 上浮 | 換帳號時消失 |
+| 改用登入 | 查不到（429／503／連不上）：`flow.githubUnavailable` + `flow.githubLogin`；查詢功能關閉：`flow.githubLoginWhy` + `flow.githubLogin` | 確認卡的位置 | 查詢失敗不能卡住流程：可以直接繼續（帳號仍寫進指令），想要 GitHub story 的人可以改用 OAuth 登入。後端不提供登入時只留文字 | 有狀態時 | — |
+| 讀／送說明 | `flow.moduleDetails`（會讀什麼？）收合 `flow.githubReads`、`flow.githubSends` | 最下方，小字 | 白話說明帳號會送到 SITCON 的伺服器、只用來向 GitHub 查公開資料、伺服器不留存。查詢功能關閉時不顯示（不會送出） | 跟隨欄位 | — |
+| 暱稱欄 | `flow.nicknameHint`；名稱取自 `flow.nicknameTitle` | 沒有 GitHub 時取代帳號欄 | 卡片需要一個名字；只有這條路線需要 | 切換時 | — |
+| 我沒有 GitHub | `flow.noGithub`；切換後 `flow.haveGithub` | `ActionBar`，secondary | 沒有 GitHub 的人也能玩，只是沒有 GitHub story | 400ms | 整頁 |
+| 下一步 | `flow.next` | `ActionBar`，我沒有 GitHub 右側，accent | 唯一前進動作；帳號格式不對或查無此人時停用 | 400ms | 整頁 |
 
-- **跳過規則**：「我沒有 agent」入口進來時，語意分析預設關閉並標成不可用（沒有 agent 可判讀）。
-- **分享框**：無。
-- **無障礙**：Switch 的 label 是模組名；切換時 announce `flow.modulesStoryCount`。
+- **記憶**：帳號存在 sessionStorage（`unwrapped:github-login`，公開資訊）；snapshot 只在記憶體（`store.github`），取代預設路線的 OAuth。
+- **無障礙**：狀態列 `role="status"`；錯誤時欄位 `aria-invalid`。Enter 等於下一步。
 
 ### F3 prompt
 
-- **意圖**：「複製、貼給 agent，就這樣。」
-- **主角**：prompt 區塊。
+- **意圖**：「指令已經準備好，複製、貼給我的 agent、等它給我字串。要調整再展開。」
+- **主角**：複製鈕（「貼上」那一步裡的大按鈕）。
 - **宇宙**：再近一步；星系中心出現一個微弱的閃爍點（之後 collector 跑起來的位置）。
+- **預設**：五個本機模組全開；指令帶 `--github <login>`（有帳號且讀 git 時），不帶 `--emails`。不需要任何選擇就能複製。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 步驟點 | 第 2 個亮 | Z1 上緣 | 同 F2 | 0ms | 整頁 |
-| 標題 | `flow.promptTitle`；沒有 agent 時 `flow.promptTitleNoAgent` | Z1 | 告訴使用者這段字是給誰的 | 80ms | 整頁 |
-| prompt 區塊 | `flow.promptIntro`、`flow.promptRun`（collect）、`flow.promptLabel`（只在語意開啟時）、`flow.promptRun`（finalize）、`flow.promptReport`；沒有 agent 時只有一行 npx | Z2，等寬字、可捲動 | 主角；內容就是要貼的東西，不另外摘要 | 160ms，逐行 | 整頁 |
-| 複製鈕 | `flow.promptCopy`；成功後 Toast `flow.promptCopied` | prompt 區塊右上 | 一鍵複製；Toast 確認不用另外說明 | 400ms | — |
-| 前進鈕 | `flow.promptDone` | Z4，滿寬 | 使用者自己回報「拿到了」，網站不猜 | 480ms，複製後才變主要色 | 整頁 |
-| 上一步 | `flow.back` | Z4 左，文字按鈕 | 改模組 | 480ms | 整頁 |
+| 步驟指示 | `FlowSteps variant="compact" current=2` | Z1 上緣 | 同 F2 | 0ms | 整頁 |
+| 標題 | `flow.promptTitle` | Z1 | 和步驟 ② 同一句：這一頁就是「貼給你的 agent」 | 80ms | 整頁 |
+| agent 選擇器 | 小標 `flow.promptPick`；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），從首頁「我沒有 agent」進來預選終端機 | 160ms | 整頁 |
+| 三步驟 | ① 標誌 + `flow.promptOpen`（未選時 `{agent}` = `flow.agentYours`；終端機 `flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste` ③ 沙漏 + `flow.promptWait` | 選擇器下方，直列 | 一開始就出現（通用步驟），選 agent 後只有文字交叉淡入 | 240ms | 整頁 |
+| 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角；一進頁就能按 | 隨三步驟 | — |
+| agent 提示 | `flow.hint*`；未選時 `flow.hintOther` | 複製鈕下方，Celestial | 只寫會卡住的權限流程 | 隨三步驟 | — |
+| 一句話摘要 | 鎖頭 + `flow.promptSummary` | 三步驟下方 | 回答「它會在我電腦上做什麼」 | 隨三步驟 | — |
+| 指令內容 | `flow.promptShow` disclosure，內含 prompt（`<code>`，token 不拆行） | 摘要下方，預設收合 | 想看清楚再貼的人一鍵可見 | 隨三步驟 | — |
+| 調整要讀的資料 | `flow.optionsToggle`，ghost 按鈕（和首頁次要入口同款）+ 箭頭 | 指令內容下方 | 次要功能，收合時只有一行字，不搶複製鈕 | 320ms | 整頁 |
+| 選項面板 | `flow.modulesIntro`；五個模組列（`flow.module*` + Switch、`flow.module*Gives`，終端機路線語意分析換成 `flow.moduleSemanticNeedsAgent`、`flow.moduleDetails` 收合讀／送）；git 開啟時 `flow.emailLabel` + `flow.emailHint` + 輸入欄（不合格時 `flow.emailInvalid`）+ `flow.emailAdd` | 展開在按鈕下方 | 想少給一點、或用公司／學校信箱 commit 的人在這裡調整；指令即時更新。最後一個開著的模組不能關（collector 至少要讀一樣） | 展開時 `motion-rise` | 收合 |
+| story 數 | `flow.modulesStoryCount` | `ActionBar` 的 aside（按鈕上方一行） | 一直看得到：收合時是預告，展開調整時每關一個模組都立刻看到少了幾個 story，不必捲回面板底部 | 480ms | 整頁 |
+| 前進鈕 | `flow.promptDone` | `ActionBar`，accent | 使用者自己回報「拿到了」 | 480ms | 整頁 |
+| 上一步 | `flow.back` | 前進鈕左側，secondary | 回 F2 改帳號 | 480ms | 整頁 |
 
-- **跳過規則**：無。
-- **分享框**：無。
-- **無障礙**：複製成功時 announce `flow.promptCopied`。
+- **已移除**：獨立的模組頁、「卡片上的名字」（帳號就是名字；暱稱只在沒有 GitHub 的路線）、email 欄、選終端機時的 `promptNoSemantic`（選項面板裡的語意分析列會說明原因）。
+- **無障礙**：選擇器是 radio group，名稱取自 `flow.promptPick`。選項按鈕是 disclosure（`aria-expanded`）。story 數 `role="status"`。
 
 ### F4 貼上字串
 
-- **意圖**：「貼上就好，錯了它會告訴我怎麼修。」
+- **意圖**：「貼上就好，錯了它會告訴我怎麼修；貼完先讓我看裡面有什麼。」
 - **主角**：貼上框。
 - **宇宙**：貼上的當下，字串開頭的 `SC42` 四個字元化成粒子飛進星系中心（42 線索）；解碼成功時中心亮起。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 步驟點 | 第 3 個亮 | Z1 上緣 | 同 F2 | 0ms | 整頁 |
-| 標題 | `flow.pasteTitle` | Z1 | 一個動作，一句話 | 80ms | 整頁 |
+| 步驟指示 | `FlowSteps variant="compact" current=3` | Z1 上緣 | 同 F3 | 0ms | 整頁 |
+| 標題 | `flow.pasteTitle` | Z1 | 一個動作，一句話；說清楚要貼的是「你拿到的字串」 | 80ms | 整頁 |
+| 下一步說明 | `flow.pasteNext` | 標題下方一行 | 回答「貼了之後呢」：先看全部資料（F5），再開始播放 | 80ms | 整頁 |
 | 貼上框 | placeholder `flow.pastePlaceholder`；拖放提示 `flow.pasteDrop` | Z2 | 主角；placeholder 直接示範字串長相，拖放提示給拿到 sc42.txt 的人 | 160ms | 成功時 morph 進 F5 |
 | 狀態列 | `flow.pasteChecking`；錯誤 `flow.err*`；警告 `flow.warnNonce` | 貼上框正下方 | 每一種錯誤對應一句「怎麼修」，不說技術原因 | 有狀態時 `duration.ui` | `duration.exitFast` |
+| 上一步 | `flow.back` | `ActionBar`，secondary，保持自己的寬度（這頁沒有前進鈕：字串對了會自己往下走） | 還沒拿到字串、或要換 agent 的人不必靠瀏覽器返回 | 400ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無。
@@ -206,7 +237,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 判讀者 | `flow.dataAgent`（meta 的 agent 名稱） | 標題下方小字 | 讓使用者知道評語是誰寫的 | 120ms | 整頁 |
 | 模組分組 ×n | 組名沿用 `flow.module*`；欄位標籤 `flow.field*`；值為解碼後的數字、字典名稱；每組附 `flow.dataRange` | Z2–Z3，可捲動 | 主角；字典 id 換回名稱，人看得懂 | 200ms 起，`stagger.item` | 整頁 |
 | 原始內容 | `flow.dataRaw` Collapsible，內含解碼後 JSON；第一行是 `SC42.1` 前綴，`42` 微亮 | 清單最後 | 給想逐字檢查的人；`SC42` 是 42 線索 | 跟隨清單 | — |
-| 開始鈕 | `flow.dataStart` | Z4，滿寬，固定在底部 | 開始 story 的唯一入口 | 400ms | morph |
+| 開始鈕 | `flow.dataStart` | `ActionBar`，滿寬（長清單時黏在畫面底部） | 開始 story 的唯一入口 | 400ms | morph |
 
 - **跳過規則**：關閉的模組整組不出現。
 - **分享框**：無。
@@ -222,7 +253,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 狀態 | `flow.authLoading`；失敗 `flow.authFailed` | Z2 中央 | 主角；OAuth 往返有延遲，要讓人知道正在發生什麼 | 0ms | 整頁 |
 | 重試 | `flow.authRetry` | 失敗時，狀態下方 | 最常見的恢復方式 | 失敗時 | — |
-| 改填暱稱 | `flow.authSkip` | 重試旁，文字按鈕 | GitHub 是選填，不能卡住流程 | 失敗時 | — |
+| 先不登入 | `flow.authSkip` → F2 | 重試旁，文字按鈕 | 登入是查詢失敗時的備案，不能卡住流程；回到 F2 帶著帳號繼續 | 失敗時 | — |
 
 - **無障礙**：狀態為 `role="status"`。
 
@@ -378,6 +409,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **意圖**：「我以為是 git，結果是 cd。」先參與，再被揭曉。
 - **主角**：第一階段是四個選項；第二階段是排行榜。
 - **時長**：互動（等作答）+ 揭曉 6s。
+- **計時（P2b，V1 X-10）**：揭曉階段 = 作答後 400ms 的停頓 + 6s 排行榜，共 6.4s（`interactive.revealMs`）；引擎預設的 4.4s 不夠排行榜播完。
 - **宇宙**：第一階段星系外圈的 ASCII 點緩慢旋轉（shell 的視覺代表）；揭曉時，前 10 名指令變成 10 顆依次數排列的小星，第一名最亮。
 
 第一階段（等作答）：
@@ -509,6 +541,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：沒有 agent 資料跳過（改播 2.0）。人類訊息 < 42 時不顯示第 42 則。
 - **分享框**：軌道圖 + 數字 + 資料期間。
 - **無障礙**：announce `act2.lineupAnnounce`。
+- **V1 追認（D-7）**：模型膠囊與打字數放在 Z2 主數字下方，不在 Z3 左右；Z3 讓給軌道與 agent 名。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.2 你最常對 Agent 生氣的理由
 
@@ -529,6 +562,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：語意分析關閉或不滿訊息 < 10 跳過。高峰倍數 < 1.5 時不顯示環與高峰句。鬼打牆 < 4 輪不顯示。
 - **分享框**：引言 + 百分比 + 高峰句（環也保留）。
 - **無障礙**：announce `act2.angerLabel` + 理由 + 百分比；接著 announce 高峰句。
+- **V1 追認（D-5）**：24 小時環加上 0/6/12/18 刻度數字，讓人不必猜環從哪裡開始；只有數字，不加文案。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.3 你和 Agent 們怎麼合作
 
@@ -548,6 +582,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：語意分析關閉或判讀的 session < 5 跳過。
 - **分享框**：弧 + 主角百分比 + 型態名 + 一句話。
 - **無障礙**：announce `act2.collabAnnounce` + 一句話。
+- **V1 追認（D-8）**：型態名放在百分比下方，不在右側；手機寬度下右側放不下最大字級的百分比加型態名。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.4 Mostly Harmless?
 
@@ -610,6 +645,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 另外，使用者在狀態 A 按過「略過」（記在 sessionStorage）、或沒有 agent 資料時，也整頁跳過。
 
+計時（P2b，V1 X-4、X-10）：揭曉長度固定是 C 的 7s（`interactive.revealMs`）；B 在揭曉第 5s 自己結束（`advanceNow`，綁在 progress 上，暫停時一起停）。按「略過」立刻前進，不播揭曉；加入失敗（沒有 B 或 C 可顯示）也立刻前進。
+
 表 A：未加入（互動式 opt-in）
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
@@ -641,7 +678,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 禮物 | `act2.twinGift` + 指令名（等寬字，字典內） | Z3 | 「他送你一個他愛用的指令」：讓配對有內容 | 城市 +400ms | 整頁 |
 
 - **跳過規則**：狀態 D、使用者略過過、或沒有 agent 資料時整頁跳過。
-- **分享框**：只有狀態 C：連線 + 城市 + 禮物指令。狀態 A、B 不顯示分享鈕。
+- **分享框**：只有狀態 C：連線 + 城市 + 禮物指令。狀態 A、B 不顯示分享鈕（`shareable` 為 false）；在這一頁配對成功時，頁面把 C 的分享卡交給 player，分享鈕才出現。
 - **無障礙**：狀態 A 的勾選與 Select 有可見 label；狀態 B announce `optin.twinWaiting`；狀態 C announce「{twinLabel}，{twinFrom}，{twinGift}：{command}」。
 
 ---
@@ -700,9 +737,11 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 4400ms | 選擇後 |
 
 - **選擇後**：選中的評語以 `spring.calm` 移到 Z2 中央放大（不過衝；評語不是慶祝），400ms 後開始 4s 揭曉，進度條恢復。
+- **計時（P2b，V1 X-6）**：主階段長 4880ms（`interactive.introMs` = 指示的 4400ms + `duration.enter`，讓指示完整進場），表上的 120 / 2400 / 3000 / 3200 / 4400 照原樣播；答案數在畫面上約 2.3s。揭曉維持引擎預設 4.4s。選定後分享卡換成選中的那句。
 - **跳過規則**：語意關閉（沒有評語）時跳過；C 卡改放 3.3 寫下的問題。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。
 - **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
 - **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。
+- **V1 追認（D-9）**：三張評語卡改成水平 snap 捲動、左右翻看（依 C4 spec），不是垂直排列。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 3.3 那麼，就由你帶著問題來吧
 
@@ -720,10 +759,11 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 日期場地 | `cards.footerDateFull` + `cards.footerVenue` | Z3 | 答案已經給完，現在告訴他在哪裡見 | 1400ms | 整頁 |
 | 主行動 | 1/15 23:59（台北）前：`act3.ctaSubmit` + `act3.ctaSubmitDeadline`；之後：`act3.ctaTicket`。Signal Pink 實心 | Z4，滿寬 | 唯一導向 SITCON 的主要按鈕；依日期自動切換（PLAN） | 1600ms | 整頁 |
 | 拿卡 | `act3.ctaCards` | 主行動下方，描邊按鈕 | 播完後去卡片頁的入口；同時送出問題 | 1700ms | morph 到卡片頁 |
-| 送出回饋 | `optin.wallSent`（Toast，只在勾了上牆並送出後） | 底部 | 確認問題已送出，並把「3/13 現場見」再說一次 | 送出時 `duration.ui` | 2s 後 `duration.exitFast` |
+| 送出回饋 | `optin.wallSent`（Toast，只在勾了上牆並送出後；app 層，前進到片尾後仍在） | 底部 | 確認問題已送出，並把「3/13 現場見」再說一次 | 送出時 `duration.ui` | 2s 後 `duration.exitFast` |
 | 略過 | `act3.questionSkip` | 輸入框右上，文字按鈕 | 不想寫也能走 | 1100ms | 整頁 |
 
 - **跳過規則**：不跳過。
+- **計時（P2b，V1 X-5）**：按「拿卡」或「略過」後沒有揭曉可看，直接前進到片尾（`advanceNow`）。勾了上牆時先送出：送出中「拿卡」按鈕停用並以 `progressBar` 的呼吸節奏明暗閃動（reduced motion 固定 75%），表示正在處理；送出成功才前進。送出回饋改用 app 層的 Toast，前進後仍在片尾上停留 `timing.toast`；送出失敗則停在本頁顯示錯誤，讓使用者重試或取消勾選。
 - **分享框**：主題句 + 使用者的問題（有寫時）+ 日期場地；沒寫問題時只有主題句與日期場地。
 - **無障礙**：announce `act3.bringQuestion`；輸入框有可見 label（placeholder 不當 label，label 是 `act3.questionPlaceholder` 的視覺隱藏版）。
 
@@ -736,7 +776,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 片尾句 | `act3.credits` | Z2 中央 | 主角；《銀河便車指南》的告別，換成 commits | 360ms，逐詞 | 整頁 |
+| 片尾句 | `act3.credits` | Z2 中央 | 主角；《銀河便車指南》的告別，換成 commits | 360ms，逐詞（換行只在詞與詞之間，V1 X-2） | 整頁 |
 | 42 | `act3.creditsClue`，小字，50% 不透明，44px 觸控區 | 宇宙中某條軌道上（Z3 右側） | 線索；PLAN 的「連點 42 十三下」 | 1200ms | 整頁 |
 | 連點回饋 | 每點一下，42 周圍一顆粒子亮起；不顯示次數 | 42 周圍 | 讓人知道有反應，但不洩漏要點幾下 | 點擊時 `duration.press` | — |
 | 彩蛋 1 | `act3.eggMultiply` + `act3.eggMultiplyNote` | Z2，取代片尾句 | 初版文案的算式（PLAN） | 第 13 下後 0ms | 2400ms |
@@ -990,6 +1030,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 進度 | `optin.groupProgress`，10 格星點逐一點亮 | 已加入時，主體 | 用星點表達還差幾人 |
 | 分享代碼 | `optin.groupShareCode` | 進度下方 | 擴散 |
 | 社群卡 | K-G | 滿 10 人時取代進度 | 成果 |
+
+- **V1 追認（D-14）**：還沒有年度回顧資料（或社群卡功能關閉）時，加入與建立之上多一個「拆開我的 2026」連結回首頁，給還沒拆過的人一個入口。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### O6 `/admin/questions`（工作人員）
 

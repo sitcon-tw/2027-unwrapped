@@ -81,6 +81,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/github/users/{login}/snapshot': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A user's public GitHub year, looked up with the server's token.
+     * @description Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase),
+     *     with `emails` always empty. The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`,
+     *     a token with no scopes, so only public data is read. `features.githubLookup` in
+     *     `/v1/meta` says whether a token is configured.
+     *
+     *     Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+     *     for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+     *     never logged or stored, and nothing is written to the database.
+     *
+     *     Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+     *     `upstream` (502), `unavailable` (503). 503 covers both "no token configured" and
+     *     "GitHub's remaining budget is below the floor (200 points)"; both carry `Retry-After`.
+     *     The whole GitHub lookup times out after 8 s (502).
+     */
+    get: operations['getGithubSnapshot']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/cards': {
     parameters: {
       query?: never
@@ -317,7 +349,9 @@ export interface paths {
      *       was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
      *       different way, or wait a few minutes."
      *     - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
-     *       (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+     *       (`QUESTIONS_PENDING_MAX` pending, default 2000), or while this client network already has
+     *       `QUESTIONS_PENDING_PER_SOURCE` (default 40) questions pending (D3-2). The source is a
+     *       daily-salted HMAC of the client IP (IPv6 /64), kept only while the question is pending. `detail`: "The question queue is busy.
      *       Please try again in a minute." The per-IP limit also answers 429, with detail
      *       "Retry in {n} s."
      *     Both `detail` texts are written to be shown to the user as is.
@@ -367,6 +401,10 @@ export interface paths {
      *     database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
      *     the approved questions after that id. A question retracted while the client was disconnected is
      *     not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
+     *     Limits (D3-4): a stream ends after 30 minutes (`SSE_MAX_LIFETIME_SECS`) and EventSource
+     *     reconnects with `Last-Event-ID`. At most `SSE_MAX_STREAMS` (1000) streams per instance and
+     *     `SSE_MAX_STREAMS_PER_SOURCE` (20) per client network; over a cap the answer is 503 with
+     *     `Retry-After` (EventSource gives up on a non-200, so the wall should retry after that delay).
      *     CORS applies the same origin allow-list (EventSource sends `Origin`).
      */
     get: operations['streamQuestions']
@@ -406,7 +444,7 @@ export interface paths {
     put?: never
     /**
      * First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
-     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data.
+     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data. `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is 400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`), events for new combinations are dropped (still 204). A request whose `Origin` is not on the CORS allowlist is 403.
      */
     post: operations['postEvent']
     delete?: never
@@ -462,6 +500,28 @@ export interface paths {
     put?: never
     /** Approve; pushes the question to SSE subscribers. */
     post: operations['approveQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/admin/questions/{id}/reject-source': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: components['parameters']['UploadId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Reject every pending question from the same source as this one (flood clean-up).
+     * @description The source is the daily-salted client key kept on pending rows only. A question that is no longer pending has no source, so nothing else is rejected (`rejected: 0`). None of the rejected questions was on the wall, so no `retract` is sent.
+     */
+    post: operations['rejectQuestionSource']
     delete?: never
     options?: never
     head?: never
@@ -539,6 +599,7 @@ export interface components {
       /** @enum {string} */
       status: 'ok'
     }
+    /** @description Feature flags of this backend. After `purge_after`, twins, groups and questions are reported as false (their writes answer 410); cards, github and githubLookup stay as configured. */
     Features: {
       /** @description README card, link preview, /s/{id}. */
       cards: boolean
@@ -550,6 +611,8 @@ export interface components {
       questions: boolean
       /** @description OAuth token exchange and revoke. */
       github: boolean
+      /** @description Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can still answer 503 while GitHub's budget is low. */
+      githubLookup: boolean
     }
     Meta: {
       /** @description Backend semver. */
@@ -579,6 +642,46 @@ export interface components {
     }
     GithubRevokeRequest: {
       token: string
+    }
+    /** @description A user's public GitHub year; `GitHubSnapshot` in packages/model/src/types.ts. */
+    GitHubSnapshot: {
+      /** @description Canonical login as GitHub spells it. */
+      login: string
+      /** @description Display name; null when unset. */
+      name: string | null
+      avatarUrl: string
+      /** @description Always empty; the lookup sees public data only. */
+      emails: string[]
+      year: number
+      /** @description Contribution calendar of `year`: one count per day starting at `firstDay`. */
+      calendar: {
+        /** Format: date */
+        firstDay: string
+        counts: number[]
+      }
+      /** @description Sum of `calendar.counts`. */
+      totalContributions: number
+      /** @description Descending. */
+      contributionYears: number[]
+      /** @description Ascending by year. */
+      contributionsByYear: {
+        year: number
+        total: number
+      }[]
+      /** @description Year of the user's oldest owned repo; null if none is visible. */
+      firstRepoYear: number | null
+      pullRequests: number
+      reviews: number
+      externalPullRequests: number
+      mergedExternalPullRequests: number
+      publicRepos: {
+        nameWithOwner: string
+      }[]
+      /**
+       * Format: date-time
+       * @description When GitHub was queried; a cached answer keeps its time.
+       */
+      fetchedAt: string
     }
     /**
      * @description Which server-rendered card the fields are for; both images are always available.
@@ -662,14 +765,17 @@ export interface components {
       /** @description Present on 201 (first join) only. */
       delete_token?: components['schemas']['DeleteToken']
     }
+    /** @description k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3 members are merged into `other` (persona) or code 0 (question type, codes.json OTHER), and `commits` is rounded to 2 significant figures. */
     GroupAggregate: {
       code: components['schemas']['GroupCode']
       name: string
       members: number
       personas: {
-        persona: components['schemas']['PersonaCode']
+        /** @description A persona code, or `other` for personas held by fewer than 3 members together. */
+        persona: string
         count: number
       }[]
+      /** @description Total commits, rounded to 2 significant figures. */
       commits: number
       question_types: {
         code: components['schemas']['CodeId']
@@ -703,6 +809,10 @@ export interface components {
     ApprovedQuestionPage: {
       items: components['schemas']['ApprovedQuestion'][]
       next_cursor: string | null
+    }
+    SourceRejected: {
+      /** @description Pending questions rejected, including the one named in the path. */
+      rejected: number
     }
     ModerationItem: {
       id: components['schemas']['UploadId']
@@ -739,6 +849,15 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
+    /** @description The request's `Origin` is present and not on the CORS allowlist. Endpoints that accept CORS simple requests (text/plain bodies) check this themselves, since a browser sends a simple request cross-site without a preflight. */
+    ForbiddenOrigin: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
     /** @description Credentials valid but not for this resource. */
     Forbidden: {
       headers: {
@@ -766,7 +885,7 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
-    /** @description The resource was deleted. */
+    /** @description The resource was deleted, or the event is over (after `PURGE_AFTER`) and the endpoint no longer stores data. */
     Gone: {
       headers: {
         [name: string]: unknown
@@ -821,6 +940,16 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
+    /** @description Too many concurrent streams; retry after `Retry-After` seconds. */
+    Busy: {
+      headers: {
+        'Retry-After': components['headers']['RetryAfter']
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
     /** @description Not ready (e.g. database down). */
     Unavailable: {
       headers: {
@@ -849,6 +978,7 @@ export interface components {
     /** @description Short because GitHub camo caches README images. */
     CacheShort: 'public, max-age=300'
     CacheLong: 'public, max-age=86400'
+    CachePrivate: 'private, max-age=300'
   }
   pathItems: never
 }
@@ -952,9 +1082,60 @@ export interface operations {
         content?: never
       }
       400: components['responses']['BadRequest']
+      403: components['responses']['ForbiddenOrigin']
       404: components['responses']['FeatureOff']
       429: components['responses']['TooManyRequests']
       502: components['responses']['Upstream']
+    }
+  }
+  getGithubSnapshot: {
+    parameters: {
+      query?: {
+        /** @description Year of the calendar, 2008 to the current year (400 otherwise). */
+        year?: number
+      }
+      header?: never
+      path: {
+        /** @description GitHub login, case-insensitive. */
+        login: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The snapshot. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          'cache-control': components['headers']['CachePrivate']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GitHubSnapshot']
+        }
+      }
+      400: components['responses']['BadRequest']
+      /** @description GitHub has no such user. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+      429: components['responses']['TooManyRequests']
+      502: components['responses']['Upstream']
+      /** @description Lookup unavailable, no server token, or GitHub's budget is nearly spent. */
+      503: {
+        headers: {
+          'Retry-After': components['headers']['RetryAfter']
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
     }
   }
   createCard: {
@@ -1130,6 +1311,7 @@ export interface operations {
       }
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1210,6 +1392,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       401: components['responses']['Unauthorized']
       404: components['responses']['FeatureOff']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1277,6 +1460,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       401: components['responses']['Unauthorized']
       404: components['responses']['NotFound']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1331,6 +1515,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
       409: components['responses']['Conflict']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1383,6 +1568,7 @@ export interface operations {
       }
       404: components['responses']['FeatureOff']
       429: components['responses']['TooManyRequests']
+      503: components['responses']['Busy']
     }
   }
   listApprovedQuestions: {
@@ -1436,6 +1622,7 @@ export interface operations {
         content?: never
       }
       400: components['responses']['BadRequest']
+      403: components['responses']['ForbiddenOrigin']
       429: components['responses']['TooManyRequests']
     }
   }
@@ -1509,6 +1696,33 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      401: components['responses']['Unauthorized']
+      403: components['responses']['Forbidden']
+      404: components['responses']['NotFound']
+      429: components['responses']['TooManyRequests']
+    }
+  }
+  rejectQuestionSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: components['parameters']['UploadId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Rejected. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SourceRejected']
+        }
       }
       401: components['responses']['Unauthorized']
       403: components['responses']['Forbidden']

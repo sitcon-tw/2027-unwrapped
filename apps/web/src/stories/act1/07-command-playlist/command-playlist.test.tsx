@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReducedMotionProvider } from '@/app/reduced-motion'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { StoryPlayer } from '@/stories/engine/story-player'
-import { interactiveTimeline } from '@/stories/engine/timeline'
+import { interactiveLengths, interactiveTimeline } from '@/stories/engine/timeline'
 
 import { commandPlaylistStory } from './index'
-import { barScale, commandKey, playlistValue, rowAt, T17, typoText } from './model'
+import { barScale, commandKey, playlistValue, rowAt, T17, T17_SPEC, typoText } from './model'
 
 // Deterministic frames, as in the player's own tests: rAF runs only when told.
 let now = 0
@@ -70,6 +70,8 @@ const services: StoryServices = {
 }
 
 const vm = fixtureViewModel('full')
+/** The story's own phase lengths, not the engine defaults. */
+const lengths = interactiveLengths({ kind: 'interactive', ...commandPlaylistStory.interactive })
 
 /** Mount the player on 1.7 alone and play past the EXPLORE card. */
 async function mountPlaylist() {
@@ -89,7 +91,7 @@ async function mountPlaylist() {
   frames(1700)
   await settle()
   expect(root().getAttribute('data-item')).toBe('command-playlist')
-  frames(interactiveTimeline.introMs)
+  frames(lengths.introMs)
   await settle()
   return { onEnd, root }
 }
@@ -99,6 +101,11 @@ const readOut = () =>
   document.querySelector('[data-page="command-playlist"] [aria-live="polite"]')?.textContent ?? ''
 
 describe('1.7 command playlist', () => {
+  it('shows the playlist for 6s after the hold (storyboard 1.7)', () => {
+    expect(lengths.revealMs - interactiveTimeline.holdMs).toBe(6000)
+    expect(T17_SPEC).toEqual({ kind: 'interactive', ...commandPlaylistStory.interactive })
+  })
+
   it.each([
     ['full', true],
     ['no-agent', true],
@@ -165,7 +172,11 @@ describe('1.7 command playlist', () => {
     expect(readOut()).toContain('9,120')
     // Only the first three are read.
     expect(readOut()).not.toContain('pnpm')
-    frames(interactiveTimeline.revealMs)
+    frames(lengths.revealMs - interactiveTimeline.holdMs - 200 - 100)
+    await settle()
+    // The playlist stays its full 6s: not over yet.
+    expect(onEnd).not.toHaveBeenCalled()
+    frames(200)
     await settle()
     expect(onEnd).toHaveBeenCalledOnce()
   })
@@ -182,7 +193,7 @@ describe('1.7 command playlist', () => {
     fireEvent.click(option('git'))
     await settle()
     expect(option('git').getAttribute('aria-checked')).toBe('false')
-    frames(interactiveTimeline.revealMs + 200)
+    frames(lengths.revealMs + 200)
     await settle()
     expect(onEnd).toHaveBeenCalledOnce()
   })

@@ -1,9 +1,14 @@
-//! GitHub OAuth token exchange and revoke, plus the GitHub identity helper.
+//! GitHub OAuth token exchange and revoke, the GitHub identity helper, and the public
+//! snapshot lookup ([`lookup`]).
 //!
 //! Tokens pass through memory only: they are never stored, logged, or echoed in errors.
 //! Request types redact themselves in `Debug`, and upstream bodies never reach a log line.
 
+pub mod lookup;
+pub mod snapshot;
+
 use std::fmt;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -265,15 +270,19 @@ async fn exchange_token(
         (status = 204, description = "Revoked (or already invalid).", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "The Origin header names a site outside the CORS allowlist.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
         (status = 502, description = "GitHub failed or timed out.", body = Problem, content_type = "application/problem+json"),
     )
 )]
 async fn revoke_token(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     body: Result<SimpleJson<GithubRevokeRequest>, ApiError>,
 ) -> Result<StatusCode, ApiError> {
     let gh = github_config(&state)?;
+    // A simple request: any site could make a visitor's browser send it (D3-7).
+    crate::middleware::require_allowed_origin(&headers, &state.config.cors)?;
     let SimpleJson(req) = body?;
     if req.token.is_empty() || req.token.len() > 256 || !no_control_chars(&req.token) {
         return Err(ApiError::invalid_fields(vec![field(
@@ -441,6 +450,17 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
         REVOKE_PERIOD,
         trusted,
     ))
+    // lookup: burst 10, one every 2 s. Served even without a token (it then answers 503), so
+    // the route and its contract do not depend on configuration.
+    .merge(
+        rate_limited(
+            OpenApiRouter::new().routes(routes!(lookup::get_snapshot)),
+            lookup::LOOKUP_BURST,
+            lookup::LOOKUP_PERIOD,
+            trusted,
+        )
+        .layer(axum::Extension(Arc::new(lookup::LookupRuntime::new()))),
+    )
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useReducedMotion } from '@/app/reduced-motion'
 
 import type { DimRect } from './gl-core'
+import { LegibleRegistry } from './legible'
 import { createUniverseRenderer, type HalftoneUniverse } from './renderer'
 import { DEFAULT_SCENE_DURATION } from './tween'
 
@@ -68,6 +69,8 @@ type BodyAware = HalftoneUniverse & {
 
 let renderer: BodyAware | null = null
 let canvasEl: HTMLCanvasElement | null = null
+/** Quiet zones from the DOM (data-legible, FlowFrame), fed to the renderer's mask. */
+let registry: LegibleRegistry | null = null
 /** Last scene asked for, applied when the renderer appears (or kept as its first scene). */
 let pendingScene: UniverseScene | null = null
 let lastScene: UniverseScene = HOST_FIRST_SCENE
@@ -152,9 +155,16 @@ export function UniverseHost() {
       renderer = null
       return
     }
+    // Tests and audits read which path is drawing (webgl2, or the canvas2d fallback).
+    canvas.dataset.universeMode = renderer.stats.mode
+    const target = renderer
+    registry = new LegibleRegistry((targets, columns) => target.setQuietZones(targets, columns))
+    registry.start()
     emit()
     // Kept for the app lifetime: the root route never unmounts outside tests/HMR.
     return () => {
+      registry?.stop()
+      registry = null
       renderer?.dispose()
       renderer = null
       canvasEl = null
@@ -179,6 +189,8 @@ export function UniverseHost() {
 
 /** Test hook: forget the renderer, as a reload would. */
 export function resetUniverseHostForTests(): void {
+  registry?.stop()
+  registry = null
   renderer?.dispose()
   renderer = null
   canvasEl = null

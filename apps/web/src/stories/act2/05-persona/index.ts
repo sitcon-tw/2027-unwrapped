@@ -17,13 +17,20 @@ import {
 } from './model'
 import { AgentPersona } from './persona'
 
-/** 2.5: four orbits, tilted by where the four axes landed (further from the middle, steeper). */
+/** Nebula strength under 2.5 (1 = act 2's default). */
+export const PERSONA_NEBULA = 0.6
+
+/**
+ * 2.5: four orbits, tilted by where the four axes landed (further from the middle, steeper).
+ * The nebula is turned down: the axes sit over the planet's glow, and the lavender code letters
+ * need >= 4.5:1 there even through the full-strength dim (V1-9).
+ */
 function personaScene(vm: ViewModel) {
   const p = personaValue(vm)
   const spread = p
     ? p.axes.reduce((s, a) => s + Math.abs(axisFraction(a) - 0.5), 0) / p.axes.length
     : 0
-  const scene = act2Scene(vm, { orbits: 4, litRatio: 0.6 })
+  const scene = act2Scene(vm, { orbits: 4, litRatio: 0.6, nebula: PERSONA_NEBULA })
   return { ...scene, orbits: { count: 4, tilt: Math.round(20 + 80 * spread) } }
 }
 

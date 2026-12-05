@@ -43,7 +43,7 @@ S0 完成之前，這些指令可能還不存在。如果你就是 S0，負責�
 
 **Vitest 的 worker 上限是 3**（各個 `test` script 都已加上 `--maxWorkers=3`）。不要拿掉這個參數，也不要直接用 `npx vitest`，以免一次 fork 12 個 worker。
 
-**重型 JS 指令一律透過 `scripts/heavy.sh` 執行。** 例如 `scripts/heavy.sh pnpm lint`、`scripts/heavy.sh pnpm test`、`scripts/heavy.sh pnpm --filter web e2e`。整個 repo 的 type-aware ESLint 會用到 1GB 以上的記憶體，heavy.sh 會讓這類指令全機一次只跑一個，並限制記憶體在 3G。開發過程中只 lint、測試自己的路徑（例如 `pnpm exec eslint <你的路徑>`、`pnpm --filter <pkg> test`），全 repo 的指令留到最後透過 heavy.sh 跑一次。
+**重型 JS 指令一律透過 `scripts/heavy.sh` 執行。** 例如 `scripts/heavy.sh pnpm lint`、`scripts/heavy.sh pnpm test`、`scripts/heavy.sh pnpm --filter web e2e`。整個 repo 的 type-aware ESLint 會用到 1GB 以上的記憶體，heavy.sh 會讓這類指令全機一次只跑一個，並限制記憶體在 2.5G。開發過程中只 lint、測試自己的路徑（例如 `pnpm exec eslint <你的路徑>`、`pnpm --filter <pkg> test`），全 repo 的指令留到最後透過 heavy.sh 跑一次。
 
 其他可能吃大量資源的指令也要自我節制，例如一次開很多個瀏覽器的 Playwright，或大量的 property test：Playwright 的 `workers` 設為 1 或 2，必要時前面加 `nice -n 19`。
 

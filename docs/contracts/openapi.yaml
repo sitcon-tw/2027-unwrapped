@@ -48,7 +48,7 @@ servers:
     description: Production (placeholder host). The web picks the base URL at runtime; local dev uses http://localhost:8080.
 tags:
   - name: core
-    description: Health, metadata and the GitHub OAuth token exchange (A3).
+    description: Health, metadata, the GitHub OAuth token exchange (A3) and the public GitHub lookup (U2b).
   - name: cards
     description: Opt-in README card and link preview (B6a).
   - name: twins
@@ -145,9 +145,70 @@ paths:
           description: Revoked (or already invalid).
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenOrigin' }
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '502': { $ref: '#/components/responses/Upstream' }
+
+  /v1/github/users/{login}/snapshot:
+    get:
+      tags: [core]
+      operationId: getGithubSnapshot
+      summary: A user's public GitHub year, looked up with the server's token.
+      description: |
+        Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase),
+        with `emails` always empty. The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`,
+        a token with no scopes, so only public data is read. `features.githubLookup` in
+        `/v1/meta` says whether a token is configured.
+
+        Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+        for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+        never logged or stored, and nothing is written to the database.
+
+        Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+        `upstream` (502), `unavailable` (503). 503 covers both "no token configured" and
+        "GitHub's remaining budget is below the floor (200 points)"; both carry `Retry-After`.
+        The whole GitHub lookup times out after 8 s (502).
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      parameters:
+        - name: login
+          in: path
+          required: true
+          description: GitHub login, case-insensitive.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 39
+            pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+        - name: year
+          in: query
+          required: false
+          description: Year of the calendar, 2008 to the current year (400 otherwise).
+          schema: { type: integer, minimum: 2008, default: 2026 }
+      responses:
+        '200':
+          description: The snapshot.
+          headers:
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+            cache-control: { $ref: '#/components/headers/CachePrivate' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GitHubSnapshot' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404':
+          description: GitHub has no such user.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502': { $ref: '#/components/responses/Upstream' }
+        '503':
+          description: Lookup unavailable, no server token, or GitHub's budget is nearly spent.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /v1/cards:
     post:
@@ -290,6 +351,7 @@ paths:
               schema: { $ref: '#/components/schemas/TwinJoined' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/FeatureOff' }
+        '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -351,6 +413,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/FeatureOff' }
+        '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -402,6 +465,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -435,7 +499,9 @@ paths:
           was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
           different way, or wait a few minutes."
         - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
-          (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+          (`QUESTIONS_PENDING_MAX` pending, default 2000), or while this client network already has
+          `QUESTIONS_PENDING_PER_SOURCE` (default 40) questions pending (D3-2). The source is a
+          daily-salted HMAC of the client IP (IPv6 /64), kept only while the question is pending. `detail`: "The question queue is busy.
           Please try again in a minute." The per-IP limit also answers 429, with detail
           "Retry in {n} s."
         Both `detail` texts are written to be shown to the user as is.
@@ -455,6 +521,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/FeatureOff' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -491,6 +558,10 @@ paths:
         database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
         the approved questions after that id. A question retracted while the client was disconnected is
         not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
+        Limits (D3-4): a stream ends after 30 minutes (`SSE_MAX_LIFETIME_SECS`) and EventSource
+        reconnects with `Last-Event-ID`. At most `SSE_MAX_STREAMS` (1000) streams per instance and
+        `SSE_MAX_STREAMS_PER_SOURCE` (20) per client network; over a cap the answer is 503 with
+        `Retry-After` (EventSource gives up on a non-200, so the wall should retry after that delay).
         CORS applies the same origin allow-list (EventSource sends `Origin`).
       x-rate-limit: { burst: 10, per_second: 0.1 }
       parameters:
@@ -510,6 +581,7 @@ paths:
               schema: { type: string }
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
 
   /v1/questions/approved:
     get:
@@ -539,6 +611,11 @@ paths:
       description: >-
         Increments one counter. The server stores no IP, user agent or identifier: only
         (day, name, card) -> count. GTM is not loaded on pages that show year data.
+        `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id
+        from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is
+        400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`),
+        events for new combinations are dropped (still 204). A request whose `Origin` is not on
+        the CORS allowlist is 403.
       x-rate-limit: { burst: 20, per_second: 2 }
       requestBody:
         description: >-
@@ -556,6 +633,7 @@ paths:
           description: Counted.
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenOrigin' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /v1/admin/stats:
@@ -616,6 +694,31 @@ paths:
         '204':
           description: Approved.
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/questions/{id}/reject-source:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    post:
+      tags: [admin]
+      operationId: rejectQuestionSource
+      summary: Reject every pending question from the same source as this one (flood clean-up).
+      description: >-
+        The source is the daily-salted client key kept on pending rows only. A question that is
+        no longer pending has no source, so nothing else is rejected (`rejected: 0`). None of the
+        rejected questions was on the wall, so no `retract` is sent.
+      x-rate-limit: { burst: 60, per_second: 5 }
+      security:
+        - admin: []
+      responses:
+        '200':
+          description: Rejected.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceRejected' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -694,6 +797,8 @@ components:
       schema: { type: string, const: 'public, max-age=300' }
     CacheLong:
       schema: { type: string, const: 'public, max-age=86400' }
+    CachePrivate:
+      schema: { type: string, const: 'private, max-age=300' }
 
   responses:
     BadRequest:
@@ -703,6 +808,14 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Unauthorized:
       description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ForbiddenOrigin:
+      description: >-
+        The request's `Origin` is present and not on the CORS allowlist. Endpoints that accept
+        CORS simple requests (text/plain bodies) check this themselves, since a browser sends a
+        simple request cross-site without a preflight.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -722,7 +835,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Gone:
-      description: The resource was deleted.
+      description: The resource was deleted, or the event is over (after `PURGE_AFTER`) and the endpoint no longer stores data.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -750,6 +863,13 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Upstream:
       description: GitHub failed or timed out.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Busy:
+      description: Too many concurrent streams; retry after `Retry-After` seconds.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -837,13 +957,22 @@ components:
 
     Features:
       type: object
-      required: [cards, twins, groups, questions, github]
+      description: >-
+        Feature flags of this backend. After `purge_after`, twins, groups and questions are
+        reported as false (their writes answer 410); cards, github and githubLookup stay as
+        configured.
+      required: [cards, twins, groups, questions, github, githubLookup]
       properties:
         cards: { type: boolean, description: 'README card, link preview, /s/{id}.' }
         twins: { type: boolean, description: 'Universe twin.' }
         groups: { type: boolean, description: 'Community cards.' }
         questions: { type: boolean, description: 'Question wall.' }
         github: { type: boolean, description: 'OAuth token exchange and revoke.' }
+        githubLookup:
+          type: boolean
+          description: >-
+            Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can
+            still answer 503 while GitHub's budget is low.
     Meta:
       type: object
       required: [version, features, github_client_id, purge_after]
@@ -882,6 +1011,74 @@ components:
       additionalProperties: false
       properties:
         token: { type: string, maxLength: 256 }
+    GitHubSnapshot:
+      type: object
+      description: A user's public GitHub year; `GitHubSnapshot` in packages/model/src/types.ts.
+      required:
+        - login
+        - name
+        - avatarUrl
+        - emails
+        - year
+        - calendar
+        - totalContributions
+        - contributionYears
+        - contributionsByYear
+        - firstRepoYear
+        - pullRequests
+        - reviews
+        - externalPullRequests
+        - mergedExternalPullRequests
+        - publicRepos
+        - fetchedAt
+      properties:
+        login: { type: string, description: Canonical login as GitHub spells it. }
+        name: { type: [string, 'null'], description: Display name; null when unset. }
+        avatarUrl: { type: string }
+        emails:
+          type: array
+          maxItems: 0
+          description: Always empty; the lookup sees public data only.
+          items: { type: string }
+        year: { type: integer }
+        calendar:
+          type: object
+          description: 'Contribution calendar of `year`: one count per day starting at `firstDay`.'
+          required: [firstDay, counts]
+          properties:
+            firstDay: { type: string, format: date }
+            counts:
+              type: array
+              items: { type: integer, minimum: 0 }
+        totalContributions: { type: integer, minimum: 0, description: Sum of `calendar.counts`. }
+        contributionYears:
+          type: array
+          description: Descending.
+          items: { type: integer }
+        contributionsByYear:
+          type: array
+          description: Ascending by year.
+          items:
+            type: object
+            required: [year, total]
+            properties:
+              year: { type: integer }
+              total: { type: integer, minimum: 0 }
+        firstRepoYear:
+          type: [integer, 'null']
+          description: Year of the user's oldest owned repo; null if none is visible.
+        pullRequests: { type: integer, minimum: 0 }
+        reviews: { type: integer, minimum: 0 }
+        externalPullRequests: { type: integer, minimum: 0 }
+        mergedExternalPullRequests: { type: integer, minimum: 0 }
+        publicRepos:
+          type: array
+          items:
+            type: object
+            required: [nameWithOwner]
+            properties:
+              nameWithOwner: { type: string }
+        fetchedAt: { type: string, format: date-time, description: When GitHub was queried; a cached answer keeps its time. }
 
     CardKind:
       type: string
@@ -989,6 +1186,10 @@ components:
           description: Present on 201 (first join) only.
     GroupAggregate:
       type: object
+      description: >-
+        k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3
+        members are merged into `other` (persona) or code 0 (question type, codes.json OTHER),
+        and `commits` is rounded to 2 significant figures.
       required: [code, name, members, personas, commits, question_types]
       properties:
         code: { $ref: '#/components/schemas/GroupCode' }
@@ -1000,9 +1201,12 @@ components:
             type: object
             required: [persona, count]
             properties:
-              persona: { $ref: '#/components/schemas/PersonaCode' }
+              persona:
+                type: string
+                pattern: '^([HL][DA][MF][IJ]|other)$'
+                description: A persona code, or `other` for personas held by fewer than 3 members together.
               count: { type: integer, minimum: 1 }
-        commits: { type: integer, minimum: 0 }
+        commits: { type: integer, minimum: 0, description: 'Total commits, rounded to 2 significant figures.' }
         question_types:
           type: array
           items:
@@ -1051,6 +1255,14 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ApprovedQuestion' }
         next_cursor: { type: [string, 'null'] }
+    SourceRejected:
+      type: object
+      required: [rejected]
+      properties:
+        rejected:
+          type: integer
+          minimum: 0
+          description: Pending questions rejected, including the one named in the path.
     ModerationItem:
       type: object
       required: [id, text, source, status, created_at]

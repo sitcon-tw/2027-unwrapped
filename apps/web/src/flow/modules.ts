@@ -67,3 +67,14 @@ export function storyCount(sel: ModuleSelection): number {
   }
   return n
 }
+
+/**
+ * What actually runs: GitHub counts only with a confirmed snapshot, and semantic analysis needs
+ * an agent to run it (the terminal path has none).
+ */
+export function effectiveSelection(
+  sel: ModuleSelection,
+  { github, semanticUnavailable }: { github: boolean; semanticUnavailable: boolean },
+): ModuleSelection {
+  return { ...sel, github, semantic: sel.semantic && !semanticUnavailable }
+}

@@ -733,12 +733,27 @@ export interface StoryProps {
   /** Interactive stories call this when the user finished (advances the player). */
   onInteractiveDone(): void
   /**
+   * Finish now and go straight to the next story with the normal page transition, skipping
+   * whatever is left of the timeline (an interactive story's reveal included). For answers that
+   * leave nothing to reveal: "skip", "decline", "take my cards". Ignored unless this story is
+   * the one on screen. Absent outside the player: fall back to `onInteractiveDone`.
+   */
+  advanceNow?: () => void
+  /**
    * Hold the player's clock (true) or let it run again (false), e.g. while an easter egg plays
    * (story 3.4). Only the story on screen can hold; the player releases the hold when the story
    * stops being active or the player unmounts. Other pause reasons (pause button, long press)
    * are independent: the clock runs only when none is set. Absent outside the player.
    */
   hold?: (on: boolean) => void
+  /**
+   * Replace this visit's share frame when the story's live state changes what may be shared
+   * (2.6 once matched, 3.2 once a verdict is picked). `null` hides the share button. The player
+   * renders the PNG ahead of time again (latest call wins), so the share itself stays synchronous
+   * in the tap. Only the story on screen can set it; the definition's `shareFrame(vm)` is the
+   * starting value of every visit. Absent outside the player.
+   */
+  setShareFrame?: (spec: CardSpec<'story'> | null) => void
   /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
   services: StoryServices
 }
@@ -785,6 +800,14 @@ export interface StoryServices {
 
 export type StoryDuration = number | 'interactive'
 
+/** Phase lengths of an interactive story; omitted fields keep the engine defaults. */
+export interface InteractiveTiming {
+  /** Main phase: progress runs 0 → 0.5 over this long, then waits for the answer. Default 2000. */
+  introMs?: number
+  /** Reveal phase after `onInteractiveDone`: 0.5 → 1, then the player moves on. Default 4400. */
+  revealMs?: number
+}
+
 export interface StoryDefinition {
   id: StoryId
   act: Act
@@ -794,6 +817,8 @@ export interface StoryDefinition {
    * no-agent page 2.0).
    */
   duration: StoryDuration | ((vm: ViewModel) => StoryDuration)
+  /** Phase lengths when `duration` is 'interactive' (ignored for timed stories). */
+  interactive?: InteractiveTiming
   /** False skips the story (no blank pages). */
   available(vm: ViewModel): boolean
   scene(vm: ViewModel): UniverseScene
@@ -802,6 +827,12 @@ export interface StoryDefinition {
   Component: ComponentType<StoryProps>
   /** Share frame for this story; absent when the story has none. */
   shareFrame?(vm: ViewModel): CardSpec<'story'>
+  /**
+   * Whether this view-model may be shared at all (absent = true). False: no share button when
+   * the visit starts (2.6 before a match); the story may still offer one later through
+   * `StoryProps.setShareFrame`.
+   */
+  shareable?(vm: ViewModel): boolean
   /** Text for aria-live when the story becomes current. */
   announce(vm: ViewModel): string
 }
@@ -857,6 +888,8 @@ export interface BackendFeatures {
   groups: boolean
   questions: boolean
   github: boolean
+  /** Username lookup (`GET /v1/github/users/{login}/snapshot`); absent means off. */
+  githubLookup?: boolean
 }
 export interface BackendSlice {
   /** Base URL in use (origin + path). */

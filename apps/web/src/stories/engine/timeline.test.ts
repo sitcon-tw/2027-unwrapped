@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { interactiveTimeline, progressWindow, timelineAt } from './timeline'
+import { interactiveLengths, interactiveTimeline, progressWindow, timelineAt } from './timeline'
 
 describe('timelineAt', () => {
   it('runs a timed story 0 → 1 and completes at its duration', () => {
@@ -20,6 +20,21 @@ describe('timelineAt', () => {
       split + (1 - split) / 2,
     )
     expect(timelineAt(spec, 60_000 + revealMs, 60_000).complete).toBe(true)
+  })
+
+  it("uses a story's own intro and reveal lengths", () => {
+    const spec = { kind: 'interactive', introMs: 4400, revealMs: 6000 } as const
+    const { split } = interactiveTimeline
+    // 2s in: still on the way to the split (the default would already hold there).
+    expect(timelineAt(spec, 2200).progress).toBeCloseTo(split / 2)
+    expect(timelineAt(spec, 4400).progress).toBeCloseTo(split)
+    expect(timelineAt(spec, 10_000 + 4400, 10_000).complete).toBe(false)
+    expect(timelineAt(spec, 10_000 + 6000, 10_000).complete).toBe(true)
+    expect(progressWindow(spec, 2400, 600)).toEqual([(2400 / 4400) * split, (3000 / 4400) * split])
+    expect(interactiveLengths({ kind: 'interactive', introMs: 3000 })).toEqual({
+      introMs: 3000,
+      revealMs: interactiveTimeline.revealMs,
+    })
   })
 
   it('reveals for the hold plus about 4 seconds', () => {

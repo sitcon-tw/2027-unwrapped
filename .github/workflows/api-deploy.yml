@@ -1,0 +1,127 @@
+name: API deploy
+
+# Rolls the API on the SITCON VPS to an image that api-image.yml already pushed to GHCR:
+# SSH in, pin API_IMAGE in the deploy directory's .env, `docker compose pull && up -d`, then
+# wait for /v1/health. Manual only, and the environment (api-production / api-staging) must
+# have required reviewers, so every run waits for approval.
+#
+# Environment secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY (private key, deploy-only user),
+# VPS_KNOWN_HOSTS (output of `ssh-keyscan -t ed25519 <host>`).
+# Environment variables: VPS_PORT (default 22), DEPLOY_DIR (default /srv/unwrapped),
+# API_PUBLIC_URL (e.g. https://api.unwrapped.sitcon.org, for the health check).
+# Without the secrets the job prints what it would run and stops (dry run).
+# Setup: deploy/README.md#api.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [api-production, api-staging]
+        default: api-staging
+      image_tag:
+        description: Image tag in GHCR (e.g. sha-1a2b3c4, 1.2.3, main)
+        type: string
+        required: true
+      dry_run:
+        description: Print the remote commands without connecting
+        type: boolean
+        default: false
+
+concurrency:
+  group: api-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.image_tag }} to ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.API_PUBLIC_URL }}
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      OWNER: ${{ github.repository_owner }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/srv/unwrapped' }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      HAS_SECRETS: ${{ secrets.VPS_HOST != '' && secrets.VPS_USER != '' && secrets.VPS_SSH_KEY != '' && secrets.VPS_KNOWN_HOSTS != '' }}
+    steps:
+      - name: Validate input
+        run: |
+          if ! grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' <<< "$IMAGE_TAG"; then
+            echo "::error::Invalid image tag: $IMAGE_TAG"
+            exit 1
+          fi
+          if ! grep -Eq '^/[A-Za-z0-9_./-]+$' <<< "$DEPLOY_DIR"; then
+            echo "::error::Invalid DEPLOY_DIR: $DEPLOY_DIR"
+            exit 1
+          fi
+          image="ghcr.io/${OWNER,,}/unwrapped-api:${IMAGE_TAG}"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "Deploying $image"
+      - name: Remote script
+        run: |
+          # Runs on the VPS through `ssh ... bash -s`. Only IMAGE and DEPLOY_DIR are passed in.
+          cat > "$RUNNER_TEMP/remote.sh" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          test -f compose.yaml && test -f .env
+          # Pin the image in .env so a reboot or a manual `up -d` keeps this version.
+          if grep -q '^API_IMAGE=' .env; then
+            sed -i "s|^API_IMAGE=.*|API_IMAGE=${IMAGE}|" .env
+          else
+            printf 'API_IMAGE=%s\n' "$IMAGE" >> .env
+          fi
+          docker compose pull api
+          docker compose up -d --remove-orphans
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q api)" 2>/dev/null || true)
+            [ "$status" = healthy ] && { echo "api is healthy"; docker compose ps; exit 0; }
+            sleep 2
+          done
+          echo "api did not become healthy" >&2
+          docker compose logs --tail 100 api >&2
+          exit 1
+          REMOTE
+          sed -i 's/^          //' "$RUNNER_TEMP/remote.sh"
+          bash -n "$RUNNER_TEMP/remote.sh"
+          cat "$RUNNER_TEMP/remote.sh"
+      - name: Dry run
+        if: env.DRY_RUN == 'true' || env.HAS_SECRETS != 'true'
+        run: |
+          if [ "$HAS_SECRETS" != true ]; then
+            echo "::notice::VPS_* secrets are not set in this environment: dry run only."
+          fi
+          echo "Would run on <VPS_USER>@<VPS_HOST>:$VPS_PORT with IMAGE=$IMAGE DEPLOY_DIR=$DEPLOY_DIR"
+      - name: Deploy over SSH
+        if: env.DRY_RUN != 'true' && env.HAS_SECRETS == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" \
+            -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
+            "$VPS_USER@$VPS_HOST" \
+            "IMAGE='$IMAGE' DEPLOY_DIR='$DEPLOY_DIR' bash -s" < "$RUNNER_TEMP/remote.sh"
+      - name: Public health check
+        if: env.DRY_RUN != 'true' && env.HAS_SECRETS == 'true' && env.API_PUBLIC_URL != ''
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$API_PUBLIC_URL/v1/health"
+          echo
+          curl -fsS "$API_PUBLIC_URL/v1/meta"
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

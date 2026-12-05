@@ -1,5 +1,6 @@
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type {
+  CardSpec,
   Direction,
   StoryDefinition,
   StoryServices,
@@ -15,8 +16,11 @@ import {
   useMotionValue,
 } from 'motion/react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
+import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
+import { shareNow } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
 import { exitY, transition, universe as universeTiming } from '@/styles/motion'
 import { Button, CloseIcon } from '@/ui'
@@ -37,12 +41,21 @@ import {
 } from './playlist'
 import { ProgressBar } from './progress-bar'
 import { StoryBoundary } from './story-boundary'
+import {
+  type LiveShareFrame,
+  storyShareCard,
+  type StoryShareOptions,
+  useStoryShare,
+} from './story-share'
 import { interactiveTimeline } from './timeline'
 import { usePlayerGestures } from './use-player-gestures'
 import { useStoryHistory } from './use-story-history'
 
 /** Longest the player waits for `prepare()` before switching anyway. */
 export const PREPARE_TIMEOUT_MS = 300
+
+/** Story progress at which the share button fades in (storyboard §0.2: after 70%). */
+export const SHARE_AT = 0.7
 
 export interface StoryPlayerProps {
   stories: readonly StoryDefinition[]
@@ -55,6 +68,8 @@ export interface StoryPlayerProps {
   /** Played past the last item. Defaults to closing. */
   onEnd?: () => void
   initialIndex?: number
+  /** Share-frame rendering and share environment; tests and labs override it. */
+  shareOptions?: StoryShareOptions
 }
 
 /** Resolve `prepare()`, but never wait more than PREPARE_TIMEOUT_MS. Errors are logged. */
@@ -91,6 +106,23 @@ function announcementFor(item: PlayerItem | undefined, vm: ViewModel): string {
   }
 }
 
+function ShareGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M6 12.5V19a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6.5" />
+    </svg>
+  )
+}
+
 function PauseGlyph({ paused }: { paused: boolean }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
@@ -120,7 +152,9 @@ interface PageProps {
   direction: Direction
   reducedMotion: boolean
   onInteractiveDone: () => void
+  advanceNow: () => void
   hold: (on: boolean) => void
+  setShareFrame: (spec: CardSpec<'story'> | null) => void
   onError: (key: string) => void
 }
 
@@ -134,7 +168,9 @@ function PageContent({
   direction,
   reducedMotion,
   onInteractiveDone,
+  advanceNow,
   hold,
+  setShareFrame,
   onError,
 }: PageProps) {
   const spec = useMemo(() => timelineOf(item), [item])
@@ -162,7 +198,9 @@ function PageContent({
             direction={direction}
             reducedMotion={reducedMotion}
             onInteractiveDone={onInteractiveDone}
+            advanceNow={advanceNow}
             hold={hold}
+            setShareFrame={setShareFrame}
             services={services}
           />
         </StoryBoundary>
@@ -184,6 +222,7 @@ export function StoryPlayer({
   onClose,
   onEnd,
   initialIndex = 0,
+  shareOptions,
 }: StoryPlayerProps) {
   const reducedMotion = useReducedMotion()
   // Services are a snapshot from mount (see buildPlaylist): a decline or a
@@ -202,9 +241,16 @@ export function StoryPlayer({
   const [uiHidden, setUiHidden] = useState(false)
   /** Key of the interactive item answered during this visit (cleared on every switch). */
   const [answeredKey, setAnsweredKey] = useState<string | null>(null)
+  /** The current item's live share frame (StoryProps.setShareFrame); cleared on every switch. */
+  const [liveShare, setLiveShare] = useState<LiveShareFrame | null>(null)
   /** Key of the interactive item left unanswered for `breatheAfterMs` during this visit. */
   const [breathingKey, setBreathingKey] = useState<string | null>(null)
   const breathingKeyRef = useRef<string | null>(null)
+  /** Key of the item whose progress reached SHARE_AT during this visit. */
+  const [shareReadyKey, setShareReadyKey] = useState<string | null>(null)
+  const shareReadyKeyRef = useRef<string | null>(null)
+  /** Object URL shown in the long-press save sheet (iOS without file sharing). */
+  const [saveSheet, setSaveSheet] = useState<string | null>(null)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const itemsRef = useRef(items)
@@ -245,6 +291,8 @@ export function StoryPlayer({
 
   /** Set once setReason exists (below); go() calls it on every switch. */
   const releaseStoryHold = useRef<() => void>(() => {})
+  /** Set once setReason exists (below); go() closes any share sheet on every switch. */
+  const releaseShare = useRef<() => void>(() => {})
   const requestClose = useStoryHistory(onClose)
   const end = useCallback(() => (onEnd ? onEnd() : requestClose()), [onEnd, requestClose])
 
@@ -273,7 +321,11 @@ export function StoryPlayer({
       if (token !== navToken.current) return
       // A story's own hold never outlives it.
       releaseStoryHold.current()
+      releaseShare.current()
+      shareReadyKeyRef.current = null
+      setShareReadyKey(null)
       setAnsweredKey(null)
+      setLiveShare(null)
       breathingKeyRef.current = null
       setBreathingKey(null)
       setDirection(dir)
@@ -284,6 +336,8 @@ export function StoryPlayer({
 
   // ── Clock ────────────────────────────────────────────────────────────────
   const currentKey = useRef<string>('')
+  /** The item advanceNow() already moved on from during this visit. */
+  const advancedKey = useRef<string | null>(null)
   const goRef = useRef(go)
   const [clock] = useState(() => new StoryClock())
   useEffect(() => {
@@ -295,8 +349,13 @@ export function StoryPlayer({
           const { split } = interactiveTimeline
           barFill.set(Math.max(0, (value - split) / (1 - split)))
         } else barFill.set(item?.kind === 'story' ? value : 0)
-        // Unanswered for a while: start breathing (once per visit).
         const key = currentKey.current
+        // Past 70%: the share button may fade in (once per visit).
+        if (value >= SHARE_AT && shareReadyKeyRef.current !== key) {
+          shareReadyKeyRef.current = key
+          setShareReadyKey(key)
+        }
+        // Unanswered for a while: start breathing (once per visit).
         if (
           clock.waitingForAnswer &&
           clock.elapsedMs >= interactiveTimeline.breatheAfterMs &&
@@ -323,6 +382,10 @@ export function StoryPlayer({
     releaseStoryHold.current = () => {
       if (clock.has('story')) setReason('story', false)
     }
+    releaseShare.current = () => {
+      setSaveSheet(null)
+      if (clock.has('share')) setReason('share', false)
+    }
   }, [clock, setReason])
 
   useEffect(() => {
@@ -338,6 +401,7 @@ export function StoryPlayer({
     indexRef.current = index
     targetRef.current = index
     currentKey.current = item.key
+    advancedKey.current = null
     clock.load(timelineOf(item))
 
     // Universe: tween to the scene of this item (an act card shows the first
@@ -444,6 +508,28 @@ export function StoryPlayer({
       ),
     [items, clock],
   )
+  // advanceNow: finish the current item and go straight to the next one. The
+  // target is computed from the item itself, so a double call cannot skip two.
+  const advanceCallbacks = useMemo(
+    () =>
+      new Map(
+        items.map(
+          (item, at) =>
+            [
+              item.key,
+              () => {
+                // Once per visit: on the last story a second call would end the player twice.
+                if (currentKey.current !== item.key || advancedKey.current === item.key) return
+                advancedKey.current = item.key
+                clock.markInteractiveDone()
+                setAnsweredKey(item.key)
+                void goRef.current(nextIndex(itemsRef.current, at), 1)
+              },
+            ] as const,
+        ),
+      ),
+    [items, clock],
+  )
   const noop = useCallback(() => {}, [])
   // Story holds (StoryProps.hold): only the current item's call counts.
   const holdCallbacks = useMemo(
@@ -461,6 +547,25 @@ export function StoryPlayer({
         ),
       ),
     [items, setReason],
+  )
+  // Live share frames (StoryProps.setShareFrame): only the item being shown counts. The target,
+  // not currentKey: a story calls this from its effects, which run before the player's own
+  // effect records the new current key.
+  const shareFrameCallbacks = useMemo(
+    () =>
+      new Map(
+        items.map(
+          (item) =>
+            [
+              item.key,
+              (spec: CardSpec<'story'> | null) => {
+                if (itemsRef.current[targetRef.current]?.key !== item.key) return
+                setLiveShare({ key: item.key, spec })
+              },
+            ] as const,
+        ),
+      ),
+    [items],
   )
   // Never leak a held clock past the player.
   useEffect(() => () => clock.resume('story'), [clock])
@@ -498,6 +603,14 @@ export function StoryPlayer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      if (saveSheet !== null) {
+        // The save sheet is open: Escape closes it, nothing else navigates.
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          releaseShare.current()
+        }
+        return
+      }
       const target = e.target instanceof Element ? e.target : null
       if (isTextEntry(target)) return
       if (e.key === 'ArrowLeft') back()
@@ -512,7 +625,7 @@ export function StoryPlayer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [back, forward, requestClose, togglePause])
+  }, [back, forward, requestClose, togglePause, saveSheet])
 
   // ── Focus: into the player on open, back where it was on close ───────────
   useEffect(() => {
@@ -525,6 +638,36 @@ export function StoryPlayer({
 
   // ── Render ───────────────────────────────────────────────────────────────
   const item = items[index]
+  const share = useStoryShare(
+    item?.kind === 'story' ? item.key : null,
+    item?.kind === 'story' ? item.story : null,
+    vm,
+    shareOptions,
+    liveShare,
+  )
+  const shareVisible = share !== null && shareReadyKey === share.key && !uiHidden
+
+  // Synchronous in the tap: the PNG was made while the story played (iOS needs it).
+  const onShare = () => {
+    if (!share) return
+    setReason('share', true)
+    const outcome = shareNow(share.prepared, shareOptions?.env, { url: share.url })
+    track({ name: 'share_click', card: storyShareCard(share.id) })
+    void outcome.then((out) => {
+      if (out.kind === 'show-image' && currentKey.current === share.key) setSaveSheet(out.url)
+      else if (currentKey.current === share.key) setReason('share', false)
+    })
+  }
+  const closeSaveSheet = () => releaseShare.current()
+  // The save sheet is modal: focus its close button, then return to the player.
+  const saveCloseRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (saveSheet === null) return
+    saveCloseRef.current?.focus({ preventScroll: true })
+    const root = rootRef.current
+    return () => root?.focus({ preventScroll: true })
+  }, [saveSheet])
+
   const waiting =
     item?.kind === 'story' && item.duration === 'interactive' && answeredKey !== item.key
   const breathing = waiting && breathingKey === item.key
@@ -598,7 +741,9 @@ export function StoryPlayer({
                 direction={direction}
                 reducedMotion={reducedMotion}
                 onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
+                advanceNow={advanceCallbacks.get(item.key) ?? noop}
                 hold={holdCallbacks.get(item.key) ?? noop}
+                setShareFrame={shareFrameCallbacks.get(item.key) ?? noop}
                 onError={onStoryError}
               />
             </PresenceInert>
@@ -623,11 +768,40 @@ export function StoryPlayer({
               direction={1}
               reducedMotion={reducedMotion}
               onInteractiveDone={noop}
+              advanceNow={noop}
               hold={noop}
+              setShareFrame={noop}
               onError={markFailed}
             />
           </div>
         ) : null}
+
+        {/* Share (storyboard §0.2): Z4 bottom-right, fades in after 70%. */}
+        <AnimatePresence>
+          {shareVisible ? (
+            <m.div
+              key={`share-${share.key}`}
+              className="absolute top-78/100 right-4 flex h-8/100 items-end"
+              initial={{ opacity: 0 }}
+              animate={{
+                opacity: 1,
+                transition: reducedMotion ? transition.crossfade : transition.enter,
+              }}
+              exit={{ opacity: 0, transition: transition.exitFast }}
+              data-player-share-slot
+            >
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={flowCopy.playerShare.text}
+                onClick={onShare}
+                data-player-share={share.prepared.route}
+              >
+                <ShareGlyph />
+              </Button>
+            </m.div>
+          ) : null}
+        </AnimatePresence>
       </m.div>
 
       <m.div
@@ -665,6 +839,42 @@ export function StoryPlayer({
           </Button>
         </div>
       </m.div>
+
+      {/*
+       * Long-press save sheet (iOS without file sharing). Portalled out of the player: its
+       * gesture surface turns off the iOS callout and the context menu, which is exactly
+       * the long press this sheet needs.
+       */}
+      {saveSheet !== null
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-navy-veil pt-safe-4 px-safe-6 pb-safe-4 text-cream"
+              role="dialog"
+              aria-modal="true"
+              aria-label={flowCopy.playerShareImage.text}
+              data-no-tap
+              data-player-save-sheet
+            >
+              <img
+                src={saveSheet}
+                alt={flowCopy.playerShareImage.text}
+                className="h-auto max-h-3/4 w-auto max-w-full rounded-xl"
+              />
+              <p className="text-sm text-cream-muted">{flowCopy.playerSaveHint.text}</p>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={flowCopy.close.text}
+                onClick={closeSaveSheet}
+                ref={saveCloseRef}
+                data-player-save-close
+              >
+                <CloseIcon />
+              </Button>
+            </div>,
+            document.body,
+          )
+        : null}
     </m.div>
   )
 }

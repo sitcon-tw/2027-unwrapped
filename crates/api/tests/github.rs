@@ -357,3 +357,35 @@ async fn revoke_text_plain_gets_the_same_validation() {
     .await;
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn d3_7_revoke_refuses_foreign_origins() {
+    let gh = MockServer::start().await;
+    // Only the two allowed requests reach GitHub.
+    revoke_mock(204).expect(2).mount(&gh).await;
+    let router = common::router(github_config(&gh.uri()));
+    let with_origin = |origin: Option<&str>| {
+        let mut req = text_post(
+            "/v1/github/revoke",
+            "text/plain;charset=UTF-8",
+            r#"{"token":"gho_revoke_me"}"#,
+        );
+        if let Some(o) = origin {
+            req.headers_mut().insert("origin", o.parse().unwrap());
+        }
+        req
+    };
+    let res = send(&router, with_origin(Some("https://evil.example"))).await;
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+    assert_eq!(problem_slug(res).await, "forbidden");
+    assert_eq!(
+        send(&router, with_origin(Some("http://localhost:5173")))
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        send(&router, with_origin(None)).await.status(),
+        StatusCode::NO_CONTENT
+    );
+}

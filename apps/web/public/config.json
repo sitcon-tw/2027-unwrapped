@@ -1,6 +1,9 @@
 {
   "apiBase": "http://localhost:8080",
-  "allowedBackends": ["http://localhost:8080"],
+  "allowedBackends": [
+    "http://localhost:8080"
+  ],
   "cfpUrl": "https://sitcon.org/2027/cfp/",
-  "ticketsUrl": "https://sitcon.org/2027/"
+  "ticketsUrl": "https://sitcon.org/2027/",
+  "contactEmail": "contact@sitcon.org"
 }

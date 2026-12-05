@@ -56,8 +56,9 @@ async fn health(State(state): State<AppState>) -> Result<Json<Health>, ApiError>
     }
 }
 
-/// Feature flags; a disabled feature answers 404 `feature-off`.
-#[derive(Debug, Serialize, ToSchema)]
+/// Feature flags; a disabled feature answers 404 `feature-off`. twins, groups and questions
+/// turn off after `purge_after`.
+#[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct Features {
     /// README card, link preview, /s/{id}.
     pub cards: bool,
@@ -69,6 +70,10 @@ pub struct Features {
     pub questions: bool,
     /// OAuth token exchange and revoke.
     pub github: bool,
+    /// Public snapshot lookup by username (`GET /v1/github/users/{login}/snapshot`); true when
+    /// `GITHUB_LOOKUP_TOKEN` is set. It can still answer 503 while GitHub's budget is low.
+    #[serde(rename = "githubLookup")]
+    pub github_lookup: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -88,6 +93,22 @@ pub struct Meta {
     pub purge_last_run: Option<OffsetDateTime>,
 }
 
+/// The features `/v1/meta` reports at `now`. After `PURGE_AFTER` twins, groups and questions
+/// are off: their writes answer 410 and their data is purged, so the web hides them (D3-11).
+/// Cards, GitHub and the GitHub lookup stay as configured.
+pub fn features_at(config: &crate::config::Config, now: OffsetDateTime) -> Features {
+    let f = config.features;
+    let open = now <= config.purge_after;
+    Features {
+        cards: f.cards,
+        twins: f.twins && open,
+        groups: f.groups && open,
+        questions: f.questions && open,
+        github: f.github,
+        github_lookup: config.github_lookup_token.is_some(),
+    }
+}
+
 /// Version, feature flags and public config. The web calls this first.
 #[utoipa::path(
     get,
@@ -104,13 +125,7 @@ async fn meta(State(state): State<AppState>) -> Json<Meta> {
     let f = c.features;
     Json(Meta {
         version: env!("CARGO_PKG_VERSION").to_owned(),
-        features: Features {
-            cards: f.cards,
-            twins: f.twins,
-            groups: f.groups,
-            questions: f.questions,
-            github: f.github,
-        },
+        features: features_at(c, OffsetDateTime::now_utc()),
         github_client_id: c
             .github
             .as_ref()
@@ -145,4 +160,53 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
         every,
         trusted,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use time::macros::datetime;
+
+    use super::*;
+    use crate::config::{Config, DEFAULT_PURGE_AFTER};
+
+    #[test]
+    fn event_features_turn_off_after_purge_after() {
+        let c = Config::for_tests();
+        let on = Features {
+            cards: true,
+            twins: true,
+            groups: true,
+            questions: true,
+            github: false,
+            github_lookup: false,
+        };
+        // Before and exactly at the deadline (2027-03-13 23:59:59 Taipei): as configured.
+        assert_eq!(features_at(&c, datetime!(2027-03-13 10:00 +08:00)), on);
+        assert_eq!(features_at(&c, DEFAULT_PURGE_AFTER), on);
+        // One second later: twins, groups and questions off, cards and github unchanged.
+        let after = features_at(&c, DEFAULT_PURGE_AFTER + time::Duration::seconds(1));
+        assert_eq!(
+            after,
+            Features {
+                twins: false,
+                groups: false,
+                questions: false,
+                ..on
+            }
+        );
+        // A feature turned off by FEATURES stays off before the deadline too.
+        let mut off = Config::for_tests();
+        off.features.questions = false;
+        assert!(!features_at(&off, datetime!(2027-01-01 00:00 +08:00)).questions);
+    }
+
+    #[test]
+    fn github_lookup_follows_the_token() {
+        let mut c = Config::for_tests();
+        let now = datetime!(2026-12-05 10:00 +08:00);
+        assert!(!features_at(&c, now).github_lookup);
+        c.github_lookup_token = Some(crate::config::Secret::new("t"));
+        assert!(features_at(&c, now).github_lookup);
+        assert!(features_at(&c, DEFAULT_PURGE_AFTER + time::Duration::days(1)).github_lookup);
+    }
 }

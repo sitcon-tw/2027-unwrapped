@@ -6,6 +6,7 @@
 //! Postgres `NOTIFY` (see [`wall`]).
 
 pub mod filter;
+pub mod gate;
 #[cfg(test)]
 mod tests;
 pub mod wall;
@@ -34,7 +35,7 @@ use crate::core::delete_token::{
     BearerToken, DeleteToken, authorization_credentials, ct_eq, hash_presented, new_upload_id,
 };
 use crate::error::{ApiError, ApiJson, FieldError, Problem, ProblemKind};
-use crate::middleware::rate_limited;
+use crate::middleware::{ClientKey, rate_limited};
 use crate::twins::is_upload_id;
 
 /// Approved questions sent to a new SSE subscriber.
@@ -49,6 +50,8 @@ pub const SUBMIT_PERIOD: Duration = Duration::from_secs(2);
 pub const DUPLICATE_WINDOW_MINUTES: i32 = 10;
 /// Seconds a client is told to wait when the moderation queue is full.
 pub const QUEUE_FULL_RETRY_AFTER: u32 = 60;
+/// Seconds a client is told to wait when the stream caps are full.
+pub const STREAM_FULL_RETRY_AFTER: u32 = 30;
 /// Default and maximum page sizes.
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 100;
@@ -206,6 +209,27 @@ impl FromRequestParts<AppState> for Admin {
     }
 }
 
+/// 429 for a full queue or a source over its cap: the same friendly detail either way.
+fn queue_busy() -> ApiError {
+    ApiError::new(ProblemKind::RateLimited)
+        .with_detail("The question queue is busy. Please try again in a minute.")
+        .with_header(
+            header::RETRY_AFTER,
+            header::HeaderValue::from(QUEUE_FULL_RETRY_AFTER),
+        )
+}
+
+/// The anti-abuse source of a submission: HMAC(HMAC_SECRET, Taipei day, client key).
+/// The daily salt means sources cannot be linked across days.
+pub fn source_hash(secret: &str, client: std::net::IpAddr, now: OffsetDateTime) -> [u8; 32] {
+    use hmac::{Hmac, KeyInit, Mac};
+    let day = now.to_offset(time::macros::offset!(+8)).date();
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(secret.as_bytes())
+        .expect("HMAC accepts any key length");
+    mac.update(format!("question-source\n{day}\n{client}").as_bytes());
+    mac.finalize().into_bytes().into()
+}
+
 /// Submit a question for the wall; it starts as `pending`.
 ///
 /// Rejects secret-like strings, URLs, emails and words on the profanity list.
@@ -220,15 +244,18 @@ impl FromRequestParts<AppState> for Admin {
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
         (status = 409, description = "The same question (ignoring case, spacing and punctuation) was submitted in the last 10 minutes.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed (length, secret-like text, URL/email, profanity).", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
 )]
 async fn submit(
     State(state): State<AppState>,
+    ClientKey(client): ClientKey,
     body: Result<ApiJson<QuestionSubmit>, ApiError>,
 ) -> Result<(StatusCode, Json<QuestionCreated>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "the question wall")?;
     let ApiJson(req) = body?;
     let text = filter::screen(&req.text).map_err(|r| {
         ApiError::new(ProblemKind::Validation)
@@ -262,30 +289,43 @@ async fn submit(
             "Someone just asked this. Try asking it a different way, or wait a few minutes.",
         ));
     }
-    let pending: i64 =
-        sqlx::query_scalar("select count(*) from questions where status = 'pending'")
-            .fetch_one(&mut *tx)
-            .await?;
-    if pending >= state.config.questions_pending_max {
-        return Err(ApiError::new(ProblemKind::RateLimited)
-            .with_detail("The question queue is busy. Please try again in a minute.")
-            .with_header(
-                header::RETRY_AFTER,
-                header::HeaderValue::from(QUEUE_FULL_RETRY_AFTER),
-            ));
+    // D3-2: one source cannot fill the queue for everyone. The source is the client key
+    // (IP, IPv6 /64) under a daily salt; only its HMAC is stored, and only while pending.
+    let source = source_hash(
+        state.config.hmac_secret.expose(),
+        client,
+        OffsetDateTime::now_utc(),
+    );
+    let (pending, from_source): (i64, i64) = sqlx::query_as(
+        "select count(*), count(*) filter (where source_hash = $1)
+         from questions where status = 'pending'",
+    )
+    .bind(source.as_slice())
+    .fetch_one(&mut *tx)
+    .await?;
+    let max = state.config.questions_pending_max;
+    if from_source >= state.config.questions_pending_per_source || pending >= max {
+        if pending >= max {
+            tracing::warn!(pending, max, "question queue full");
+        }
+        return Err(queue_busy());
+    }
+    if (pending + 1) * 5 >= max * 4 {
+        tracing::warn!(pending = pending + 1, max, "question queue above 80%");
     }
 
     let id = new_upload_id();
     let token = DeleteToken::generate();
     sqlx::query(
-        "insert into questions (id, text, text_key, source, delete_token_hash)
-         values ($1, $2, $3, $4, $5)",
+        "insert into questions (id, text, text_key, source, delete_token_hash, source_hash)
+         values ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&id)
     .bind(&text)
     .bind(&key)
     .bind(req.source)
     .bind(token.hash().as_slice())
+    .bind(source.as_slice())
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -392,6 +432,10 @@ fn retract_event(id: &str) -> Event {
 }
 
 struct StreamState {
+    /// Holds this stream's slot in the [`gate::StreamGate`] until the stream is dropped.
+    _permit: gate::StreamPermit,
+    /// The stream ends at this instant; EventSource reconnects with Last-Event-ID (D3-4).
+    deadline: tokio::time::Instant,
     backlog: VecDeque<ApprovedQuestion>,
     /// Ids already sent from the backlog; a live copy of one of them is skipped.
     sent: HashSet<String>,
@@ -405,7 +449,11 @@ fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infal
             return Some((Ok(event), s));
         }
         loop {
-            match s.rx.recv().await {
+            let next = tokio::select! {
+                next = s.rx.recv() => next,
+                () = tokio::time::sleep_until(s.deadline) => return None,
+            };
+            match next {
                 Ok(WallEvent::Message(WallMessage::Question(q))) if s.sent.remove(&q.id) => {}
                 Ok(WallEvent::Message(WallMessage::Question(q))) => {
                     let event = question_event(&q);
@@ -436,6 +484,8 @@ fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infal
 /// `event: retract` with `data:` = `{"id": "<question id>"}` (no `id:` line) when an approved
 /// question is rejected or deleted: remove it from the wall.
 /// A `: heartbeat` comment every 25 s. Supports `Last-Event-ID` to resume.
+/// A stream ends after `SSE_MAX_LIFETIME_SECS` (30 min); EventSource then reconnects.
+/// 503 with `Retry-After` when the instance or this network has too many streams open.
 /// CORS applies the same origin allow-list (EventSource sends `Origin`).
 #[utoipa::path(
     get,
@@ -450,14 +500,27 @@ fn question_stream(state: StreamState) -> impl Stream<Item = Result<Event, Infal
         )),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
+        (status = 503, description = "Too many open streams (instance-wide or from this network); retry after Retry-After.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
 )]
 async fn stream(
     State(state): State<AppState>,
     Extension(wall): Extension<Arc<Wall>>,
+    Extension(gate): Extension<Arc<gate::StreamGate>>,
+    ClientKey(client): ClientKey,
     headers: HeaderMap,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, ApiError> {
     feature_on(&state)?;
+    let permit = gate.acquire(client).map_err(|refused| {
+        let detail = match refused {
+            gate::Refused::Total => "The wall has too many viewers right now. Retrying shortly.",
+            gate::Refused::Source => "Too many walls are open from this network. Retrying shortly.",
+        };
+        ApiError::unavailable(detail).with_header(
+            header::RETRY_AFTER,
+            header::HeaderValue::from(STREAM_FULL_RETRY_AFTER),
+        )
+    })?;
     let last_event_id = headers
         .get("last-event-id")
         .and_then(|v| v.to_str().ok())
@@ -468,6 +531,8 @@ async fn stream(
     let backlog = backlog(&state.db, last_event_id).await?;
     let sent = backlog.iter().map(|q| q.id.clone()).collect();
     let events = question_stream(StreamState {
+        _permit: permit,
+        deadline: tokio::time::Instant::now() + state.config.sse_max_lifetime,
         backlog: backlog.into(),
         sent,
         rx,
@@ -613,7 +678,7 @@ async fn approve(
     // Only a transition into `approved` is pushed; approving twice is a no-op.
     let mut tx = state.db.begin().await?;
     let newly: Option<ApprovedQuestion> = sqlx::query_as(
-        "update questions set status = 'approved', approved_at = now()
+        "update questions set status = 'approved', approved_at = now(), source_hash = null
          where id = $1 and status <> 'approved'
          returning id, text, approved_at",
     )
@@ -662,7 +727,7 @@ async fn reject(
     }
     let mut tx = state.db.begin().await?;
     let was: Option<QuestionStatus> = sqlx::query_scalar(
-        "update questions q set status = 'rejected', approved_at = null
+        "update questions q set status = 'rejected', approved_at = null, source_hash = null
          from (select id, status from questions where id = $1 for update) old
          where q.id = old.id
          returning old.status",
@@ -679,6 +744,71 @@ async fn reject(
     }
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SourceRejected {
+    /// Pending questions rejected, including the one named in the path.
+    #[schema(minimum = 0)]
+    pub rejected: i64,
+}
+
+/// Reject every pending question from the same source as this one (D3-2 flood clean-up).
+///
+/// The source is the daily-salted client key kept on pending rows only. A question that is
+/// no longer pending has no source, so nothing else is rejected (`rejected: 0`).
+#[utoipa::path(
+    post,
+    path = "/admin/questions/{id}/reject-source",
+    operation_id = "rejectQuestionSource",
+    tag = "admin",
+    params(("id" = String, Path, description = "Random base64url id.", pattern = "^[A-Za-z0-9_-]{10,22}$")),
+    security(("admin" = [])),
+    responses(
+        (status = 200, description = "Rejected.", body = SourceRejected, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
+        (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "Not the admin token.", body = Problem, content_type = "application/problem+json"),
+        (status = 404, description = "Unknown id.", body = Problem, content_type = "application/problem+json"),
+        (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
+    )
+)]
+async fn reject_source(
+    State(state): State<AppState>,
+    admin: Result<Admin, ApiError>,
+    Path(id): Path<String>,
+) -> Result<Json<SourceRejected>, ApiError> {
+    admin?;
+    feature_on(&state)?;
+    if !is_upload_id(&id) {
+        return Err(ApiError::not_found());
+    }
+    let mut tx = state.db.begin().await?;
+    let source: Option<Option<Vec<u8>>> =
+        sqlx::query_scalar("select source_hash from questions where id = $1 for update")
+            .bind(&id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let source = source.ok_or_else(ApiError::not_found)?;
+    let rejected = match source {
+        // Only pending rows carry a source, so none of these was on the wall: no retract.
+        Some(hash) => sqlx::query(
+            "update questions set status = 'rejected', approved_at = null, source_hash = null
+             where status = 'pending' and source_hash = $1",
+        )
+        .bind(hash)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected(),
+        None => 0,
+    };
+    tx.commit().await?;
+    tracing::info!(
+        rejected,
+        "moderation: rejected a source's pending questions"
+    );
+    Ok(Json(SourceRejected {
+        rejected: i64::try_from(rejected).unwrap_or(i64::MAX),
+    }))
 }
 
 pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
@@ -725,5 +855,14 @@ pub fn router_with(state: &AppState, wall: Arc<Wall>) -> OpenApiRouter<AppState>
         60,
         Duration::from_millis(200),
     ))
+    .merge(limited(
+        OpenApiRouter::new().routes(routes!(reject_source)),
+        60,
+        Duration::from_millis(200),
+    ))
     .layer(Extension(wall))
+    .layer(Extension(gate::StreamGate::new(
+        state.config.sse_max_streams,
+        state.config.sse_max_streams_per_source,
+    )))
 }

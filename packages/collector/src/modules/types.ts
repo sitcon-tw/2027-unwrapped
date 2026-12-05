@@ -34,8 +34,13 @@ export interface CollectContext {
   home: string
   /** Year to cover (2026). */
   year: number
-  /** Lower-cased author emails. */
+  /**
+   * Extra author emails from `--emails`, lower-cased. The git module adds the git config
+   * addresses and the GitHub noreply forms on this machine (identity.ts).
+   */
   emails: readonly string[]
+  /** Validated GitHub login from `--github`; only used to match noreply commit emails. */
+  github: string | null
   /** Prompt nonce, seeds the repo-hash salt. */
   nonce: number
   /** Extra directories to search for git repos. */
@@ -55,11 +60,6 @@ export interface CollectContext {
    * repo discovery. Kept in memory only.
    */
   agentCwds: Set<string>
-  /**
-   * Account and host names for the shell identity filter. Defaults: $USER, $LOGNAME,
-   * os.userInfo(), $HOSTNAME and os.hostname(). Tests pass fixed values.
-   */
-  identity?: { users: readonly string[]; hosts: readonly string[] }
   /** In-memory hand-off between modules (B5 reads `humanMessages`, `repoNames`). Never serialized into the payload. */
   shared: SharedData
 }

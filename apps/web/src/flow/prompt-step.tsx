@@ -1,13 +1,29 @@
 import { flowCopy } from '@unwrapped/content/copy/flow'
-import { useEffect, useMemo } from 'react'
+import { AnimatePresence, m } from 'motion/react'
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 
-import { useStore } from '@/data/store'
-import { Button, CheckIcon, ToastIcon, useToast } from '@/ui'
+import { duration, seconds } from '@/styles/motion'
+import {
+  Button,
+  CheckIcon,
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  ToastIcon,
+  useToast,
+} from '@/ui'
 
-import { buildPrompt, buildPromptLines } from './prompt'
+import { AGENT_NAME, AgentPicker } from './agent-picker'
+import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
+import { AgentLogo, ClipboardIcon, HourglassIcon, LockIcon } from './flow-icons'
+import { FlowSteps, StepBar } from './flow-steps'
+import { commandLogin, useConfirmed, useIdentity } from './identity'
+import { effectiveSelection, storyCount } from './modules'
+import { OptionsPanel } from './options-panel'
+import { buildPrompt, buildPromptLines, COLLECTOR_NAME, lineSegments } from './prompt'
 import { promptScene } from './scenes'
 import { ensureNonce, markCopied, useFlow } from './state'
-import { Enter, StepDots, useFlowScene } from './ui'
+import { Enter, useFlowScene } from './ui'
 
 /** Write to the clipboard; falls back to a hidden textarea where the async API is missing. */
 async function copyText(text: string): Promise<boolean> {
@@ -32,14 +48,34 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** F3 prompt (storyboard §F3): the prompt for the agent, or one npx line for the terminal. */
+/** At most one line per agent, where its own permission flow would otherwise stop the run. */
+const HINT: Record<AgentId | 'none', string> = {
+  none: flowCopy.hintOther.text,
+  'claude-code': flowCopy.hintClaudeCode.text,
+  codex: flowCopy.hintCodex.text,
+  gemini: flowCopy.hintGemini.text,
+  cursor: flowCopy.hintCursor.text,
+  copilot: flowCopy.hintCopilot.text,
+  other: flowCopy.hintOther.text,
+  terminal: flowCopy.hintTerminal.text,
+}
+
+const fill = (text: string, key: string, value: string) => text.replace(`{${key}}`, value)
+
+/**
+ * F3 (storyboard §F3): the prompt is ready at once, with every module on. Three steps around one
+ * big copy button; picking an agent only tailors the steps and the hint. The prompt is the same
+ * for every agent; the terminal gets the one npx line instead. Options stay folded away.
+ */
 export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const modules = useFlow((s) => s.modules)
-  const noAgent = useFlow((s) => s.noAgent)
-  const manual = useFlow((s) => s.emails)
-  const copied = useFlow((s) => s.copied)
-  const githubEmails = useStore((s) => s.github.snapshot?.emails)
+  const extras = useFlow((s) => s.emails)
   const nonce = useFlow((s) => s.nonce)
+  const github = useIdentity(commandLogin)
+  const confirmed = useConfirmed()
+  const agent = useAgent()
+  const [copiedText, setCopiedText] = useState<string | null>(null)
+  const pickId = useId()
   // Normally issued when leaving F2; a direct visit (or a reload) issues it here.
   useEffect(() => {
     ensureNonce()
@@ -49,15 +85,30 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
   const toast = useToast()
 
   const input = useMemo(
-    () => ({ modules, noAgent, nonce: nonce ?? 0, emails: [...(githubEmails ?? []), ...manual] }),
-    [modules, noAgent, nonce, githubEmails, manual],
+    () =>
+      promptInputFor(agent, {
+        modules,
+        nonce: nonce ?? 0,
+        github,
+        emails: extras,
+      }),
+    [agent, modules, nonce, github, extras],
   )
   const lines = useMemo(() => buildPromptLines(input), [input])
+  const stories = storyCount(
+    effectiveSelection(modules, {
+      github: confirmed !== null,
+      semanticUnavailable: agent === 'terminal',
+    }),
+  )
+  const text = useMemo(() => buildPrompt(input), [input])
+  const copied = copiedText === text
 
   const copy = async () => {
     if (nonce === null) return
-    if (!(await copyText(buildPrompt(input)))) return
+    if (!(await copyText(text))) return
     markCopied()
+    setCopiedText(text)
     toast.add({
       title: flowCopy.promptCopied.text,
       description: (
@@ -71,50 +122,219 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
   return (
     <div className="flex flex-1 flex-col">
       <Enter at={0} className="mt-2">
-        <StepDots current={2} />
+        <FlowSteps variant="compact" current={2} />
       </Enter>
-      <Enter at={80} className="mt-4">
-        <h1 className="text-2xl font-black text-cream">
-          {noAgent ? flowCopy.promptTitleNoAgent.text : flowCopy.promptTitle.text}
+      <Enter at={80} className="mt-8">
+        <h1 data-legible className="text-2xl font-black text-cream">
+          {flowCopy.promptTitle.text}
         </h1>
       </Enter>
+      <Enter at={160} className="mt-4 flex flex-col gap-2">
+        <p id={pickId} data-legible className="text-sm font-bold text-cream-muted">
+          {flowCopy.promptPick.text}
+        </p>
+        <AgentPicker value={agent} onChange={setAgent} labelledBy={pickId} />
+      </Enter>
 
-      <Enter at={160} className="relative mt-6">
-        <div
-          className="max-h-96 overflow-y-auto rounded-md border border-cream-line bg-navy-deep p-4 pr-20"
-          data-prompt
-          // Keyboard users must be able to scroll a long prompt.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
-        >
-          {nonce !== null &&
-            lines.map((line, i) => (
-              <Enter key={`${i}:${line}`} at={160 + i * 50}>
-                <p className="text-sm break-all whitespace-pre-wrap text-cream tabular-nums">
-                  {line}
-                </p>
-              </Enter>
-            ))}
-        </div>
-        <Enter at={400} className="absolute top-2 right-2">
-          <Button variant="secondary" onClick={() => void copy()} data-copy>
-            {flowCopy.promptCopy.text}
-          </Button>
+      {nonce !== null && (
+        <Enter at={240} className="mt-8">
+          <AgentSteps agent={agent} lines={lines} copied={copied} onCopy={() => void copy()} />
         </Enter>
+      )}
+      <Enter at={320} className="mt-4">
+        <OptionsPanel
+          modules={modules}
+          github={confirmed !== null}
+          semanticUnavailable={agent === 'terminal'}
+        />
       </Enter>
 
       <div className="flex-1" />
 
-      <Enter at={480} className="mt-6 flex items-center gap-3">
-        <Button variant="ghost" onClick={onBack}>
+      <StepBar
+        at={480}
+        aside={
+          <p role="status" aria-live="polite" data-story-count>
+            {fill(flowCopy.modulesStoryCount.text, 'count', String(stories))}
+          </p>
+        }
+      >
+        <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>
-        <div className="grid flex-1">
-          <Button variant={copied ? 'accent' : 'secondary'} size="lg" onClick={onDone}>
-            {flowCopy.promptDone.text}
-          </Button>
-        </div>
-      </Enter>
+        <Button variant="accent" size="lg" onClick={onDone}>
+          {flowCopy.promptDone.text}
+        </Button>
+      </StepBar>
+    </div>
+  )
+}
+
+/**
+ * Open, paste, wait, with the copy button as the hero of step 2. Without a pick the steps are
+ * generic (「你的 agent」); a pick tailors the first line and the hint.
+ */
+function AgentSteps({
+  agent,
+  lines,
+  copied,
+  onCopy,
+}: {
+  agent: AgentId | null
+  lines: string[]
+  copied: boolean
+  onCopy: () => void
+}) {
+  const terminal = agent === 'terminal'
+  const key = agent ?? 'none'
+  const generic = agent === null || agent === 'other'
+  return (
+    <div className="flex flex-col gap-6" data-agent-steps={key}>
+      <ol aria-label={flowCopy.promptStepsLabel.text} className="flex flex-col gap-5">
+        <StepItem icon={<AgentLogo agent={agent ?? 'other'} />}>
+          <Swap id={key}>
+            {terminal
+              ? flowCopy.promptOpenTerminal.text
+              : generic
+                ? flowCopy.promptOpenYours.text
+                : fill(flowCopy.promptOpen.text, 'agent', AGENT_NAME[agent])}
+          </Swap>
+        </StepItem>
+        <StepItem icon={<ClipboardIcon />}>
+          <span>{terminal ? flowCopy.promptPasteTerminal.text : flowCopy.promptPaste.text}</span>
+          {terminal && <PromptBlock lines={lines} />}
+          <CopyButton copied={copied} onCopy={onCopy} />
+          <Swap id={key} className="text-sm font-medium text-pretty text-celestial" data-agent-hint>
+            {HINT[key]}
+          </Swap>
+        </StepItem>
+        <StepItem icon={<HourglassIcon />} last>
+          <span>{terminal ? flowCopy.promptWaitTerminal.text : flowCopy.promptWait.text}</span>
+        </StepItem>
+      </ol>
+
+      <div data-legible className="flex flex-col gap-1">
+        <p className="flex items-start gap-2 text-sm text-pretty text-cream-muted">
+          <LockIcon className="mt-0.5 size-4 shrink-0 text-celestial" />
+          <span>{fill(flowCopy.promptSummary.text, 'tool', COLLECTOR_NAME)}</span>
+        </p>
+        {!terminal && (
+          <Collapsible>
+            <CollapsibleTrigger data-show-prompt>{flowCopy.promptShow.text}</CollapsibleTrigger>
+            <CollapsiblePanel keepMounted>
+              <PromptBlock lines={lines} />
+            </CollapsiblePanel>
+          </Collapsible>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** One numbered step: a ring with its picture, a hairline down to the next, then its content. */
+function StepItem({
+  icon,
+  last = false,
+  children,
+}: {
+  icon: ReactNode
+  last?: boolean
+  children: ReactNode
+}) {
+  return (
+    <li data-legible className="relative flex gap-4">
+      {!last && (
+        <span aria-hidden="true" className="absolute top-11 -bottom-4 left-5 w-px bg-hairline" />
+      )}
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-ink text-cream [&_svg]:size-5"
+      >
+        {icon}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-2 text-base font-bold text-pretty text-cream">
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** Agent-specific text crossfades when the pick changes; the layout stays put. */
+function Swap({
+  id,
+  className,
+  children,
+  ...rest
+}: {
+  id: string
+  className?: string
+  children: ReactNode
+  'data-agent-hint'?: boolean
+}) {
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <m.p
+        key={id}
+        className={className}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: seconds(duration.ui) } }}
+        exit={{ opacity: 0, transition: { duration: seconds(duration.exitFast) } }}
+        {...rest}
+      >
+        {children}
+      </m.p>
+    </AnimatePresence>
+  )
+}
+
+/** The hero: one big target that puts the whole prompt on the clipboard. */
+function CopyButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      data-copy
+      data-copied={copied || undefined}
+      className="flex min-h-16 w-full motion-press cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-orbit bg-surface px-5 text-lg font-bold text-cream focus-ring motion-state hover:border-celestial data-copied:border-celestial [&_svg]:size-6 [&_svg]:text-celestial"
+    >
+      {copied ? <CheckIcon /> : <ClipboardIcon />}
+      {flowCopy.promptCopy.text}
+    </button>
+  )
+}
+
+/**
+ * The prompt as code. Lines wrap at spaces (and between CJK characters) but never inside a
+ * token such as `collect` or `--modules`: those are nowrap runs, and a token wider than the box
+ * scrolls sideways instead of breaking.
+ */
+function PromptBlock({ lines }: { lines: string[] }) {
+  return (
+    <div
+      data-prompt
+      data-legible
+      role="region"
+      aria-label={flowCopy.promptShow.text}
+      className="max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-4 text-sm font-medium text-cream"
+      // Keyboard users must be able to scroll a long prompt.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+    >
+      <div className="flex flex-col gap-2">
+        {lines.map((line, i) => (
+          <p key={`${i}:${line}`} className="break-normal">
+            {lineSegments(line).map((seg, j) =>
+              seg.code ? (
+                <code key={j} data-token className="whitespace-nowrap">
+                  {seg.text}
+                </code>
+              ) : (
+                <span key={j}>{seg.text}</span>
+              ),
+            )}
+          </p>
+        ))}
+      </div>
     </div>
   )
 }

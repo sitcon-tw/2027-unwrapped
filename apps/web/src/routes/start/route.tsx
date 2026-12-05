@@ -5,14 +5,12 @@ import { preloadToastViewport } from '@/ui/toast'
 
 const loadView = () => import('./view')
 
-export const START_STEPS = ['modules', 'prompt', 'paste', 'data'] as const
+export const START_STEPS = ['github', 'prompt', 'paste', 'data'] as const
 export type StartStep = (typeof START_STEPS)[number]
 
 export interface StartSearch {
   step?: StartStep
   mode?: 'no-agent'
-  /** Switches carried through the GitHub round trip (`github,git,…`); read once, then dropped. */
-  modules?: string
 }
 
 function validateSearch(raw: Record<string, unknown>): StartSearch {
@@ -21,9 +19,6 @@ function validateSearch(raw: Record<string, unknown>): StartSearch {
     out.step = raw.step as StartStep
   }
   if (raw.mode === 'no-agent') out.mode = 'no-agent'
-  if (typeof raw.modules === 'string' && /^[a-z,]{0,64}$/.test(raw.modules)) {
-    out.modules = raw.modules
-  }
   return out
 }
 

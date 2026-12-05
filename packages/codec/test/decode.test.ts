@@ -181,6 +181,18 @@ describe('schema_invalid', () => {
     ['histogram does not sum to commits', (p) => ((p['1']!['4'] as number[])[0]! += 1), '/1/4'],
     ['bytes where a map belongs', (p) => (p['1']!['16'] = new Uint8Array(7)), '/1/16'],
     ['text where an int belongs', (p) => (p['1']!['0'] = '1337'), '/1/0'],
+    // D3-3: command names are dictionary ids only; typo text comes from the dictionary vocabulary.
+    [
+      'text command name in the top list',
+      (p) => ((p['3']!['1'] as unknown[])[0] = ['acme-deploy', 9120]),
+      '/3/1/0/0',
+    ],
+    ['free-text typo', (p) => ((p['3']!['2'] as unknown[])[0] = ['acmedeploy', 1, 31]), '/3/2/0/0'],
+    [
+      'vocabulary typo with the wrong intended command',
+      (p) => ((p['3']!['2'] as unknown[])[0] = ['gti', 2, 31]),
+      '/3/2/0/1',
+    ],
   ]
   for (const [why, f, path] of CASES) {
     it(why, () => {

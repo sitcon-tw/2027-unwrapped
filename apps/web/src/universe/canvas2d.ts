@@ -1,6 +1,7 @@
 import type { Rgb } from './colors'
-import type { DimRect } from './gl-core'
 import { createLayout, createProjector } from './layout'
+import type { MaskImage, PxRect } from './mask'
+import { intersects, ORNAMENT_CLEARANCE } from './ornaments'
 import { createRandom, subSeed } from './random'
 import type { FrameState } from './state'
 
@@ -82,14 +83,20 @@ export function ramp(hue: Rgb, d: number, base: Rgb): Rgb {
   return mixRgb(c, CREAM, smooth(0.8, 0.96, d))
 }
 
-function dimAt(dim: readonly DimRect[], u: number, v: number): number {
-  let m = 0
-  for (const r of dim) {
-    if (u >= r.x && u <= r.x + r.width && v >= r.y && v <= r.y + r.height) {
-      m = Math.max(m, r.strength ?? 1)
-    }
-  }
-  return m
+/** Quiet amount at a frame fraction (u right, v down): the shader's quietAt(uv, 0.85). */
+export function quietAt(mask: MaskImage | undefined, u: number, v: number): number {
+  if (!mask) return 0
+  const col = Math.min(mask.cols - 1, Math.max(0, Math.floor(u * mask.cols)))
+  const row = Math.min(mask.rows - 1, Math.max(0, Math.floor(v * mask.rows)))
+  const i = (row * mask.cols + col) * 2
+  return Math.max(mask.data[i]! / 255, (0.85 * mask.data[i + 1]!) / 255)
+}
+
+export interface FallbackOptions {
+  /** The quiet mask (mask.ts). */
+  mask?: MaskImage
+  /** Boxes the star marks keep out of, in canvas px, y down. */
+  keepOut?: readonly PxRect[]
 }
 
 /** Draw one static frame with Canvas2D. Deterministic for a given state and size. */
@@ -98,7 +105,7 @@ export function drawFallback(
   s: FrameState,
   width: number,
   height: number,
-  dim: readonly DimRect[] = [],
+  opts: FallbackOptions = {},
 ): void {
   const base = s.palette.base
   ctx.fillStyle = css([base[0] * 0.28, base[1] * 0.28, base[2] * 0.28])
@@ -118,7 +125,7 @@ export function drawFallback(
       const wx = (cos * vx - sin * vy) / s.camera.zoom + s.camera.x
       const wy = (sin * vx + cos * vy) / s.camera.zoom + s.camera.y
       const field = densityAt(s, wx, wy)
-      const dens = (1 - Math.exp(-1.1 * field.d)) * (1 - 0.85 * dimAt(dim, cx / width, cy / height))
+      const dens = (1 - Math.exp(-1.1 * field.d)) * (1 - quietAt(opts.mask, cx / width, cy / height))
       if (dens < 0.1 || keep > 0.15 + dens * 3) continue
       const col = ramp(field.col, dens, base)
       ctx.beginPath()
@@ -144,6 +151,10 @@ export function drawFallback(
     const [x, gy] = proj.toPx(st.x, st.y, 0.45)
     const y = height - gy
     const size = (st.size * proj.unit) / 195
+    const reach = size + ORNAMENT_CLEARANCE * 2
+    const box = { x: x - reach, y: y - reach, width: 2 * reach, height: 2 * reach }
+    if (opts.keepOut?.some((k) => intersects(box, k))) continue
+    if (quietAt(opts.mask, x / width, y / height) > 0.05) continue
     ctx.beginPath()
     if (st.kind === 'plus') {
       ctx.moveTo(x - size, y)

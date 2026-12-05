@@ -8,8 +8,8 @@ import { Headline } from '@/stories/common/headline'
 import { duration, stagger, transition } from '@/styles/motion'
 import { Button, ChevronIcon, Progress, RadioCard, RadioGroup } from '@/ui'
 
-import { phraseBreaks, progressLabel, progressOf, questionCopy, shuffledOptions, T } from './model'
-import { type Direction, In, QuizPage, TITLE, TITLE_BOX } from './page'
+import { progressLabel, progressOf, questionCopy, shuffledOptions, T } from './model'
+import { type Direction, In, QuizPage, TITLE } from './page'
 
 export interface QuestionStepProps {
   n: number
@@ -92,9 +92,9 @@ export function QuestionStep({
       </Progress>
 
       <In at={T.prompt} dir={dir} className="mt-10">
-        <div id={`quiz-q${n}`} className={TITLE_BOX}>
+        <div id={`quiz-q${n}`}>
           <Headline as="h2" size="text-2xl" className={TITLE}>
-            {phraseBreaks(q.prompt)}
+            {q.prompt}
           </Headline>
         </div>
       </In>

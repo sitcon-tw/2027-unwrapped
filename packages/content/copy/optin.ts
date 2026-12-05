@@ -88,10 +88,10 @@ export const optinCopy = defineCopy({
     text: '抽樣的訊息先移除程式碼與疑似密鑰，再交給你的 agent 判讀，依你和該服務的條款送到它的模型供應商；SITCON 收不到。',
     max: 62,
   },
-  pGithubTitle: { text: 'GitHub 只讀必要的資料', max: 14 },
+  pGithubTitle: { text: 'GitHub 只讀公開資料', max: 13 },
   pGithubBody: {
-    text: '登入只要求 read:user 與 user:email；email 只用來在你的電腦上篩 commit。我們不保存你的 GitHub 存取權杖。',
-    max: 73,
+    text: '你填的 GitHub 帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存。改用登入時，我們不保存你的存取權杖。',
+    max: 72,
   },
   pConsentTitle: { text: '上傳一定經過你同意', max: 9 },
   pConsentBody: {
@@ -100,8 +100,8 @@ export const optinCopy = defineCopy({
   },
   pTrackingTitle: { text: '不追蹤你的內容', max: 7 },
   pTrackingBody: {
-    text: '只有首頁和隱私頁使用 sitcon.org 的 Google Tag Manager 記錄瀏覽次數。分享與下載次數由 SITCON 伺服器匿名累加，不記錄 IP 或任何識別資訊。年度回顧的內容不會進任何分析或廣告工具。',
-    max: 109,
+    text: '本站預設不載入任何分析或廣告工具。從哪張卡點進來、點了投稿或索票、分享與下載的次數，由 SITCON 伺服器以「日期、類別、次數」匿名累加，不記錄 IP 或任何識別資訊；年度回顧的內容不會送進任何分析或廣告工具。',
+    max: 110,
   },
   pTwinTitle: { text: '宇宙雙胞胎只限 18 歲以上', max: 14 },
   pTwinBody: { text: '配對結果只顯示城市，也不提供任何聯絡方式。', max: 21 },

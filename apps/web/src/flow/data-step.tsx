@@ -11,6 +11,7 @@ import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/ui'
 import { useUniverse } from '@/universe/host'
 
 import { type DataGroup, dataGroups, type FieldValue, rawView, verdictAgentName } from './data-view'
+import { StepBar } from './flow-steps'
 import { dataScene, fallInScene } from './scenes'
 import { flowStore } from './state'
 import { Enter, useFlowScene, usePageExit } from './ui'
@@ -64,28 +65,30 @@ export function DataStep() {
         {visible && (
           <div key="data" className="flex flex-1 flex-col">
             <Enter at={0} className="mt-2">
-              <h1 className="text-2xl font-black text-cream">{flowCopy.dataTitle.text}</h1>
+              <h1 data-legible className="text-2xl font-black text-cream">
+                {flowCopy.dataTitle.text}
+              </h1>
             </Enter>
             {agent && (
               <Enter at={120} className="mt-1">
-                <p className="text-sm text-cream-muted">
+                <p data-legible className="text-sm text-cream-muted">
                   {flowCopy.dataAgent.text.replace('{agent}', agent)}
                 </p>
               </Enter>
             )}
 
-            <div className="mt-6 flex flex-col gap-6 pb-28">
+            <div className="mt-6 flex flex-col gap-6">
               {groups.map((group, i) => (
                 <Enter key={group.module} as="section" at={200 + i * 60}>
                   <GroupView group={group} />
                 </Enter>
               ))}
               <Enter at={200 + groups.length * 60}>
-                <Collapsible>
+                <Collapsible data-legible>
                   <CollapsibleTrigger>{flowCopy.dataRaw.text}</CollapsibleTrigger>
                   <CollapsiblePanel>
                     <pre
-                      className="max-h-80 overflow-auto rounded-md border border-cream-line bg-navy-deep p-3 text-xs break-all whitespace-pre-wrap"
+                      className="max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-3 text-xs break-all whitespace-pre-wrap"
                       data-raw
                       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                       tabIndex={0}
@@ -99,14 +102,12 @@ export function DataStep() {
               </Enter>
             </div>
 
-            <Enter
-              at={400}
-              className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil pt-3 px-safe-7 pb-safe-6"
-            >
+            <div className="flex-1" />
+            <StepBar at={400}>
               <Button variant="accent" size="lg" onClick={start}>
                 {flowCopy.dataStart.text}
               </Button>
-            </Enter>
+            </StepBar>
           </div>
         )}
       </Presence>
@@ -130,7 +131,7 @@ function RawPrefix({ prefix }: { prefix: string }) {
 function GroupView({ group }: { group: DataGroup }) {
   const id = `data-${group.module}`
   return (
-    <div aria-labelledby={id} data-group={group.module}>
+    <div aria-labelledby={id} data-group={group.module} data-legible>
       <div className="flex items-baseline justify-between gap-3 border-b border-cream-line pb-1">
         <h2 id={id} className="text-lg font-bold text-cream">
           {flowCopy[group.title].text}

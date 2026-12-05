@@ -34,6 +34,7 @@ export const NO_FEATURES: BackendFeatures = {
   groups: false,
   questions: false,
   github: false,
+  githubLookup: false,
 }
 
 /**

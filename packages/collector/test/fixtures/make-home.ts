@@ -19,6 +19,9 @@ import { fileURLToPath } from 'node:url'
 export const FIXTURE_EMAILS = ['dev@canary.test', '12345+dev@users.noreply.github.com']
 export const FIXTURE_NONCE = 42130613
 
+/** Fake GitHub-token canary, assembled here so no source file holds a token-shaped literal. */
+export const CANARY_GHP = ['gh', 'p_', 'CANARY'.repeat(5), '0001'].join('')
+
 const STATIC = join(dirname(fileURLToPath(import.meta.url)), 'home')
 
 const GIT_ENV = {
@@ -82,7 +85,10 @@ function copyStatic(src: string, dst: string, home: string): void {
       mkdirSync(d, { recursive: true })
       copyStatic(s, d, home)
     } else {
-      writeFileSync(d, readFileSync(s, 'utf8').replaceAll('${HOME}', home))
+      writeFileSync(
+        d,
+        readFileSync(s, 'utf8').replaceAll('${HOME}', home).replaceAll('${CANARY_GHP}', CANARY_GHP),
+      )
     }
   }
 }

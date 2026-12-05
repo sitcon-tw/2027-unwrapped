@@ -9,7 +9,10 @@ import { COLLECTOR_VERSION } from './version'
 
 export interface CollectOptions {
   modules: ModuleName[]
+  /** Extra author emails (`--emails`); git config addresses are added by the git module. */
   emails: string[]
+  /** GitHub login (`--github`), already validated; matches noreply commit emails. */
+  github?: string | null
   nonce: number
   year: number
   roots: string[]
@@ -20,8 +23,6 @@ export interface CollectOptions {
   now?: () => number
   /** PATH directories for typo detection; defaults to $PATH. */
   pathDirs?: string[]
-  /** Account and host names for the shell identity filter; defaults come from the OS. */
-  identity?: { users: string[]; hosts: string[] }
 }
 
 export interface CollectOutcome {
@@ -47,13 +48,13 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
     home,
     year: opts.year,
     emails: [...new Set(opts.emails.map((e) => e.trim().toLowerCase()).filter(Boolean))],
+    github: opts.github ?? null,
     nonce: opts.nonce,
     roots: opts.roots,
     excludes: opts.excludes,
     modules: enabled,
     env,
     pathDirs: opts.pathDirs ?? (env.PATH ?? '').split(delimiter).filter(Boolean),
-    ...(opts.identity ? { identity: opts.identity } : {}),
     warn: (kind: SourceKind, what: string) => warnings.push(`${kind}: ${what}`),
     agentCwds: new Set(),
     shared: { humanMessages: [], sessions: [], repoNames: new Set() },

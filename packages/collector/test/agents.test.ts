@@ -23,6 +23,7 @@ beforeAll(async () => {
     home,
     year: 2026,
     emails: [],
+    github: null,
     nonce: 1,
     roots: [],
     excludes: [],
