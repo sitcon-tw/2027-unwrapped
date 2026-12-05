@@ -7,11 +7,13 @@
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion
+ * - `twin=<state>`     not-joined | waiting | matched | off: mocked online
+ *                      services for story 2.6 (default: offline, so 2.6 is skipped)
  *
  * `window.__storyLab.sharePng(id, size)` renders a story's shareFrame() with
  * the lab template and resolves to a PNG data URL.
  */
-import type { StoryDefinition, StoryServices, ViewModel } from '@unwrapped/model'
+import type { StoryDefinition, StoryServices, TwinState, ViewModel } from '@unwrapped/model'
 import { motionValue } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -26,6 +28,50 @@ import { StoryPage } from '../story-page'
 import { useStoryUniverseCanvas } from '../use-universe'
 import { fixtureViewModel, isFixtureRole } from './fixtures'
 import { labStoryTemplate } from './share-template'
+
+const LAB_TWIN_STATES = ['not-joined', 'waiting', 'matched', 'off'] as const
+type LabTwin = (typeof LAB_TWIN_STATES)[number]
+
+const LAB_MATCH: TwinState = {
+  status: 'matched',
+  id: 'lab',
+  match: { city: 'TXG', giftCommand: 1, similarity: 912 },
+}
+
+function labTwinState(flag: LabTwin): TwinState {
+  if (flag === 'waiting') return { status: 'waiting', id: 'lab' }
+  if (flag === 'matched') return LAB_MATCH
+  return { status: 'not-joined' }
+}
+
+/** Online services with twins on and no network: joining waits, as a fresh backend would. */
+function useLabServices(flag: string | null): StoryServices {
+  const twinFlag = (LAB_TWIN_STATES as readonly string[]).includes(flag ?? '')
+    ? (flag as LabTwin)
+    : null
+  const [twin, setTwin] = useState<TwinState>(() => labTwinState(twinFlag ?? 'not-joined'))
+  return useMemo(() => {
+    if (!twinFlag) return offlineServices
+    const set = (state: TwinState) => {
+      setTwin(state)
+      return Promise.resolve(state)
+    }
+    return {
+      features: {
+        cards: true,
+        twins: twinFlag !== 'off',
+        groups: true,
+        questions: true,
+        github: true,
+      },
+      backendStatus: 'online',
+      twin,
+      joinTwin: () => set({ status: 'waiting', id: 'lab' }),
+      declineTwin: () => setTwin({ status: 'declined' }),
+      refreshTwin: () => Promise.resolve(twin),
+    }
+  }, [twinFlag, twin])
+}
 
 const offlineServices: StoryServices = {
   features: { cards: false, twins: false, groups: false, questions: false, github: false },
@@ -56,7 +102,17 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 /** One story held still at `at` progress over the real universe. */
-function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel; at: number }) {
+function FrozenStory({
+  story,
+  vm,
+  at,
+  services,
+}: {
+  story: StoryDefinition
+  vm: ViewModel
+  at: number
+  services: StoryServices
+}) {
   const reducedMotion = useReducedMotion()
   const scene = useMemo(() => story.scene(vm), [story, vm])
   const { canvasRef, renderer, handle } = useStoryUniverseCanvas(scene, reducedMotion)
@@ -106,7 +162,7 @@ function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel;
                   direction={1}
                   reducedMotion={reducedMotion}
                   onInteractiveDone={() => {}}
-                  services={offlineServices}
+                  services={services}
                 />
               </div>
             </StoryTimelineProvider>
@@ -122,6 +178,7 @@ export function StoryLab() {
   const role = query.get('fixture')
   const only = query.get('story')
   const freeze = query.get('freeze')
+  const services = useLabServices(query.get('twin'))
   const { setOverride } = useReducedMotionControl()
   useEffect(() => {
     if (query.get('reduced') === '1') setOverride(true)
@@ -153,12 +210,12 @@ export function StoryLab() {
 
   if (!vm) return null
   const frozen = only && freeze !== null ? registry.find((s) => s.id === only) : undefined
-  if (frozen) return <FrozenStory story={frozen} vm={vm} at={Number(freeze)} />
+  if (frozen) return <FrozenStory story={frozen} vm={vm} at={Number(freeze)} services={services} />
   if (ended) return <main data-route="story" data-ended />
   return (
     <StoryPage
       vm={vm}
-      services={offlineServices}
+      services={services}
       stories={stories}
       onClose={() => setEnded(true)}
       onEnd={() => setEnded(true)}
