@@ -204,3 +204,4 @@
 - **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
 - **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
 - **D3-3 修正合併**：shell 指令只收字典內的 id，打錯字也只在字典之間比對；canary 與 fuzz 測試會擋住任何文字。契約（CDDL、validate）也同步收緊成只接受字典 id，作為縱深防禦。
+- **推送 main 被 GitHub push protection 擋下**：commit 5347535 的 `leaks/rules.ts` 裡有兩把 Stripe 官方文件的測試 key（`EXAMPLE_KEYS` 白名單，用來「不」把它們算成外洩）。不改寫歷史（會打斷所有進行中的 worker 分支），改由使用者在 GitHub 上把這兩筆標記為 used in tests 放行。後續：collector worker 把原始碼裡的字面值換成 SHA-256 摘要；D4 的 gitleaks job 對測試 fixture 與這兩筆歷史紀錄設白名單。

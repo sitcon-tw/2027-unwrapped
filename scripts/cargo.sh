@@ -38,4 +38,8 @@ if command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 
     "${run[@]}")
 fi
 
-exec flock "$cache/cargo.lock" "${run[@]}" cargo "$@"
+# flock is Linux-only (util-linux); without it (e.g. macOS) run unserialized.
+if command -v flock >/dev/null; then
+  exec flock "$cache/cargo.lock" "${run[@]}" cargo "$@"
+fi
+exec "${run[@]}" cargo "$@"
