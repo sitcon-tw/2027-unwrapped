@@ -4,11 +4,12 @@ import type { OptionLetter } from '@unwrapped/model'
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { Headline } from '@/stories/common/headline'
 import { duration, stagger, transition } from '@/styles/motion'
 import { Button, ChevronIcon, Progress, RadioCard, RadioGroup } from '@/ui'
 
-import { progressLabel, progressOf, questionCopy, shuffledOptions, T } from './model'
-import { type Direction, In, QuizPage } from './page'
+import { phraseBreaks, progressLabel, progressOf, questionCopy, shuffledOptions, T } from './model'
+import { type Direction, In, QuizPage, TITLE, TITLE_BOX } from './page'
 
 export interface QuestionStepProps {
   n: number
@@ -91,9 +92,11 @@ export function QuestionStep({
       </Progress>
 
       <In at={T.prompt} dir={dir} className="mt-10">
-        <h2 id={`quiz-q${n}`} className="text-2xl/snug font-black text-balance text-cream">
-          {q.prompt}
-        </h2>
+        <div id={`quiz-q${n}`} className={TITLE_BOX}>
+          <Headline as="h2" size="text-2xl" className={TITLE}>
+            {phraseBreaks(q.prompt)}
+          </Headline>
+        </div>
       </In>
 
       <div className="mt-8">
@@ -105,7 +108,12 @@ export function QuestionStep({
           }}
         >
           {options.map((o, i) => (
-            <In key={o.letter} at={T.options + i * stagger.item} dir={dir}>
+            <In
+              key={o.letter}
+              at={T.options + i * stagger.item}
+              dir={dir}
+              className="rounded-lg bg-navy"
+            >
               <RadioCard
                 value={o.letter}
                 label={o.text}

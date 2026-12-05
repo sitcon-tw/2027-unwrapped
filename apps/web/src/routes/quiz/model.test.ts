@@ -9,6 +9,7 @@ import {
   complete,
   nextStep,
   personaView,
+  phraseBreaks,
   previousStep,
   progressLabel,
   progressOf,
@@ -163,6 +164,16 @@ describe('the "42 questions" joke', () => {
   it('the copy is the one PLAN.md wrote', () => {
     expect(quizCopy.introCount.text).toContain('42')
     expect(quizCopy.jokeNote.text).toContain('6 + 7 = 13')
+  })
+})
+
+describe('title break opportunities', () => {
+  it('adds a zero-width space after CJK punctuation, never at the end', () => {
+    expect(phraseBreaks(questionCopy(1).prompt)).toBe('你打開 agent，\u200b第一句話通常是……')
+    expect(phraseBreaks(questionCopy(2).prompt)).toBe('agent 問你：\u200b「要用哪個資料庫？」')
+    expect(phraseBreaks('最後一題沒有標準答案。你最想問的問題是什麼？')).toBe(
+      '最後一題沒有標準答案。\u200b你最想問的問題是什麼？',
+    )
   })
 })
 

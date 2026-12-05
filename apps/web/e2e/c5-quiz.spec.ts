@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
@@ -89,6 +89,131 @@ test.describe('quiz', () => {
 
     await page.getByRole('button', { name: '拿走我的卡' }).click()
     await expect(page.locator('main[data-route="cards"]')).toBeVisible()
+  })
+})
+
+/** The title's rendered lines, from one Range per grapheme grouped by line top. */
+function titleLines(page: Page): Promise<string[]> {
+  return page.locator('[data-headline]').evaluate((el) => {
+    const seg = new Intl.Segmenter('zh-Hant-TW', { granularity: 'grapheme' })
+    const lines: { top: number; text: string }[] = []
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const { segment, index } of seg.segment(node.textContent ?? '')) {
+        const r = document.createRange()
+        r.setStart(node, index)
+        r.setEnd(node, index + segment.length)
+        const rect = r.getBoundingClientRect()
+        if (rect.width === 0 && rect.height === 0) continue
+        const line = lines.find((l) => Math.abs(l.top - rect.top) < rect.height / 2)
+        if (line) line.text += segment
+        else lines.push({ top: rect.top, text: segment })
+      }
+    }
+    return lines.sort((a, b) => a.top - b.top).map((l) => l.text.trim())
+  })
+}
+
+/**
+ * Worst contrast of each option label against the pixels actually behind it: the label text is
+ * made transparent, its box is screenshotted, and every pixel is compared with the text colour
+ * (WCAG relative luminance).
+ */
+async function optionContrast(page: Page): Promise<{ text: string; ratio: number }[]> {
+  const labels = page.locator('[data-slot="radio-card"] .text-lg')
+  const texts = await labels.allTextContents()
+  const color = await labels.first().evaluate((el) => getComputedStyle(el).color)
+  const boxes = await labels.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.x, y: r.y, w: r.width, h: r.height }
+    }),
+  )
+  await page.evaluate(() => {
+    const style = document.createElement('style')
+    style.dataset.c5Hide = ''
+    style.textContent = '[data-slot="radio-card"] .text-lg { color: transparent !important; }'
+    document.head.append(style)
+  })
+  // One viewport shot in CSS pixels; each label's box is sampled from it.
+  const shot = (await page.screenshot({ scale: 'css', animations: 'disabled' })).toString('base64')
+  await page.evaluate(() => document.querySelector('style[data-c5-hide]')?.remove())
+  const ratios = await page.evaluate(
+    async ({ shot, boxes, color }) => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      const lum = (r: number, g: number, b: number) => {
+        const c = [r, g, b].map((v) => {
+          const x = v / 255
+          return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+      }
+      canvas.width = canvas.height = 1
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      const [tr, tg, tb] = ctx.getImageData(0, 0, 1, 1).data
+      const text = lum(tr!, tg!, tb!)
+      const img = new Image()
+      img.src = `data:image/png;base64,${shot}`
+      await img.decode()
+      canvas.width = img.width
+      canvas.height = img.height
+      ctx.drawImage(img, 0, 0)
+      return boxes.map((b) => {
+        const d = ctx.getImageData(
+          Math.round(b.x),
+          Math.round(b.y),
+          Math.max(1, Math.round(b.w)),
+          Math.max(1, Math.round(b.h)),
+        ).data
+        let worst = Infinity
+        for (let i = 0; i < d.length; i += 4) {
+          const bg = lum(d[i]!, d[i + 1]!, d[i + 2]!)
+          worst = Math.min(worst, (Math.max(text, bg) + 0.05) / (Math.min(text, bg) + 0.05))
+        }
+        return worst
+      })
+    },
+    { shot, boxes, color },
+  )
+  return texts.map((text, i) => ({ text, ratio: ratios[i]! }))
+}
+
+test.describe('titles and contrast', () => {
+  test('titles break only between phrases; option labels keep >= 4.5:1 on the pixels', async ({
+    page,
+  }, info) => {
+    test.setTimeout(480_000)
+    await mockWorld(page)
+    await page.goto('/quiz')
+    await page.getByRole('button', { name: '開始' }).click()
+    const report: unknown[] = []
+    for (let n = 1; n <= 13; n++) {
+      await expect(step(page)).toHaveAttribute('data-step', `q${n}`, { timeout: 20_000 })
+      // Let the page and its options finish entering.
+      await page.waitForTimeout(1000)
+      const lines = await titleLines(page)
+      const options = n <= 12 ? await optionContrast(page) : []
+      report.push({ question: n, lines, options })
+      for (const line of lines) {
+        expect(line, `q${n} ${JSON.stringify(lines)}`).not.toMatch(/[「（『]$/)
+        expect(line, `q${n} ${JSON.stringify(lines)}`).not.toMatch(/^[」）』，。？：、…]/)
+      }
+      if (lines.length > 1)
+        expect([...lines.at(-1)!].length, `q${n} orphan ${JSON.stringify(lines)}`).toBeGreaterThan(
+          2,
+        )
+      for (const o of options) expect(o.ratio, `q${n} ${o.text}`).toBeGreaterThanOrEqual(4.5)
+      if (n <= 12)
+        await page
+          .getByRole('radio')
+          .nth(n % 4)
+          .click()
+    }
+    mkdirSync(out, { recursive: true })
+    const project = info.project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    writeFileSync(join(out, `titles-contrast-${project}.json`), JSON.stringify(report, null, 2))
   })
 })
 

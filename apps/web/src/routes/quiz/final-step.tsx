@@ -7,12 +7,13 @@ import { useId, useRef, useState } from 'react'
 import { useStore } from '@/data/store'
 import { clipGraphemes, graphemeCount } from '@/stories/act3/common/text'
 import { fill } from '@/stories/common/format'
+import { Headline } from '@/stories/common/headline'
 import { starterCaret, STARTERS } from '@/stories/act3/03-bring-question/model'
 import { stagger, transition } from '@/styles/motion'
 import { Button, Checkbox, Input, Progress } from '@/ui'
 
-import { progressLabel, T, TOTAL } from './model'
-import { type Direction, In, QuizPage } from './page'
+import { phraseBreaks, progressLabel, T, TOTAL } from './model'
+import { type Direction, In, QuizPage, TITLE, TITLE_BOX } from './page'
 import { QUESTION_MAX, sendToWall } from './submit'
 
 type Status =
@@ -81,7 +82,11 @@ export function FinalStep({ dir, initial, onDone }: FinalStepProps) {
       </Progress>
 
       <In at={T.prompt} dir={dir} className="mt-10">
-        <h2 className="text-2xl/snug font-black text-balance text-cream">{quizCopy.q13.text}</h2>
+        <div className={TITLE_BOX}>
+          <Headline as="h2" size="text-2xl" className={TITLE}>
+            {phraseBreaks(quizCopy.q13.text)}
+          </Headline>
+        </div>
       </In>
 
       <In at={T.input} dir={dir} className="mt-8">
