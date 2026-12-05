@@ -3,7 +3,7 @@ import type { StoryProps } from '@unwrapped/model'
 import { cubicBezier } from 'motion/react'
 
 import { CountUp, countUpEnds, Reveal } from '@/motion'
-import { StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
+import { formatNumber, StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { stagger } from '@/styles/motion'
 
@@ -18,6 +18,24 @@ import {
 } from './model'
 
 export const YEAR_MS = 8000
+
+/**
+ * Hero size by the formatted length, so even six digits fit a 375 px stage
+ * (static classes: Tailwind must see each one).
+ */
+/** leading-snug: the line box holds the comma's descender, so nothing below can touch it. */
+const HERO_CLASS = {
+  'text-7xl': 'origin-left text-7xl leading-snug font-black text-orbit',
+  'text-6xl': 'origin-left text-6xl leading-snug font-black text-orbit',
+  'text-5xl': 'origin-left text-5xl leading-snug font-black text-orbit',
+} as const
+
+export function heroSizeClass(commits: number): 'text-7xl' | 'text-6xl' | 'text-5xl' {
+  const length = formatNumber(commits).length
+  if (length <= 5) return 'text-7xl'
+  if (length <= 6) return 'text-6xl'
+  return 'text-5xl'
+}
 
 const easeCount = cubicBezier(...countEase)
 
@@ -52,14 +70,23 @@ export function YearOfAnswers({ vm, progress, active, reducedMotion }: StoryProp
   return (
     <StoryStage
       z2={
-        <p className="flex flex-col">
+        // Unit and number share a wrapping, baseline-aligned row: the unit sits
+        // right of the number when it fits and drops below with the token gap
+        // otherwise, so the two never collide.
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2" data-year-hero>
           <Reveal
             inline
             at={T12.hero}
             variant="hero"
-            className="origin-left text-7xl font-black text-orbit"
+            className={HERO_CLASS[heroSizeClass(commits)]}
           >
-            <CountUp value={commits} at={T12.hero} />
+            {/* The final value reserves the width, so the row never re-wraps mid-count. */}
+            <span className="grid">
+              <span aria-hidden="true" className="invisible col-start-1 row-start-1 tabular-nums">
+                {formatNumber(commits)}
+              </span>
+              <CountUp value={commits} at={T12.hero} className="col-start-1 row-start-1" />
+            </span>
           </Reveal>
           <Reveal inline at={hero.label} className="text-2xl font-bold">
             {act1Copy.yearCommitsUnit.text}
