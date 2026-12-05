@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
+      "staticDistDir": "./apps/web/dist",
       "isSinglePageApplication": true,
       "numberOfRuns": 3,
       "settings": {
@@ -52,10 +52,6 @@
           }
         ]
       }
-    },
-    "upload": {
-      "target": "filesystem",
-      "outputDir": "../../evidence/D2/lighthouse"
     }
   }
 }

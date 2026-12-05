@@ -5,7 +5,12 @@
 - `e2e/d2-perf.spec.ts` (Pixel 7, Chromium) checks it on every e2e run: home initial JS
   (gzip), home LCP and TBT under Lighthouse's mobile throttling (median of 3), and 30 s of
   story playback under a 4x CPU slowdown with a Chrome trace.
-- `apps/web/lighthouserc.json` holds the same numbers for D4's Lighthouse CI run.
+- `apps/web/lighthouserc.json` holds the same numbers for D4's Lighthouse CI run
+  (`.github/workflows/e2e.yml`). LHCI resolves `staticDistDir` against the working directory,
+  and the action runs from the repo root, so the path is `./apps/web/dist`; the action uploads
+  the reports as an artifact. To run it locally, from the repo root, after a production build:
+  `npx @lhci/cli autorun --config=apps/web/lighthouserc.json --upload.target=filesystem
+  --upload.outputDir=evidence/D2/lighthouse`.
 
 ```sh
 scripts/heavy.sh pnpm --filter web exec playwright test d2-perf --project="Pixel 7" --workers=1
