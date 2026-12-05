@@ -63,18 +63,29 @@ export type ShareOutcome =
   /** Caller shows `url` as an <img> with a "long-press to save" hint. */
   | { kind: 'show-image'; url: string }
 
+export interface ShareExtras {
+  /** Link shared along with the image (e.g. the landing page with UTM tags). */
+  url?: string
+}
+
 /**
  * Call directly from the click handler, with nothing awaited before it. The
  * share sheet opens synchronously; the returned promise settles after.
  * If the share call itself is refused, falls back to download (or, on iOS,
  * to showing the image).
  */
-export function shareNow(prepared: PreparedShare, env: ShareEnv = {}): Promise<ShareOutcome> {
+export function shareNow(
+  prepared: PreparedShare,
+  env: ShareEnv = {},
+  extras: ShareExtras = {},
+): Promise<ShareOutcome> {
   const nav = env.navigator ?? navigator
   if (prepared.route === 'share' && typeof nav.share === 'function') {
     let pending: Promise<void>
     try {
-      pending = nav.share({ files: [prepared.file] })
+      pending = nav.share(
+        extras.url ? { files: [prepared.file], url: extras.url } : { files: [prepared.file] },
+      )
     } catch {
       return Promise.resolve(fallback(prepared, env))
     }

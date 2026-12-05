@@ -22,6 +22,7 @@ export type PauseReason =
   | 'focus' // an input has focus
   | 'error' // story failed; the player is moving on
   | 'story' // the story on screen holds itself (StoryProps.hold)
+  | 'share' // the share sheet (or the long-press save sheet) is open
 
 export interface ClockListener {
   /** Every frame while the item is loaded (also on pause, with the held value). */

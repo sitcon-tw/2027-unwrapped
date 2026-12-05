@@ -11,6 +11,9 @@
  * - `reveal`: once `onInteractiveDone()` is called, progress runs
  *   `split` → 1 over `revealMs` (the `duration.holdBeforeAdvance` pause plus a
  *   4s reveal), and the player advances at 1.
+ *
+ * A story may set its own `introMs` / `revealMs` (`StoryDefinition.interactive`);
+ * the spec then carries them and every function here uses them.
  */
 import { duration } from '@/styles/motion'
 
@@ -35,7 +38,20 @@ export const interactiveTimeline = {
   breatheAfterMs: 8000,
 } as const
 
-export type TimelineSpec = { kind: 'timed'; durationMs: number } | { kind: 'interactive' }
+export type TimelineSpec =
+  | { kind: 'timed'; durationMs: number }
+  | { kind: 'interactive'; introMs?: number; revealMs?: number }
+
+/** Main and reveal lengths of an interactive spec, defaults filled in (at least 1ms each). */
+export function interactiveLengths(spec: Extract<TimelineSpec, { kind: 'interactive' }>): {
+  introMs: number
+  revealMs: number
+} {
+  return {
+    introMs: Math.max(spec.introMs ?? interactiveTimeline.introMs, 1),
+    revealMs: Math.max(spec.revealMs ?? interactiveTimeline.revealMs, 1),
+  }
+}
 
 export type Phase = 'main' | 'reveal'
 
@@ -61,7 +77,8 @@ export function timelineAt(
     const d = Math.max(spec.durationMs, 1)
     return { progress: clamp01(elapsedMs / d), complete: elapsedMs >= d }
   }
-  const { split, introMs, revealMs } = interactiveTimeline
+  const { split } = interactiveTimeline
+  const { introMs, revealMs } = interactiveLengths(spec)
   if (doneAtMs === null) {
     return { progress: clamp01(elapsedMs / introMs) * split, complete: false }
   }
@@ -87,7 +104,8 @@ export function progressWindow(
     const d = Math.max(spec.durationMs, 1)
     return [clamp01(startMs / d), clamp01(end / d)]
   }
-  const { split, introMs, revealMs } = interactiveTimeline
+  const { split } = interactiveTimeline
+  const { introMs, revealMs } = interactiveLengths(spec)
   if (phase === 'main') {
     return [clamp01(startMs / introMs) * split, clamp01(end / introMs) * split]
   }

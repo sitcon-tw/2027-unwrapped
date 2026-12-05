@@ -5,7 +5,7 @@ import { Fragment } from 'react'
 
 import { personaLine, personaName } from '@/cards/templates/labels'
 import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
-import { StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
+import { StoryStage, useProgressEffect, useTextDim } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration, ease, stagger } from '@/styles/motion'
 
@@ -21,6 +21,8 @@ import {
   personaValue,
   T25,
 } from './model'
+
+import { ACT2_DIM } from '../common'
 
 const easeEnter = cubicBezier(...ease.enter)
 
@@ -38,7 +40,7 @@ export function personaLit(ms: number, reduced: boolean): number {
 /** An end label with its first letter (the code letter) in Lavender. */
 function End({ text, chosen }: { text: string; chosen: boolean }) {
   return (
-    <span className={chosen ? 'font-black text-cream' : 'text-cream-faint'}>
+    <span className={chosen ? 'font-black text-cream' : 'text-cream-muted'}>
       <span className="text-lavender">{text.slice(0, 1)}</span>
       {text.slice(1)}
     </span>
@@ -102,7 +104,7 @@ function MarkedCode({ code, differing }: { code: PersonaCode; differing: boolean
 export function AgentPersona({ vm, progress, active, reducedMotion }: StoryProps) {
   const universe = useStoryUniverse()
   const p = personaValue(vm)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z3, ACT2_DIM.z4])
   useProgressEffect(progress, active && p !== null, (v) => {
     universe?.setLitRatio(personaLit(v * PERSONA_MS, reducedMotion))
   })

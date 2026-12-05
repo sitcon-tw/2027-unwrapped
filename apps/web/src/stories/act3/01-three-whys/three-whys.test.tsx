@@ -9,7 +9,20 @@ import { loadIllustration } from '@/stories/common/illustration'
 import { frames, mountAct3, settle, setupFrames } from '../common/player.test-helper'
 import { holeOpen } from './cheese'
 import { threeWhysStory } from './index'
-import { beatNumber, beats, holeAt, holeCount, T31, whysAnnounce, whysValue } from './model'
+import {
+  BEAT_AT,
+  BEAT_EXIT,
+  beatNumber,
+  beats,
+  CHEESE_DIM,
+  holeAt,
+  holeCount,
+  T31,
+  threeWhysScene,
+  whysAnnounce,
+  whysValue,
+} from './model'
+import { whysScene } from '../common/scene'
 
 beforeEach(() => setupFrames())
 afterEach(() => {
@@ -91,5 +104,23 @@ describe('3.1 three whys', () => {
     expect(open(2)?.style.opacity).toBe('0')
     // The three beats replace each other in Z3.
     expect(page().textContent).toContain(act3Copy.whyKnow.text)
+  })
+
+  it('drops the black hole below the cheese and dims fully behind it (V1-8)', () => {
+    const base = whysScene(full)
+    const scene = threeWhysScene(full)
+    expect(scene.blackHole).toEqual(base.blackHole)
+    expect(scene.camera.center.y).toBeGreaterThan(base.camera.center.y + 2)
+    expect(threeWhysStory.scene(full)).toEqual(scene)
+    expect(CHEESE_DIM.strength).toBe(1)
+    // The rect sits inside Z2 (24%–60%), where the cheese is.
+    expect(CHEESE_DIM.y).toBeGreaterThanOrEqual(0.24)
+    expect(CHEESE_DIM.y + CHEESE_DIM.height).toBeLessThanOrEqual(0.6)
+  })
+
+  it('the third beat leaves when the row of three numbers arrives (V1-8)', () => {
+    // Each beat leaves as the next thing in Z3/Z4 arrives; none stays on with the row.
+    expect(BEAT_EXIT).toEqual([BEAT_AT[1], BEAT_AT[2], T31.row])
+    BEAT_AT.forEach((at, i) => expect(BEAT_EXIT[i]).toBeGreaterThan(at))
   })
 })

@@ -88,6 +88,18 @@ describe('buildPlaylist', () => {
     expect(timelineOf(items[0]!)).toEqual({ kind: 'timed', durationMs: 1600 })
     expect(timelineOf(items[2]!)).toEqual({ kind: 'timed', durationMs: 3200 })
   })
+
+  it("carries a story's own interactive lengths into its timeline", () => {
+    const plain = { ...story('anger-reasons', 2), duration: 'interactive' as const }
+    const custom = {
+      ...story('agent-verdict', 3),
+      duration: 'interactive' as const,
+      interactive: { introMs: 4400 },
+    }
+    const items = buildPlaylist([plain, custom], vm)
+    expect(timelineOf(items[1]!)).toEqual({ kind: 'interactive' })
+    expect(timelineOf(items[3]!)).toEqual({ kind: 'interactive', introMs: 4400 })
+  })
 })
 
 describe('navigation', () => {
