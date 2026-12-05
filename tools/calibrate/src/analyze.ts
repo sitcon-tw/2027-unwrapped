@@ -2,7 +2,7 @@
 // report prints. Pure apart from reading the workspace tables through ./workspace.
 
 import type { Sample } from './samples.ts'
-import { summarize, mean, median, sd, type Summary } from './stats.ts'
+import { summarize, mean, median, quantile, sd, type Summary } from './stats.ts'
 import {
   AgentKey,
   axisPosition,
@@ -20,6 +20,7 @@ import {
   type Celebrity,
   type CelebrityFeature,
   type Payload,
+  type PersonaAxisRule,
 } from './workspace.ts'
 
 /** A celebrity is "hot" above this top-1 share (PLAN 〈人格系統〉, spec D1). */
@@ -238,35 +239,159 @@ export function celebrityDistribution(payloads: readonly Payload[], stats: Stats
 
 // ---------------------------------------------------------------- persona axes
 
+/**
+ * Heavy-tailed inputs (a length and a count, not shares): their scale ends are proposed from
+ * percentiles of log10(1 + x), and the report shows what a log mapping would change.
+ */
+export const LOG_INPUTS: ReadonlySet<string> = new Set(['agent 14.0', 'agent 14.1'])
+/** Proposed scale ends: these percentiles of the raw input (p5 / p95). */
+export const SCALE_QUANTILES = [0.05, 0.95] as const
+
+type AgentPayload = Payload & { 2: AgentModule }
+type Scale = PersonaAxisRule['scales'][number]
+
+const log1p10 = (x: number): number => Math.log10(1 + Math.max(0, x))
+
+function rawInput(a: AgentModule, raw: string): number {
+  const m = /^agent 14\.(\d)$/.exec(raw)
+  return m ? ((a[AgentKey.axes] as unknown as number[])[Number(m[1])] ?? 0) : 0
+}
+
+export interface ScaleProposal {
+  lo: number
+  hi: number
+  /** Percentiles taken on log10(1 + x), then mapped back to raw units. */
+  log: boolean
+  /** No proposal (too few samples or no spread): the current ends stay. */
+  kept: boolean
+}
+
+/** p5 / p95 of the raw values (in log space for LOG_INPUTS), rounded outward to integers. */
+export function proposeScale(values: readonly number[], current: Scale): ScaleProposal {
+  const log = LOG_INPUTS.has(current.raw)
+  const t = values.map((v) => (log ? log1p10(v) : v))
+  const back = (x: number): number => (log ? 10 ** x - 1 : x)
+  const lo = Math.max(0, Math.floor(back(quantile(t, SCALE_QUANTILES[0])) + 1e-9))
+  const hi = Math.ceil(back(quantile(t, SCALE_QUANTILES[1])) - 1e-9)
+  if (values.length < 2 || !(hi > lo)) return { lo: current.lo, hi: current.hi, log, kept: true }
+  return { lo, hi, log, kept: false }
+}
+
+/** Data-only positions (no semantic): thresholds compare people, semantic is self-only (PLAN). */
+export function positions(
+  payloads: readonly AgentPayload[],
+  rules: readonly PersonaAxisRule[] = personaAxes,
+): number[][] {
+  return payloads.map((p) => rules.map((rule) => axisPosition(rule, p[2], undefined).position))
+}
+
+/**
+ * Positions under the proposed log mapping, which the model does not have yet: LOG_INPUTS and
+ * their scale ends go through log10(1 + x) before the linear scale. Same rule otherwise.
+ */
+export function logPositions(
+  payloads: readonly AgentPayload[],
+  rules: readonly PersonaAxisRule[],
+): number[][] {
+  return payloads.map((p) => {
+    // agent 14 is a keyed map (CBOR int keys), not an array.
+    const axes = { ...(p[2][AgentKey.axes] as unknown as Record<number, number>) }
+    for (const raw of LOG_INPUTS) {
+      const k = Number(/(\d)$/.exec(raw)![1])
+      axes[k] = log1p10(axes[k] ?? 0)
+    }
+    const a = { ...p[2], [AgentKey.axes]: axes } as unknown as AgentModule
+    return rules.map((rule) => {
+      const logRule = {
+        ...rule,
+        scales: rule.scales.map((sc) =>
+          LOG_INPUTS.has(sc.raw) ? { ...sc, lo: log1p10(sc.lo), hi: log1p10(sc.hi) } : sc,
+        ),
+      }
+      return axisPosition(logRule, a, undefined).position
+    })
+  })
+}
+
+export interface InputResult {
+  raw: string
+  lo: number
+  hi: number
+  summary: Summary
+  /** Share strictly beyond each end with the current scale: clipped, resolution lost. */
+  atLo: number
+  atHi: number
+  proposed: ScaleProposal
+  /** The same with the proposed ends. */
+  atLoAfter: number
+  atHiAfter: number
+}
+
 export interface AxisResult {
   code: string
   low: string
   high: string
   n: number
   provisional: number
-  /** Median of the data-only position, rounded: the new threshold. */
+  /** Median position with the proposed scale ends, rounded: the new threshold. */
   calibrated: number
+  /** Position spread with the current scales, then with the proposed ones. */
+  positionsBefore: Summary
   positions: Summary
-  /** Each scale input: spread, and the share clipped at the scale ends (lost resolution). */
-  inputs: { raw: string; lo: number; hi: number; summary: Summary; atLo: number; atHi: number }[]
-  /** Share of eligible samples on the high letter, before and after. */
+  inputs: InputResult[]
+  /** Share of eligible samples on the high letter: current scales and threshold, then proposed. */
   highShare: { provisional: number; calibrated: number }
+  /** With the log mapping (needs the model change in the report): spread and median threshold. */
+  logMapping: { applies: boolean; positions: Summary; threshold: number }
 }
 
-/** Data-only positions (no semantic): thresholds compare people, semantic is self-only (PLAN). */
-export function positions(payloads: readonly (Payload & { 2: AgentModule })[]): number[][] {
-  return payloads.map((p) =>
-    personaAxes.map((rule) => axisPosition(rule, p[2], undefined).position),
+/** personaAxes with the proposed scale ends. */
+export function proposedRules(rows: readonly AxisResult[]): PersonaAxisRule[] {
+  return personaAxes.map((rule, k) => ({
+    ...rule,
+    scales: rule.scales.map((sc, j) => {
+      const p = rows[k]!.inputs[j]!.proposed
+      return { ...sc, lo: p.lo, hi: p.hi }
+    }),
+  }))
+}
+
+export function axes(payloads: readonly AgentPayload[]): AxisResult[] {
+  const frac = (vs: readonly number[], f: (v: number) => boolean): number =>
+    vs.length ? vs.filter(f).length / vs.length : NaN
+  const inputs = personaAxes.map((rule) =>
+    rule.scales.map((s): InputResult => {
+      const vs = payloads.map((p) => rawInput(p[2], s.raw))
+      const proposed = proposeScale(vs, s)
+      return {
+        raw: s.raw,
+        lo: s.lo,
+        hi: s.hi,
+        summary: summarize(vs),
+        atLo: frac(vs, (v) => v < s.lo),
+        atHi: frac(vs, (v) => v > s.hi),
+        proposed,
+        atLoAfter: frac(vs, (v) => v < proposed.lo),
+        atHiAfter: frac(vs, (v) => v > proposed.hi),
+      }
+    }),
   )
-}
-
-export function axes(payloads: readonly (Payload & { 2: AgentModule })[]): AxisResult[] {
-  const pos = positions(payloads)
+  const rules = personaAxes.map((rule, k) => ({
+    ...rule,
+    scales: rule.scales.map((sc, j) => ({
+      ...sc,
+      lo: inputs[k]![j]!.proposed.lo,
+      hi: inputs[k]![j]!.proposed.hi,
+    })),
+  }))
+  const before = positions(payloads)
+  const after = positions(payloads, rules)
+  const logged = logPositions(payloads, rules)
   return personaAxes.map((rule, k) => {
-    const xs = pos.map((row) => row[k]!)
+    const xs = after.map((row) => row[k]!)
+    const old = before.map((row) => row[k]!)
+    const lg = logged.map((row) => row[k]!)
     const calibrated = xs.length ? Math.round(median(xs)) : rule.threshold.value
-    const share = (t: number): number =>
-      xs.length ? xs.filter((x) => x >= t).length / xs.length : NaN
     return {
       code: rule.code,
       low: rule.low,
@@ -274,24 +399,18 @@ export function axes(payloads: readonly (Payload & { 2: AgentModule })[]): AxisR
       n: xs.length,
       provisional: rule.threshold.value,
       calibrated,
+      positionsBefore: summarize(old),
       positions: summarize(xs),
-      inputs: rule.scales.map((s) => {
-        const m = /^agent 14\.(\d)$/.exec(s.raw)
-        const vs = payloads.map((p) =>
-          m ? ((p[2][AgentKey.axes] as unknown as number[])[Number(m[1])] ?? 0) : 0,
-        )
-        const frac = (f: (v: number) => boolean): number =>
-          vs.length ? vs.filter(f).length / vs.length : NaN
-        return {
-          raw: s.raw,
-          lo: s.lo,
-          hi: s.hi,
-          summary: summarize(vs),
-          atLo: frac((v) => v <= s.lo),
-          atHi: frac((v) => v >= s.hi),
-        }
-      }),
-      highShare: { provisional: share(rule.threshold.value), calibrated: share(calibrated) },
+      inputs: inputs[k]!,
+      highShare: {
+        provisional: frac(old, (x) => x >= rule.threshold.value),
+        calibrated: frac(xs, (x) => x >= calibrated),
+      },
+      logMapping: {
+        applies: rule.scales.some((sc) => LOG_INPUTS.has(sc.raw)),
+        positions: summarize(lg),
+        threshold: lg.length ? Math.round(median(lg)) : rule.threshold.value,
+      },
     }
   })
 }
@@ -315,23 +434,26 @@ export function allCodes(): string[] {
 }
 
 export function types(
-  payloads: readonly (Payload & { 2: AgentModule })[],
+  payloads: readonly AgentPayload[],
+  rules: readonly PersonaAxisRule[],
   thresholds: readonly number[],
 ): TypeResult {
   const codes = allCodes()
-  const pos = positions(payloads)
-  const count = (ts: readonly number[]): Record<string, number> => {
+  const count = (ts: readonly number[], pos: number[][]): Record<string, number> => {
     const c = Object.fromEntries(codes.map((x) => [x, 0]))
     for (const row of pos)
       c[personaAxes.map((r, k) => (row[k]! >= ts[k]! ? r.high : r.low)).join('')]!++
     return c
   }
-  const calibrated = count(thresholds)
-  const n = pos.length
+  const calibrated = count(thresholds, positions(payloads, rules))
+  const n = payloads.length
   return {
     n,
     codes,
-    provisional: count(personaAxes.map((r) => r.threshold.value)),
+    provisional: count(
+      personaAxes.map((r) => r.threshold.value),
+      positions(payloads),
+    ),
     calibrated,
     empty: codes.filter((x) => calibrated[x] === 0),
     concentrated: n ? codes.filter((x) => calibrated[x]! / n > CONCENTRATED_SHARE) : [],
@@ -367,6 +489,7 @@ export function analyze(samples: readonly Sample[]): Analysis {
     axes: axisRows,
     types: types(
       agent,
+      proposedRules(axisRows),
       axisRows.map((a) => a.calibrated),
     ),
   }

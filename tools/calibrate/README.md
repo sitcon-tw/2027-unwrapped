@@ -3,17 +3,20 @@
 D1 calibration. Reads a folder of SC42 strings (one volunteer per file), decodes them with the
 production codec, and computes:
 
-- the four Agent-persona axes: distribution of the data-only position (mbti.json `position`
-  rule, no semantic mix), median as the new threshold, and how much each raw input is clipped by
-  its scale;
+- the four Agent-persona axes: proposed scale ends (lo/hi) for all eight raw inputs at their
+  p5/p95 (heavy-tailed inputs `agent 14.0` and `agent 14.1` in log10(1 + x) space), the clipped
+  share before and after, the data-only position (mbti.json `position` rule, no semantic mix)
+  under the proposed ends, and its median as the new threshold. A log mapping for the
+  heavy-tailed inputs needs a model change, which the report describes instead of patching;
 - μ and σ (mean, sample SD, after `transform`) of the six coding-persona features;
 - the celebrity-match distribution with the production matcher (G2 mean-impute): top 10, top-1
   similarity spread, and a reweighting suggestion for any celebrity above 15% top-1;
 - the 16-type distribution before and after: empty types and types above 2/16.
 
 It writes `docs/calibration/report.md` plus two patches, `calibration.ts.patch`
-(`USER_FEATURE_STATS`) and `mbti.json.patch` (the four `threshold.value`). It never edits those
-targets; the coordinator applies the patches after G3.
+(`USER_FEATURE_STATS`) and `mbti.json.patch` (the eight `lo`/`hi` and the four
+`threshold.value`). It never edits those targets. G3 (2026-12-05) keeps the provisional constants
+until real play-test samples exist; the patches are applied only after a rerun on real data.
 
 ```sh
 tools/calibrate/calibrate.sh fixtures --out evidence/D1/samples/fixtures   # A0 fixtures as strings

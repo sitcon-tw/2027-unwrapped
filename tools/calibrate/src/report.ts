@@ -3,6 +3,8 @@
 import {
   CONCENTRATED_SHARE,
   HOT_SHARE,
+  LOG_INPUTS,
+  SCALE_QUANTILES,
   MIN_REAL_SAMPLES,
   type Analysis,
   type CelebrityResult,
@@ -67,31 +69,65 @@ function celebritySection(c: CelebrityResult, before: CelebrityResult, small: bo
   return lines
 }
 
+/** What a log mapping for LOG_INPUTS would change, and the exact model edit it needs. */
+function logMappingSection(a: Analysis): string[] {
+  const rows = a.axes.filter((x) => x.logMapping.applies)
+  if (!rows.length) return []
+  return [
+    '#### Log mapping for heavy-tailed inputs (needs a model change, not in the patch)',
+    '',
+    `With a linear mapping, the long right tail of ${[...LOG_INPUTS].join(' and ')} squeezes most people into the bottom of the scale. Mapping log10(1 + x) between log10(1 + lo) and log10(1 + hi) spreads them evenly. The model cannot express this today (\`scale\` is linear and mbti.json scales allow no extra field), so the patch keeps the linear mapping; with the same proposed ends the log mapping would give:`,
+    '',
+    '| axis | position p10 / p25 / p50 / p75 / p90 (log) | threshold (log) | threshold (linear, in the patch) |',
+    '| --- | --- | --- | --- |',
+    ...rows.map(
+      (x) =>
+        `| ${x.code} | ${spread(x.logMapping.positions)} | ${x.logMapping.threshold} | ${x.calibrated} |`,
+    ),
+    '',
+    'Exact change to adopt it (owners: content for the JSON, model for the code):',
+    '',
+    '1. `packages/content/data/mbti.schema.json`, `axes.items.properties.scales.items.properties`: add `"transform": { "type": "string", "enum": ["identity", "log10p1"] }` (optional; absent = identity).',
+    `2. \`packages/content/data/mbti.json\`: add \`"transform": "log10p1"\` to the scales of ${[...LOG_INPUTS].join(' and ')}, and set that axis's \`threshold.value\` to the "threshold (log)" above.`,
+    "3. `packages/model/src/data.ts`, `PersonaAxisRule.scales`: add `transform?: 'identity' | 'log10p1'`.",
+    "4. `packages/model/src/act2.ts`, `axisPosition`: replace `scale(x, sc.lo, sc.hi)` with `const t = (v: number) => (sc.transform === 'log10p1' ? Math.log10(1 + Math.max(0, v)) : v)` and `scale(t(x), t(sc.lo), t(sc.hi))`.",
+    '5. Update the model fixture snapshots; rerun this tool (it computes "threshold (log)" the same way).',
+    '',
+  ]
+}
+
 export function analysisMarkdown(a: Analysis, heading: string, small: boolean): string {
   const lines: string[] = [`## ${heading}`, '']
   lines.push(
     '### Four persona axes',
     '',
-    `Users whose story 2.5 plays from data (agent module, transcript messages ≥ 30): ${a.personaEligible}. Position = mbti.json \`position\` rule on the data alone; the semantic mix only touches the user's own card (PLAN) and is not part of the threshold. Threshold = median position, rounded.`,
+    `Users whose story 2.5 plays from data (agent module, transcript messages ≥ 30): ${a.personaEligible}. Position = mbti.json \`position\` rule on the data alone; the semantic mix only touches the user's own card (PLAN) and is not part of the threshold.`,
     '',
-    '| axis | n | threshold before | threshold after (median) | position p10 / p25 / p50 / p75 / p90 | high letter before → after |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...a.axes.map(
-      (x) =>
-        `| ${x.code} (${x.low}/${x.high}) | ${x.n} | ${x.provisional} | **${x.calibrated}** | ${spread(x.positions)} | ${pct(x.highShare.provisional)} → ${pct(x.highShare.calibrated)} |`,
-    ),
+    '#### Scale ends',
     '',
-    'Raw inputs (agent 14.x). The scale maps lo..hi to 0..1 and clips outside it; a large clipped share means the scale ends need moving too, not just the threshold.',
+    `Each input is mapped linearly from lo..hi to 0..1 and clipped outside, so values beyond the ends all look the same. Proposed ends = p${100 * SCALE_QUANTILES[0]} / p${100 * SCALE_QUANTILES[1]} of the raw values; for the heavy-tailed inputs (${[...LOG_INPUTS].join(', ')}) the percentiles are taken on log10(1 + x) and mapped back (percentiles commute with a monotone transform, so the ends are the same raw numbers; the log only matters for the mapping between them, see below). Clipped = share strictly beyond an end (a value exactly at an end still maps to 0 or 1 without loss).`,
     '',
-    '| axis | input | scale lo..hi | p10 / p25 / p50 / p75 / p90 | ≤ lo | ≥ hi |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| axis | input | p10 / p25 / p50 / p75 / p90 | scale before | clipped before (< lo / > hi) | scale proposed | clipped after (< lo / > hi) |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...a.axes.flatMap((x) =>
       x.inputs.map(
         (i) =>
-          `| ${x.code} | ${i.raw} | ${i.lo}..${i.hi} | ${spread(i.summary)} | ${pct(i.atLo)} | ${pct(i.atHi)} |`,
+          `| ${x.code} | ${i.raw} | ${spread(i.summary)} | ${i.lo}..${i.hi} | ${pct(i.atLo)} / ${pct(i.atHi)} | ${i.proposed.kept ? `${i.lo}..${i.hi} (kept: too little data)` : `**${i.proposed.lo}..${i.proposed.hi}**${i.proposed.log ? ' (log)' : ''}`} | ${pct(i.atLoAfter)} / ${pct(i.atHiAfter)} |`,
       ),
     ),
     '',
+    '#### Thresholds',
+    '',
+    'Threshold after = median position with the proposed scale ends (linear mapping, as the model computes today), rounded. "Before" is the current scales and threshold.',
+    '',
+    '| axis | n | threshold before | threshold after | position before p10 / p25 / p50 / p75 / p90 | position after | high letter before → after |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...a.axes.map(
+      (x) =>
+        `| ${x.code} (${x.low}/${x.high}) | ${x.n} | ${x.provisional} | **${x.calibrated}** | ${spread(x.positionsBefore)} | ${spread(x.positions)} | ${pct(x.highShare.provisional)} → ${pct(x.highShare.calibrated)} |`,
+    ),
+    '',
+    ...logMappingSection(a),
     '### Six coding-persona features',
     '',
     `Users whose story 1.10 plays (git module, commits ≥ 30): ${a.celebrityEligible}. μ = mean, σ = sample standard deviation, both after \`transform\`.`,
@@ -106,7 +142,7 @@ export function analysisMarkdown(a: Analysis, heading: string, small: boolean): 
     ...celebritySection(a.celebrity, a.celebrityProvisional, small),
     '### 16 types',
     '',
-    `Same ${a.types.n} users as the axes. "After" uses the calibrated thresholds. Concentrated = above ${pct(CONCENTRATED_SHARE)} (twice uniform).`,
+    `Same ${a.types.n} users as the axes. "After" uses the proposed scale ends and thresholds. Concentrated = above ${pct(CONCENTRATED_SHARE)} (twice uniform).`,
     '',
     '| type | before | after |',
     '| --- | --- | --- |',
@@ -184,9 +220,9 @@ export function reportMarkdown(r: ReportInput): string {
     '## Patches',
     '',
     `- \`${r.patchPaths.calibration}\`: \`USER_FEATURE_STATS\` μ/σ in \`packages/model/src/calibration.ts\`.`,
-    `- \`${r.patchPaths.mbti}\`: the four \`threshold.value\` in \`packages/content/data/mbti.json\` (the axis thresholds live there, not in calibration.ts).`,
+    `- \`${r.patchPaths.mbti}\`: in \`packages/content/data/mbti.json\`, the \`lo\`/\`hi\` of all eight axis inputs and the four \`threshold.value\` (the axis rules live there, not in calibration.ts). The log mapping above is not in the patch.`,
     '',
-    'Apply after G3, from the repository root: `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.',
+    'G3 (2026-12-05): not applied. The provisional constants stay until real play-test samples exist; then rerun this tool, and if the new patches pass review apply them from the repository root with `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.',
     '',
   )
   return lines.join('\n')

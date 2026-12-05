@@ -72,12 +72,24 @@ export function patchedMbti(text: string, a: Analysis, ctx: PatchContext): strin
   let out = text
   for (const axis of a.axes) {
     const start = out.indexOf(`"code": "${axis.code}"`)
+    if (start < 0) throw new Error(`mbti.json: no axis ${axis.code}`)
+    // Scale ends: the first "lo" and "hi" after each input's "raw" inside this axis.
+    for (const input of axis.inputs) {
+      const at = out.indexOf(`"raw": "${input.raw}"`, start)
+      const close = out.indexOf('}', at)
+      if (at < 0 || close < 0) throw new Error(`mbti.json: no scale ${input.raw} in ${axis.code}`)
+      const scale = out
+        .slice(at, close)
+        .replace(/"lo": -?[\d.]+/, `"lo": ${input.proposed.lo}`)
+        .replace(/"hi": -?[\d.]+/, `"hi": ${input.proposed.hi}`)
+      out = out.slice(0, at) + scale + out.slice(close)
+    }
     const th = out.indexOf('"threshold": {', start)
     const end = out.indexOf('}', th)
-    if (start < 0 || th < 0 || end < 0) throw new Error(`mbti.json: no threshold for ${axis.code}`)
+    if (th < 0 || end < 0) throw new Error(`mbti.json: no threshold for ${axis.code}`)
     const derivation = ctx.final
-      ? `D1 校準：${ctx.source.zh}的資料位置中位數（${ctx.date}，tools/calibrate），之後固定。`
-      : `D1 管線檢查，不是校準：${ctx.source.zh}的資料位置中位數（${ctx.date}，tools/calibrate）。等 30 位以上真人試玩資料重跑。`
+      ? `D1 校準：scale 兩端取${ctx.source.zh}原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（${ctx.date}，tools/calibrate），之後固定。`
+      : `D1 管線檢查，不是校準：scale 兩端取${ctx.source.zh}原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（${ctx.date}，tools/calibrate）。等 30 位以上真人試玩資料重跑。`
     const block = out
       .slice(th, end)
       .replace(/"value": \d+/, `"value": ${axis.calibrated}`)
