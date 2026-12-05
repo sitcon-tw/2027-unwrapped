@@ -59,9 +59,11 @@ jobs:
           BROWSER: ${{ matrix.browser }}
       # The config's webServer builds the app (VITE_LAB=1) and serves it with vite preview.
       - name: Run Playwright
-        run: pnpm --filter web exec playwright test --project="$PROJECT"
+        run: pnpm --filter web exec playwright test --project="$PROJECT" --workers="$PW_WORKERS"
         env:
           PROJECT: ${{ matrix.project }}
+          # GitHub's 4-vCPU runners; also keeps local `act` runs bounded.
+          PW_WORKERS: '2'
       - name: Upload report, traces, screenshots and videos
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
