@@ -142,6 +142,7 @@ All in `.env` (template: `deploy/api/env.example`). `compose.yaml` sets `APP_ENV
 | `CORS_ALLOWED_ORIGIN_PATTERNS`                                                                                                                               | no                      | e.g. `https://*.unwrapped-staging.sitcon.org`                                                                        |
 | `CORS_PATTERN_SUFFIXES`                                                                                                                                      | with patterns           | `unwrapped-staging.sitcon.org`; must be a domain SITCON owns. Shared suffixes such as `pages.dev` are refused (D3-9) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`                                                                                                                   | for sign-in             | this environment's OAuth App (§4); empty turns `github` off                                                          |
+| `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns the lookup off (`githubLookup: false`, 503)                               |
 | `ADMIN_TOKEN_HASH`                                                                                                                                           | while `questions` is on | hex SHA-256 of the moderator token                                                                                   |
 | `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                |
 | `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api.unwrapped.sitcon.org` (https in production)                                                             |
@@ -343,6 +344,38 @@ One OAuth App **per environment**; never share a client secret between them.
 5. After 2027-03-13, revoke all user tokens (OAuth App → _Revoke all user tokens_) and delete
    the apps.
 
+### 4.1 Lookup token {#lookup-token}
+
+The default flow asks for a GitHub username instead of a sign-in. The API then reads that
+user's public contribution calendar, PR and review counts and public repos through GitHub's
+GraphQL API (`GET /v1/github/users/{login}/snapshot`). GraphQL needs a token, so the API holds
+one: `GITHUB_LOOKUP_TOKEN`.
+
+The token reads **public data only**. Give it no scopes and no permissions: it then sees exactly
+what an anonymous visitor to github.com sees, and nothing of the account that owns it. It is
+never logged, sent to the browser or stored anywhere but the VPS `.env`.
+
+1. Use a dedicated account (for example a SITCON bot account), not a person's: GitHub's GraphQL
+   budget (5,000 points an hour) is shared by every token of the account, and the API stops
+   looking users up (503) when fewer than 200 points remain.
+2. Signed in as that account: Settings → Developer settings → Personal access tokens →
+   **Fine-grained tokens → Generate new token**. Name `unwrapped-lookup-<environment>`,
+   expiration after the event (2027-03-31), resource owner the account itself,
+   **Repository access: Public repositories (read-only)**, and add **no permissions**.
+   If GitHub refuses GraphQL calls with that token (the API logs
+   `github refused GITHUB_LOOKUP_TOKEN` and answers 503), use **Tokens (classic)** instead with
+   **every scope box left unchecked**; a classic token without scopes reads public data only.
+3. Put it into that environment's `.env` on the VPS as `GITHUB_LOOKUP_TOKEN=...` and restart:
+   `docker compose up -d api`. `/v1/meta` then reports `"githubLookup": true`.
+4. Check the budget at any time:
+   `curl -s -H "Authorization: bearer $TOKEN" -d '{"query":"{ rateLimit { limit remaining resetAt } }"}' https://api.github.com/graphql`
+5. Give staging its own token, ideally from a second account: tokens of one account share its
+   budget, so staging traffic would otherwise spend production's. After 2027-03-13, delete
+   the tokens.
+
+Answers are cached in memory for 10 minutes per (login, year) and concurrent requests for the
+same user share one GitHub lookup, so a venue full of people costs far less than one lookup each.
+
 ---
 
 ## 5. npm: `@sitcon/unwrapped` {#npm}
@@ -386,14 +419,15 @@ on the Actions page does the whole check and a dry-run publish, without publishi
 
 ## 6. Secrets and accounts summary
 
-| Where              | What                                                                                | Who creates it           |
-| ------------------ | ----------------------------------------------------------------------------------- | ------------------------ |
-| GitHub env `web-*` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                     | Cloudflare account admin |
-| GitHub env `api-*` | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`                            | VPS admin                |
-| VPS `.env`         | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, ... | VPS admin                |
-| npmjs.com          | trusted publisher for `collector-release.yml`                                       | `@sitcon` npm org owner  |
-| GitHub org         | OAuth Apps (production, staging)                                                    | sitcon-tw org owner      |
-| GitHub repo        | environments with required reviewers, variables, branch protection                  | repo admin               |
+| Where              | What                                                                                                       | Who creates it           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
+| GitHub env `web-*` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                                            | Cloudflare account admin |
+| GitHub env `api-*` | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`                                                   | VPS admin                |
+| VPS `.env`         | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | VPS admin                |
+| npmjs.com          | trusted publisher for `collector-release.yml`                                                              | `@sitcon` npm org owner  |
+| GitHub org         | OAuth Apps (production, staging)                                                                           | sitcon-tw org owner      |
+| Bot GitHub account | lookup tokens with no scopes (§4.1)                                                                        | sitcon-tw org owner      |
+| GitHub repo        | environments with required reviewers, variables, branch protection                                         | repo admin               |
 
 `GITHUB_TOKEN` is the only token the workflows use besides these (GHCR push, issues for the
 purge check), each with the narrowest `permissions` block.
