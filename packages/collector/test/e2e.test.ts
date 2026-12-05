@@ -122,9 +122,7 @@ describe('fixture home e2e', () => {
     const s = payload[3]!
     const top = new Map(s[ShellKey.top])
     expect(top.get(commandId('git')!)).toBe(6)
-    expect(top.get('hermes')).toBe(4)
-    expect(top.has('canary-repo-zebra')).toBe(false)
-    expect([...top.keys()].some((k) => typeof k === 'string' && k.includes('/'))).toBe(false)
+    expect([...top.keys()].every((k) => typeof k === 'number')).toBe(true)
     expect(s[ShellKey.typos]).toEqual([
       ['gti', commandId('git'), 3],
       ['claer', commandId('clear'), 2],

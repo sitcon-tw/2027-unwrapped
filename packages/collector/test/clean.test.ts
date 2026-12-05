@@ -33,7 +33,6 @@ const collectIn = (home: string) =>
     home,
     env: {},
     pathDirs: [],
-    identity: { users: [], hosts: [] },
     now: () => 1796389200,
   })
 

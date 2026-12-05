@@ -20,8 +20,6 @@ export interface CollectOptions {
   now?: () => number
   /** PATH directories for typo detection; defaults to $PATH. */
   pathDirs?: string[]
-  /** Account and host names for the shell identity filter; defaults come from the OS. */
-  identity?: { users: string[]; hosts: string[] }
 }
 
 export interface CollectOutcome {
@@ -53,7 +51,6 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
     modules: enabled,
     env,
     pathDirs: opts.pathDirs ?? (env.PATH ?? '').split(delimiter).filter(Boolean),
-    ...(opts.identity ? { identity: opts.identity } : {}),
     warn: (kind: SourceKind, what: string) => warnings.push(`${kind}: ${what}`),
     agentCwds: new Set(),
     shared: { humanMessages: [], sessions: [], repoNames: new Set() },
