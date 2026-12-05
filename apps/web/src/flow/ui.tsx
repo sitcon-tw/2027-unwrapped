@@ -21,7 +21,13 @@ import {
 
 import { cn } from '@/ui'
 import { duration, ease, exitY, offset, scale, seconds } from '@/styles/motion'
-import { type Column, type Composition, composeScene, largestGap, type Viewport } from '@/universe/compose'
+import {
+  type Column,
+  type Composition,
+  composeScene,
+  largestGap,
+  type Viewport,
+} from '@/universe/compose'
 import { useUniverse } from '@/universe/host'
 import { collectTargets } from '@/universe/legible'
 
@@ -205,10 +211,12 @@ export function FlowFrame({
 
 /**
  * The flow's bottom bar: sticky at the foot of the screen on long pages, at the foot of the
- * column on short ones. A quiet zone with a scrim into `ink` behind it, so content scrolling
- * under it fades out instead of colliding. `aside` (a count, a hint) gets its own line above the
- * buttons and never collides with them. Children are the buttons, the primary one last: it
- * takes the remaining width.
+ * column on short ones. Two layers: a 32 px fade into `ink` (`data-action-bar-scrim`), so content
+ * scrolling under the bar dissolves instead of being cut, then a solid `ink` box
+ * (`data-action-bar-body`) that holds the aside and the buttons. Bar text therefore always sits
+ * on solid ink: nothing scrolling behind can show through it. `aside` (a count, a hint) gets its
+ * own line above the buttons and never collides with them. Children are the buttons, the primary
+ * one last: it takes the remaining width.
  */
 export function ActionBar({
   aside,
@@ -225,15 +233,23 @@ export function ActionBar({
     <div
       data-action-bar
       data-legible
-      className={cn(
-        'sticky bottom-0 z-10 mt-6 flex flex-col gap-2 bg-linear-to-t from-ink from-70% to-transparent pt-8 pb-safe-4',
-        className,
-      )}
+      className={cn('sticky bottom-0 z-10 mt-6 flex flex-col', className)}
     >
-      {aside != null && <div className="text-sm text-cream-muted tabular-nums">{aside}</div>}
-      <div className="flex items-center gap-3">
-        {items}
-        {primary != null && <div className="grid min-w-0 flex-1">{primary}</div>}
+      <div
+        aria-hidden="true"
+        data-action-bar-scrim
+        className="h-8 bg-linear-to-t from-ink to-transparent"
+      />
+      <div data-action-bar-body className="flex flex-col gap-2 bg-ink pb-safe-4">
+        {aside != null && (
+          <div data-action-bar-aside className="text-sm text-cream-muted tabular-nums">
+            {aside}
+          </div>
+        )}
+        <div className="flex items-center gap-3">
+          {items}
+          {primary != null && <div className="grid min-w-0 flex-1">{primary}</div>}
+        </div>
       </div>
     </div>
   )

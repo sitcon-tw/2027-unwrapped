@@ -262,6 +262,12 @@ test.describe('evidence', () => {
       const barTop = await page.locator('[data-action-bar] [data-story-count]').boundingBox()
       expect(copyBox && barTop && copyBox.y >= 0).toBeTruthy()
       expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(barTop!.y)
+      // The bar's words sit on solid ink, the aside on its own line above the buttons.
+      const body = page.locator('[data-action-bar-body]')
+      await expect(body).toHaveCSS('background-color', 'rgb(6, 9, 18)')
+      const asideBox = await body.locator('[data-action-bar-aside]').boundingBox()
+      const buttonsBox = await body.getByRole('button', { name: c.back.text }).boundingBox()
+      expect(asideBox!.y + asideBox!.height).toBeLessThanOrEqual(buttonsBox!.y)
       await shot('2-prompt-collapsed')
       await shot('2-prompt-collapsed-viewport', false)
       await page.locator('[data-copy]').click()
