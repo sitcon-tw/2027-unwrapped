@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { convert, generate, translate, Unsupported } from '../../vendor/gitleaks/convert'
 import { SAMPLE_KEYS } from './fixtures'
 import { LeakTally, maskSecret } from './index'
-import { GITLEAKS, hasSecret, redactSecrets, scan } from './rules'
+import { GITLEAKS, hasSecret, isExampleKey, redactSecrets, scan } from './rules'
 import { LEAK_LEVEL, LEAK_SOURCE, LEAK_TYPE, leakLevel, leakType } from './types'
 
 const DIR = import.meta.dirname
@@ -100,6 +100,21 @@ describe('detection', () => {
     expect(scan('postgres://user:password@localhost/db')).toEqual([])
   })
 
+  it('recognises the Stripe docs keys, kept only as digests in rules.ts', () => {
+    // Built from parts so this file holds no literal a secret scanner would match.
+    const stripeDocs = [
+      ['sk', 'test', '4eC39HqLyjWDarjtT1zdp7dc'],
+      ['pk', 'test', 'TYooMQauvdEDq54NiTphI7jx'],
+      ['sk', 'test', 'BQokikJOvBiI2HlWgH4olfQ2'],
+    ].map((parts) => parts.join('_'))
+    for (const key of stripeDocs) expect(isExampleKey(key)).toBe(true)
+    expect(isExampleKey(['sk', 'test', '4eC39HqLyjWDarjtT1zdp7dd'].join('_'))).toBe(false)
+    expect(isExampleKey('AKIAIOSFODNN7EXAMPLE')).toBe(true)
+    expect(readFileSync(join(import.meta.dirname, 'rules.ts'), 'utf8')).not.toMatch(
+      /[sp]k_test_[A-Za-z0-9]{8}/,
+    )
+  })
+
   it('flags official example keys instead of counting them', () => {
     const hits = scan('AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE')
     expect(hits.map((h) => h.example)).toEqual([true])
@@ -159,7 +174,7 @@ describe('tally', () => {
   })
 
   it('masks to the first 4 and last 2 characters', () => {
-    expect(maskSecret('AKIAZ3MSJV4WWEQ7RPNE')).toBe('AKIA…NE')
+    expect(maskSecret(SAMPLE_KEYS.aws)).toBe('AKIA…NE')
     expect(maskSecret('abcdefg')).toBe('ab…')
     expect(maskSecret('abc')).toBe('…')
   })
