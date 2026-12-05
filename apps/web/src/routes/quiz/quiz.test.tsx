@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getApi } from '@/api/backend'
 import { initialState, store, updateSlice } from '@/data/store'
 
-import { QuizFlow } from './route'
+import { QuizFlow } from './view'
 
 const navigate = vi.fn()
 vi.mock('@tanstack/react-router', async (importOriginal) => ({

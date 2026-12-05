@@ -1,23 +1,8 @@
-import { createRoute, useNavigate } from '@tanstack/react-router'
-import { AnimatePresence, m } from 'motion/react'
-import { useEffect } from 'react'
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
-import { useStore } from '@/data/store'
-import { DataStep } from '@/flow/data-step'
-import { hasLocalModules } from '@/flow/prompt'
-import { ModulesStep } from '@/flow/modules-step'
-import { PasteStep } from '@/flow/paste-step'
-import { PromptStep } from '@/flow/prompt-step'
-import {
-  ensureNonce,
-  flowStore,
-  parseSelectionParam,
-  restoreModules,
-  setNoAgent,
-  useFlow,
-} from '@/flow/state'
-import { FlowFrame } from '@/flow/ui'
+
+const loadView = () => import('./view')
 
 export const START_STEPS = ['modules', 'prompt', 'paste', 'data'] as const
 export type StartStep = (typeof START_STEPS)[number]
@@ -41,67 +26,26 @@ function validateSearch(raw: Record<string, unknown>): StartSearch {
   return out
 }
 
-/** F2–F5 in one route, so the steps hand over inside one AnimatePresence. */
-function StartPage() {
-  const search: StartSearch = startRoute.useSearch()
-  const navigate = useNavigate()
-  const hasPayload = useStore((s) => s.payload.payload !== null)
-  const modules = useFlow((s) => s.modules)
-
-  const noAgent = search.mode === 'no-agent'
-  useEffect(() => {
-    setNoAgent(noAgent)
-  }, [noAgent])
-
-  // Back from GitHub: restore the switches, then drop them from the URL.
-  useEffect(() => {
-    if (search.modules === undefined) return
-    const restored = parseSelectionParam(search.modules, flowStore.getState().modules)
-    if (restored) restoreModules(restored)
-    void navigate({
-      to: '/start',
-      search: { ...(search.mode ? { mode: search.mode } : {}), step: search.step },
-      replace: true,
-    })
-  }, [search.modules, search.mode, search.step, navigate])
-
-  let step: StartStep = search.step ?? 'modules'
-  // Steps that cannot show anything fall back to the one that can.
-  if (step === 'data' && !hasPayload) step = 'paste'
-  if (step === 'prompt' && !hasLocalModules(modules)) step = 'modules'
-
-  const go = (next: StartStep) =>
-    void navigate({
-      to: '/start',
-      search: { ...(noAgent ? { mode: 'no-agent' } : {}), step: next },
-    })
-
-  return (
-    <FlowFrame route="start">
-      <AnimatePresence mode="popLayout">
-        <m.div key={step} className="flex flex-1 flex-col" data-step={step}>
-          {step === 'modules' && (
-            <ModulesStep
-              onNext={() => {
-                ensureNonce()
-                go('prompt')
-              }}
-            />
-          )}
-          {step === 'prompt' && (
-            <PromptStep onBack={() => go('modules')} onDone={() => go('paste')} />
-          )}
-          {step === 'paste' && <PasteStep onDecoded={() => go('data')} />}
-          {step === 'data' && <DataStep />}
-        </m.div>
-      </AnimatePresence>
-    </FlowFrame>
-  )
-}
-
+// F2–F5 are their own chunk (with the codec and the model): the home page ships only this
+// route object, then fetches the chunk while idle so Start never waits on the network (D2).
 export const startRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/start',
   validateSearch,
-  component: StartPage,
+  component: lazyRouteComponent(loadView, 'StartPage'),
 })
+
+if (typeof window !== 'undefined') {
+  const preload = () => void loadView().catch(() => undefined)
+  window.addEventListener(
+    'load',
+    () => {
+      // Safari before 18.4 has no requestIdleCallback.
+      const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
+        .requestIdleCallback
+      if (idle) idle.call(window, preload)
+      else window.setTimeout(preload, 1500)
+    },
+    { once: true },
+  )
+}

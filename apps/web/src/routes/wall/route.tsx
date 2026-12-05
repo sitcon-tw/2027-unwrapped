@@ -1,11 +1,9 @@
-import { createRoute } from '@tanstack/react-router'
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
-
-import { WallPage } from './wall-page'
 
 export const wallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/wall',
-  component: WallPage,
+  component: lazyRouteComponent(() => import('./wall-page'), 'WallPage'),
 })

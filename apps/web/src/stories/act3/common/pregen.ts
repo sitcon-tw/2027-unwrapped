@@ -31,6 +31,8 @@ export function cardJobs(): PregenJob[] {
 export function usePregenerateCards(active: boolean): void {
   useEffect(() => {
     if (!active) return
+    // The cards page's chunk too, so the end of the stories never waits on the network (D2).
+    void import('@/routes/cards/view').catch(() => undefined)
     const ctrl = new AbortController()
     let jobs: PregenJob[] = []
     try {

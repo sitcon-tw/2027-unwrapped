@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ToastProvider, TooltipProvider } from '@/ui'
+import { ToastProvider } from '@/ui'
 
 import { MotionProvider } from './motion-features'
 import { ReducedMotionProvider } from './reduced-motion'
@@ -10,9 +10,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ReducedMotionProvider>
       <MotionProvider>
-        <TooltipProvider delay={300}>
-          <ToastProvider>{children}</ToastProvider>
-        </TooltipProvider>
+        {/* No TooltipProvider: no shipped screen has a tooltip, and its floating-ui code would
+            cost the home page ~10 KB gzip (D2 budget). A Tooltip works without one. */}
+        <ToastProvider>{children}</ToastProvider>
       </MotionProvider>
     </ReducedMotionProvider>
   )
