@@ -9,7 +9,10 @@ import { COLLECTOR_VERSION } from './version'
 
 export interface CollectOptions {
   modules: ModuleName[]
+  /** Extra author emails (`--emails`); git config addresses are added by the git module. */
   emails: string[]
+  /** GitHub login (`--github`), already validated; matches noreply commit emails. */
+  github?: string | null
   nonce: number
   year: number
   roots: string[]
@@ -45,6 +48,7 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
     home,
     year: opts.year,
     emails: [...new Set(opts.emails.map((e) => e.trim().toLowerCase()).filter(Boolean))],
+    github: opts.github ?? null,
     nonce: opts.nonce,
     roots: opts.roots,
     excludes: opts.excludes,

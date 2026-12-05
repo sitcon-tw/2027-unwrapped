@@ -49,6 +49,7 @@ describe('args', () => {
       kind: 'collect',
       modules: ['git', 'agent', 'shell', 'semantic', 'leaks'],
       emails: ['a@b', 'c@d'],
+      github: null,
       nonce: 4213,
       roots: ['x', 'y'],
       excludes: ['z'],
