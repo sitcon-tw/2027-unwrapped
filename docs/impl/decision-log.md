@@ -175,3 +175,31 @@
 - **首頁 bundle**：387KB gzip，超出 180KB 的預算，原因是所有路由都 eager import。改成 lazy 路由元件；資料頁（F5）預先載入 /story，第三幕預先載入 /cards，轉場不會卡在網路上。
 - **首頁 bundle 降到 183.3kB gzip（約 179KiB）**：route 層級的 lazy 拆分，加上 sideEffects 設定。sideEffects 有風險，必須在 production build 上跑完整 e2e 驗證；另加一條 >180KiB 就失敗的測試。
 - **Lighthouse 不加入 repo 依賴**：本機用 Playwright 搭配 CDP 量測，CI 用 GitHub Action 跑。
+- **D3 安全與隱私總審**：沒有新的 High；T1 的 High 與 Medium 都已修正並有回歸測試。新的 4 個 Medium 分派如下：
+  - **D3-1**（我自己的 bug：events 的 DB CHECK 沒跟著擴充）→ 我修了，加上 migration 與測試。
+  - **D3-2**：每個來源的待審上限（每日加鹽的 HMAC，只留在待審列上），加上依來源一鍵拒收。
+  - **D3-3**（coordinator 決定）：指令名稱只收字典內的。隱私承諾「只輸出數字與代碼」優先於顯示自訂工具名稱。
+  - **D3-4**：SSE 加上全域與每個來源的連線上限，以及存活時間上限。
+  - **其他修正**：檢查前先做 NFKC 正規化，並去掉不可見字元；`/v1/events` 的 card 改成白名單，並檢查 Origin；萬用字元 pattern 只接受自有網域（allowlist）；社群卡的小群組做 k-匿名；purge 之後寫入一律回 410；initial load 不帶 referrer；隱私文案和實作對齊。
+  - **接受為 info**：卡片只能用刪除連結刪除、OAuth 往返期間用 sessionStorage、雙胞胎可被探測。
+  - **建議使用者**：改用獨立子網域（unwrapped.sitcon.org），可以從根本消除同源風險。
+- **V1 獨立驗證**：PLAN 的功能全部都在，9 個 42 線索也都在；唯一缺的是「每個 story 單獨分享」。coordinator 的決定如下：
+  - **每個 story 的分享鈕**：放在 player chrome，progress 到 0.7 時淡入；圖片在 active 時就預先產生（iOS 手勢限制）；網址帶 `utm_content=story-<id>`（P1）。
+  - **interactive timeline**：每頁可以自訂 `introMs`、`revealMs`，並加上 `advanceNow()`。「先不要」「拿卡」「先不寫」都直接前進，不讓人對著沒變化的畫面等 4.4 秒（P1 提供 API，P2 套用）。
+  - **KineticText**：拉丁單字當成一個單位，避免片尾的 "and t/hanks" 斷在單字中間（P1）。
+  - **3.1**：三數並列出現時，第三段要退場，不重複顯示同一句；起司底下加調暗，黑洞讓位（P2）。
+  - **字型**：指令名稱也用 Noto Sans。這是 PLAN 的明文規定，優先於 storyboard 的等寬字。
+  - **小偏差**：V1 認為合理的位置差異，在 storyboard 追認。
+  - **按鈕顏色**：分享卡片與加入配對不是 SITCON 的行動呼籲，改用 accent（P2）。
+  - **其他**：首頁字標在 375/393 寬會被切（P2）；2.4 的「安全」那句只在 onlyExampleKeys 時出現（P2）；2.0、2.1、2.5、2.6 的文字底下加強調暗（P2）。
+
+## 2026-12-05 使用者決定（醒來後）
+
+- **GTM**：確認 app 預設不載入 GTM，成效量測全部走第一方計數器。
+- **部署網域**：前端改用獨立子網域（例如 unwrapped.sitcon.org），`VITE_BASE_PATH=/`。原本 sitcon.org 共用 origin 的風險因此從根本消失；程式裡的防護仍然保留。
+- **聯絡信箱**：`contact@sitcon.org`。**索票網址**：暫時用 `https://sitcon.org/2027/`，部署時可以改 `config.json`。
+- **校準（G3）**：用合成資料完成，不招募志願者。D1 的工具會調整合成資料，讓它更貼近真實分布（長尾，並以本機唯一的真實樣本作為錨點），然後套用 patch。
+- **npm 發佈**：GitHub CI 是主要的發佈方式。推 `collector-v*` tag 就自動發佈：npm trusted publishing（OIDC），prerelease 發到 `next`、stable 發到 `latest`。
+- **API 部署**：SITCON 自己的 VPS，用 Docker compose 跑 api、Postgres 與 Caddy（TLS），並設定備份；GitHub Actions 透過 SSH 部署，需要手動核准。
+- **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
+- **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
