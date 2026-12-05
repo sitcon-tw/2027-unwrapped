@@ -5,8 +5,11 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 
 import { enabledLocalModules, type ModuleSelection } from './modules'
 
+/** The collector package, as named to people (F3's one-line summary). */
+export const COLLECTOR_NAME = '@sitcon/unwrapped'
+
 /** The pinned collector the prompt runs. Pinned so the rubrics are the audited ones. */
-export const COLLECTOR_SPEC = '@sitcon/unwrapped@1.0.0'
+export const COLLECTOR_SPEC = `${COLLECTOR_NAME}@1.0.0`
 
 const EMAIL = /^[^\s@,]+@[^\s@,]+$/
 
@@ -82,6 +85,37 @@ export function buildPromptLines(input: PromptInput): string[] {
 /** What the copy button puts on the clipboard. */
 export function buildPrompt(input: PromptInput): string {
   return buildPromptLines(input).join('\n')
+}
+
+/** One run of a prompt line: `code` runs must never wrap inside. */
+export interface LineSegment {
+  text: string
+  code: boolean
+}
+
+/**
+ * A token is a run of printable ASCII, where a `<…>` placeholder with no spaces (it may hold
+ * CJK, as in `labels/<任務>.json`) counts as part of the token. Everything else is prose.
+ */
+const TOKEN = /(?:[!-;=-~]|<[^>\s]*>)+/g
+
+/**
+ * Splits a prompt line so the renderer can keep tokens whole: `npx`, `collect`, `--modules`,
+ * `~/.sitcon-unwrapped/tasks/` become `code` runs (rendered nowrap, scrolling sideways when
+ * longer than the box); spaces and CJK prose between them still wrap normally. Joining the
+ * texts gives the line back unchanged.
+ */
+export function lineSegments(line: string): LineSegment[] {
+  const out: LineSegment[] = []
+  let last = 0
+  for (const match of line.matchAll(TOKEN)) {
+    const at = match.index
+    if (at > last) out.push({ text: line.slice(last, at), code: false })
+    out.push({ text: match[0], code: true })
+    last = at + match[0].length
+  }
+  if (last < line.length) out.push({ text: line.slice(last), code: false })
+  return out
 }
 
 /** True when at least one collector module is on (otherwise there is nothing to run). */

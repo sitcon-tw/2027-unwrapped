@@ -64,11 +64,13 @@ export function DataStep() {
         {visible && (
           <div key="data" className="flex flex-1 flex-col">
             <Enter at={0} className="mt-2">
-              <h1 className="text-2xl font-black text-cream">{flowCopy.dataTitle.text}</h1>
+              <h1 data-legible className="text-2xl font-black text-cream">
+                {flowCopy.dataTitle.text}
+              </h1>
             </Enter>
             {agent && (
               <Enter at={120} className="mt-1">
-                <p className="text-sm text-cream-muted">
+                <p data-legible className="text-sm text-cream-muted">
                   {flowCopy.dataAgent.text.replace('{agent}', agent)}
                 </p>
               </Enter>
@@ -81,7 +83,7 @@ export function DataStep() {
                 </Enter>
               ))}
               <Enter at={200 + groups.length * 60}>
-                <Collapsible>
+                <Collapsible data-legible>
                   <CollapsibleTrigger>{flowCopy.dataRaw.text}</CollapsibleTrigger>
                   <CollapsiblePanel>
                     <pre
@@ -103,7 +105,7 @@ export function DataStep() {
               at={400}
               className="fixed inset-x-0 bottom-0 mx-auto grid w-full max-w-md bg-navy-veil pt-3 px-safe-7 pb-safe-6"
             >
-              <Button variant="accent" size="lg" onClick={start}>
+              <Button variant="accent" size="lg" onClick={start} data-legible>
                 {flowCopy.dataStart.text}
               </Button>
             </Enter>
@@ -130,7 +132,7 @@ function RawPrefix({ prefix }: { prefix: string }) {
 function GroupView({ group }: { group: DataGroup }) {
   const id = `data-${group.module}`
   return (
-    <div aria-labelledby={id} data-group={group.module}>
+    <div aria-labelledby={id} data-group={group.module} data-legible>
       <div className="flex items-baseline justify-between gap-3 border-b border-cream-line pb-1">
         <h2 id={id} className="text-lg font-bold text-cream">
           {flowCopy[group.title].text}
