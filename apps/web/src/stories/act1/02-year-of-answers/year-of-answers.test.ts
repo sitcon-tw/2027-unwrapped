@@ -5,7 +5,7 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { yearOfAnswersStory } from './index'
 import { commitCountWindow, LIT_FROM, year42Text, yearParts, yearValue } from './model'
-import { yearLit } from './year-of-answers'
+import { heroSizeClass, yearLit } from './year-of-answers'
 
 describe('1.2 a year of answers', () => {
   it.each([
@@ -73,5 +73,12 @@ describe('1.2 a year of answers', () => {
     expect(frame.data.hero).toBe('1,337')
     expect(frame.data.clue).not.toBeNull()
     expect(frame.scene.litRatio).toBe(1)
+  })
+
+  it('steps the hero size down for long numbers so six digits fit 375 px', () => {
+    expect(heroSizeClass(7)).toBe('text-7xl')
+    expect(heroSizeClass(1337)).toBe('text-7xl')
+    expect(heroSizeClass(123456)).toBe('text-5xl')
+    expect(heroSizeClass(12345)).toBe('text-6xl')
   })
 })

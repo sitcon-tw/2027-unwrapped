@@ -140,3 +140,8 @@
     - 名人免責聲明補上「非背書」。
   - 分享框可以加插畫（地點、徽章、起司、Leak 印章），用 E1 的 halftone 繪製。
 - **測試穩定性**：`lab-build.test.ts` 會跑真的 Vite build，在整個 repo 並行測試時可能逾時，所以 timeout 拉長到 5 分鐘。另外我自己的合併指令曾經沒有以測試結果把關；事後確認失敗是負載造成的 flake，不是 C2b 的問題。之後一律先確認測試結果，再合併。
+- **第三幕（C4）的設計決定**：
+  - 選擇（評語、問題）絕不能讓 story 重新開始：`/story` 的 VM 與 playlist 只依 payload、github、quiz 建立，selections 由卡片另外讀取。
+  - 「拿卡」只在勾選時送出問題，然後播片尾（可以點擊跳過）再 morph 到卡片頁，讓 42 的彩蛋不會被大家跳過。
+  - CFP 與索票的網址改成 `config.json` 的 `cfpUrl`、`ticketsUrl`，部署時可以修改（索票網址還沒確定）。
+  - 分享只在 `/cards`；第三幕在 active 時預先產生卡片 PNG。

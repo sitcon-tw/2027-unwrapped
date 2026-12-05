@@ -17,6 +17,11 @@ type Kind = CardKind | 'story'
 /** A template described as a layout tree (see nodes.ts) instead of imperative drawing. */
 export interface LayoutTemplate<K extends Kind = Kind> extends CardTemplate<K> {
   layout(spec: CardSpec<K>, size: CardSize, px: { width: number; height: number }): CardLayout
+  /**
+   * Async assets the drawing needs (e.g. illustration point lists), loaded before `draw`.
+   * renderCard awaits it alongside the background and fonts.
+   */
+  prepare?(spec: CardSpec<K>): Promise<void>
 }
 
 export interface RenderOptions {
@@ -58,6 +63,7 @@ export function defineLayoutTemplate<K extends Kind>(def: {
   kind: K
   sizes: readonly CardSize[]
   layout: LayoutTemplate<K>['layout']
+  prepare?: LayoutTemplate<K>['prepare']
 }): LayoutTemplate<K> {
   return {
     ...def,
@@ -113,9 +119,11 @@ export async function renderCard<K extends Kind>(
 
   const background =
     opts.background ?? ((scene, w, h, o) => renderUniverseOffscreen(scene, w, h, o))
+  const prepared = isLayoutTemplate(template) ? template.prepare?.(spec) : undefined
   const [bitmap, plan] = await Promise.all([
     background(spec.scene, px.width, px.height, { dim }),
     prepareFonts(text, weights, { forceStatic: opts.forceStatic }),
+    prepared,
   ])
 
   const canvas = makeCanvas(px.width, px.height, opts.canvas)

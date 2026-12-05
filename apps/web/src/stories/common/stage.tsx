@@ -4,7 +4,9 @@ import type { ReactNode, Ref } from 'react'
  * The storyboard's 9:16 zones (§0.1) as absolutely placed bands, so every
  * story puts its elements at the same heights on screen and in the share
  * frame. Text is left-aligned with 8% side margins; a zone may centre its
- * content (graphic heroes).
+ * content (graphic heroes). Every zone balances its lines (text-wrap is
+ * inherited), so headlines never strand a word or character on a last line;
+ * `Headline` adds a one-token step-down for tails balancing cannot fix.
  *
  * | zone | height  | use                         |
  * | ---- | ------- | --------------------------- |
@@ -30,7 +32,7 @@ export function StoryStage({ z1, z2, z3, z4, children, stageRef, centerHero }: S
     <div ref={stageRef} className="relative h-full w-full" data-stage>
       {z1 ? (
         <div
-          className="absolute inset-x-8 top-13/100 flex h-11/100 flex-col justify-end"
+          className="absolute inset-x-8 top-13/100 flex h-11/100 flex-col justify-end text-balance"
           data-zone="z1"
         >
           {z1}
@@ -40,8 +42,8 @@ export function StoryStage({ z1, z2, z3, z4, children, stageRef, centerHero }: S
         <div
           className={
             centerHero
-              ? 'absolute inset-x-8 top-24/100 flex h-36/100 flex-col items-center justify-center'
-              : 'absolute inset-x-8 top-24/100 flex h-36/100 flex-col justify-center'
+              ? 'absolute inset-x-8 top-24/100 flex h-36/100 flex-col items-center justify-center text-balance'
+              : 'absolute inset-x-8 top-24/100 flex h-36/100 flex-col justify-center text-balance'
           }
           data-zone="z2"
         >
@@ -50,7 +52,7 @@ export function StoryStage({ z1, z2, z3, z4, children, stageRef, centerHero }: S
       ) : null}
       {z3 ? (
         <div
-          className="absolute inset-x-8 top-60/100 flex h-18/100 flex-col justify-start"
+          className="absolute inset-x-8 top-60/100 flex h-18/100 flex-col justify-start text-balance"
           data-zone="z3"
         >
           {z3}
@@ -58,7 +60,7 @@ export function StoryStage({ z1, z2, z3, z4, children, stageRef, centerHero }: S
       ) : null}
       {z4 ? (
         <div
-          className="absolute inset-x-8 top-78/100 flex h-8/100 flex-col justify-center"
+          className="absolute inset-x-8 top-78/100 flex h-8/100 flex-col justify-center text-balance"
           data-zone="z4"
         >
           {z4}

@@ -5,6 +5,8 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { universeStory } from './index'
 import { compositionValue, drawnPlanets, topLabelText } from './model'
+import { UNIVERSE_FRAME_ZOOM, universeScene } from './scene'
+import { labelAnchor } from './universe-composition'
 
 describe('1.3 your universe', () => {
   it.each([
@@ -19,13 +21,43 @@ describe('1.3 your universe', () => {
     expect(compositionValue(vm)?.babelFish ?? false).toBe(babel)
   })
 
-  it('grows one planet per language (renderer cap: four), largest first and in focus', () => {
+  it('draws as many planets as the headline counts (up to eight), largest first and in focus', () => {
     const full = fixtureViewModel('full')
-    const scene = universeStory.scene(full)
-    expect(scene.planets).toHaveLength(4)
+    const c = compositionValue(full)!
+    const scene = universeScene(full)
+    expect(scene.planets).toHaveLength(c.languageCount)
+    expect(scene.planets).toHaveLength(7)
     expect(scene.planets[0]!.radius).toBeGreaterThan(scene.planets[1]!.radius)
     expect(scene.focus).toEqual({ target: 'planet', index: 0 })
-    expect(universeStory.scene(fixtureViewModel('sparse')).planets).toHaveLength(1)
+    expect(universeScene(fixtureViewModel('sparse')).planets).toHaveLength(1)
+  })
+
+  it('draws eight planets for eight languages and keeps the frame zoom fixed', () => {
+    const full = fixtureViewModel('full')
+    const c = compositionValue(full)!
+    const eight = {
+      ...full,
+      'universe-composition': {
+        ok: true as const,
+        value: {
+          ...c,
+          languageCount: 8,
+          planets: [...c.planets, { languageId: 99, name: 'Lua', share: 10 }],
+        },
+      },
+    }
+    const scene = universeScene(eight)
+    expect(scene.planets).toHaveLength(8)
+    expect(drawnPlanets(compositionValue(eight)!)).toHaveLength(8)
+    // Focus zoom (0.5 / r0) × camera zoom = the fixed frame zoom.
+    expect((0.5 / scene.planets[0]!.radius) * scene.camera.zoom).toBeCloseTo(UNIVERSE_FRAME_ZOOM)
+  })
+
+  it('anchors labels toward the inside near the stage edges', () => {
+    const at = (x: number) => ({ x: x - 10, y: 0, width: 20, height: 20 })
+    expect(labelAnchor(at(40), 375)).toBe('left')
+    expect(labelAnchor(at(187), 375)).toBe('center')
+    expect(labelAnchor(at(340), 375)).toBe('right')
   })
 
   it('labels the largest planet with its share', () => {

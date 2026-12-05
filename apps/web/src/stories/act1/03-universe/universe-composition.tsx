@@ -19,20 +19,21 @@ function usePlanetRects(
   stage: RefObject<HTMLDivElement | null>,
   count: number,
   active: boolean,
-): (ScreenRect | null)[] | null {
+): { rects: (ScreenRect | null)[]; width: number } | null {
   const universe = useStoryUniverse()
-  const [rects, setRects] = useState<(ScreenRect | null)[] | null>(null)
+  const [rects, setRects] = useState<{ rects: (ScreenRect | null)[]; width: number } | null>(null)
   useEffect(() => {
     if (!active || !universe) return
     const measure = () => {
       const box = stage.current?.getBoundingClientRect()
       if (!box) return
-      setRects(
-        Array.from({ length: count }, (_, index) => {
+      setRects({
+        width: box.width,
+        rects: Array.from({ length: count }, (_, index) => {
           const r = universe.bodyScreenRect({ kind: 'planet', index })
           return r ? { ...r, x: r.x - box.left, y: r.y - box.top } : null
         }),
-      )
+      })
     }
     // The player sets this story's scene in its own effect, which runs after
     // ours: measure on the next frame, when the target scene is in place.
@@ -46,12 +47,40 @@ function usePlanetRects(
   return rects
 }
 
+/** Labels near a side edge anchor toward the inside so they never leave the stage. */
+const LABEL_ANCHOR = {
+  left: 'absolute top-0 left-0',
+  center: 'absolute top-0 left-0 -translate-x-1/2',
+  right: 'absolute top-0 left-0 -translate-x-full',
+} as const
+
+export function labelAnchor(rect: ScreenRect, stageWidth: number): keyof typeof LABEL_ANCHOR {
+  const cx = rect.x + rect.width / 2
+  if (cx < stageWidth * 0.3) return 'left'
+  if (cx > stageWidth * 0.7) return 'right'
+  return 'center'
+}
+
 /** A label pinned under its planet; enters like any text. */
-function PlanetLabel({ rect, at, children }: { rect: ScreenRect; at: number; children: string }) {
+function PlanetLabel({
+  rect,
+  stageWidth,
+  at,
+  children,
+}: {
+  rect: ScreenRect
+  stageWidth: number
+  at: number
+  children: string
+}) {
+  const anchor = labelAnchor(rect, stageWidth)
+  const x =
+    anchor === 'left' ? rect.x : anchor === 'right' ? rect.x + rect.width : rect.x + rect.width / 2
   return (
     <m.div
-      className="absolute top-0 left-0 -translate-x-1/2"
-      style={{ x: rect.x + rect.width / 2, y: rect.y + rect.height + 6 }}
+      className={LABEL_ANCHOR[anchor]}
+      style={{ x, y: rect.y + rect.height + 6 }}
+      data-planet-label
     >
       <Reveal at={at} className="whitespace-nowrap">
         {children}
@@ -87,7 +116,9 @@ export function UniverseComposition({ vm, active }: StoryProps) {
   const c = compositionValue(vm)
   const stage = useRef<HTMLDivElement>(null)
   const planets = c ? drawnPlanets(c) : []
-  const rects = usePlanetRects(stage, planets.length, active)
+  const measured = usePlanetRects(stage, planets.length, active)
+  const rects = measured?.rects ?? null
+  const stageWidth = measured?.width ?? 0
   // The universe is this page's picture: only the count's band dims.
   useTextDim(active, [ZONE_DIM.z1])
   const [svg, setSvg] = useState<string | null>(null)
@@ -143,7 +174,7 @@ export function UniverseComposition({ vm, active }: StoryProps) {
                 key={p.languageId}
                 className={i === 0 ? 'text-xl font-black' : 'text-sm font-bold text-cream-muted'}
               >
-                <PlanetLabel rect={rect} at={labelAt(i)}>
+                <PlanetLabel rect={rect} stageWidth={stageWidth} at={labelAt(i)}>
                   {labelText(i)}
                 </PlanetLabel>
               </div>
