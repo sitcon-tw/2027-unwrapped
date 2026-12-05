@@ -154,7 +154,7 @@ export function useLoginLookup(): void {
   useEffect(() => {
     if (noGithub || !isGithubLogin(login)) return
     const settle = (status: LookupStatus) => {
-      if (identityStore.getState().login === login) identityStore.setState({ status })
+      if (sameLogin(identityStore.getState().login, login)) identityStore.setState({ status })
     }
     const have = store.getState().github.snapshot
     if (have && sameLogin(have.login, login)) {
@@ -173,6 +173,12 @@ export function useLoginLookup(): void {
           if (abort.signal.aborted) return
           if (result.kind === 'ok') {
             updateSlice('github', { status: 'ready', snapshot: result.snapshot })
+            // GitHub's own spelling from here on: the card, the session and --github.
+            const canonical = result.snapshot.login
+            if (canonical !== login && identityStore.getState().login === login) {
+              identityStore.setState({ login: canonical })
+              writeStoredLogin(canonical)
+            }
           }
           settle(result.kind)
         } catch {

@@ -108,6 +108,22 @@ describe('lookup states', () => {
     expect(canContinue(identityStore.getState())).toBe(true)
   })
 
+  it('ok: GitHub's spelling of the login replaces what was typed', async () => {
+    backend(META_LOOKUP, () => json({ ...BODY, login: 'Octo-Cat' }))
+    void initBackend(false)
+    expect(await lookUp('octo-cat')).toBe('ok')
+    expect(identityStore.getState().login).toBe('Octo-Cat')
+    expect(commandLogin()).toBe('Octo-Cat')
+    expect(sessionStorage.getItem(LOGIN_STORAGE_KEY)).toBe('Octo-Cat')
+  })
+
+  it('502 (GitHub failed upstream) is unavailable too', async () => {
+    backend(META_LOOKUP, () => json({ type: 'about:blank', title: 'x', status: 502 }, 502))
+    void initBackend(false)
+    expect(await lookUp('octo-cat')).toBe('unavailable')
+    expect(canContinue(identityStore.getState())).toBe(true)
+  })
+
   it('debounces: only the last login typed is looked up', async () => {
     const { calls } = backend(META_LOOKUP, () => json(BODY))
     void initBackend(false)
