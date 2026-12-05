@@ -21,6 +21,7 @@ export type PauseReason =
   | 'hidden' // document hidden
   | 'focus' // an input has focus
   | 'error' // story failed; the player is moving on
+  | 'story' // the story on screen holds itself (StoryProps.hold)
 
 export interface ClockListener {
   /** Every frame while the item is loaded (also on pause, with the held value). */

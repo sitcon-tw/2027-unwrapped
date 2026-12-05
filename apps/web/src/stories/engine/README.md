@@ -48,3 +48,17 @@ function MyStory({ active, services }: StoryProps) {
 - A story that throws is logged and skipped; the player keeps going.
 - Taps on the story's own controls (`button`, `[role=radio]`, `[data-no-tap]`, …) never navigate.
   While an interactive story waits for an answer, only the left third taps back.
+
+## `hold`: a story pausing its own clock
+
+`StoryProps.hold?.(true)` holds the player's clock; `hold(false)` lets it run again. Use it when
+something the user triggered must finish before the story may end (story 3.4: the 42 egg pauses
+the credits and resumes 3s after it ends). While held, `progress` is frozen, so whatever plays
+meanwhile runs on its own timers, started only while `active`.
+
+- Only the story on screen can hold; calls from a pre-mounted or leaving story are ignored.
+- The player releases the hold when the story stops being current and when it unmounts, so a
+  forgotten `hold(true)` can never leave the player stuck.
+- It is one pause reason among others (pause button, long press, hidden tab, focused input):
+  the clock runs only when no reason is set, so releasing a hold never resumes a user pause.
+- It is optional: outside the player (lab pages, card export) it may be absent.
