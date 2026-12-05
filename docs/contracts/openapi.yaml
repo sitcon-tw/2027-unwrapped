@@ -895,6 +895,9 @@ components:
 
     Features:
       type: object
+      description: >-
+        Feature flags of this backend. After `purge_after`, twins, groups and questions are
+        reported as false (their writes answer 410); cards and github stay as configured.
       required: [cards, twins, groups, questions, github]
       properties:
         cards: { type: boolean, description: 'README card, link preview, /s/{id}.' }

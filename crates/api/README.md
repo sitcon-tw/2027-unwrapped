@@ -204,6 +204,8 @@ controls cannot read the tenth member's row back out of the aggregate.
   answer 410 `gone`: `POST /v1/twins`, `POST /v1/groups`, `POST /v1/groups/{code}/members`
   and `POST /v1/questions`. Nothing new arrives between the deadline and the next hourly
   purge, which deletes twins, groups, members and questions. Cards and event counts are kept.
+- From the same moment `/v1/meta` reports `twins`, `groups` and `questions` as `false`, so
+  the web hides those features instead of meeting 410s. `cards` and `github` are unchanged.
 - The promise "deleted after 3/13" has to hold for copies too. For D4's deploy docs: keep
   database backups and PITR/WAL archives for at most 7 days, so the last copy holding event
   data expires by 2027-03-21; after that, confirm no backup older than the purge remains
