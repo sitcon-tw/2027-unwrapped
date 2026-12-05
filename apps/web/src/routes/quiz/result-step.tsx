@@ -81,7 +81,7 @@ export function ResultStep({ result, dir, onCards, onHasData, onRetake }: Result
               dir={dir}
               className="flex flex-col gap-1.5"
               data-axis={a.axis}
-              data-step={row.step}
+              data-axis-step={row.step}
             >
               <div className="flex justify-between text-xs font-bold">
                 <span className={row.step < 2 ? 'text-lavender' : 'text-cream-muted'}>
