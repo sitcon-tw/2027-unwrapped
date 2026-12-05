@@ -32,6 +32,17 @@
   --color-signal-wash: color-mix(in oklab, var(--color-signal) 14%, transparent);
   --color-celestial-wash: color-mix(in oklab, var(--color-celestial) 14%, transparent);
 
+  /*
+   * Legibility (U1a, docs/design/legibility.md). `ink` is the universe's quiet floor: what the
+   * halftone shader draws where the mask silences it (Cosmic Navy × 0.28). Text and controls on
+   * the universe sit on it; the action bar's scrim fades into it; button surfaces are made of it.
+   * hairline: control boundaries, ≥ 3:1 on ink (WCAG 1.4.11).
+   */
+  --color-ink: #060912;
+  --color-surface: color-mix(in oklab, var(--color-ink) 88%, transparent);
+  --color-surface-raised: color-mix(in oklab, var(--color-navy) 94%, transparent);
+  --color-hairline: color-mix(in oklab, var(--color-cream) 44%, transparent);
+
   /* ── Type: Noto Sans TC only (PLAN.md), heavy weights for hierarchy ──── */
   --font-sans: 'Noto Sans TC Variable', 'Noto Sans TC', system-ui, sans-serif;
   --font-display: 'Noto Sans TC Variable', 'Noto Sans TC', system-ui, sans-serif;

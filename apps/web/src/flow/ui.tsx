@@ -1,16 +1,29 @@
-// Shared pieces of the entry-flow pages: the page frame, timed enters, step dots and the
-// universe scene hook. Foreground motion follows motion-grammar §0.3/§7: elements rise in by
+// Shared pieces of the entry-flow pages: the page frame, timed enters, step dots, the action
+// bar and the universe scene hook. Legibility (docs/design/legibility.md): FlowFrame is a
+// `data-legible-scope`, so the universe quiets itself under every text block and control in it,
+// and it composes the page's scene so the bright galaxy sits where the words aren't. Foreground motion follows motion-grammar §0.3/§7: elements rise in by
 // offset.enterY over duration.enter with ease.enter at their storyboard time; a page leaves as
 // one, duration.exit with ease.exit. Under reduced motion MotionConfig drops the transforms
 // and only opacity crossfades.
 
 import type { UniverseScene } from '@unwrapped/model'
 import { AnimatePresence, m, type Transition } from 'motion/react'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Children,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import { cn } from '@/ui'
 import { duration, ease, exitY, offset, scale, seconds } from '@/styles/motion'
+import { type Column, type Composition, composeScene, largestGap, type Viewport } from '@/universe/compose'
 import { useUniverse } from '@/universe/host'
+import { collectTargets } from '@/universe/legible'
 
 /** Enter of one element `at` ms after its page appears. */
 function enterTransition(at: number, hero: boolean): Transition {
@@ -51,9 +64,114 @@ export function Enter({ at, hero = false, className, as = 'div', children }: Ent
   )
 }
 
+// ---------------------------------------------------------------------------
+// Composition: useFlowScene gives the scene, FlowFrame the layout; the scene sent to the universe
+// is the two combined (universe/compose.ts). Module state, because the page calls useFlowScene
+// above its FlowFrame (or, on /start, below it).
+
+type SetScene = (scene: UniverseScene, opts?: { duration?: number }) => void
+
+/** How each route's FlowFrame places the galaxy. Routes not listed keep their scenes as given. */
+const ROUTE_COMPOSITION: Record<string, Composition['kind']> = {
+  index: 'gap',
+  start: 'calm',
+  auth: 'calm',
+  settings: 'calm',
+  privacy: 'calm',
+}
+
+interface FrameLayout {
+  composition: Composition
+  viewport: Viewport
+}
+
+const composer = {
+  base: null as { scene: UniverseScene; duration: number } | null,
+  frame: null as FrameLayout | null,
+  setScene: null as SetScene | null,
+  baseDirty: false,
+  scheduled: false,
+  lastIssued: '',
+}
+
+function scheduleCompose(): void {
+  if (composer.scheduled) return
+  composer.scheduled = true
+  queueMicrotask(flushCompose)
+}
+
+function flushCompose(): void {
+  composer.scheduled = false
+  const { base, frame, setScene } = composer
+  if (!base || !setScene) return
+  const scene = frame ? composeScene(base.scene, frame.composition, frame.viewport) : base.scene
+  const key = JSON.stringify(scene)
+  // A new page scene always goes out; a layout change only when it moves the camera.
+  if (!composer.baseDirty && key === composer.lastIssued) return
+  const durationMs = composer.baseDirty ? base.duration : duration.scene
+  composer.baseDirty = false
+  composer.lastIssued = key
+  setScene(scene, { duration: durationMs })
+}
+
+/** Round to 8 px so sub-pixel relayouts never move the camera. */
+const q8 = (n: number) => Math.round(n / 8) * 8
+
+function measureFrame(main: HTMLElement, kind: Composition['kind']): FrameLayout {
+  const viewport = { width: q8(window.innerWidth), height: q8(window.innerHeight) }
+  const r = main.getBoundingClientRect()
+  const cs = getComputedStyle(main)
+  const column: Column = {
+    left: q8(r.left + (parseFloat(cs.paddingLeft) || 0)),
+    right: q8(r.right - (parseFloat(cs.paddingRight) || 0)),
+  }
+  if (kind === 'calm') return { composition: { kind, column }, viewport }
+  // Content boxes at scroll 0 (the home page does not scroll).
+  const boxes = collectTargets(main).map((el) => {
+    const b = el.getBoundingClientRect()
+    return { top: b.top + window.scrollY, bottom: b.bottom + window.scrollY }
+  })
+  const gap = largestGap(boxes, viewport)
+  const band = gap ? { top: q8(gap.top), bottom: q8(gap.bottom) } : null
+  return { composition: { kind, band, column }, viewport }
+}
+
+/** Measure the frame's layout for composition on mount, resize, font load and after enters. */
+function useFrameComposition(ref: RefObject<HTMLElement | null>, route: string): void {
+  const kind = ROUTE_COMPOSITION[route]
+  useLayoutEffect(() => {
+    const main = ref.current
+    if (!kind || !main) return
+    let last = ''
+    const measure = () => {
+      const frame = measureFrame(main, kind)
+      const key = JSON.stringify(frame)
+      if (key === last) return
+      last = key
+      composer.frame = frame
+      scheduleCompose()
+    }
+    measure()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    ro?.observe(main)
+    window.addEventListener('resize', measure)
+    void document.fonts?.ready.then(measure)
+    // Enters start 24 px low and scaled; measure again once they have landed.
+    const settled = window.setTimeout(measure, duration.enterHero + 900)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+      window.clearTimeout(settled)
+      composer.frame = null
+      composer.lastIssued = ''
+    }
+  }, [ref, kind])
+}
+
 /**
  * Full-height page column: safe-area padding, 8% side margins on phones, a readable width on
- * desktop. `route` is the `data-route` the e2e and smoke tests look for.
+ * desktop. `route` is the `data-route` the e2e and smoke tests look for. A legibility scope:
+ * every text block and control inside gets a quiet zone, and ornaments keep out of it.
  */
 export function FlowFrame({
   route,
@@ -64,9 +182,13 @@ export function FlowFrame({
   className?: string
   children: ReactNode
 }) {
+  const ref = useRef<HTMLElement>(null)
+  useFrameComposition(ref, route)
   return (
     <main
+      ref={ref}
       data-route={route}
+      data-legible-scope=""
       className={cn(
         'relative mx-auto flex min-h-dvh w-full max-w-md flex-col pt-safe-6 px-safe-7 pb-safe-6',
         className,
@@ -74,6 +196,42 @@ export function FlowFrame({
     >
       {children}
     </main>
+  )
+}
+
+/**
+ * The flow's bottom bar: sticky at the foot of the screen on long pages, at the foot of the
+ * column on short ones. A quiet zone with a scrim into `ink` behind it, so content scrolling
+ * under it fades out instead of colliding. `aside` (a count, a hint) gets its own line above the
+ * buttons and never collides with them. Children are the buttons, the primary one last: it
+ * takes the remaining width.
+ */
+export function ActionBar({
+  aside,
+  className,
+  children,
+}: {
+  aside?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  const items = Children.toArray(children)
+  const primary = items.pop()
+  return (
+    <div
+      data-action-bar
+      data-legible
+      className={cn(
+        'sticky bottom-0 z-10 mt-6 flex flex-col gap-2 bg-linear-to-t from-ink from-70% to-transparent pt-8 pb-safe-4',
+        className,
+      )}
+    >
+      {aside != null && <div className="text-sm text-cream-muted tabular-nums">{aside}</div>}
+      <div className="flex items-center gap-3">
+        {items}
+        {primary != null && <div className="grid min-w-0 flex-1">{primary}</div>}
+      </div>
+    </div>
   )
 }
 
@@ -121,12 +279,19 @@ export function StepDots({ current }: { current: 1 | 2 | 3 }) {
 
 /**
  * Tween the shared universe to `scene` whenever its identity changes (duration.scene between
- * flow pages, motion-grammar §9). Memoize the scene.
+ * flow pages, motion-grammar §9). Memoize the scene. Inside a composing FlowFrame the scene is
+ * placed for the layout first (the galaxy in the empty band on home, out of the way on forms).
  */
 export function useFlowScene(scene: UniverseScene, durationMs: number = duration.scene): void {
   const universe = useUniverse()
   const { setScene } = universe
   useEffect(() => {
-    setScene(scene, { duration: durationMs })
+    composer.setScene = setScene
+    composer.base = { scene, duration: durationMs }
+    composer.baseDirty = true
+    scheduleCompose()
+    return () => {
+      if (composer.base?.scene === scene) composer.base = null
+    }
   }, [setScene, scene, durationMs])
 }

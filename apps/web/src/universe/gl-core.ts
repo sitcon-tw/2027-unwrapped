@@ -7,6 +7,8 @@ import {
   PARTICLE_CAPACITY,
   type SeedLayout,
 } from './layout'
+import type { MaskImage } from './mask'
+import { type Box, type OrnamentGate, ornamentTargets, ORNAMENT_CLEARANCE } from './ornaments'
 import type { QualityTier } from './quality'
 import {
   COMPOSITE_FS,
@@ -21,6 +23,7 @@ import { type FrameState, MAX_NEBULAE, MAX_PLANETS, orbitRoll, planetSlotsInUse 
 /**
  * A region (fractions of the frame, origin top-left like CSS) where the
  * universe dims so text on top stays readable. strength 0..1, default 1.
+ * Rasterized into the story channel of the quiet mask (mask.ts).
  */
 export interface DimRect {
   x: number
@@ -30,7 +33,17 @@ export interface DimRect {
   strength?: number
 }
 
+/**
+ * Historical limit of the uniform-based dim. The mask texture has no limit; the constant stays
+ * for callers that size their own lists by it (cards compositor).
+ */
 export const MAX_DIM_RECTS = 4
+
+/** The quiet mask as the GPU sees it: an image and the version it was built at. */
+export interface MaskFrame {
+  image: MaskImage
+  version: number
+}
 
 export interface FrameParams {
   /** Drawing-buffer size in px. */
@@ -43,7 +56,16 @@ export interface FrameParams {
   tier: QualityTier
   /** Override the tier's internal scale (offscreen renders use 1). */
   internalScale?: number
-  dim: readonly DimRect[]
+  /** Quiet mask for this frame (mask.ts). */
+  mask: MaskFrame
+  /** Boxes ornaments must stay clear of, in drawing-buffer px, y down. */
+  keepOut?: readonly Box[]
+  /** Smooths ornament visibility; without it they switch at once. */
+  ornamentGate?: OrnamentGate
+  /** Milliseconds since the last frame (Infinity for stills). */
+  dtMs?: number
+  /** CSS width of the frame, to turn CSS clearances into drawing-buffer px. */
+  cssWidth?: number
   /** Text of the orbit mark. */
   markLabel: string
 }
@@ -87,7 +109,7 @@ function link(gl: WebGL2RenderingContext, vs: string, fs: string, names: string[
   return { program, u }
 }
 
-const COMMON_U = ['uRes', 'uCam', 'uDim', 'uDimAmt']
+const COMMON_U = ['uRes', 'uCam', 'uMask']
 const FIELD_U = [
   ...COMMON_U,
   'uCell',
@@ -117,8 +139,10 @@ const COMPOSITE_U = [
   'uOrbitShape',
   'uLineCol',
   'uStars',
+  'uStarAlpha',
   'uStarCount',
   'uLines',
+  'uLineAlpha',
   'uLineCount',
   'uMarkRect',
   'uMarkPt',
@@ -126,8 +150,7 @@ const COMPOSITE_U = [
 const PARTICLE_U = [
   'uRes',
   'uCam',
-  'uDim',
-  'uDimAmt',
+  'uMask',
   'uOrbit',
   'uOrbitShape',
   'uBH',
@@ -205,6 +228,8 @@ export class GlCore {
   private labelTex!: WebGLTexture
   private labelKey = ''
   private labelSize: [number, number] = [1, 1]
+  private maskTex!: WebGLTexture
+  private maskVersion = -1
   private layout: SeedLayout | null = null
 
   constructor(gl: WebGL2RenderingContext) {
@@ -245,8 +270,31 @@ export class GlCore {
     this.fieldSize = [0, 0]
     this.labelTex = gl.createTexture()
     this.labelKey = ''
+    this.maskTex = gl.createTexture()
+    this.maskVersion = -1
     this.layout = null
   }
+
+  /** Upload the quiet mask when its version is new; it stays bound on unit 3. */
+  private ensureMask(mask: MaskFrame): void {
+    const gl = this.gl
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, this.maskTex)
+    if (mask.version === this.maskVersion) return
+    const { image } = mask
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, image.cols, image.rows, 0, gl.RG, gl.UNSIGNED_BYTE, image.data)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    this.maskVersion = mask.version
+    this.maskUploads += 1
+  }
+
+  /** Mask uploads since creation (tests: the texture only changes with its inputs). */
+  maskUploads = 0
 
   private ensureLayout(seed: number): SeedLayout {
     if (this.layout?.seed === seed) return this.layout
@@ -313,27 +361,11 @@ export class GlCore {
     this.labelSize = [source.width, source.height]
   }
 
-  private setCommon(
-    p: Program,
-    s: FrameState,
-    w: number,
-    h: number,
-    dim: readonly DimRect[],
-  ): void {
+  private setCommon(p: Program, s: FrameState, w: number, h: number): void {
     const gl = this.gl
     gl.uniform2f(p.u.uRes!, w, h)
     gl.uniform4f(p.u.uCam!, s.camera.x, s.camera.y, s.camera.zoom, s.camera.rotation)
-    const rects = new Float32Array(MAX_DIM_RECTS * 4)
-    const amt = new Float32Array(MAX_DIM_RECTS)
-    dim.slice(0, MAX_DIM_RECTS).forEach((r, i) => {
-      rects[i * 4] = r.x
-      rects[i * 4 + 1] = 1 - (r.y + r.height)
-      rects[i * 4 + 2] = r.x + r.width
-      rects[i * 4 + 3] = 1 - r.y
-      amt[i] = Math.min(1, Math.max(0, r.strength ?? 1))
-    })
-    gl.uniform4fv(p.u.uDim!, rects)
-    gl.uniform4fv(p.u.uDimAmt!, amt)
+    gl.uniform1i(p.u.uMask!, 3)
   }
 
   render(s: FrameState, f: FrameParams): void {
@@ -352,6 +384,7 @@ export class GlCore {
 
     // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
     this.ensureLabel(f.markLabel, Math.max(8, Math.round(10 * uPx)))
+    this.ensureMask(f.mask)
 
     // Pass 0: the density field, one texel per cell, then its mip chain for the glow.
     const cell = Math.min(iw, ih) / f.tier.cellsAcross
@@ -363,7 +396,7 @@ export class GlCore {
     gl.disable(gl.BLEND)
     const fp = this.field
     gl.useProgram(fp.program)
-    this.setCommon(fp, s, iw, ih, f.dim)
+    this.setCommon(fp, s, iw, ih)
     gl.uniform1f(fp.u.uCell!, cell)
     gl.uniform1f(fp.u.uVortex!, f.vortex)
     gl.uniform2f(fp.u.uNoise!, layout.noiseOffset[0], layout.noiseOffset[1])
@@ -404,7 +437,7 @@ export class GlCore {
     gl.viewport(0, 0, iw, ih)
     const ht = this.halftone
     gl.useProgram(ht.program)
-    this.setCommon(ht, s, iw, ih, f.dim)
+    this.setCommon(ht, s, iw, ih)
     gl.uniform1i(ht.u.uField!, 2)
     gl.uniform1f(ht.u.uCell!, cell)
     gl.uniform1f(ht.u.uSeedHash!, seedFloat(s.seed))
@@ -417,7 +450,7 @@ export class GlCore {
     gl.viewport(0, 0, width, height)
     const cp = this.composite
     gl.useProgram(cp.program)
-    this.setCommon(cp, s, width, height, f.dim)
+    this.setCommon(cp, s, width, height)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.fboTex)
     gl.uniform1i(cp.u.uScene!, 0)
@@ -457,11 +490,42 @@ export class GlCore {
     if (x0 < gap) x0 = mx + gap
     let y0 = my - lh - gap * 0.4
     if (y0 < gap) y0 = my + gap * 0.4
+    // Ornaments clear of the content (ornaments.ts); geometry y-down for the keep-out test.
+    const clear = ORNAMENT_CLEARANCE * (width / Math.max(1, f.cssWidth ?? width))
+    const tickR = 1.6 * uPx
+    const targets = ornamentTargets(
+      {
+        stars: starPx.map(([x, y], i) => ({
+          x,
+          y: height - y,
+          reach: layout.stars[i]!.size * uPx + 2 * uPx + clear,
+        })),
+        lines: layout.lines,
+        label:
+          markAlpha > 0
+            ? {
+                x: Math.min(x0, mx - tickR) - clear,
+                y: height - Math.max(y0 + lh, my + tickR) - clear,
+                width: Math.max(x0 + lw, mx + tickR) - Math.min(x0, mx - tickR) + 2 * clear,
+                height: Math.max(y0 + lh, my + tickR) - Math.min(y0, my - tickR) + 2 * clear,
+              }
+            : null,
+      },
+      f.keepOut ?? [],
+    )
+    const vis = f.ornamentGate ? f.ornamentGate.step(targets, f.dtMs ?? Infinity) : targets
+    const starAlpha = new Float32Array(MAX_STARS)
+    starAlpha.set(vis.stars.slice(0, MAX_STARS))
+    const lineAlpha = new Float32Array(MAX_LINES)
+    lineAlpha.set(vis.lines.slice(0, MAX_LINES))
+    gl.uniform1fv(cp.u.uStarAlpha!, starAlpha)
+    gl.uniform1fv(cp.u.uLineAlpha!, lineAlpha)
+
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
     gl.uniform1i(cp.u.uLabel!, 1)
     gl.uniform4f(cp.u.uMarkRect!, x0, y0, x0 + lw, y0 + lh)
-    gl.uniform3f(cp.u.uMarkPt!, mx, my, markAlpha)
+    gl.uniform3f(cp.u.uMarkPt!, mx, my, markAlpha * vis.label)
     gl.bindVertexArray(this.quadVao)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
@@ -472,7 +536,7 @@ export class GlCore {
     if (count > 0 && s.litRatio > 0) {
       const pp = this.particlesProg
       gl.useProgram(pp.program)
-      this.setCommon(pp, s, width, height, f.dim)
+      this.setCommon(pp, s, width, height)
       gl.uniform4f(pp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
       gl.uniform2f(pp.u.uOrbitShape!, tiltCos, roll)
       gl.uniform3f(pp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
@@ -508,5 +572,6 @@ export class GlCore {
     gl.deleteFramebuffer(this.fieldFbo)
     gl.deleteTexture(this.fieldTex)
     gl.deleteTexture(this.labelTex)
+    gl.deleteTexture(this.maskTex)
   }
 }
