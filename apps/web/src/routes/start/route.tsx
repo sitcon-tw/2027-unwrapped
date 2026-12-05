@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 
 import { rootRoute } from '@/app/root-route'
 import { useStore } from '@/data/store'
+import { enterFlow } from '@/flow/agents'
 import { DataStep } from '@/flow/data-step'
 import { hasLocalModules } from '@/flow/prompt'
 import { ModulesStep } from '@/flow/modules-step'
@@ -51,6 +52,8 @@ function StartPage() {
   const noAgent = search.mode === 'no-agent'
   useEffect(() => {
     setNoAgent(noAgent)
+    // 「我沒有 agent」 preselects the terminal on F3; the normal entry keeps the session's pick.
+    enterFlow(noAgent)
   }, [noAgent])
 
   // Back from GitHub: restore the switches, then drop them from the URL.
@@ -91,7 +94,9 @@ function StartPage() {
           {step === 'prompt' && (
             <PromptStep onBack={() => go('modules')} onDone={() => go('paste')} />
           )}
-          {step === 'paste' && <PasteStep onDecoded={() => go('data')} />}
+          {step === 'paste' && (
+            <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />
+          )}
           {step === 'data' && <DataStep />}
         </m.div>
       </AnimatePresence>
