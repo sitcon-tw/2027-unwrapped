@@ -78,9 +78,9 @@ uniform float uVortex;     // integrated swirl phase (radians)
 uniform vec2 uNoise;
 uniform vec4 uNeb[6];      // x, y, radius, intensity
 uniform vec3 uNebCol[6];
-uniform vec4 uPlanet[8];   // x, y, radius, halftone (MAX_PLANETS slots)
-uniform vec3 uPlanetCol[8];
-uniform float uPlanetEmph[8]; // per planet: 1 = normal, FOCUS_DIM = out of focus
+uniform vec4 uPlanet[10];   // x, y, radius, halftone (MAX_PLANETS slots)
+uniform vec3 uPlanetCol[10];
+uniform float uPlanetEmph[10]; // per planet: 1 = normal, FOCUS_DIM = out of focus
 uniform int uPlanetCount;  // slots in use: the loop stops there, so cost tracks real planets
 uniform vec3 uBH;          // x, y, radius
 uniform vec4 uOrbit;       // centre.xy, base radius, count
@@ -129,7 +129,7 @@ void main() {
     c += mix(uSecondary, CREAM, clamp(neb * 0.5, 0.0, 0.6)) * g;
   }
 
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 10; i++) {
     if (i >= uPlanetCount) break;
     vec4 p = uPlanet[i];
     if (p.z <= 0.0) continue;

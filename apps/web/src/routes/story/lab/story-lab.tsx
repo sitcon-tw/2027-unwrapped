@@ -9,17 +9,21 @@
  * - `reduced=1`        force reduced motion
  * - `commits=<n>`      override 1.2's commit count (layout checks)
  * - `languages=<n>`    pad 1.3 with extra small languages up to n (layout checks)
+ * - `place=<CODE>`     set 1.8's place (headline wrapping checks)
+ * - `headlines=1`      the eight place names through Headline at text-5xl, stage width
  *
  * `window.__storyLab.sharePng(id, size)` renders a story's shareFrame() with
  * the lab template and resolves to a PNG data URL.
  */
-import type { StoryDefinition, StoryServices, ViewModel } from '@unwrapped/model'
+import type { PlaceCode, StoryDefinition, StoryServices, ViewModel } from '@unwrapped/model'
 import { motionValue } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useReducedMotion, useReducedMotionControl } from '@/app'
 import { renderCard } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
+import { placeName } from '@/stories/act1/08-place/model'
+import { Headline, lineLengths } from '@/stories/common'
 import { stories as registry } from '@/stories/registry'
 import { type StoryUniverse, StoryUniverseProvider } from '@/stories/universe-context'
 import { useUniverse } from '@/universe/host'
@@ -43,6 +47,8 @@ declare global {
       vm: ViewModel
       available: Record<string, boolean>
       sharePng(id: string, size: '9x16' | '4x5'): Promise<string>
+      /** Grapheme count per rendered line of every element matching `selector`. */
+      lines(selector: string): number[][]
     }
   }
 }
@@ -123,7 +129,11 @@ const LAB_LANGUAGES = ['Lua', 'Ruby', 'Kotlin', 'Swift', 'Haskell', 'Elixir', 'Z
 /** Lab-only overrides for layout checks; the fixture data is otherwise untouched. */
 export function withOverrides(
   vm: ViewModel,
-  { commits, languages }: { commits: string | null; languages: string | null },
+  {
+    commits,
+    languages,
+    place,
+  }: { commits: string | null; languages: string | null; place?: string | null },
 ): ViewModel {
   let next = vm
   const y = next['year-in-answers']
@@ -153,7 +163,48 @@ export function withOverrides(
       },
     }
   }
+  if (place && PLACE_CODES.includes(place as PlaceCode)) {
+    next = {
+      ...next,
+      'coding-place': {
+        ok: true,
+        value: {
+          code: place as PlaceCode,
+          strength: 900,
+          evidence: null,
+        },
+      },
+    }
+  }
   return next
+}
+
+export const PLACE_CODES: readonly PlaceCode[] = [
+  'FAST_FOOD_3AM',
+  'DORM_BUNK',
+  'HACKATHON_FLOOR',
+  'LAST_METRO',
+  'CAFE',
+  'LECTURE_BACKROW',
+  'AIRPORT_GATE',
+  'LIBRARY_WINDOW',
+]
+
+/** The eight place names through Headline, each in a stage-width box. */
+function HeadlineGallery() {
+  return (
+    <main
+      data-route="story"
+      data-headlines
+      className="fixed inset-0 flex flex-col gap-6 overflow-auto px-8 pt-safe-8 pb-safe-8"
+    >
+      {PLACE_CODES.map((code) => (
+        <Headline key={code} size="text-5xl" className="font-black text-celestial">
+          {placeName({ code, strength: 900, evidence: null })}
+        </Headline>
+      ))}
+    </main>
+  )
 }
 
 export function StoryLab() {
@@ -172,6 +223,7 @@ export function StoryLab() {
         ? withOverrides(fixtureViewModel(role), {
             commits: query.get('commits'),
             languages: query.get('languages'),
+            place: query.get('place'),
           })
         : null,
     [role, query],
@@ -184,6 +236,7 @@ export function StoryLab() {
     window.__storyLab = {
       vm,
       available: Object.fromEntries(registry.map((s) => [s.id, s.available(vm)])),
+      lines: (selector) => Array.from(document.querySelectorAll(selector), (el) => lineLengths(el)),
       async sharePng(id, size) {
         const story = registry.find((s) => s.id === id)
         if (!story?.shareFrame) throw new Error(`no share frame for ${id}`)
@@ -200,6 +253,7 @@ export function StoryLab() {
   }, [vm])
 
   if (!vm) return null
+  if (query.get('headlines') === '1') return <HeadlineGallery />
   const frozen = only && freeze !== null ? registry.find((s) => s.id === only) : undefined
   if (frozen) return <FrozenStory story={frozen} vm={vm} at={Number(freeze)} />
   if (ended) return <main data-route="story" data-ended />

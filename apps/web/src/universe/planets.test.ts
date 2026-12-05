@@ -12,20 +12,20 @@ const planet = (x: number, radius: number) => ({
 })
 
 describe('planet slots', () => {
-  it('has eight slots, and the field shader arrays match', () => {
-    expect(MAX_PLANETS).toBe(8)
+  it('has ten slots (1.3 planets, 1.7 stars), and the field shader arrays match', () => {
+    expect(MAX_PLANETS).toBe(10)
     expect(FIELD_FS).toContain(`uPlanet[${MAX_PLANETS}]`)
     expect(FIELD_FS).toContain(`uPlanetCol[${MAX_PLANETS}]`)
     expect(FIELD_FS).toContain(`uPlanetEmph[${MAX_PLANETS}]`)
     expect(FIELD_FS).toContain(`i < ${MAX_PLANETS}`)
   })
 
-  it('draws all eight planets a scene gives', () => {
+  it('draws all ten bodies a scene gives', () => {
     const s = resolveScene({
       ...PRESETS.A,
-      planets: Array.from({ length: 8 }, (_, i) => planet(i * 0.2, 0.1)),
+      planets: Array.from({ length: 10 }, (_, i) => planet(i * 0.2, 0.1)),
     })
-    expect(s.planets.filter((p) => p.radius > 0)).toHaveLength(8)
+    expect(s.planets.filter((p) => p.radius > 0)).toHaveLength(10)
   })
 
   it('stops the shader loop after the last planet (cost tracks real planets)', () => {

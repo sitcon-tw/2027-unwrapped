@@ -6,11 +6,11 @@ A, B, C, Leak, the group card and the story share frame, in 9:16 (1080×1920) an
 
 The user's own text is fitted by `fit.ts`: the size steps down 2 px at a time until the text wraps into the lines its box allows, measured with the same font, `wrapText` and letter-spacing measurer the compositor draws with. An ellipsis appears only for text beyond its contract, which should not happen.
 
-| Text | Contract | Sizes (9:16) | Sizes (4:5) | Lines |
-| --- | --- | --- | --- | --- |
-| C question (own / quiz) | ≤ 80 graphemes | 60 → **30** | 60 → **28** | as many as the box holds (≤ 8) |
-| C verdict | ≤ 40 graphemes | 54 → **30** | 54 → **28** | as many as the box holds (≤ 8) |
-| A celebrity name | table names ≤ 9 graphemes | 96 → **56** | 84 → **50** | ≤ 2 |
+| Text                    | Contract                  | Sizes (9:16) | Sizes (4:5) | Lines                          |
+| ----------------------- | ------------------------- | ------------ | ----------- | ------------------------------ |
+| C question (own / quiz) | ≤ 80 graphemes            | 60 → **30**  | 60 → **28** | as many as the box holds (≤ 8) |
+| C verdict               | ≤ 40 graphemes            | 54 → **30**  | 54 → **28** | as many as the box holds (≤ 8) |
+| A celebrity name        | table names ≤ 9 graphemes | 96 → **56**  | 84 → **50** | ≤ 2                            |
 
 Bold numbers are the minimum readable sizes, in card px. On a phone at 375 px wide, 30 card px is about 10 CSS px, the smallest that still reads at arm's length in an IG story.
 

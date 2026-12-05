@@ -50,6 +50,51 @@ test('/story deep-links with ?fixture= into the player at P0', async ({ page }) 
   await expect(page.locator('canvas[data-universe]')).toHaveCount(1)
 })
 
+const PLACES = [
+  'FAST_FOOD_3AM',
+  'DORM_BUNK',
+  'HACKATHON_FLOOR',
+  'LAST_METRO',
+  'CAFE',
+  'LECTURE_BACKROW',
+  'AIRPORT_GATE',
+  'LIBRARY_WINDOW',
+] as const
+
+test('the eight place names never end on a one-character line at 375 px', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 375, height: 812 })
+  const report: Record<string, number[]> = {}
+  for (const place of PLACES) {
+    await page.goto(`/story?fixture=full&story=coding-place&freeze=0.9&place=${place}`)
+    await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+    // The place name: the first paragraph of Z3 (storyboard 1.8).
+    const [lines] = await page.evaluate(() =>
+      window.__storyLab!.lines('[data-zone="z3"] p:first-of-type'),
+    )
+    report[place] = lines ?? []
+    expect(lines?.length ?? 0, place).toBeGreaterThan(0)
+    expect(lines!.at(-1), `${place}: ${JSON.stringify(lines)}`).toBeGreaterThan(1)
+  }
+  // Through Headline, one size larger (text-5xl): balanced, stepped down if needed.
+  await page.goto('/story?fixture=full&headlines=1')
+  await expect(page.locator('[data-headline]')).toHaveCount(8)
+  await page.waitForTimeout(300)
+  const gallery = await page.evaluate(() => window.__storyLab!.lines('[data-headline]'))
+  gallery.forEach((lines, i) => {
+    report[`headline-${PLACES[i]}`] = lines
+    expect(lines.at(-1), `${PLACES[i]}: ${JSON.stringify(lines)}`).toBeGreaterThan(2)
+  })
+  if (enabled) {
+    mkdirSync(join(out, 'layout'), { recursive: true })
+    writeFileSync(
+      join(out, 'layout', 'place-lines-375.json'),
+      `${JSON.stringify(report, null, 2)}\n`,
+    )
+    await page.screenshot({ path: join(out, 'layout', 'headlines-375.png') })
+  }
+})
+
 /** F5 → P0 on the app's one canvas: same node before and after (a remount would cut). */
 async function handOff(page: Page) {
   await mockWorld(page)

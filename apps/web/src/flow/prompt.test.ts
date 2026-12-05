@@ -40,7 +40,9 @@ describe('prompt', () => {
   })
 
   it('omits --emails without git, and without any address', () => {
-    expect(collectCommand({ ...base, modules: { ...ALL_ON, git: false } })).not.toContain('--emails')
+    expect(collectCommand({ ...base, modules: { ...ALL_ON, git: false } })).not.toContain(
+      '--emails',
+    )
     expect(collectCommand({ ...base, emails: [' '] })).not.toContain('--emails')
   })
 
@@ -54,7 +56,9 @@ describe('prompt', () => {
   it('gives people without an agent one terminal line', () => {
     const lines = buildPromptLines({ ...base, noAgent: true, modules: initialSelection(true) })
     expect(lines).toHaveLength(1)
-    expect(lines[0]).toMatch(/^npx .* collect --modules git,agent,shell,leaks .*&& npx .* finalize$/)
+    expect(lines[0]).toMatch(
+      /^npx .* collect --modules git,agent,shell,leaks .*&& npx .* finalize$/,
+    )
     expect(buildPrompt({ ...base, noAgent: true })).not.toContain('\n')
   })
 
@@ -69,7 +73,16 @@ describe('prompt', () => {
   })
 
   it('needs at least one local module', () => {
-    expect(hasLocalModules({ ...ALL_ON, git: false, agent: false, shell: false, semantic: false, leaks: false })).toBe(false)
+    expect(
+      hasLocalModules({
+        ...ALL_ON,
+        git: false,
+        agent: false,
+        shell: false,
+        semantic: false,
+        leaks: false,
+      }),
+    ).toBe(false)
     expect(hasLocalModules(ALL_ON)).toBe(true)
   })
 })

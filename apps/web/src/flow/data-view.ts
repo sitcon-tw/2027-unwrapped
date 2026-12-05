@@ -178,7 +178,10 @@ function gitGroup(p: Payload): DataGroup | null {
           value: pct(share),
         })),
       },
-      { label: 'fieldHourHistogram', value: { kind: 'histogram', counts: hourTotals(g[GitKey.hourWeek]) } },
+      {
+        label: 'fieldHourHistogram',
+        value: { kind: 'histogram', counts: hourTotals(g[GitKey.hourWeek]) },
+      },
       { label: 'fieldRepos', value: number(g[GitKey.repos][GitReposKey.active]) },
     ],
   }
@@ -206,7 +209,10 @@ function agentGroup(p: Payload): DataGroup | null {
         label: 'fieldTools',
         value: list(a[AgentKey.tools], ([id, n]) => ({ name: toolLabel(id), value: num(n) })),
       },
-      { label: 'fieldHourHistogram', value: { kind: 'histogram', counts: hourTotals(a[AgentKey.hourWeek]) } },
+      {
+        label: 'fieldHourHistogram',
+        value: { kind: 'histogram', counts: hourTotals(a[AgentKey.hourWeek]) },
+      },
     ],
   }
 }

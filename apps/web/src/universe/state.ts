@@ -5,7 +5,7 @@ import { rgbOf, type Rgb } from './colors'
 /** Fixed slot counts; they size the shader uniform arrays. */
 export const MAX_NEBULAE = 6
 /** Planet slots; the field shader's arrays are sized to match (shaders.ts). */
-export const MAX_PLANETS = 8
+export const MAX_PLANETS = 10
 export const MAX_ORBITS = 6
 
 export interface NebulaState {

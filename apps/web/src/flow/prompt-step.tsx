@@ -89,12 +89,12 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
         >
           {nonce !== null &&
             lines.map((line, i) => (
-            <Enter key={`${i}:${line}`} at={160 + i * 50}>
-              <p className="text-sm break-all whitespace-pre-wrap text-cream tabular-nums">
-                {line}
-              </p>
-            </Enter>
-          ))}
+              <Enter key={`${i}:${line}`} at={160 + i * 50}>
+                <p className="text-sm break-all whitespace-pre-wrap text-cream tabular-nums">
+                  {line}
+                </p>
+              </Enter>
+            ))}
         </div>
         <Enter at={400} className="absolute top-2 right-2">
           <Button variant="secondary" onClick={() => void copy()} data-copy>

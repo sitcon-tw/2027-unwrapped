@@ -71,7 +71,10 @@ function StartPage() {
   if (step === 'prompt' && !hasLocalModules(modules)) step = 'modules'
 
   const go = (next: StartStep) =>
-    void navigate({ to: '/start', search: { ...(noAgent ? { mode: 'no-agent' } : {}), step: next } })
+    void navigate({
+      to: '/start',
+      search: { ...(noAgent ? { mode: 'no-agent' } : {}), step: next },
+    })
 
   return (
     <FlowFrame route="start">
@@ -85,7 +88,9 @@ function StartPage() {
               }}
             />
           )}
-          {step === 'prompt' && <PromptStep onBack={() => go('modules')} onDone={() => go('paste')} />}
+          {step === 'prompt' && (
+            <PromptStep onBack={() => go('modules')} onDone={() => go('paste')} />
+          )}
           {step === 'paste' && <PasteStep onDecoded={() => go('data')} />}
           {step === 'data' && <DataStep />}
         </m.div>
