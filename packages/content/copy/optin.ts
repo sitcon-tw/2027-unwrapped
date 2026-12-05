@@ -49,6 +49,7 @@ export const optinCopy = defineCopy({
   groupShareCode: { text: '分享代碼', max: 4 },
   groupProgress: { text: '{count} / 10', max: 12 },
   groupNotFound: { text: '找不到這個代碼', max: 7 },
+  groupFailed: { text: '沒有成功，再試一次', max: 9 },
 
   // /me 我的上傳
   meTitle: { text: '我的上傳', max: 4 },
