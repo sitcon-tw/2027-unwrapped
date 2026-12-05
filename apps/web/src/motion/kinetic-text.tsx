@@ -17,29 +17,94 @@ export interface KineticUnit {
 const graphemes = new Intl.Segmenter('zh-Hant-TW', { granularity: 'grapheme' })
 const words = new Intl.Segmenter('zh-Hant-TW', { granularity: 'word' })
 
-function segment(text: string, segmenter: Intl.Segmenter): string[] {
+/** Scripts set one character at a time: a line may break between any two of them. */
+const SOLO =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}\p{Extended_Pictographic}\u3000-\u303f\uff00-\uffef]/u
+/** Never at the start of a line (kinsoku): closing punctuation and marks. */
+const NO_LINE_START = /^[、。，．：；！？）」』】〕〉》〗〙〛’”…‥・ー々ゝゞ,.:;!?)\]}%]+$/u
+/** Never at the end of a line: opening brackets and quotes. */
+const NO_LINE_END = /^[（「『【〔〈《〖〘〚‘“([{]+$/u
+const SPACE = /^\s+$/
+
+function segments(text: string, segmenter: Intl.Segmenter): string[] {
+  return Array.from(segmenter.segment(text), (s) => s.segment)
+}
+
+/**
+ * Grapheme units: each CJK character (and emoji) on its own, but a run of
+ * Latin letters, digits or code characters stays one unit, so a word is never
+ * split across lines.
+ */
+function graphemeUnits(text: string): string[] {
   const out: string[] = []
-  for (const { segment: s } of segmenter.segment(text)) {
-    // Keep whitespace with the unit before it so it never animates alone.
-    if (/^\s+$/.test(s) && out.length > 0) out[out.length - 1] += s
-    else out.push(s)
+  let run = ''
+  for (const g of segments(text, graphemes)) {
+    if (SPACE.test(g) || SOLO.test(g)) {
+      if (run) out.push(run)
+      run = ''
+      out.push(g)
+    } else run += g
+  }
+  if (run) out.push(run)
+  return out
+}
+
+/**
+ * Units are inline-blocks, so the browser may break a line between any two of
+ * them. Glue what must stay together: whitespace and closing punctuation go
+ * with the unit before, opening brackets with the unit after.
+ */
+function glue(units: readonly string[]): string[] {
+  const out: string[] = []
+  let open = ''
+  for (const u of units) {
+    if (out.length > 0 && !open && (SPACE.test(u) || NO_LINE_START.test(u))) {
+      out[out.length - 1] += u
+    } else if (NO_LINE_END.test(u)) {
+      open += u
+    } else {
+      out.push(open + u)
+      open = ''
+    }
+  }
+  if (open) {
+    if (out.length > 0) out[out.length - 1] += open
+    else out.push(open)
   }
   return out
 }
 
 /**
- * Split text into animation units. Lines come from `\n`. In grapheme mode a
- * line whose grapheme stagger would exceed `stagger.graphemeLineMax` falls
- * back to words (motion-grammar §5); CJK is split with Intl.Segmenter.
+ * Split text into animation units. Lines come from `\n`. Grapheme mode
+ * animates CJK one character at a time and a Latin word (or number, or code
+ * token) as one unit; lines break only between units, so never inside a word
+ * and never before closing punctuation. A line whose stagger would exceed
+ * `stagger.graphemeLineMax` falls back to words (motion-grammar §5; CJK split
+ * with Intl.Segmenter).
  */
 export function splitKinetic(text: string, granularity: KineticGranularity): KineticUnit[] {
   const lines = text.split('\n')
   if (granularity === 'line') return lines.map((t, line) => ({ text: t, line }))
   return lines.flatMap((t, line) => {
-    const g = segment(t, graphemes)
-    const units = g.length * stagger.grapheme > stagger.graphemeLineMax ? segment(t, words) : g
+    let units = glue(graphemeUnits(t))
+    if (units.length * stagger.grapheme > stagger.graphemeLineMax) {
+      units = glue(mergeLatin(segments(t, words)))
+    }
     return units.map((u) => ({ text: u, line }))
   })
+}
+
+/** Word segments with adjacent non-CJK, non-space pieces joined (e.g. `v1.2`, `don't`). */
+function mergeLatin(parts: readonly string[]): string[] {
+  const out: string[] = []
+  let prevLatin = false
+  for (const p of parts) {
+    const latin = !SPACE.test(p) && !SOLO.test(p) && !NO_LINE_START.test(p) && !NO_LINE_END.test(p)
+    if (latin && prevLatin && out.length > 0) out[out.length - 1] += p
+    else out.push(p)
+    prevLatin = latin
+  }
+  return out
 }
 
 export interface KineticTextProps {
