@@ -19,6 +19,9 @@ const c = flowCopy
 
 const stepIs = (page: Page, step: string) =>
   expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
+/** The lit dot of this step's indicator (the step before may still be leaving). */
+const currentStep = (page: Page, step: string) =>
+  page.locator(`[data-step="${step}"] [data-flow-steps="compact"] [aria-current="step"]`)
 const loginField = (page: Page) => page.locator('[data-github-login]')
 const promptText = (page: Page) => page.locator('[data-prompt]').first()
 const optionsToggle = (page: Page) => page.locator('[data-options-toggle]')
@@ -51,9 +54,7 @@ test('home → username → confirm → prompt → copy → options → paste', 
 
   // F2: one question, one field.
   await stepIs(page, 'github')
-  await expect(page.locator('[data-flow-steps="compact"] [aria-current="step"]')).toContainText(
-    c.step1.text,
-  )
+  await expect(currentStep(page, 'github')).toContainText(c.step1.text)
   const field = loginField(page)
   await expect(field).toHaveAccessibleName(c.githubTitle.text)
   await expect(field).toHaveAttribute('autocapitalize', 'none')
@@ -95,9 +96,7 @@ test('home → username → confirm → prompt → copy → options → paste', 
 
   // F3: the prompt is ready at once, before any pick.
   await stepIs(page, 'prompt')
-  await expect(page.locator('[data-flow-steps="compact"] [aria-current="step"]')).toContainText(
-    c.step2.text,
-  )
+  await expect(currentStep(page, 'prompt')).toContainText(c.step2.text)
   await expect(page.locator('[data-agent-picker] [aria-checked="true"]')).toHaveCount(0)
   await expect(page.locator('[data-agent-steps="none"]')).toBeVisible()
   await expect(page.getByText(c.hintOther.text)).toBeVisible()
