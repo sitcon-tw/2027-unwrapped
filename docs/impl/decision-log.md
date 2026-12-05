@@ -175,3 +175,11 @@
 - **首頁 bundle**：387KB gzip，超出 180KB 的預算，原因是所有路由都 eager import。改成 lazy 路由元件；資料頁（F5）預先載入 /story，第三幕預先載入 /cards，轉場不會卡在網路上。
 - **首頁 bundle 降到 183.3kB gzip（約 179KiB）**：route 層級的 lazy 拆分，加上 sideEffects 設定。sideEffects 有風險，必須在 production build 上跑完整 e2e 驗證；另加一條 >180KiB 就失敗的測試。
 - **Lighthouse 不加入 repo 依賴**：本機用 Playwright 搭配 CDP 量測，CI 用 GitHub Action 跑。
+- **D3 安全與隱私總審**：沒有新的 High；T1 的 High 與 Medium 都已修正並有回歸測試。新的 4 個 Medium 分派如下：
+  - **D3-1**（我自己的 bug：events 的 DB CHECK 沒跟著擴充）→ 我修了，加上 migration 與測試。
+  - **D3-2**：每個來源的待審上限（每日加鹽的 HMAC，只留在待審列上），加上依來源一鍵拒收。
+  - **D3-3**（coordinator 決定）：指令名稱只收字典內的。隱私承諾「只輸出數字與代碼」優先於顯示自訂工具名稱。
+  - **D3-4**：SSE 加上全域與每個來源的連線上限，以及存活時間上限。
+  - **其他修正**：檢查前先做 NFKC 正規化，並去掉不可見字元；`/v1/events` 的 card 改成白名單，並檢查 Origin；萬用字元 pattern 只接受自有網域（allowlist）；社群卡的小群組做 k-匿名；purge 之後寫入一律回 410；initial load 不帶 referrer；隱私文案和實作對齊。
+  - **接受為 info**：卡片只能用刪除連結刪除、OAuth 往返期間用 sessionStorage、雙胞胎可被探測。
+  - **建議使用者**：改用獨立子網域（unwrapped.sitcon.org），可以從根本消除同源風險。
