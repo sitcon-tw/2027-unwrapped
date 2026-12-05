@@ -55,11 +55,6 @@ export interface CollectContext {
    * repo discovery. Kept in memory only.
    */
   agentCwds: Set<string>
-  /**
-   * Account and host names for the shell identity filter. Defaults: $USER, $LOGNAME,
-   * os.userInfo(), $HOSTNAME and os.hostname(). Tests pass fixed values.
-   */
-  identity?: { users: readonly string[]; hosts: readonly string[] }
   /** In-memory hand-off between modules (B5 reads `humanMessages`, `repoNames`). Never serialized into the payload. */
   shared: SharedData
 }

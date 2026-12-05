@@ -260,6 +260,7 @@ pub async fn find_match(db: &PgPool, id: &str) -> Result<TwinMatch, ApiError> {
         (status = 201, description = "Joined. `delete_token` is returned only here.", body = TwinJoined, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed (age gate, vector length, city).", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -269,6 +270,7 @@ async fn join(
     body: Result<ApiJson<TwinJoin>, ApiError>,
 ) -> Result<(StatusCode, Json<TwinJoined>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "twins")?;
     let ApiJson(req) = body?;
     validate(&req)?;
 

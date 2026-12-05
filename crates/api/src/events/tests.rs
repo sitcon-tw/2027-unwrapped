@@ -10,7 +10,7 @@ async fn events_increment_one_anonymous_counter(pool: PgPool) {
     for body in [
         json!({ "name": "share_click", "card": "c" }),
         json!({ "name": "share_click", "card": "c" }),
-        json!({ "name": "share_click", "card": "story-12" }),
+        json!({ "name": "share_click", "card": "story-three-whys" }),
         json!({ "name": "card_download", "card": "c" }),
         json!({ "name": "card_download" }),
     ] {
@@ -62,7 +62,7 @@ async fn events_increment_one_anonymous_counter(pool: PgPool) {
             { "day": today, "name": "card_download", "card": "", "count": 1 },
             { "day": today, "name": "card_download", "card": "c", "count": 1 },
             { "day": today, "name": "share_click", "card": "c", "count": 2 },
-            { "day": today, "name": "share_click", "card": "story-12", "count": 1 },
+            { "day": today, "name": "share_click", "card": "story-three-whys", "count": 1 },
         ]})
     );
 }
@@ -234,4 +234,153 @@ async fn every_contract_event_name_is_stored(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(rows, 6);
+}
+
+// ---------------------------------------------------------------------------------------------
+// D3-7: event abuse
+
+#[test]
+fn d3_7_story_ids_match_the_model_package() {
+    let ts = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packages/model/src/types.ts"
+    ))
+    .unwrap();
+    let start = ts
+        .find("export const STORY_IDS = [")
+        .expect("STORY_IDS in types.ts");
+    let block = &ts[start..start + ts[start..].find("] as const").unwrap()];
+    let ids: Vec<&str> = block
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('\''))
+        .map(|l| l.trim_end_matches(',').trim_matches('\''))
+        .collect();
+    assert_eq!(ids, STORY_IDS);
+}
+
+#[test]
+fn d3_7_only_known_cards() {
+    for ok in [
+        "a",
+        "b",
+        "c",
+        "leak",
+        "group",
+        "readme",
+        "direct",
+        "cfp",
+        "tickets",
+        "card-a",
+        "card-readme",
+        "card-group",
+        "story-credits",
+        "story-year-in-answers",
+    ] {
+        assert!(is_card(ok), "{ok}");
+    }
+    for bad in [
+        "victim-1-5155",
+        "story-12",
+        "story-",
+        "card-",
+        "card-x",
+        "d",
+        "other",
+        "README",
+        "",
+    ] {
+        assert!(!is_card(bad), "{bad}");
+    }
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_7_per_recipient_cards_and_foreign_origins_are_refused(pool: PgPool) {
+    use axum::body::Body;
+    let app = router(&pool, config(None));
+    let post = |origin: Option<&str>, body: &str| {
+        let mut b = axum::http::Request::post("/v1/events")
+            .header("content-type", "text/plain;charset=UTF-8");
+        if let Some(o) = origin {
+            b = b.header("origin", o);
+        }
+        let mut req = b.body(Body::from(body.to_owned())).unwrap();
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+                [198, 51, 100, 20],
+                1,
+            ))));
+        crate::twins::test_support::send(&app, req)
+    };
+    // E2: a cross-site simple request from an arbitrary origin.
+    let r = post(
+        Some("https://evil.example"),
+        r#"{"name":"share_click","card":"c"}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    assert_eq!(r.slug(), "forbidden");
+    let r = post(Some("null"), r#"{"name":"share_click","card":"c"}"#).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "opaque origin");
+    let r = post(
+        Some("http://localhost:5173"),
+        r#"{"name":"share_click","card":"c"}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "the app's own origin");
+    let r = post(None, r#"{"name":"share_click","card":"c"}"#).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "no Origin header");
+    // E3: per-recipient card ids.
+    for i in 1..=5 {
+        let r = post(
+            None,
+            &format!(r#"{{"name":"landing","card":"victim-{i}-5155"}}"#),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST);
+        assert_eq!(r.json["errors"][0]["pointer"], "/card");
+    }
+    let cards: Vec<String> = sqlx::query_scalar("select card from event_counts")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(cards, ["c"], "only the allowed events were counted");
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_7_distinct_rows_per_day_are_capped(pool: PgPool) {
+    let mut c = config(None);
+    c.events_max_rows_per_day = 3;
+    let app = router(&pool, c);
+    for card in ["a", "b", "c", "leak", "group"] {
+        let r = call(
+            &app,
+            "POST",
+            "/v1/events",
+            None,
+            Some(&json!({ "name": "share_click", "card": card })),
+        )
+        .await;
+        assert_eq!(
+            r.status,
+            StatusCode::NO_CONTENT,
+            "dropped events still answer 204"
+        );
+    }
+    // Existing rows keep counting.
+    call(
+        &app,
+        "POST",
+        "/v1/events",
+        None,
+        Some(&json!({ "name": "share_click", "card": "a" })),
+    )
+    .await;
+    let rows: Vec<(String, i64)> =
+        sqlx::query_as("select card, count from event_counts order by card")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(rows, [("a".into(), 2), ("b".into(), 1), ("c".into(), 1)]);
+    assert_eq!(crate::config::DEFAULT_EVENTS_MAX_ROWS_PER_DAY, 2000);
 }

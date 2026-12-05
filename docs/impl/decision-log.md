@@ -161,7 +161,7 @@
   - 接受它的 5 個決定，包括 Q13 只在沒有 payload 時寫入 `selections.question`、Q13 不放返回鍵。
   - 補強：題目改用 Headline 平衡斷行；選項卡要有不透明的底，對比度 ≥4.5:1。
 - **G3 校準（coordinator 決定：暫緩套用）**：真實樣本只有本機 1 份，patch 是由合成資料推出來的，拿來校準等於重複自己的假設。暫定常數維持不變，等真人試玩之後再套用。
-  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均 909 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
+  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均約 900 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
   - **待使用者決定**：試玩字串交給誰、保存多久；collector 的版本號。發佈 npm 的 `next` tag 屬於對外動作，等使用者確認。
 - **問卷（C5）合併**：標題用 Headline，選項卡有不透明底，對比度最差也有 12:1；整個 repo 的測試都通過。
   - 共用 Headline 的修正，交給 C5 的 worker：
@@ -202,3 +202,15 @@
 - **npm 發佈**：GitHub CI 是主要的發佈方式。推 `collector-v*` tag 就自動發佈：npm trusted publishing（OIDC），prerelease 發到 `next`、stable 發到 `latest`。
 - **API 部署**：SITCON 自己的 VPS，用 Docker compose 跑 api、Postgres 與 Caddy（TLS），並設定備份；GitHub Actions 透過 SSH 部署，需要手動核准。
 - **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
+- **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
+- **D3-3 修正合併**：shell 指令只收字典內的 id，打錯字也只在字典之間比對；canary 與 fuzz 測試會擋住任何文字。契約（CDDL、validate）也同步收緊成只接受字典 id，作為縱深防禦。
+- **推送 main 被 GitHub push protection 擋下**：commit 5347535 的 `leaks/rules.ts` 裡有兩把 Stripe 官方文件的測試 key（`EXAMPLE_KEYS` 白名單，用來「不」把它們算成外洩）。不改寫歷史（會打斷所有進行中的 worker 分支），改由使用者在 GitHub 上把這兩筆標記為 used in tests 放行。後續：collector worker 把原始碼裡的字面值換成 SHA-256 摘要；D4 的 gitleaks job 對測試 fixture 與這兩筆歷史紀錄設白名單。
+
+## 2026-12-05 使用者實測回饋（筆電）→ U1a、U1b
+
+- **可讀性**（"REALLY, REALLY bad"）：問題出在系統而不是單一顏色。亮的 halftone 直接壓在文字與按鈕後面。U1a 用 DOM 驅動的 quiet mask（`data-legible`）讓宇宙在文字下自己變暗，不在上面加卡片：首頁的亮核心移到沒有字的地方，表單步驟改用安靜的背景，裝飾線不進入內容欄，另加 `ActionBar` 與 ghost 按鈕的 affordance。驗收用像素取樣量最差對比與紋理。
+- **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
+- 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
+- **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
+- **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。
+- **P1 合併**（f2be4e9）：每個 story 的分享鈕、`interactive {introMs, revealMs}`、`advanceNow`，以及 KineticText 不再拆開拉丁字。已確認的決定：`advanceNow` 是選用的；`shareNow` 可另帶 URL；長按存圖的面板用 portal 放在 player 外（因為 player 關掉了 iOS 的長按選單），storyboard 由 P2b 補上；揭曉長度在每個 story 的定義裡固定。檢查結果：typecheck、lint、web 405 個測試、model 148 個測試全過。P2b 已啟動（`ctx_e49c8b3f3412`，Sonnet high）。

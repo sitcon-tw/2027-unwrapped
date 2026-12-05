@@ -507,3 +507,29 @@ async fn create_rate_limit_fits_the_venue_nat(pool: PgPool) {
     let r = crate::twins::test_support::send(&app, send()).await;
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
 }
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_5_verdict_bypasses_are_refused(pool: PgPool) {
+    // evidence/D3/cards.txt C1: both were 201 and drawn on public images.
+    let app = router(&pool, config(None));
+    for (verdict, detail) in [
+        ("快來 ｅｖｉｌ．ｃｏｍ 領獎", "must not contain links"),
+        (
+            "what the fuck 這 agent",
+            "contains a word that is not allowed",
+        ),
+        ("寫信 me＠evil．com", "must not contain email addresses"),
+    ] {
+        let mut b = body();
+        b["verdict"] = json!(verdict);
+        let r = create(&app, None, &b).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{verdict}");
+        assert_eq!(r.json["errors"][0]["pointer"], "/verdict");
+        assert_eq!(r.json["errors"][0]["detail"], detail);
+    }
+    let stored: i64 = sqlx::query_scalar("select count(*) from cards")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}
