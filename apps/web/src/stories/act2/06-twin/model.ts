@@ -5,6 +5,7 @@ import citiesData from '@unwrapped/content/data/cities.json' with { type: 'json'
 import type { TwinState, UniverseTwinVM, ViewModel } from '@unwrapped/model'
 
 import { fill } from '@/stories/common'
+import { progressWindow } from '@/stories/engine/timeline'
 
 import { spoken } from '../common'
 
@@ -22,7 +23,22 @@ export const T26 = {
   lineDraw: 900,
   cityAfterLine: 120,
   giftAfterCity: 400,
+  /** Storyboard 2.6: B (waiting) shows for 5s, C (matched) for 7s, from the reveal's start. */
+  waitingMs: 5000,
+  matchedMs: 7000,
 } as const
+
+/**
+ * Interactive phase lengths (`StoryDefinition.interactive`). The lengths are static, so the
+ * reveal is C's 7s and B ends itself early at 5s (`advanceNow`, see `WAITING_END`).
+ */
+export const T26_TIMING = { revealMs: T26.matchedMs } as const
+
+/** The timeline spec this story plays on, for `progressWindow` outside the player. */
+export const T26_SPEC = { kind: 'interactive', ...T26_TIMING } as const
+
+/** Progress at which B (waiting) has had its 5s and the story moves on. */
+export const WAITING_END = progressWindow(T26_SPEC, T26.waitingMs, 0, 'reveal')[0]
 
 export const CITIES: readonly { code: string; name: string }[] = citiesData.cities.map((c) => ({
   code: c.code,
