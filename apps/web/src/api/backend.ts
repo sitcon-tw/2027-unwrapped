@@ -245,7 +245,12 @@ export async function refreshMeta(): Promise<void> {
     if (store.getState().backend.base !== base) return
     updateSlice('backend', {
       status: 'online',
-      features: { ...NO_FEATURES, ...meta.features },
+      features: {
+        ...NO_FEATURES,
+        ...meta.features,
+        // Until the generated client knows the flag: anything but a literal true is off.
+        githubLookup: (meta.features as Record<string, unknown>).githubLookup === true,
+      },
       githubClientId: meta.github_client_id ?? null,
     })
   } catch {
