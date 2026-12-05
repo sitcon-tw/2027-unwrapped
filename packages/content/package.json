@@ -40,7 +40,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=3",
     "export:server-copy": "UPDATE_SERVER_COPY=1 vitest run src/server-copy.test.ts"
   },
   "devDependencies": {

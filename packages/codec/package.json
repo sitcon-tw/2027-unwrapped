@@ -59,7 +59,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && vitest run -c vitest.browser.config.ts"
+    "test": "vitest run --maxWorkers=3 && vitest run --maxWorkers=1 -c vitest.browser.config.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
