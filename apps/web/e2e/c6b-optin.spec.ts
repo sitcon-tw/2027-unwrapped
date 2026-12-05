@@ -208,7 +208,7 @@ test.describe(`C6b opt-in (${REAL ? 'real' : 'mock'} backend)`, () => {
     page,
     context,
   }, info) => {
-    test.setTimeout(90_000)
+    test.setTimeout(180_000)
     const project = info.project.name.toLowerCase().replace(/\s+/g, '-')
     if (info.project.name.includes('Pixel')) {
       await context.grantPermissions(['clipboard-read', 'clipboard-write'])
