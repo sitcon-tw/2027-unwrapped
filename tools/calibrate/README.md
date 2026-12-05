@@ -4,10 +4,10 @@ D1 calibration. Reads a folder of SC42 strings (one volunteer per file), decodes
 production codec, and computes:
 
 - the four Agent-persona axes: proposed scale ends (lo/hi) for all eight raw inputs at their
-  p5/p95 (heavy-tailed inputs `agent 14.0` and `agent 14.1` in log10(1 + x) space), the clipped
-  share before and after, the data-only position (mbti.json `position` rule, no semantic mix)
-  under the proposed ends, and its median as the new threshold. A log mapping for the
-  heavy-tailed inputs needs a model change, which the report describes instead of patching;
+  p5/p95 (taken in log10(1 + x) space for inputs whose mbti.json `transform` is `log10p1`,
+  today `agent 14.0` and `agent 14.1`), the clipped share before and after, the data-only
+  position (mbti.json `position` rule with its transforms, no semantic mix) under the proposed
+  ends, and its median as the new threshold;
 - μ and σ (mean, sample SD, after `transform`) of the six coding-persona features;
 - the celebrity-match distribution with the production matcher (G2 mean-impute): top 10, top-1
   similarity spread, and a reweighting suggestion for any celebrity above 15% top-1;

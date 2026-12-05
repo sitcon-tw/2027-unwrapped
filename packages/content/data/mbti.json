@@ -14,24 +14,26 @@
       "scales": [
         {
           "raw": "agent 14.0",
-          "lo": 10,
-          "hi": 110,
+          "lo": 5,
+          "hi": 2000,
+          "transform": "log10p1",
           "weight": 0.6,
           "meaning": "每則人類訊息平均 grapheme 數"
         },
         {
           "raw": "agent 14.1",
-          "lo": 20,
-          "hi": 220,
+          "lo": 10,
+          "hi": 2000,
+          "transform": "log10p1",
           "weight": 0.4,
           "meaning": "每個 session 平均人類訊息數（十分之一為單位：20 = 2.0 則）"
         }
       ],
       "semantic": null,
       "threshold": {
-        "value": 500,
+        "value": 424,
         "provisional": true,
-        "derivation": "中點對應每則約 60 字、每個 session 約 12 則；取自 PLAN 第 1、3 題的題意（「五則以內」vs「二三十則」），等 D1 用試玩資料的中位數校準。"
+        "derivation": "門檻落在每則約 60 字、每個 session 約 12 則的位置（PLAN 第 1、3 題的題意：「五則以內」vs「二三十則」）。兩個輸入改用 log10(1 + x) 量尺後，這個點在 0.6 × 0.399 + 0.4 × 0.461 ≈ 424‰。量尺兩端（5..2000 字、1.0..200 則）與門檻都是暫定，等 D1 用試玩資料的中位數校準。"
       }
     },
     {
@@ -134,7 +136,8 @@
     }
   ],
   "position": {
-    "scale": "s = clamp((x − lo) / (hi − lo), 0, 1)",
+    "scale": "s = clamp((t(x) − t(lo)) / (t(hi) − t(lo)), 0, 1)；t 由 scale 的 transform 決定，沒寫就是 identity。",
+    "transform": "identity：t(x) = x。log10p1：t(x) = log10(1 + max(0, x))，給長尾的量（每則字數從「修 bug」到整份規格、每個 session 的訊息數），讓兩端都有解析度。",
     "positiveOnly": "所有 weight > 0 時：position = round(1000 × Σ weight × s / Σ weight)。",
     "signed": "有負 weight 時（PROCESS）：J = Σ_{w>0} w×s / Σ_{w>0} w，I = Σ_{w<0} |w|×s / Σ_{w<0} |w|，position = round(1000 × (0.5 + 0.5 × (J − I)))。",
     "semantic": "有 semantic 欄位時再與 agent 判讀依 weight 混合，四捨五入成整數千分比。",
