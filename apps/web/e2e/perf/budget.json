@@ -1,0 +1,16 @@
+{
+  "$comment": "D2 performance budget. Read by e2e/d2-perf.spec.ts and mirrored in apps/web/lighthouserc.json (D4 runs Lighthouse in CI). Sizes in bytes; times in ms.",
+  "homeInitialJsGzipBytes": 184320,
+  "lcpMs": 2500,
+  "tbtMs": 200,
+  "transitionLongTaskMs": 50,
+  "playbackMeanFrameMs": 18,
+  "playbackSeconds": 30,
+  "throttling": {
+    "$comment": "Lighthouse mobile (devtools throttling): slow 4G and a 4x CPU slowdown.",
+    "cpuSlowdown": 4,
+    "latencyMs": 562.5,
+    "downloadKbps": 1474.56,
+    "uploadKbps": 675
+  }
+}
