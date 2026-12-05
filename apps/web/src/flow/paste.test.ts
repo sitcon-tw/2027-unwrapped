@@ -61,7 +61,10 @@ describe('checkPaste', () => {
       ...fullPayload,
       [PayloadKey.semantic]: {
         ...semantic,
-        [SemanticKey.verdicts]: ['ghp_' + 'a'.repeat(30), ...semantic[SemanticKey.verdicts].slice(1)],
+        [SemanticKey.verdicts]: [
+          'ghp_' + 'a'.repeat(30),
+          ...semantic[SemanticKey.verdicts].slice(1),
+        ],
       },
     }
     const s = await encode(poisoned)
@@ -90,7 +93,9 @@ describe('error copy', () => {
 
 describe('readDroppedFile', () => {
   it('reads a dropped sc42.txt and refuses big files', async () => {
-    expect(await readDroppedFile(new File([GOLDEN.full + '\n'], 'sc42.txt'))).toBe(GOLDEN.full + '\n')
+    expect(await readDroppedFile(new File([GOLDEN.full + '\n'], 'sc42.txt'))).toBe(
+      GOLDEN.full + '\n',
+    )
     expect(await readDroppedFile(new File(['x'.repeat(70_000)], 'big.txt'))).toBeNull()
     expect(await readDroppedFile(undefined)).toBeNull()
   })

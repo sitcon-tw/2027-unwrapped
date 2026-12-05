@@ -64,6 +64,16 @@ function Buttons() {
           Disabled
         </Button>
       </div>
+      <LabCaption>accent · a screen's main action that is not a SITCON call to action</LabCaption>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="accent">Start</Button>
+        <Button variant="accent" size="lg">
+          Start
+        </Button>
+        <Button variant="accent" disabled>
+          Disabled
+        </Button>
+      </div>
       <LabCaption>secondary · ghost · icon</LabCaption>
       <div className="flex flex-wrap items-center gap-3">
         <Button>Secondary</Button>

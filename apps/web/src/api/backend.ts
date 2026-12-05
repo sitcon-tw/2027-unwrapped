@@ -39,6 +39,30 @@ export interface DeployConfig {
   allowedBackends: string[]
   /** Optional GTM container id; analytics stays off without it. */
   gtmId: string | null
+  /**
+   * Story 3.3 call-to-action targets on sitcon.org: the CFP until 2027-01-15, tickets after.
+   * Editable at deploy time in config.json (`cfpUrl`, `ticketsUrl`); https only, else the
+   * defaults below.
+   */
+  cfpUrl?: string
+  ticketsUrl?: string
+}
+
+/** Defaults for the CTA links when config.json does not set them (or is not loaded yet). */
+export const DEFAULT_CTA_URLS = {
+  cfpUrl: 'https://sitcon.org/2027/cfp/',
+  ticketsUrl: 'https://sitcon.org/2027/',
+} as const
+
+/** An https URL as given, or null. */
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null
+  } catch {
+    return null
+  }
 }
 
 function parseDeployConfig(raw: unknown, dev: boolean): DeployConfig | null {
@@ -51,7 +75,17 @@ function parseDeployConfig(raw: unknown, dev: boolean): DeployConfig | null {
     .map((v) => normalizeBackendUrl(v, dev))
     .filter((v): v is string => v !== null)
   const gtmId = typeof r.gtmId === 'string' && /^GTM-[A-Z0-9]{4,12}$/.test(r.gtmId) ? r.gtmId : null
-  return { apiBase, allowedBackends, gtmId }
+  const cfpUrl = httpsUrl(r.cfpUrl) ?? DEFAULT_CTA_URLS.cfpUrl
+  const ticketsUrl = httpsUrl(r.ticketsUrl) ?? DEFAULT_CTA_URLS.ticketsUrl
+  return { apiBase, allowedBackends, gtmId, cfpUrl, ticketsUrl }
+}
+
+/** Where a story 3.3 CTA points: config.json's value, else the default. */
+export function ctaUrl(kind: 'cfp' | 'tickets'): string {
+  const config = getDeployConfig()
+  return kind === 'cfp'
+    ? (config?.cfpUrl ?? DEFAULT_CTA_URLS.cfpUrl)
+    : (config?.ticketsUrl ?? DEFAULT_CTA_URLS.ticketsUrl)
 }
 
 /** Fetch `{BASE_URL}config.json`, editable on the static host without a rebuild. */

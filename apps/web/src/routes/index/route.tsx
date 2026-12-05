@@ -48,7 +48,7 @@ function HomePage() {
               </p>
             </Enter>
             <Enter at={600} className="grid">
-              <Button variant="primary" size="lg" onClick={() => start(false)}>
+              <Button variant="accent" size="lg" onClick={() => start(false)}>
                 {flowCopy.homeStart.text}
               </Button>
             </Enter>

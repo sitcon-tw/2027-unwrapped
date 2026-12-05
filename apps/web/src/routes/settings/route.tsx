@@ -142,7 +142,7 @@ function SettingsPage() {
           </DialogDescription>
           <DialogFooter>
             <DialogClose render={<Button variant="ghost" />}>{flowCopy.cancel.text}</DialogClose>
-            <Button variant="primary" onClick={() => void confirmBackend()}>
+            <Button variant="accent" onClick={() => void confirmBackend()}>
               {flowCopy.settingsConfirm.text}
             </Button>
           </DialogFooter>

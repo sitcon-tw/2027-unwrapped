@@ -120,6 +120,7 @@ interface PageProps {
   direction: Direction
   reducedMotion: boolean
   onInteractiveDone: () => void
+  hold: (on: boolean) => void
   onError: (key: string) => void
 }
 
@@ -133,6 +134,7 @@ function PageContent({
   direction,
   reducedMotion,
   onInteractiveDone,
+  hold,
   onError,
 }: PageProps) {
   const spec = useMemo(() => timelineOf(item), [item])
@@ -160,6 +162,7 @@ function PageContent({
             direction={direction}
             reducedMotion={reducedMotion}
             onInteractiveDone={onInteractiveDone}
+            hold={hold}
             services={services}
           />
         </StoryBoundary>
@@ -240,6 +243,8 @@ export function StoryPlayer({
     [dismissY, dismissScale, swipeX],
   )
 
+  /** Set once setReason exists (below); go() calls it on every switch. */
+  const releaseStoryHold = useRef<() => void>(() => {})
   const requestClose = useStoryHistory(onClose)
   const end = useCallback(() => (onEnd ? onEnd() : requestClose()), [onEnd, requestClose])
 
@@ -266,6 +271,8 @@ export function StoryPlayer({
         await p
       }
       if (token !== navToken.current) return
+      // A story's own hold never outlives it.
+      releaseStoryHold.current()
       setAnsweredKey(null)
       breathingKeyRef.current = null
       setBreathingKey(null)
@@ -311,6 +318,12 @@ export function StoryPlayer({
     },
     [clock],
   )
+
+  useEffect(() => {
+    releaseStoryHold.current = () => {
+      if (clock.has('story')) setReason('story', false)
+    }
+  }, [clock, setReason])
 
   useEffect(() => {
     itemsRef.current = items
@@ -432,6 +445,25 @@ export function StoryPlayer({
     [items, clock],
   )
   const noop = useCallback(() => {}, [])
+  // Story holds (StoryProps.hold): only the current item's call counts.
+  const holdCallbacks = useMemo(
+    () =>
+      new Map(
+        items.map(
+          (item) =>
+            [
+              item.key,
+              (on: boolean) => {
+                if (currentKey.current !== item.key) return
+                setReason('story', on)
+              },
+            ] as const,
+        ),
+      ),
+    [items, setReason],
+  )
+  // Never leak a held clock past the player.
+  useEffect(() => () => clock.resume('story'), [clock])
 
   const onStoryError = useCallback(
     (key: string) => {
@@ -566,6 +598,7 @@ export function StoryPlayer({
                 direction={direction}
                 reducedMotion={reducedMotion}
                 onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
+                hold={holdCallbacks.get(item.key) ?? noop}
                 onError={onStoryError}
               />
             </PresenceInert>
@@ -590,6 +623,7 @@ export function StoryPlayer({
               direction={1}
               reducedMotion={reducedMotion}
               onInteractiveDone={noop}
+              hold={noop}
               onError={markFailed}
             />
           </div>

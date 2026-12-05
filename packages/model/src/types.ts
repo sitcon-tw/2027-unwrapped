@@ -643,7 +643,7 @@ export type ViColor = 'navy' | 'cream' | 'orbit' | 'celestial' | 'lavender' | 's
 export type UniverseFocus =
   /** The galaxy as composed: camera.center is the look-at point, zoom 1 = default framing. */
   | { target: 'overview' }
-  /** Planet `index` (default 0) fills about a quarter of the short side; other planets dim to 40%. */
+  /** Planet `index` (default 0) fills about a quarter of the short side; other bodies dim to 60%. */
   | { target: 'planet'; index?: number }
   /** The black hole, its radius about a sixth of the short side. */
   | { target: 'blackHole' }
@@ -732,6 +732,13 @@ export interface StoryProps {
   reducedMotion: boolean
   /** Interactive stories call this when the user finished (advances the player). */
   onInteractiveDone(): void
+  /**
+   * Hold the player's clock (true) or let it run again (false), e.g. while an easter egg plays
+   * (story 3.4). Only the story on screen can hold; the player releases the hold when the story
+   * stops being active or the player unmounts. Other pause reasons (pause button, long press)
+   * are independent: the clock runs only when none is set. Absent outside the player.
+   */
+  hold?: (on: boolean) => void
   /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
   services: StoryServices
 }

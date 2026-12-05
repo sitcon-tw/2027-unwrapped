@@ -61,16 +61,32 @@ const MODELS = names(modelsDict.entries)
 const TOOLS = names(toolsDict.entries)
 const AGENTS = names(agentsDict.entries)
 
-type CodeSection = { entries: { id: number; code: string }[] }
-function codeOf(section: 'collab' | 'question' | 'leakType', id: number): string {
-  const s = codesDict[section] as CodeSection
-  return s.entries.find((e) => e.id === id)?.code ?? 'OTHER'
+/** The dictionaries' generic name for id 0. */
+const other = () => languagesDict.entries[0]?.name ?? 'Other'
+
+type CodeEntry = { id: number; code: string; label?: string }
+type LabelledSection = Exclude<keyof typeof codesDict, '$comment' | 'version' | 'axis'>
+
+/**
+ * Display name of a codes.json entry: its zh `label`. Raw codes (WHY, AWS) never reach the
+ * screen; they stay in the collapsed raw JSON. Unknown ids fall back to the section's id-0 entry
+ * ("其他"), else to the generic "Other" of the dictionaries.
+ */
+export function codeLabel(section: LabelledSection, id: number): string {
+  const entries = (codesDict[section] as { entries: CodeEntry[] }).entries
+  const hit = entries.find((e) => e.id === id) ?? entries.find((e) => e.id === 0)
+  return hit?.label ?? other()
+}
+
+function codeOf(section: 'collab', id: number): string | null {
+  const entries = (codesDict[section] as { entries: CodeEntry[] }).entries
+  return entries.find((e) => e.id === id)?.code ?? null
 }
 
 const ANGER_TEXT = new Map(
   angerCopy.reasons.map((r) => {
     const key = r.copyKey.replace(/^act2\./, '') as keyof typeof act2Copy
-    return [r.id, act2Copy[key]?.text ?? r.code]
+    return [r.id, act2Copy[key]?.text ?? codeLabel('anger', r.id)]
   }),
 )
 
@@ -84,20 +100,19 @@ const COLLAB_TEXT: Record<string, keyof typeof act2Copy> = {
   RUBBER_DUCK: 'collabRubberDuck',
 }
 
-const other = () => languagesDict.entries[0]?.name ?? 'Other'
-
 export const languageLabel = (id: number) => LANGUAGES.get(id) ?? other()
 export const commandLabel = (ref: number | string) =>
   typeof ref === 'string' ? ref : (COMMANDS.get(ref) ?? String(ref))
 export const modelLabel = (id: number) => MODELS.get(id) ?? other()
 export const toolLabel = (id: number) => TOOLS.get(id) ?? other()
-export const angerLabel = (id: number) => ANGER_TEXT.get(id) ?? 'OTHER'
+export const angerLabel = (id: number) => ANGER_TEXT.get(id) ?? codeLabel('anger', id)
 export function collabLabel(id: number): string {
-  const key = COLLAB_TEXT[codeOf('collab', id)]
-  return key ? act2Copy[key].text : codeOf('collab', id)
+  const code = codeOf('collab', id)
+  const key = code ? COLLAB_TEXT[code] : undefined
+  return key ? act2Copy[key].text : codeLabel('collab', id)
 }
-export const questionLabel = (id: number) => codeOf('question', id)
-export const leakTypeLabel = (id: number) => codeOf('leakType', id)
+export const questionLabel = (id: number) => codeLabel('question', id)
+export const leakTypeLabel = (id: number) => codeLabel('leakType', id)
 
 /** Name of the agent that ran the semantic step; null for 0 (ran in a terminal). */
 export function verdictAgentName(payload: Payload): string | null {
@@ -178,7 +193,10 @@ function gitGroup(p: Payload): DataGroup | null {
           value: pct(share),
         })),
       },
-      { label: 'fieldHourHistogram', value: { kind: 'histogram', counts: hourTotals(g[GitKey.hourWeek]) } },
+      {
+        label: 'fieldHourHistogram',
+        value: { kind: 'histogram', counts: hourTotals(g[GitKey.hourWeek]) },
+      },
       { label: 'fieldRepos', value: number(g[GitKey.repos][GitReposKey.active]) },
     ],
   }
@@ -206,7 +224,10 @@ function agentGroup(p: Payload): DataGroup | null {
         label: 'fieldTools',
         value: list(a[AgentKey.tools], ([id, n]) => ({ name: toolLabel(id), value: num(n) })),
       },
-      { label: 'fieldHourHistogram', value: { kind: 'histogram', counts: hourTotals(a[AgentKey.hourWeek]) } },
+      {
+        label: 'fieldHourHistogram',
+        value: { kind: 'histogram', counts: hourTotals(a[AgentKey.hourWeek]) },
+      },
     ],
   }
 }

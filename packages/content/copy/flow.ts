@@ -53,8 +53,9 @@ export const flowCopy = defineCopy({
   promptIntro: { text: '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。', max: 38 },
   promptRun: { text: '{step}. 執行：{command}', max: 22 },
   promptLabel: {
-    text: '{step}. 依照 ~/.sitcon-unwrapped/tasks/ 裡每個任務檔附的 rubric 判讀，把結果寫進 labels/。只輸出規定的分類代碼，不要引用原文，也不要放進任何密鑰或個資。',
-    max: 102,
+    // Word for word packages/collector/src/semantic/PROMPT.md (B5, authoritative); a web test guards it.
+    text: '{step}. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔，先讀檔案裡 rubric 指向的判讀規則，再照任務檔的 output 格式把結果寫進 ~/.sitcon-unwrapped/labels/<任務>.json。只輸出規定的代碼與 3 句評語，不要引用原文，也不要寫進任何密鑰、路徑、repo 名稱或個資。',
+    max: 173,
   },
   promptReport: {
     text: '{step}. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。',

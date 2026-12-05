@@ -1,32 +1,50 @@
 import { createRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { buildViewModel } from '@unwrapped/model'
-import { lazy, Suspense, useCallback, useMemo } from 'react'
+import { buildViewModel, type ViewModel } from '@unwrapped/model'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 
 import { rootRoute } from '@/app/root-route'
 import { useStoryServices } from '@/data/services'
-import { useStore } from '@/data/store'
+import { store, useStore } from '@/data/store'
+import { cardsNavigation } from '@/routes/cards/morph'
 
 import { StoryPage } from './story-page'
 
-/** The stories from the store: payload + GitHub + quiz → ViewModel. No payload: home. */
-function StoryFromStore() {
+/**
+ * The stories' ViewModel from payload + GitHub + quiz, null without a payload. Never rebuilt
+ * on `selections`: stories write those while they play (3.2 verdict, 3.3 question), and a new
+ * VM would make the player reload the current story. Selections are read once, at the start
+ * (a replay keeps an earlier draft); the cards page reads them live.
+ */
+export function useStoryViewModel(): ViewModel | null {
   const payload = useStore((s) => s.payload.payload)
   const nickname = useStore((s) => s.payload.nickname)
   const expectedNonce = useStore((s) => s.payload.expectedNonce)
   const github = useStore((s) => s.github.snapshot)
   const quiz = useStore((s) => s.quiz.result)
-  const selections = useStore((s) => s.selections)
-  const services = useStoryServices()
-  const navigate = useNavigate()
-  const vm = useMemo(
+  // The CTA date switch (3.3) is decided once per visit.
+  const [now] = useState(() => Date.now())
+  return useMemo(
     () =>
       payload
-        ? buildViewModel(payload, github, quiz, { nickname, expectedNonce, selections })
+        ? buildViewModel(payload, github, quiz, {
+            nickname,
+            expectedNonce,
+            now,
+            selections: store.getState().selections,
+          })
         : null,
-    [payload, github, quiz, nickname, expectedNonce, selections],
+    [payload, github, quiz, nickname, expectedNonce, now],
   )
+}
+
+/** The stories from the store. No payload: home. */
+function StoryFromStore() {
+  const vm = useStoryViewModel()
+  const services = useStoryServices()
+  const navigate = useNavigate()
   const onClose = useCallback(() => void navigate({ to: '/' }), [navigate])
-  const onEnd = useCallback(() => void navigate({ to: '/cards' }), [navigate])
+  // Last story -> cards: the universe morphs into the first card where View Transitions exist.
+  const onEnd = useCallback(() => void navigate(cardsNavigation()), [navigate])
   if (!vm) return <Navigate to="/" replace />
   return <StoryPage vm={vm} services={services} onClose={onClose} onEnd={onEnd} />
 }

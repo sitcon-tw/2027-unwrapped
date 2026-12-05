@@ -2,6 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
+import { flowCopy } from '@unwrapped/content/copy/flow'
+
+import { GOLDEN, mockWorld } from './c1-mocks'
 
 /*
  * C2a: prologue and act 1 stories 1.1–1.4 on /story, driven by the lab flags
@@ -35,6 +38,93 @@ test.use({ video: enabled ? { mode: 'on', size: { width: 393, height: 852 } } : 
 test('without a payload, /story goes back home', async ({ page }) => {
   await page.goto('/story')
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('/story deep-links with ?fixture= into the player at P0', async ({ page }) => {
+  await page.goto('/story?fixture=full')
+  await expect(page.locator('[data-story-player]')).toHaveAttribute(
+    'data-item',
+    'prologue-computing',
+  )
+  // The app's one universe canvas, no second one.
+  await expect(page.locator('canvas[data-universe]')).toHaveCount(1)
+})
+
+const PLACES = [
+  'FAST_FOOD_3AM',
+  'DORM_BUNK',
+  'HACKATHON_FLOOR',
+  'LAST_METRO',
+  'CAFE',
+  'LECTURE_BACKROW',
+  'AIRPORT_GATE',
+  'LIBRARY_WINDOW',
+] as const
+
+test('the eight place names never end on a one-character line at 375 px', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 375, height: 812 })
+  const report: Record<string, number[]> = {}
+  for (const place of PLACES) {
+    await page.goto(`/story?fixture=full&story=coding-place&freeze=0.9&place=${place}`)
+    await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+    // The place name: the first paragraph of Z3 (storyboard 1.8).
+    const [lines] = await page.evaluate(() =>
+      window.__storyLab!.lines('[data-zone="z3"] p:first-of-type'),
+    )
+    report[place] = lines ?? []
+    expect(lines?.length ?? 0, place).toBeGreaterThan(0)
+    expect(lines!.at(-1), `${place}: ${JSON.stringify(lines)}`).toBeGreaterThan(1)
+  }
+  // Through Headline, one size larger (text-5xl): balanced, stepped down if needed.
+  await page.goto('/story?fixture=full&headlines=1')
+  await expect(page.locator('[data-headline]')).toHaveCount(8)
+  await page.waitForTimeout(300)
+  const gallery = await page.evaluate(() => window.__storyLab!.lines('[data-headline]'))
+  gallery.forEach((lines, i) => {
+    report[`headline-${PLACES[i]}`] = lines
+    expect(lines.at(-1), `${PLACES[i]}: ${JSON.stringify(lines)}`).toBeGreaterThan(2)
+  })
+  if (enabled) {
+    mkdirSync(join(out, 'layout'), { recursive: true })
+    writeFileSync(
+      join(out, 'layout', 'place-lines-375.json'),
+      `${JSON.stringify(report, null, 2)}\n`,
+    )
+    await page.screenshot({ path: join(out, 'layout', 'headlines-375.png') })
+  }
+})
+
+/** F5 → P0 on the app's one canvas: same node before and after (a remount would cut). */
+async function handOff(page: Page) {
+  await mockWorld(page)
+  await page.goto('/start?step=paste')
+  await page.getByRole('textbox', { name: flowCopy.pasteTitle.text }).fill(GOLDEN.full)
+  await expect(page.getByRole('heading', { name: flowCopy.dataTitle.text })).toBeVisible()
+  await page.waitForTimeout(800)
+  await page.evaluate(() => {
+    ;(window as unknown as { __f5Canvas?: Element | null }).__f5Canvas =
+      document.querySelector('canvas[data-universe]')
+  })
+  await page.getByRole('button', { name: flowCopy.dataStart.text }).click()
+}
+
+async function sameCanvas(page: Page) {
+  return page.evaluate(() => {
+    const all = document.querySelectorAll('canvas[data-universe]')
+    const before = (window as unknown as { __f5Canvas?: Element | null }).__f5Canvas
+    return all.length === 1 && before !== null && all[0] === before
+  })
+}
+
+test('F5 → P0 keeps the one universe canvas (no remount, no cut)', async ({ page }) => {
+  await handOff(page)
+  await expect(page).toHaveURL(/\/story$/, { timeout: 5000 })
+  await expect(page.locator('[data-story-player]')).toHaveAttribute(
+    'data-item',
+    'prologue-computing',
+  )
+  expect(await sameCanvas(page)).toBe(true)
 })
 
 async function availability(page: Page, role: string): Promise<Record<string, boolean>> {
@@ -92,7 +182,72 @@ test.describe('C2a evidence', () => {
     })
   }
 
+  test('1.2 unit never collides with the number; 1.3 draws and labels 8 planets', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000)
+    mkdirSync(join(out, 'layout'), { recursive: true })
+    for (const [width, height] of [
+      [375, 812],
+      [430, 932],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      for (const commits of [7, 1337, 123456]) {
+        await page.goto(`/story?fixture=full&story=year-in-answers&freeze=0.9&commits=${commits}`)
+        await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+        const number = await page.locator('[data-year-hero] > span').nth(0).boundingBox()
+        const unit = await page.locator('[data-year-hero] > span').nth(1).boundingBox()
+        if (!number || !unit) throw new Error('hero not found')
+        const overlap =
+          number.x < unit.x + unit.width &&
+          unit.x < number.x + number.width &&
+          number.y < unit.y + unit.height &&
+          unit.y < number.y + number.height
+        expect(overlap, `${commits} commits at ${width}px`).toBe(false)
+        expect(number.x + number.width).toBeLessThanOrEqual(width)
+        expect(unit.x + unit.width).toBeLessThanOrEqual(width)
+        await page.screenshot({ path: join(out, 'layout', `year-${commits}-${width}.png`) })
+      }
+      await page.goto('/story?fixture=full&story=universe-composition&freeze=0.9&languages=8')
+      await expect(page.locator('main[data-ready]')).toBeAttached({ timeout: 15_000 })
+      const labels = page.locator('[data-planet-label]')
+      await expect(labels).toHaveCount(8)
+      for (const box of await labels.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+      )) {
+        expect(box.left).toBeGreaterThanOrEqual(0)
+        expect(box.right).toBeLessThanOrEqual(width)
+      }
+      await page.screenshot({ path: join(out, 'layout', `universe-8-${width}.png`) })
+    }
+  })
+
   test.describe('recordings', () => {
+    test('records the F5 → P0 hand-off (frame content sampled across it)', async ({ page }) => {
+      test.setTimeout(120_000)
+      mkdirSync(join(out, 'videos'), { recursive: true })
+      await handOff(page)
+      // JPEG size of a frame every ~100ms through the morph and into P0, as a
+      // proxy for how much is on screen: a cut to the bare navy ground would
+      // show as a frame that compresses to a fraction of its neighbours.
+      const samples: number[] = []
+      for (let i = 0; i < 40; i++) {
+        const shot = await page.screenshot({ scale: 'css', type: 'jpeg', quality: 40 })
+        samples.push(shot.length)
+        await page.waitForTimeout(100)
+      }
+      await expect(page.locator('[data-story-player]')).toHaveAttribute(
+        'data-item',
+        'prologue-computing',
+      )
+      expect(await sameCanvas(page)).toBe(true)
+      writeFileSync(join(out, 'handoff-frame-bytes.json'), `${JSON.stringify(samples)}\n`)
+      await page.waitForTimeout(3000)
+      const video = page.video()
+      await page.close()
+      await video?.saveAs(join(out, 'videos', 'handoff-f5-p0.webm'))
+    })
+
     for (const role of RECORDED) {
       for (const id of STORIES) {
         test(`plays ${id} (${role})`, async ({ page }) => {

@@ -56,7 +56,15 @@ export function isFixtureRole(value: string | null): value is FixtureRole {
   return (FIXTURE_ROLES as readonly string[]).includes(value ?? '')
 }
 
+const built = new Map<FixtureRole, ViewModel>()
+
+/** Built once per role (pure input → treat as read-only); tests spread to vary it. */
 export function fixtureViewModel(role: FixtureRole): ViewModel {
-  const f = FIXTURES[role]
-  return buildViewModel(f.payload, f.github, f.quiz)
+  let vm = built.get(role)
+  if (!vm) {
+    const f = FIXTURES[role]
+    vm = buildViewModel(f.payload, f.github, f.quiz)
+    built.set(role, vm)
+  }
+  return vm
 }
