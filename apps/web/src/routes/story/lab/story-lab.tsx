@@ -21,10 +21,10 @@ import { useReducedMotion, useReducedMotionControl } from '@/app'
 import { renderCard } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
 import { stories as registry } from '@/stories/registry'
-import { StoryUniverseProvider } from '@/stories/universe-context'
+import { type StoryUniverse, StoryUniverseProvider } from '@/stories/universe-context'
+import { useUniverse } from '@/universe/host'
 
 import { StoryPage } from '../story-page'
-import { useStoryUniverseCanvas } from '../use-universe'
 import { fixtureViewModel, isFixtureRole } from './fixtures'
 import { labStoryTemplate } from './share-template'
 
@@ -56,25 +56,30 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-/** One story held still at `at` progress over the real universe. */
+/** One story held still at `at` progress over the app's universe. */
 function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel; at: number }) {
   const reducedMotion = useReducedMotion()
   const scene = useMemo(() => story.scene(vm), [story, vm])
-  const { canvasRef, renderer, handle } = useStoryUniverseCanvas(scene, reducedMotion)
+  const host = useUniverse()
+  const { ready, setScene, setLitRatio, setDimRects, bodyScreenRect } = host
+  const handle = useMemo<StoryUniverse | null>(
+    () => (ready ? { setScene, setLitRatio, setDimRects, bodyScreenRect } : null),
+    [ready, setScene, setLitRatio, setDimRects, bodyScreenRect],
+  )
   const progress = useMemo(() => motionValue(at), [at])
-  const [ready, setReady] = useState(false)
+  const [settled, setSettled] = useState(false)
   useEffect(() => {
-    if (!renderer) return
-    renderer.setScene(scene, { duration: 0 })
+    if (!ready) return
+    setScene(scene, { duration: 0 })
     let live = true
     void Promise.resolve(story.prepare(vm)).finally(() => {
       // Two frames: the story's own effects (lit ratio, label positions) settle.
-      requestAnimationFrame(() => requestAnimationFrame(() => live && setReady(true)))
+      requestAnimationFrame(() => requestAnimationFrame(() => live && setSettled(true)))
     })
     return () => {
       live = false
     }
-  }, [renderer, scene, story, vm])
+  }, [ready, setScene, scene, story, vm])
   const spec = useMemo(
     () =>
       typeof story.duration === 'number'
@@ -83,13 +88,7 @@ function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel;
     [story],
   )
   return (
-    <main data-route="story" data-frozen={at} data-ready={ready || undefined}>
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none fixed inset-0 h-dvh w-full"
-        aria-hidden="true"
-        data-universe
-      />
+    <main data-route="story" data-frozen={at} data-ready={settled || undefined}>
       <div className="fixed inset-0 flex h-dvh flex-col overflow-hidden text-cream">
         <div className="relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe">
           <StoryUniverseProvider value={handle}>
@@ -104,7 +103,7 @@ function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel;
                   vm={vm}
                   progress={progress}
                   paused
-                  active={renderer !== null}
+                  active={ready}
                   direction={1}
                   reducedMotion={reducedMotion}
                   onInteractiveDone={() => {}}
