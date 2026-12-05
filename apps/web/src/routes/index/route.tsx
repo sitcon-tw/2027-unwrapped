@@ -51,8 +51,9 @@ function HomePage() {
               </Button>
             </Enter>
             {/* One column (V1-2 follow-up): everything starts at the column's left edge, like the
-                kicker and wordmark; -ml-5 cancels the ghost button's padding so its text lines up. */}
-            <Enter at={720} className="mt-3 -ml-5 flex flex-wrap gap-2">
+                kicker and wordmark. The ghost buttons have a visible surface (U1a), so their edge,
+                not their text, lines up with it. */}
+            <Enter at={720} className="mt-3 flex flex-wrap gap-2">
               <Button variant="ghost" onClick={() => start(true)}>
                 {flowCopy.homeNoAgent.text}
               </Button>
