@@ -92,24 +92,6 @@ export function progressLabel(index: number, total: number): string {
   return quizCopy.progress.text.replace('{index}', String(index)).replace('{total}', String(total))
 }
 
-/**
- * CJK punctuation after which a title may break: 、。，：；？！ and a closing 」』）. Written
- * as escapes so no CJK literal sits in source.
- */
-const PUNCT = '\\u3001\\u3002\\uff0c\\uff1a\\uff1b\\uff1f\\uff01\\u300d\\u300f\\uff09'
-/** After a mark, unless another mark follows (no break inside 「？」」). */
-const BREAK_AFTER = new RegExp(`([${PUNCT}])(?=[^${PUNCT}])`, 'gu')
-
-/**
- * A title with a zero-width break opportunity after each CJK punctuation mark. Titles use
- * word-break: keep-all so a phrase never splits (「要 / 用哪個」); WebKit then also refuses to
- * break after full-width punctuation, so without these marks 「agent，第一句話通常是……」 is one
- * unbreakable run that overflows on an iPhone.
- */
-export function phraseBreaks(text: string): string {
-  return text.replace(BREAK_AFTER, '$1\u200b')
-}
-
 /** Next page after answering scored question `n`. */
 export function nextStep(n: number): Step {
   return n >= SCORED ? { kind: 'final' } : { kind: 'question', n: n + 1 }
