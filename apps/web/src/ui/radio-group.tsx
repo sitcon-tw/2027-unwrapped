@@ -30,7 +30,7 @@ function RadioCard({ className, label, hint, ...props }: RadioCardProps) {
     <RadioPrimitive.Root
       data-slot="radio-card"
       className={cn(
-        'group flex min-h-16 w-full motion-press cursor-pointer items-center gap-4 rounded-lg border border-cream-line bg-cream-wash px-5 py-4 text-left focus-ring',
+        'group flex min-h-16 w-full motion-press cursor-pointer items-center gap-4 rounded-lg border border-hairline bg-surface px-5 py-4 text-left focus-ring',
         'hover:border-cream-muted',
         'data-checked:border-lavender data-checked:bg-lavender-wash',
         'data-disabled:cursor-not-allowed data-disabled:opacity-40',

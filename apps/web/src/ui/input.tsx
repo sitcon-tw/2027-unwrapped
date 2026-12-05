@@ -4,7 +4,7 @@ import { cn } from './cn'
 
 /** Shared look for text inputs and textareas. */
 export const inputClasses = [
-  'focus-ring motion-state w-full min-w-0 rounded-md border border-cream-line bg-cream-wash px-4 text-base text-cream',
+  'focus-ring motion-state w-full min-w-0 rounded-md border border-hairline bg-surface px-4 text-base text-cream',
   'placeholder:text-cream-faint hover:border-cream-muted focus-visible:border-celestial',
   'data-invalid:border-signal data-disabled:cursor-not-allowed data-disabled:opacity-40',
 ]
