@@ -643,7 +643,7 @@ export type ViColor = 'navy' | 'cream' | 'orbit' | 'celestial' | 'lavender' | 's
 export type UniverseFocus =
   /** The galaxy as composed: camera.center is the look-at point, zoom 1 = default framing. */
   | { target: 'overview' }
-  /** Planet `index` (default 0) fills about a quarter of the short side; other planets dim to 40%. */
+  /** Planet `index` (default 0) fills about a quarter of the short side; other bodies dim to 60%. */
   | { target: 'planet'; index?: number }
   /** The black hole, its radius about a sixth of the short side. */
   | { target: 'blackHole' }
