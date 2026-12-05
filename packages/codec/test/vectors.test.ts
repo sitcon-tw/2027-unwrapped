@@ -59,7 +59,7 @@ describe('golden vectors', () => {
   // This guards against regressions instead: full stays under a quarter of the 8,000 limit.
   it('full stays within its size budget', () => {
     const v = JSON.parse(readFileSync(join(VECTORS, 'full.json'), 'utf8')) as Vector
-    expect(v.length).toBe(1840)
+    expect(v.length).toBe(1830)
     expect(v.length).toBeLessThanOrEqual(2000)
   })
 })

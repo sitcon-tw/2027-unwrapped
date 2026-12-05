@@ -22,7 +22,6 @@ import {
 } from '../modules/types'
 import { dayString, localTime, machineOffset } from '../time'
 import { parseBash, parseFish, parseZsh, type HistoryEntry } from './parse'
-import { identityTokens, isSensitiveName } from './sensitive'
 import { intendedCommand } from './typo'
 
 interface ShellSpec {
@@ -69,16 +68,6 @@ const SHELLS: ShellSpec[] = [
 
 /** Entry counts that look like a history cut at a default HISTSIZE / SAVEHIST / fish limit. */
 const ROUND_LIMITS = new Set([500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 262144])
-
-/** Unknown command names stored as text must look like a plain command name. */
-const STORABLE = /^[A-Za-z][A-Za-z0-9._+-]{0,23}$/
-/** Unknown names need this many uses before they can appear as text. */
-const MIN_TEXT_COUNT = 3
-
-/** Plausible secret or noise: long, or many digits. Never stored. */
-function looksRandom(name: string): boolean {
-  return name.length > 16 || (name.match(/\d/g)?.length ?? 0) >= 4
-}
 
 async function readLines(path: string): Promise<string[] | undefined> {
   const out: string[] = []
@@ -191,45 +180,27 @@ export const shellModule: ModuleAdapter<ShellModule> = {
       }
 
     const known = await knownNames(ctx)
-    const identity = identityTokens(ctx)
-    /** Unknown names never stored as text: identity matches and hex ids. */
-    const anonymous = new Set<string>()
-    let anonymized = 0
-    for (const [name, n] of counts) {
-      if (commandId(name) === undefined && isSensitiveName(name, identity)) {
-        anonymous.add(name)
-        anonymized += n
-      }
-    }
-
+    // Dictionary-only (D3-3): a name outside commands.json is never written as text. It counts in
+    // the total (0) and distinct (7); the anonymous "other" share is total minus the listed counts.
     const ranked = [...counts.entries()].sort(
       (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
     )
     const top: CommandCount[] = []
+    let other = 0
     for (const [name, n] of ranked) {
-      if (top.length >= 20) break
       const id = commandId(name)
-      if (id !== undefined) top.push([id, n])
-      else if (
-        n >= MIN_TEXT_COUNT &&
-        STORABLE.test(name) &&
-        !looksRandom(name) &&
-        !anonymous.has(name) &&
-        intendedCommand(name, known) === undefined
-      ) {
-        top.push([name, n])
-      }
+      if (id === undefined) other += n
+      else if (top.length < 20) top.push([id, n])
     }
-    // Dictionary ids and text ties: count desc, then ids before text, ids ascending, text ascending.
-    top.sort((a, b) => b[1] - a[1] || cmpRef(a[0], b[0]))
+    top.sort((a, b) => b[1] - a[1] || (a[0] as number) - (b[0] as number))
 
+    // Typos come from the dictionary-generated vocabulary only (typo.ts).
     const typoMap = new Map<string, [number, number]>()
     let typoTotal = 0
     for (const [name, n] of counts) {
       const intended = intendedCommand(name, known)
       if (intended === undefined) continue
       typoTotal += n
-      if (looksRandom(name) || anonymous.has(name)) continue
       typoMap.set(name, [intended, n])
     }
     const typos: TypoCount[] = [...typoMap.entries()]
@@ -249,8 +220,8 @@ export const shellModule: ModuleAdapter<ShellModule> = {
     }
     const preview = [
       { label: 'commands', value: `${total} (${counts.size} distinct)` },
-      ...(anonymized > 0
-        ? [{ label: 'other', value: `${anonymized} (names hidden: they look personal)` }]
+      ...(other > 0
+        ? [{ label: 'other', value: `${other} (commands outside the dictionary; names not kept)` }]
         : []),
       {
         label: 'top 5',
@@ -275,11 +246,4 @@ export const shellModule: ModuleAdapter<ShellModule> = {
     ]
     return { data, dataRange: range.list(), preview }
   },
-}
-
-function cmpRef(a: number | string, b: number | string): number {
-  if (typeof a === 'number' && typeof b === 'number') return a - b
-  if (typeof a === 'number') return -1
-  if (typeof b === 'number') return 1
-  return a < b ? -1 : a > b ? 1 : 0
 }
