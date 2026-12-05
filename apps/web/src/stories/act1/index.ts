@@ -18,4 +18,22 @@ const c2aStories: readonly StoryDefinition[] = [
 ]
 // ── end C2a ─────────────────────────────────────────────────────────────────
 
-export const act1Stories: readonly StoryDefinition[] = [...c2aStories]
+// ── C2b: stories 1.5–1.10 ───────────────────────────────────────────────────
+import { relationshipStory } from './05-relationship'
+import { journeyStory } from './06-journey'
+import { commandPlaylistStory } from './07-command-playlist'
+import { placeStory } from './08-place'
+import { timeMachineStory } from './09-time-machine'
+import { celebrityStory } from './10-celebrity'
+
+const c2bStories: readonly StoryDefinition[] = [
+  relationshipStory,
+  journeyStory,
+  commandPlaylistStory,
+  placeStory,
+  timeMachineStory,
+  celebrityStory,
+]
+// ── end C2b ─────────────────────────────────────────────────────────────────
+
+export const act1Stories: readonly StoryDefinition[] = [...c2aStories, ...c2bStories]
