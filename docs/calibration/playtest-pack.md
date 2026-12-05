@@ -13,7 +13,7 @@ mkdir -p evidence/D1/pack
 sha256sum evidence/D1/pack/sitcon-unwrapped-*.tgz
 ```
 
-`dist/cli.js` 是單檔 bundle，沒有執行期依賴，tarball 約 104 kB。D1 在 `9e0a67d` 上做的 `sitcon-unwrapped-0.0.0.tgz` 的 sha256 是 `b9859a18eb2ffe3148f4a4f8f3567f025d3adc87e8b4629f96fcf601482d02bf`；發給志願者時一併附上 sha256。
+`dist/cli.js` 是單檔 bundle，沒有執行期依賴，tarball 約 104 kB。D1 在 `9e0a67d` 上做的 `sitcon-unwrapped-0.0.0.tgz` 的 sha256 是 `b9859a18eb2ffe3148f4a4f8f3567f025d3adc87e8b4629f96fcf601482d02bf`；發給志願者時一併附上 sha256。`volunteer.md` 裡的收件人與保存期限標成 TBD-by-user，使用者確認前不要發出去。
 
 已知行為：
 
@@ -33,9 +33,9 @@ tools/calibrate/calibrate.sh run \
   --private-report evidence/D1/report-real.md
 ```
 
-產出 `docs/calibration/report.md`、`calibration.ts.patch`、`mbti.json.patch`。真人樣本達到 30 份，patch 就改從真人資料計算，並把門檻標成定案（`provisional: false`）；不到 30 份，patch 來自對照資料，所有數值都標為暫定。對照資料的產生方式見 [`tools/calibrate/README.md`](../../tools/calibrate/README.md)。
+產出 `docs/calibration/report.md`、`calibration.ts.patch`、`mbti.json.patch`（八個輸入的 scale 兩端 lo／hi 與四個門檻）。真人樣本達到 30 份，patch 就改從真人資料計算，並把門檻標成定案（`provisional: false`）；不到 30 份，patch 來自對照資料，所有數值都標為暫定。對照資料的產生方式見 [`tools/calibrate/README.md`](../../tools/calibrate/README.md)。
 
-G3 通過後，在 repo 根目錄執行 `git apply docs/calibration/*.patch`，再更新受影響的測試：`packages/model` 的 fixture snapshot，以及 `celebrity.test.ts` 裡假設 μ = 2.3（200 commits 時 z ≈ 0）的那一條。
+G3（2026-12-05）決定先不套用：一份真人樣本不算校準，合成資料只是重複我們自己的假設，所以暫定常數維持到有真人試玩樣本為止。有了樣本就重跑，新的 patch 通過審查後，在 repo 根目錄執行 `git apply docs/calibration/*.patch`，再更新受影響的測試：`packages/model` 的 fixture snapshot，以及 `celebrity.test.ts` 裡假設 μ = 2.3（200 commits 時 z ≈ 0）的那一條。
 
 ## 4. 發布到 npm `next` tag（需要使用者同意，本任務不執行）
 

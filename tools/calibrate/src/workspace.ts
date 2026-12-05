@@ -29,7 +29,12 @@ export {
   Z_CLAMP,
   similarityPermille,
 } from '../../../packages/model/src/calibration.ts'
-export { celebrities, personaAxes, type Celebrity } from '../../../packages/model/src/data.ts'
+export {
+  celebrities,
+  personaAxes,
+  type Celebrity,
+  type PersonaAxisRule,
+} from '../../../packages/model/src/data.ts'
 export { CELEBRITY_FEATURES, type CelebrityFeature } from '../../../packages/model/src/types.ts'
 
 /** Repository root. */

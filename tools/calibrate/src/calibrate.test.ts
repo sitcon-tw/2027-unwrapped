@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { analyze, allCodes, HOT_SHARE } from './analyze.ts'
+import { analyze, allCodes, HOT_SHARE, LOG_INPUTS, proposeScale } from './analyze.ts'
 import { patchedCalibration, patchedMbti } from './patch.ts'
 import { reportMarkdown } from './report.ts'
 import type { Sample } from './samples.ts'
@@ -81,6 +81,39 @@ describe('analysis', () => {
   })
 })
 
+describe('scale ends', () => {
+  const linear = { raw: 'agent 14.2', lo: 0, hi: 600, weight: 1 }
+  const heavy = { raw: 'agent 14.0', lo: 10, hi: 110, weight: 0.6 }
+  const xs = Array.from({ length: 101 }, (_, i) => i * 10) // 0..1000
+
+  it('propose p5 / p95 of the raw values', () => {
+    expect(proposeScale(xs, linear)).toEqual({ lo: 50, hi: 950, log: false, kept: false })
+  })
+  it('take heavy-tailed percentiles in log space, which gives the same raw ends', () => {
+    expect(LOG_INPUTS.has('agent 14.0')).toBe(true)
+    const p = proposeScale(xs, heavy)
+    expect(p).toMatchObject({ log: true, kept: false })
+    expect(p.lo).toBeGreaterThanOrEqual(40)
+    expect(p.lo).toBeLessThanOrEqual(50)
+    expect(p.hi).toBeGreaterThanOrEqual(950)
+    expect(p.hi).toBeLessThanOrEqual(960)
+  })
+  it('keep the current ends without data or spread', () => {
+    expect(proposeScale([5], linear)).toMatchObject({ lo: 0, hi: 600, kept: true })
+    expect(proposeScale([7, 7, 7], linear)).toMatchObject({ lo: 0, hi: 600, kept: true })
+  })
+  it('clip at most about 5% at each end of the control set after', () => {
+    for (const axis of a.axes)
+      for (const i of axis.inputs) {
+        expect(i.atLoAfter).toBeLessThanOrEqual(0.06)
+        expect(i.atHiAfter).toBeLessThanOrEqual(0.06)
+      }
+  })
+  it('the log mapping only reports for the axes with heavy-tailed inputs', () => {
+    expect(a.axes.filter((x) => x.logMapping.applies).map((x) => x.code)).toEqual(['ENERGY'])
+  })
+})
+
 describe('patches', () => {
   it('rewrite USER_FEATURE_STATS and the comment, idempotently', () => {
     const src = readFileSync(join(ROOT, CALIBRATION_TS), 'utf8')
@@ -95,13 +128,22 @@ describe('patches', () => {
     for (const line of once.split('\n').filter((l) => !before.has(l)))
       expect(line.length).toBeLessThanOrEqual(100)
   })
-  it('rewrite the four mbti.json thresholds and keep valid JSON', () => {
+  it('rewrite the mbti.json scale ends and thresholds and keep valid JSON', () => {
     const json = JSON.parse(patchedMbti(readFileSync(join(ROOT, MBTI_JSON), 'utf8'), a, ctx)) as {
-      axes: { code: string; threshold: { value: number; provisional: boolean } }[]
+      axes: {
+        code: string
+        scales: { raw: string; lo: number; hi: number }[]
+        threshold: { value: number; provisional: boolean }
+      }[]
     }
     for (const axis of a.axes) {
-      const t = json.axes.find((x) => x.code === axis.code)!.threshold
-      expect(t).toMatchObject({ value: axis.calibrated, provisional: true })
+      const rule = json.axes.find((x) => x.code === axis.code)!
+      expect(rule.threshold).toMatchObject({ value: axis.calibrated, provisional: true })
+      for (const i of axis.inputs)
+        expect(rule.scales.find((sc) => sc.raw === i.raw)).toMatchObject({
+          lo: i.proposed.lo,
+          hi: i.proposed.hi,
+        })
     }
   })
 })
