@@ -8,6 +8,8 @@ import { setNoAgent } from '@/flow/state'
 import { Enter, FlowFrame, useFlowScene, usePageExit } from '@/flow/ui'
 import { Button } from '@/ui'
 
+import { Wordmark } from './wordmark'
+
 /** F1 首頁 (storyboard §F1): the wordmark, one way in, two side doors and the privacy promise. */
 function HomePage() {
   const navigate = useNavigate()
@@ -32,9 +34,7 @@ function HomePage() {
               </p>
             </Enter>
             <Enter at={120} hero className="mt-6">
-              <h1 className="text-6xl font-black tracking-tight text-cream">
-                {flowCopy.homeTitle.text}
-              </h1>
+              <Wordmark>{flowCopy.homeTitle.text}</Wordmark>
             </Enter>
             <Enter at={360} className="mt-3">
               <p className="text-lg text-cream-muted">{flowCopy.homeSubtitle.text}</p>
