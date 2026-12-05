@@ -3,7 +3,15 @@
  * `available(vm)` is false are dropped (no blank pages, no progress segment),
  * and an act card is inserted wherever a new act (1, 2, 3) begins.
  */
-import type { Act, StoryDefinition, ViewModel } from '@unwrapped/model'
+import {
+  type Act,
+  availableWithServices,
+  type StoryDefinition,
+  type StoryDuration,
+  type StoryId,
+  type StoryServices,
+  type ViewModel,
+} from '@unwrapped/model'
 
 import { duration } from '@/styles/motion'
 
@@ -16,6 +24,8 @@ export interface StoryItem {
   key: string
   act: Act
   story: StoryDefinition
+  /** `story.duration`, resolved against the view-model when the playlist was built. */
+  duration: StoryDuration
   /** Index among story items: the progress bar segment. */
   segment: number
 }
@@ -35,30 +45,71 @@ export function actCardDuration(act: CardAct): number {
 
 export function timelineOf(item: PlayerItem): TimelineSpec {
   if (item.kind === 'act') return { kind: 'timed', durationMs: actCardDuration(item.act) }
-  const d = item.story.duration
+  const d = item.duration
   return d === 'interactive' ? { kind: 'interactive' } : { kind: 'timed', durationMs: d }
 }
 
-function isAvailable(story: StoryDefinition, vm: ViewModel): boolean {
+/** Stories that also need live backend state to play (model `availableWithServices`). */
+const BACKEND_GATED: ReadonlySet<StoryId> = new Set<StoryId>(['universe-twin'])
+
+/** What the playlist reads from the services: a snapshot taken when it is built. */
+export type PlaylistServices = Pick<StoryServices, 'features' | 'backendStatus' | 'twin'>
+
+/** `story.duration` for this view-model (a function is resolved once). */
+export function resolveDuration(story: StoryDefinition, vm: ViewModel): StoryDuration {
+  return typeof story.duration === 'function' ? story.duration(vm) : story.duration
+}
+
+function isAvailable(
+  story: StoryDefinition,
+  vm: ViewModel,
+  services: PlaylistServices | null,
+): boolean {
   try {
-    return story.available(vm)
+    if (!story.available(vm)) return false
+    // Backend-dependent stories (2.6): feature on, backend online, not declined
+    // (data-matrix: the player decides). Without services nothing is backend-gated.
+    if (services === null || !BACKEND_GATED.has(story.id)) return true
+    return availableWithServices(vm, story.id, services)
   } catch (error) {
     console.error(`[story-player] available() threw for "${story.id}"; skipping it`, error)
     return false
   }
 }
 
-export function buildPlaylist(stories: readonly StoryDefinition[], vm: ViewModel): PlayerItem[] {
+/**
+ * The items to play. `services` is read once here: a twin declined mid-play
+ * must not reshuffle the indexes, so the player builds the list per view-model.
+ */
+export function buildPlaylist(
+  stories: readonly StoryDefinition[],
+  vm: ViewModel,
+  services: PlaylistServices | null = null,
+): PlayerItem[] {
   const items: PlayerItem[] = []
   let currentAct: Act | null = null
   let segment = 0
   for (const story of stories) {
-    if (!isAvailable(story, vm)) continue
+    if (!isAvailable(story, vm, services)) continue
+    let duration: StoryDuration
+    try {
+      duration = resolveDuration(story, vm)
+    } catch (error) {
+      console.error(`[story-player] duration() threw for "${story.id}"; skipping it`, error)
+      continue
+    }
     if (story.act !== currentAct) {
       currentAct = story.act
       if (story.act !== 0) items.push({ kind: 'act', key: `act-${story.act}`, act: story.act })
     }
-    items.push({ kind: 'story', key: story.id, act: story.act, story, segment: segment++ })
+    items.push({
+      kind: 'story',
+      key: story.id,
+      act: story.act,
+      story,
+      duration,
+      segment: segment++,
+    })
   }
   return items
 }

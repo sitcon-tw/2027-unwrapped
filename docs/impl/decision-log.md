@@ -154,3 +154,9 @@
 - **問題牆、管理、群組、隱私頁（C7）合併**。
   - `/wall` 是給會場後排看的：問題底下的宇宙要調暗。主問題對比度 ≥7:1、環繞的問題 ≥4.5:1，用像素取樣驗證，也不能出現孤字。
   - 群組退出可以用成員的刪除 token，不需要 OAuth，`/me` 也會列出群組。
+- **資源事件**：load average 曾經衝到 82（12 核），只剩約 1GB 記憶體。原因是 Vitest 預設 fork 12 個 worker，又同時有多個 Playwright 與全 repo ESLint 在跑；我自己的驗證也有直接跑全套測試。
+  - 處理：所有 `test` script 都加上 `--maxWorkers=3`；我的驗證一律改走 heavy.sh；並通知所有 worker。之後 load 在幾分鐘內降回 29 以下。
+- **第二幕（C3）合併**：雙胞胎卡住的根因是 child effect 比 player 的 load effect 先跑；已用 player 層級的測試修正。也修了疊字、孤字、標籤擠在一起的問題。
+- **問卷（C5）**：
+  - 接受它的 5 個決定，包括 Q13 只在沒有 payload 時寫入 `selections.question`、Q13 不放返回鍵。
+  - 補強：題目改用 Headline 平衡斷行；選項卡要有不透明的底，對比度 ≥4.5:1。
