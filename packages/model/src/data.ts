@@ -107,12 +107,22 @@ export const relationshipRules: RuleTable = {
 
 // ---------------------------------------------------------------- persona
 
+/** mbti.json scale `transform`: log10p1 is for heavy-tailed inputs (lengths, counts). */
+export type ScaleTransform = 'identity' | 'log10p1'
+
 export interface PersonaAxisRule {
   code: 'ENERGY' | 'DETAIL' | 'TONE' | 'PROCESS'
   low: string
   high: string
   order: number
-  scales: { raw: string; lo: number; hi: number; weight: number }[]
+  scales: {
+    raw: string
+    lo: number
+    hi: number
+    /** How the input and both ends are mapped before the linear scale. Absent = identity. */
+    transform?: ScaleTransform
+    weight: number
+  }[]
   semantic: { field: string; weight: number } | null
   threshold: { value: number }
 }
