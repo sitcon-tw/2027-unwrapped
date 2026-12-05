@@ -4,6 +4,7 @@
 import { celebrityStats, rankCelebrities, userZ } from './celebrity'
 import { celebrities } from './data'
 import { skipReason } from './availability'
+import { USER_FEATURE_STATS } from './calibration'
 import { CELEBRITY_FEATURES, STORY_IDS, type CelebrityFeature, type ViewModel } from './types'
 import { clamp, mulberry32 } from './util'
 
@@ -17,10 +18,13 @@ export interface DistributionRow {
 }
 
 /**
- * Draw `n` synthetic users around the provisional reference population of calibration.ts
- * (normal in each feature's transformed unit, clipped to the raw field's legal range; 30% have
- * no GitHub so collab is null), rank the 42 celebrities with the production matcher, and count
- * how often each one is the top match and among the three cards.
+ * Draw `n` synthetic users around the calibrated reference population of calibration.ts
+ * (USER_FEATURE_STATS, calibrated (synthetic, 2026-12-05): normal in each feature's transformed
+ * unit, mapped back and clipped to the raw field's legal range; 30% have no GitHub so collab is
+ * null), rank the 42 celebrities with the production matcher (cosine + CELEBRITY_BIAS), and count
+ * how often each one is the top match and among the three cards. Independent normals, so this
+ * is a smoke test of the matcher; the G3 targets are checked on the archetype population in
+ * docs/calibration/report.md.
  */
 export function celebrityDistribution(n = 10_000, seed = 42): DistributionRow[] {
   const rand = mulberry32(seed)
@@ -29,17 +33,23 @@ export function celebrityDistribution(n = 10_000, seed = 42): DistributionRow[] 
     const v = rand()
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
   }
+  /** One draw of a feature's raw value around its calibrated μ and σ. */
+  const draw = (f: CelebrityFeature): number => {
+    const s = USER_FEATURE_STATS[f]
+    const t = s.mu + s.sigma * gauss()
+    return s.transform === 'log10p1' ? 10 ** t - 1 : t
+  }
   const stats = celebrityStats(celebrities)
   const top1 = new Map<string, number>()
   const top3 = new Map<string, number>()
   for (let i = 0; i < n; i++) {
     const raw: Record<CelebrityFeature, number | null> = {
-      night: clamp(Math.round(120 + 120 * gauss()), 0, 1000),
-      burst: clamp(Math.round(300 + 250 * gauss()), -1000, 1000),
-      volume: Math.max(30, Math.round(10 ** (2.3 + 0.5 * gauss()) - 1)),
-      iterate: clamp(0.12 + 0.08 * gauss(), 0, 1),
-      breadth: Math.max(0, Math.round(1500 + 700 * gauss())),
-      collab: rand() < 0.3 ? null : clamp(0.15 + 0.2 * gauss(), 0, 1),
+      night: clamp(Math.round(draw('night')), 0, 1000),
+      burst: clamp(Math.round(draw('burst')), -1000, 1000),
+      volume: Math.max(30, Math.round(draw('volume'))),
+      iterate: clamp(draw('iterate'), 0, 1),
+      breadth: Math.max(0, Math.round(draw('breadth'))),
+      collab: rand() < 0.3 ? null : clamp(draw('collab'), 0, 1),
     }
     const z = userZ(raw)
     const ranked = rankCelebrities(
@@ -70,7 +80,7 @@ export function distributionMarkdown(rows: DistributionRow[], n: number, seed: n
   const lines = [
     '# B3 celebrity-match distribution',
     '',
-    `Synthetic users: ${n.toLocaleString('en')} (seed ${seed}), drawn around the provisional reference population in \`packages/model/src/calibration.ts\`; 30% without GitHub (collab = null, z = 0). Matcher: production \`rankCelebrities\` (G2 mean-impute, ties by id).`,
+    `Synthetic users: ${n.toLocaleString('en')} (seed ${seed}), drawn around the calibrated reference population in \`packages/model/src/calibration.ts\` (calibrated (synthetic, 2026-12-05)); 30% without GitHub (collab = null, z = 0). Matcher: production \`rankCelebrities\` (G2 mean-impute, cosine + CELEBRITY_BIAS, ties by id). The G3 targets (top-1 ≤ 6%, all 42 reachable) are checked on the archetype population in \`docs/calibration/report.md\`.`,
     '',
     '## Top 10 by top-1 share',
     '',
@@ -87,13 +97,13 @@ export function distributionMarkdown(rows: DistributionRow[], n: number, seed: n
   ]
   if (hot.length === 0)
     lines.push(
-      'No celebrity exceeds 15%. No reweighting needed with the current table and provisional μ/σ.',
+      'No celebrity exceeds 15%. No reweighting needed with the current table and calibrated μ/σ and bias.',
     )
   else
     lines.push(
       ...hot.map((r) => `- **${r.id}** wins ${pct(r.top1)} of users.`),
       '',
-      "Reweighting suggestion: shrink the hot profile toward the mean on its most extreme trait (multiply that z by 0.7), or divide each celebrity's cosine by its expected top-1 rate (popularity normalization), then rerun this report. Recheck after D1 replaces the provisional μ/σ.",
+      "Reweighting suggestion: shrink the hot profile toward the mean on its most extreme trait (multiply that z by 0.7), or divide each celebrity's cosine by its expected top-1 rate (popularity normalization), then rerun this report. Recheck with tools/calibrate (docs/calibration/report.md), which fits CELEBRITY_BIAS.",
     )
   lines.push(
     '',

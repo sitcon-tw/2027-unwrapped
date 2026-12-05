@@ -14,9 +14,22 @@ export interface PatchContext {
   source: { en: string; zh: string }
   /** ISO date of the run. */
   date: string
-  /** True when the run is a real calibration (enough real samples); false for a pipeline check. */
-  final: boolean
+  /**
+   * synthetic: G3 calibration on synthetic users (user decision, 2026-12-05); real: calibration
+   * on at least 30 real strings; check: a pipeline check whose values stay provisional.
+   */
+  mode: 'synthetic' | 'real' | 'check'
 }
+
+/** The marker written next to calibrated values. */
+export const statusLabel = (ctx: PatchContext): string =>
+  ctx.mode === 'synthetic'
+    ? `calibrated (synthetic, ${ctx.date})`
+    : ctx.mode === 'real'
+      ? `calibrated (real, ${ctx.date})`
+      : 'provisional (D1 pipeline check)'
+
+const final = (ctx: PatchContext): boolean => ctx.mode !== 'check'
 
 const fmt = (x: number): string => String(x)
 
@@ -51,10 +64,12 @@ export function patchedCalibration(text: string, a: Analysis, ctx: PatchContext)
     `$1${Math.round(10 ** vol.mu - 1)}$2${(10 ** vol.sigma).toFixed(1)}`,
   )
   const kept = a.features.filter((f) => f.keptProvisional).map((f) => f.feature)
-  const status = ctx.final
-    ? `Calibrated by D1 (tools/calibrate) on ${ctx.source.en}, ${ctx.date}: mean and sample standard deviation of the users whose story 1.10 plays (commits >= minCommitsPersona).`
+  const status = final(ctx)
+    ? `Status: ${statusLabel(ctx)}. Mean and sample standard deviation over ${ctx.source.en} whose story 1.10 plays (commits >= minCommitsPersona); see docs/calibration/report.md.`
     : `D1 PIPELINE CHECK, NOT A CALIBRATION: computed by tools/calibrate on ${ctx.source.en}, ${ctx.date}. Rerun on at least 30 real play-test strings before treating these as final.`
-  const keptNote = kept.length ? ` Still provisional (not in the strings): ${kept.join(', ')}.` : ''
+  const keptNote = kept.length
+    ? ` Still provisional (no data in the strings): ${kept.join(', ')}.`
+    : ''
   // The doc comment of USER_FEATURE_STATS, from its first line to the closing `*/`.
   const re =
     /(\/\*\*\n \* Celebrity match: reference-population mean)[\s\S]*?(\n \*\/\nexport const USER_FEATURE_STATS)/
@@ -65,7 +80,55 @@ export function patchedCalibration(text: string, a: Analysis, ctx: PatchContext)
       keptNote,
   )
   out = out.replace(re, () => `/**\n * ${body}\n */\nexport const USER_FEATURE_STATS`)
+  out = replaceBlock(
+    out,
+    /\/\*\*\n \* Match score \(cosine \+ CELEBRITY_BIAS[\s\S]*?\n\]\n/,
+    similarityBlock(a, ctx),
+    'SIMILARITY_ANCHORS',
+  )
+  out = replaceBlock(
+    out,
+    /\/\*\*\n \* Per-celebrity additive offset[\s\S]*?export const CELEBRITY_BIAS[^\n]*\{(?:\}|[\s\S]*?\n\})\n/,
+    biasBlock(a, ctx),
+    'CELEBRITY_BIAS',
+  )
   return out
+}
+
+function replaceBlock(text: string, re: RegExp, block: string, name: string): string {
+  if (!re.test(text)) throw new Error(`calibration.ts: ${name} block not found`)
+  return text.replace(re, () => block)
+}
+
+function similarityBlock(a: Analysis, ctx: PatchContext): string {
+  const status = final(ctx)
+    ? `Status: ${statusLabel(ctx)}: the top-1 score percentiles p5 / p50 / p95 of ${ctx.source.en} map to 600 / 800 / 950 permille (docs/calibration/report.md).`
+    : `D1 pipeline check, not a calibration (${ctx.date}).`
+  return [
+    '/**',
+    ` * ${commentLines(`Match score (cosine + CELEBRITY_BIAS, -1..1 after clamping) to the "風格相似度" permille on the card, piecewise linear through these [score, permille] anchors. Rank and display use the same score, so the three cards always read in descending order. ${status}`)}`,
+    ' */',
+    'export const SIMILARITY_ANCHORS: readonly (readonly [score: number, permille: number])[] = [',
+    ...a.anchors.map(([x, y]) => `  [${x}, ${y}],`),
+    ']',
+    '',
+  ].join('\n')
+}
+
+function biasBlock(a: Analysis, ctx: PatchContext): string {
+  const status = final(ctx)
+    ? `Status: ${statusLabel(ctx)}: fitted by tools/calibrate on ${ctx.source.en} so that top-1 shares even out, |bias| <= CELEBRITY_BIAS_BOUND (docs/calibration/report.md).`
+    : `D1 pipeline check, not a calibration (${ctx.date}).`
+  const entries = Object.entries(a.fit.bias).sort(([x], [y]) => (x < y ? -1 : 1))
+  return [
+    '/**',
+    ` * ${commentLines(`Per-celebrity additive offset on the cosine, for ranking and display (hubness correction: in six dimensions a few profiles would otherwise win far more often than others). Celebrities not listed get 0. Reasons still use the raw per-feature z contributions. ${status}`)}`,
+    ' */',
+    entries.length
+      ? `export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {\n${entries.map(([k, v]) => `  ${/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${k}'`}: ${v},`).join('\n')}\n}`
+      : 'export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {}',
+    '',
+  ].join('\n')
 }
 
 export function patchedMbti(text: string, a: Analysis, ctx: PatchContext): string {
@@ -87,13 +150,13 @@ export function patchedMbti(text: string, a: Analysis, ctx: PatchContext): strin
     const th = out.indexOf('"threshold": {', start)
     const end = out.indexOf('}', th)
     if (th < 0 || end < 0) throw new Error(`mbti.json: no threshold for ${axis.code}`)
-    const derivation = ctx.final
-      ? `D1 校準：scale 兩端取${ctx.source.zh}原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（${ctx.date}，tools/calibrate），之後固定。`
+    const derivation = final(ctx)
+      ? `${statusLabel(ctx)}：scale 兩端取${/^\d/.test(ctx.source.zh) ? ' ' : ''}${ctx.source.zh}原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。`
       : `D1 管線檢查，不是校準：scale 兩端取${ctx.source.zh}原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（${ctx.date}，tools/calibrate）。等 30 位以上真人試玩資料重跑。`
     const block = out
       .slice(th, end)
       .replace(/"value": \d+/, `"value": ${axis.calibrated}`)
-      .replace(/"provisional": (true|false)/, `"provisional": ${!ctx.final}`)
+      .replace(/"provisional": (true|false)/, `"provisional": ${!final(ctx)}`)
       .replace(/"derivation": "(?:[^"\\]|\\.)*"/, `"derivation": ${JSON.stringify(derivation)}`)
     out = out.slice(0, th) + block + out.slice(end)
   }
