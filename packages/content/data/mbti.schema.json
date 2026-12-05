@@ -139,7 +139,7 @@
                 "maximum": 1000
               },
               "provisional": {
-                "const": true
+                "type": "boolean"
               },
               "derivation": {
                 "type": "string",

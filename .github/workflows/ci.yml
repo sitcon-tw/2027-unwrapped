@@ -1,34 +1,92 @@
 name: CI
 
+# Lint, typecheck, unit tests, build and bundle budget for the TS workspace; fmt, clippy and
+# tests for the Rust API; contract drift checks. E2E lives in e2e.yml.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    name: Web (lint, typecheck, test, build, budget)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      # The codec's browser tests (Vitest browser mode) need Chromium.
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # Playwright's default browser path; outside the workspace so `eslint .` never sees it.
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      # ESLint carries @shadcn/lint (design tokens) and unwrapped/no-cjk-literal (copy deck).
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter web e2e
+      - name: Bundle size budget
+        run: node .github/scripts/bundle-budget.mjs apps/web/dist .github/bundle-budget.json
 
-  api:
-    runs-on: ubuntu-latest
+  contracts:
+    name: Contracts (codec vectors, copy deck, generated files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Codec golden vectors (recompute and compare)
+        run: |
+          SC42_UPDATE_VECTORS=1 pnpm --filter @unwrapped/codec exec vitest run test/vectors.test.ts
+          git diff --exit-code -- packages/codec/test/vectors \
+            || { echo "::error::Golden vectors changed. Regenerate them on purpose and commit."; exit 1; }
+          pnpm --filter @unwrapped/codec exec vitest run test/vectors.test.ts
+      - name: Copy deck length limits
+        run: pnpm --filter @unwrapped/content exec vitest run src/copy.test.ts
+      - name: Server copy export is up to date
+        run: |
+          pnpm --filter @unwrapped/content export:server-copy
+          git diff --exit-code -- packages/content/data/server-copy.json \
+            || { echo "::error::Run pnpm --filter @unwrapped/content export:server-copy and commit."; exit 1; }
+      - name: Web API types match docs/contracts/openapi.yaml
+        run: |
+          pnpm --filter web gen:api
+          git diff --exit-code -- apps/web/src/api/schema.gen.ts \
+            || { echo "::error::Run pnpm --filter web gen:api and commit."; exit 1; }
+
+  rust:
+    name: Rust (fmt, clippy, test, OpenAPI contract)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17
@@ -45,12 +103,19 @@ jobs:
           --health-retries 15
     env:
       DATABASE_URL: postgres://unwrapped:unwrapped@localhost:5432/unwrapped
+      TEST_DATABASE_URL: postgres://unwrapped:unwrapped@localhost:5432/unwrapped
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+          persist-credentials: false
+      # rust-toolchain.toml pins the channel and components; rustup installs them here.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      # Generated OpenAPI (utoipa) vs docs/contracts/openapi.yaml, on its own so drift is obvious.
+      - name: OpenAPI contract
+        run: cargo test --locked -p unwrapped-api --test openapi_contract
+      - run: cargo test --locked --workspace

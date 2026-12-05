@@ -13,17 +13,28 @@ production codec, and computes:
   similarity spread, and a reweighting suggestion for any celebrity above 15% top-1;
 - the 16-type distribution before and after: empty types and types above 2/16.
 
-It writes `docs/calibration/report.md` plus two patches, `calibration.ts.patch`
-(`USER_FEATURE_STATS`) and `mbti.json.patch` (the eight `lo`/`hi` and the four
-`threshold.value`). It never edits those targets. G3 (2026-12-05) keeps the provisional constants
-until real play-test samples exist; the patches are applied only after a rerun on real data.
+It writes `docs/calibration/report.md` plus two patches against the live files:
+`calibration.ts.patch` (`USER_FEATURE_STATS`, `SIMILARITY_ANCHORS`, `CELEBRITY_BIAS`) and
+`mbti.json.patch` (the eight `lo`/`hi` and the four `threshold.value`). It never edits the targets
+itself; `git apply docs/calibration/*.patch` does. A rerun on the same data gives empty patches.
+
+G3 (user decision, 2026-12-05) calibrated on synthetic users (`--mode synthetic`) and the patches
+are applied; the report starts with the outcome checks (16 types between 1% and 20%, celebrity
+top-1 share <= 6% with all 42 reachable, axis clipping <= 5% per end), repeated on a held-out set.
+The real-sample path (`--real`, at least 30 strings) stays for a later re-calibration.
+
+Celebrity hubness: `fitBias` moves a per-celebrity offset on the cosine toward the uniform top-1
+share, re-centred and clamped to ±`CELEBRITY_BIAS_BOUND` (0.08); the card's similarity maps the same
+biased score through `SIMILARITY_ANCHORS` (top-1 score p5 / p50 / p95 -> 600 / 800 / 950 permille), so
+display order always follows rank.
 
 ```sh
 tools/calibrate/calibrate.sh fixtures --out evidence/D1/samples/fixtures   # A0 fixtures as strings
-tools/calibrate/calibrate.sh synth --out evidence/D1/samples/synthetic --n 300 --seed 42
+tools/calibrate/calibrate.sh synth --out evidence/D1/samples/synthetic3000 --n 3000 --seed 2027
+tools/calibrate/calibrate.sh synth --out evidence/D1/samples/holdout3000 --n 3000 --seed 2028
 tools/calibrate/calibrate.sh run --real evidence/D1/samples/real \
-  --control evidence/D1/samples/fixtures --control evidence/D1/samples/synthetic \
-  --private-report evidence/D1/report-real.md
+  --control evidence/D1/samples/synthetic3000 --holdout evidence/D1/samples/holdout3000 \
+  --mode synthetic --private-report evidence/D1/report-real.md
 pnpm exec vitest run --maxWorkers=3 --project calibrate
 ```
 
@@ -37,11 +48,13 @@ Rules the tool follows:
 
 ## Synthetic data
 
-`synth` starts every user from the A0 `full` fixture, redraws commits (log-normal around 200),
-the git features 9–13 and the eight agent axis inputs around the provisional constants (with a
-shared "chatty" factor for ENERGY and a "planner" factor for PROCESS), drops the agent module for
-20%, and repairs the codec's cross-field invariants so every string validates. It is a control
-for the pipeline, not a model of real people: thresholds land near 500 on it by construction.
+`synth` draws each user from a mixture of four archetypes (student 35%, heavy agent user 25%,
+light user 20%, git-only 20%) with log-normal counts and lengths, logit-normal shares,
+zero-inflated plan-mode and spec rates, and shared latent factors for plausible correlations
+(night owl, prolific, long-form, planner). The heavy agent user is anchored on the one real sample.
+GitHub fields (collab) are not in SC42 strings, so `synth` writes them to a hidden `.github.json`
+beside the strings, and `.manifest.json` records n and seed. Every parameter is in `src/synth.ts`
+and printed in the report.
 
 ## Running without a build
 
