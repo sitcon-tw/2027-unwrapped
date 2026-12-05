@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Turns a `vite build` output into a deployable static site: writes _headers (CSP and other
-// security headers), _redirects (SPA fallback) and config.json into the dist directory.
-// _headers and _redirects are read by Cloudflare Pages (and Netlify); for other hosts see
-// deploy/README.md#frontend.
+// security headers) and config.json into the dist directory. _headers is read by Cloudflare
+// Pages (and Netlify); for other hosts see deploy/README.md#frontend.
+//
+// No _redirects: Cloudflare Pages serves the root index.html for any path with no asset as long
+// as there is no top-level 404.html, and its _redirects rules run even when an asset exists,
+// so a catch-all `/* /index.html 200` would answer the JS bundles and config.json with HTML.
 //
 //   node deploy/web/prepare.mjs <dist dir>
 //
@@ -152,8 +155,15 @@ ${basePath}index.html
 // requests of /auth/github never carry ?code= (D3-8), and the app relaxes it per page at runtime.
 writeFileSync(join(dist, '_headers'), headers)
 
-// --- _redirects: SPA fallback. Real files (assets, config.json) are served before this rule.
-writeFileSync(join(dist, '_redirects'), `${basePath}* ${basePath}index.html 200\n`)
+// --- SPA fallback: Cloudflare Pages does it on its own, but only without a top-level 404.html.
+if (existsSync(join(dist, '404.html'))) {
+  console.error('dist/404.html exists: it would turn off the SPA fallback on Cloudflare Pages')
+  process.exit(1)
+}
+if (existsSync(join(dist, '_redirects'))) {
+  console.error('dist/_redirects exists: Cloudflare Pages applies it even to real assets')
+  process.exit(1)
+}
 
 console.log(`prepared ${dist}`)
 console.log(`  base path   ${basePath}`)

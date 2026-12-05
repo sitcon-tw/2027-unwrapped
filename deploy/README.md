@@ -268,7 +268,8 @@ The build output gets, from `deploy/web/prepare.mjs`:
   app relaxes it per page; `/auth/github` must never leak `?code=`), `Permissions-Policy`,
   `X-Content-Type-Options: nosniff`, `X-Frame-Options`, HSTS; immutable caching for `assets/`,
   `no-cache` for `config.json` and `index.html`.
-- `_redirects`: `/* /index.html 200`, the SPA fallback.
+- No `_redirects`: Cloudflare Pages falls back to `index.html` on its own when there is no
+  top-level `404.html`, and a catch-all rewrite there would also catch the real assets.
 - `DEPLOY.md`: deep-link fallback notes for other hosts.
 
 ### 3.2 `config.json`

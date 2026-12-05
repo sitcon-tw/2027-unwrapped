@@ -7,9 +7,9 @@ name: Web deploy
 # sitcon.org sub-path deploy (VITE_BASE_PATH=/2027/unwrapped/) is the same build with the
 # environment variable WEB_BASE_PATH set; see deploy/README.md#frontend.
 #
-# The build artifact (web-dist-<environment>) contains config.json, _headers (CSP and security
-# headers) and _redirects (SPA fallback) from deploy/web/prepare.mjs, plus DEPLOY.md with the
-# deep-link fallback notes for hosts that ignore _redirects.
+# The build artifact (web-dist-<environment>) contains config.json and _headers (CSP and security
+# headers) from deploy/web/prepare.mjs, plus DEPLOY.md with the deep-link fallback notes for
+# other hosts. Cloudflare Pages does the SPA fallback itself (no top-level 404.html).
 #
 # Build settings are repository variables, so the build job needs no approval. Each may be
 # prefixed per target (WEB_PRODUCTION_API_ORIGIN, WEB_STAGING_API_ORIGIN) or left unprefixed:
@@ -103,13 +103,14 @@ jobs:
         env:
           VITE_BASE_PATH: ${{ env.BASE_PATH }}
           VITE_API_BASE: ${{ env.API_ORIGIN }}
-      - name: Add config.json, _headers, _redirects
+      - name: Add config.json and _headers
         run: node deploy/web/prepare.mjs apps/web/dist
       - name: Package
         run: |
           cp deploy/web/DEPLOY.md apps/web/dist/DEPLOY.md
           test -f apps/web/dist/_headers
-          test -f apps/web/dist/_redirects
+          test ! -e apps/web/dist/_redirects
+          test ! -e apps/web/dist/404.html
           test -f apps/web/dist/config.json
           if grep -R --include='*.js' -l '__LAB__\|/lab/stories' apps/web/dist/assets >/dev/null; then
             echo "::warning::Production bundle mentions /lab; check VITE_LAB is unset."
