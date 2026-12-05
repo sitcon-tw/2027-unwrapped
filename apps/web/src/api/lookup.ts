@@ -144,6 +144,6 @@ export async function lookupGithubUser(
   const res = result.response
   if (res.status === 404 || res.status === 400) return { kind: 'not-found' }
   if (!res.ok) return { kind: 'unavailable', retryAfter: retryAfter(res) }
-  const snapshot = parseSnapshot(result.data as unknown, login, year)
+  const snapshot = parseSnapshot(result.data, login, year)
   return snapshot ? { kind: 'ok', snapshot } : { kind: 'unavailable', retryAfter: null }
 }
