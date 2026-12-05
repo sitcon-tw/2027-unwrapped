@@ -2,6 +2,7 @@ import { parseArgs as parse } from 'node:util'
 
 import { PAYLOAD_YEAR } from '@unwrapped/codec/node'
 
+import { isGithubLogin } from './identity'
 import { MODULE_NAMES, type ModuleName } from './modules/types'
 
 export type Command =
@@ -11,6 +12,7 @@ export type Command =
       kind: 'collect'
       modules: ModuleName[]
       emails: string[]
+      github: string | null
       nonce: number
       roots: string[]
       excludes: string[]
@@ -21,13 +23,16 @@ export type Command =
   | { kind: 'error'; message: string }
 
 export const USAGE = `Usage:
-  unwrapped collect --modules git,agent,shell,semantic,leaks --emails a@b,c@d --nonce 42130613
+  unwrapped collect --modules git,agent,shell,semantic,leaks --nonce 42130613
+                    [--github LOGIN] [--emails a@b,c@d]
                     [--root DIR]... [--exclude DIR]... [--year 2026]
   unwrapped finalize [--no-clipboard]
   unwrapped clean [--all]
   unwrapped --help | --version
 
 collect reads local git, agent and shell history and keeps only aggregate counts.
+Your commits are found by your git config emails, your GitHub noreply addresses (--github)
+and any extra --emails; none of them is written to the result.
 finalize checks the results, writes ~/.sitcon-unwrapped/sc42.txt, copies the string to the
 clipboard and prints it as the last line.
 clean deletes the temporary files (state.json, tasks/, labels/); --all also deletes sc42.txt.
@@ -52,6 +57,7 @@ export function parseArgs(argv: readonly string[]): Command {
         version: { type: 'boolean', short: 'v' },
         modules: { type: 'string' },
         emails: { type: 'string' },
+        github: { type: 'string' },
         nonce: { type: 'string' },
         root: { type: 'string', multiple: true },
         exclude: { type: 'string', multiple: true },
@@ -92,10 +98,14 @@ export function parseArgs(argv: readonly string[]): Command {
   const emails = list(values.emails)
   if (emails.some((e) => !/^[^\s@]+@[^\s@]+$/.test(e)))
     return { kind: 'error', message: '--emails must be comma-separated addresses' }
+  const github = values.github ?? null
+  if (github !== null && !isGithubLogin(github))
+    return { kind: 'error', message: '--github must be a GitHub username' }
   return {
     kind: 'collect',
     modules: MODULE_NAMES.filter((m) => modules.includes(m)),
     emails,
+    github,
     nonce: Number(values.nonce),
     roots: values.root ?? [],
     excludes: values.exclude ?? [],

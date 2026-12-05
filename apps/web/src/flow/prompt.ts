@@ -3,6 +3,8 @@
 
 import { flowCopy } from '@unwrapped/content/copy/flow'
 
+import { isGithubLogin } from '@/api/lookup'
+
 import { enabledLocalModules, type ModuleSelection } from './modules'
 
 /** The collector package, as named to people (F3's one-line summary). */
@@ -11,7 +13,15 @@ export const COLLECTOR_NAME = '@sitcon/unwrapped'
 /** The pinned collector the prompt runs. Pinned so the rubrics are the audited ones. */
 export const COLLECTOR_SPEC = `${COLLECTOR_NAME}@1.0.0`
 
-const EMAIL = /^[^\s@,]+@[^\s@,]+$/
+/**
+ * A plain address: the command is pasted into a shell, so only characters with no meaning
+ * there pass (no quotes, `$`, backticks, `;`, spaces or commas).
+ */
+const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+$/
+
+export function isPlainEmail(value: string): boolean {
+  return EMAIL.test(value.trim().toLowerCase())
+}
 
 /** Lower-cased, de-duplicated, valid addresses in first-seen order. */
 export function normalizeEmails(emails: readonly string[]): string[] {
@@ -39,17 +49,30 @@ function cryptoUint32(): number {
 
 export interface PromptInput {
   modules: ModuleSelection
+  /** GitHub login from F2; dropped unless it passes GitHub's login rule. */
+  github: string | null
+  /** Extra commit addresses from the options; invalid ones are dropped. */
   emails: readonly string[]
   nonce: number
   /** No agent: one npx line for the terminal instead of a prompt. */
   noAgent: boolean
 }
 
-/** `npx … collect --modules … [--emails …] --nonce …`. */
-export function collectCommand({ modules, emails, nonce }: Omit<PromptInput, 'noAgent'>): string {
+/**
+ * `npx … collect --modules … [--github …] [--emails …] --nonce …`. The login and the extra
+ * addresses only tell the user's commits apart, so they ride along only when git is read.
+ * Every value is validated here: nothing typed reaches the command unchecked.
+ */
+export function collectCommand({
+  modules,
+  github,
+  emails,
+  nonce,
+}: Omit<PromptInput, 'noAgent'>): string {
   const parts = [`npx ${COLLECTOR_SPEC} collect`]
   const local = enabledLocalModules(modules)
   parts.push(`--modules ${local.join(',')}`)
+  if (modules.git && github !== null && isGithubLogin(github)) parts.push(`--github ${github}`)
   const list = normalizeEmails(emails)
   if (modules.git && list.length > 0) parts.push(`--emails ${list.join(',')}`)
   parts.push(`--nonce ${nonce}`)

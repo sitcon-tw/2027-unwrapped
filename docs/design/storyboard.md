@@ -149,60 +149,62 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
 | 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
 | 隱私連結 | `flow.homePrivacy` → `/privacy` | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮 | 800ms | 整頁 |
-| 三步驟條（精簡） | `FlowSteps variant="home"`：`flow.step1`–`flow.step3`，各配一個圖示 | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：挑、交給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私連結緊接其下，所以這裡不重複隱私句 | 760ms | 整頁 |
+| 三步驟條（精簡） | `FlowSteps variant="home"`：①`flow.step1`（@）②`flow.step2`（筆電）③`flow.step3`（禮物盒）；② 下掛鎖頭 + `flow.step2Note` | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：給 GitHub 帳號、貼給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私承諾掛在「貼給 agent」那一步，疑慮出現的地方。用和下方隱私連結不同的字，避免同一句出現兩次 | 760ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
 - **無障礙**：頁面 `<h1>` 是 `flow.homeTitle`；不用 announce。
 
-### F2 勾選模組 `/start`
+### F2 你的 GitHub `/start`（`?step=github`）
 
-- **意圖**：「我知道這網站怎麼運作：我挑、我的 agent 在我電腦上整理、我貼回來。每一項給我什麼、讀什麼，決定權在我。」
-- **主角**：模組清單（6 個開關，每列寫出它帶來的 story）。
-- **宇宙**：比 F1 近一步；每打開一個本機模組，星系裡對應的區域亮起一點（git → 盤面粒子、agent → 軌道、shell → 外圈 ASCII 點、semantic → 黑洞輪廓、leaks → 粉紅訊號點），關掉就暗下來。用圖說明「這個開關影響什麼」，不必多寫字。
-- **可讀性**：所有文字與控制項帶 `data-legible`（U1a 的安靜區）；不用不透明卡片。
+- **意圖**：「先說我是誰。打個帳號，它馬上認出我，我就能繼續。」
+- **主角**：帳號輸入框與確認卡。
+- **宇宙**：比 F1 近一步（沿用 `modulesScene`，模組全開）。
+- **可讀性**：所有文字與控制項帶 `data-legible`（U1a 的安靜區）。
+- **為什麼是第一步**：使用者 2026-12-05 重新定義流程：先問 GitHub 帳號，再給 prompt。帳號是公開的，不用登入就能查；它同時讓 collector 在本機認出你的 commit（GitHub noreply 地址），所以 email 欄拿掉了。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 三步驟條 | `FlowSteps variant="intro" current=1`：①`flow.step1` ②`flow.step2` ③`flow.step3`，各配圖示（清單、筆電、禮物盒）；② 下掛 `flow.homePrivacy`（鎖頭），③ 下掛 `flow.step3Payoff` | Z1 上緣，三欄，以細線相連 | 第一次來的人不知道這網站的運作方式（使用者回饋 2026-12-05）。開始問問題之前先用一張圖講完整件事；隱私承諾掛在「交給 agent」那一步，在疑慮出現的當下回答。同時取代舊的步驟點，①亮起表示「你在這裡」 | 0ms | 整頁 |
-| 標題 | `flow.modulesTitle` | 三步驟條下方 | 把決定交給使用者的問句，用白話 | 80ms | 整頁 |
-| 說明 | `flow.modulesIntro` | 標題下方一行 | 回答「勾了會怎樣」：選擇會寫進給 agent 的指令 | 80ms | 整頁 |
-| 模組列 ×6 | 名稱（`flow.module*`，用「得到什麼」命名）+ Switch | Z2–Z3，清單 | 主角；每個模組都能單獨關閉（PLAN） | 160ms 起，`stagger.item` | 整頁 |
-| 收穫說明 | `flow.module*Gives`；語意分析不可用時換成 `flow.moduleSemanticNeedsAgent` | 每列名稱下方一行 | 讓人用「我會看到什麼」做取捨，而不是猜技術名詞；不可用時說原因 | 跟隨該列 | 整頁 |
-| 讀／送說明 | `flow.module*Reads`、`flow.module*Sends`，收在 `flow.moduleDetails`（會讀什麼？）小字 disclosure | 每列最下方，預設收合 | 想查證的人展開；不想看的人不被文字淹沒。觸發器是小字，不再是每列唯一的文字 | 跟隨該列 | Collapsible 收合 `duration.exitFast` |
-| GitHub 登入 | `flow.githubLogin`；登入後 `flow.githubLoggedIn` | GitHub 列下方 | GitHub 走 OAuth，不經過字串，所以動作在這裡 | 跟隨該列 | — |
-| 暱稱欄 | `flow.nicknameLabel` + `flow.nicknameHint` | GitHub 關閉或未登入時，GitHub 列下方 | 卡片上需要一個名字；hint 說明它印在哪，以及登入 GitHub 就不必填，讓它和 GitHub 開關的關係一目了然 | GitHub 關閉時 `duration.ui` | `duration.exitFast` |
-| email 欄 | `flow.emailLabel` + `flow.emailHint`；已登入時 `flow.emailFromGithub` + GitHub 的地址，否則 `flow.emailEmpty`；`flow.emailAdd` | 「你電腦裡的 commit」列下方 | collector 用 email 在本機挑出你的 commit；hint 回答「要 email 做什麼」，第二行說明它和 GitHub 的關係（帶入或可留空，collector 會用 git 設定） | 本機 git 開啟時 | git 關閉時收起 |
-| story 數 | `flow.modulesStoryCount` | 下一步按鈕上方，獨立一行 | 把取捨變成數字：關掉模組會少幾張。獨立一行，任何寬度都不會壓到按鈕 | 隨開關即時 count | — |
-| 下一步 | `flow.next` | 內容末端，滿寬（U1a 的 ActionBar 合併後改為黏底） | 唯一前進動作 | 400ms | 整頁 |
+| 步驟指示 | `FlowSteps variant="compact" current=1` | Z1 上緣 | 三步中的第一步；標籤和首頁的三步驟條相同 | 0ms | 整頁 |
+| 標題 | `flow.githubTitle`；沒有 GitHub 時 `flow.nicknameTitle` | Z1 | 一個問句，也是輸入框的名稱 | 80ms | 整頁 |
+| 帳號欄 | 前綴 `@`；`autocapitalize=none`、`autocomplete=username`、`spellcheck=false`、`enterkeyhint=next`；貼上網址或 `@` 會自動清掉 | 標題下方，滿寬 | 主角。放在上半部，手機鍵盤彈出時仍看得到確認卡 | 160ms | 整頁 |
+| 說明 | `flow.githubHint`；查詢功能關閉時 `flow.githubHintLocal` | 欄位下方 | 回答「要登入嗎、會讀什麼」：只讀公開資料，不用登入 | 跟隨欄位 | — |
+| 狀態列 | `flow.githubChecking`、`flow.githubInvalid`、`flow.githubNotFound` | 說明下方 | 停止輸入約 400ms 後查詢；格式不對、查無此人都在原地說，不跳對話框 | 有狀態時 | — |
+| 確認卡 | 頭像（只載入 avatars.githubusercontent.com，否則用首字母）、名字、`@login`、2026 年貢獻數（count-up）+ `flow.githubYear`；`flow.githubNotYou` | 狀態列下方 | 讓人一眼確認「這是我」。一個數字當預告，不搶 story 的戲 | 查到時 `duration.ui` 上浮 | 換帳號時消失 |
+| 改用登入 | 查不到（429／503／連不上）：`flow.githubUnavailable` + `flow.githubLogin`；查詢功能關閉：`flow.githubLoginWhy` + `flow.githubLogin` | 確認卡的位置 | 查詢失敗不能卡住流程：可以直接繼續（帳號仍寫進指令），想要 GitHub story 的人可以改用 OAuth 登入。後端不提供登入時只留文字 | 有狀態時 | — |
+| 讀／送說明 | `flow.moduleDetails`（會讀什麼？）收合 `flow.githubReads`、`flow.githubSends` | 最下方，小字 | 白話說明帳號會送到 SITCON 的伺服器、只用來向 GitHub 查公開資料、伺服器不留存。查詢功能關閉時不顯示（不會送出） | 跟隨欄位 | — |
+| 暱稱欄 | `flow.nicknameHint`；名稱取自 `flow.nicknameTitle` | 沒有 GitHub 時取代帳號欄 | 卡片需要一個名字；只有這條路線需要 | 切換時 | — |
+| 我沒有 GitHub | `flow.noGithub`；切換後 `flow.haveGithub` | `ActionBar`，secondary | 沒有 GitHub 的人也能玩，只是沒有 GitHub story | 400ms | 整頁 |
+| 下一步 | `flow.next` | `ActionBar`，我沒有 GitHub 右側，accent | 唯一前進動作；帳號格式不對或查無此人時停用 | 400ms | 整頁 |
 
-- **跳過規則**：「我沒有 agent」入口進來時，語意分析預設關閉並標成不可用（沒有 agent 可判讀），收穫說明換成原因。
-- **分享框**：無。
-- **無障礙**：三步驟條是 `<ol aria-label="flow.stepsLabel">`，目前步驟 `aria-current="step"`。Switch 的 label 是模組名，收穫說明是它的 description；切換時 announce `flow.modulesStoryCount`。
+- **記憶**：帳號存在 sessionStorage（`unwrapped:github-login`，公開資訊）；snapshot 只在記憶體（`store.github`），取代預設路線的 OAuth。
+- **無障礙**：狀態列 `role="status"`；錯誤時欄位 `aria-invalid`。Enter 等於下一步。
 
 ### F3 prompt
 
-- **意圖**：「選我用的 agent，照三步做：打開、貼上、等它給我字串。」
+- **意圖**：「指令已經準備好，複製、貼給我的 agent、等它給我字串。要調整再展開。」
 - **主角**：複製鈕（「貼上」那一步裡的大按鈕）。
 - **宇宙**：再近一步；星系中心出現一個微弱的閃爍點（之後 collector 跑起來的位置）。
+- **預設**：五個本機模組全開；指令帶 `--github <login>`（有帳號且讀 git 時），不帶 `--emails`。不需要任何選擇就能複製。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 步驟指示 | `FlowSteps variant="compact" current=2`：三個步驟的標籤，①打勾、②亮起 | Z1 上緣 | 取代步驟點：每一步都說出你在三步中的哪裡，標籤和 F2 的三步驟條相同 | 0ms | 整頁 |
-| 標題 | `flow.promptTitle` | Z1 | 問句；下面的 agent 選擇器就是答案 | 80ms | 整頁 |
-| agent 選擇器 | 7 格 radio：Claude Code、Codex、Gemini CLI、Cursor、GitHub Copilot（`flow.agent*`）、`flow.agentOther`、`flow.agentTerminal`；每格是奶油色單色標誌（無 Simple Icons 標誌者用中性圖示）+ 名稱 | Z2 上方，4 欄格狀 | 使用者要求「有 Agent 的 Logo，更形象化」。認出自己的工具比讀說明快；標誌只表示相容，不暗示背書（`assets/agents/README.md`）。選擇存在 sessionStorage；從首頁「我沒有 agent」進來預選終端機 | 160ms | 整頁 |
-| 三步驟 | ① 該 agent 的標誌 + `flow.promptOpen`（終端機：`flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste`（`flow.promptPasteTerminal`）③ 沙漏 + `flow.promptWait`（`flow.promptWaitTerminal`） | 選擇器下方，直列、圓圈圖示以細線相連 | 依選擇改寫的操作步驟，告訴人接下來在自己的工具裡會發生什麼；選之前不出現 | 選擇後 `duration.enter`；切換 agent 時只有文字交叉淡入 | 整頁 |
-| 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角：整件事的關鍵動作；Toast 確認不用另外說明 | 隨三步驟 | — |
-| agent 提示 | `flow.hint*`，每個 agent 最多一行 | 複製鈕下方，Celestial | 只在該工具的權限流程會卡住時出現（例如 Codex 沙盒預設不能連網，`npx` 需要網路）；依官方文件寫 | 隨三步驟 | — |
-| 略過語意提示 | `flow.promptNoSemantic` | agent 提示下方 | 選終端機但 F2 開了語意分析時，誠實說明這條路線會略過它 | 隨三步驟 | — |
-| 一句話摘要 | 鎖頭 + `flow.promptSummary`（`{tool}` = `@sitcon/unwrapped`） | 三步驟下方 | 回答「它會在我電腦上做什麼」：跑一個本機工具、什麼都不上傳 | 隨三步驟 | — |
-| 指令內容 | `flow.promptShow` disclosure；展開後是 prompt 區塊（`flow.promptIntro`、`flow.promptRun`、`flow.promptLabel`、`flow.promptRun`、`flow.promptReport`），以 `<code>` 呈現；終端機路線直接顯示那一行指令 | 摘要下方，預設收合 | 想看清楚再貼的人一鍵可見。只在空白（與中文字之間）換行，token 不拆開，過長的 token 橫向捲動 | 隨三步驟 | — |
-| 前進鈕 | `flow.promptDone` | 內容末端，滿寬，Orbit Blue（accent） | 使用者自己回報「拿到了」，網站不猜；永遠是主要色，讀得清楚 | 480ms | 整頁 |
-| 上一步 | `flow.back` | 前進鈕左側，secondary | 改模組 | 480ms | 整頁 |
+| 步驟指示 | `FlowSteps variant="compact" current=2` | Z1 上緣 | 同 F2 | 0ms | 整頁 |
+| 標題 | `flow.promptTitle` | Z1 | 和步驟 ② 同一句：這一頁就是「貼給你的 agent」 | 80ms | 整頁 |
+| agent 選擇器 | 小標 `flow.promptPick`；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），從首頁「我沒有 agent」進來預選終端機 | 160ms | 整頁 |
+| 三步驟 | ① 標誌 + `flow.promptOpen`（未選時 `{agent}` = `flow.agentYours`；終端機 `flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste` ③ 沙漏 + `flow.promptWait` | 選擇器下方，直列 | 一開始就出現（通用步驟），選 agent 後只有文字交叉淡入 | 240ms | 整頁 |
+| 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角；一進頁就能按 | 隨三步驟 | — |
+| agent 提示 | `flow.hint*`；未選時 `flow.hintOther` | 複製鈕下方，Celestial | 只寫會卡住的權限流程 | 隨三步驟 | — |
+| 一句話摘要 | 鎖頭 + `flow.promptSummary` | 三步驟下方 | 回答「它會在我電腦上做什麼」 | 隨三步驟 | — |
+| 指令內容 | `flow.promptShow` disclosure，內含 prompt（`<code>`，token 不拆行） | 摘要下方，預設收合 | 想看清楚再貼的人一鍵可見 | 隨三步驟 | — |
+| 調整要讀的資料 | `flow.optionsToggle`，ghost 按鈕（和首頁次要入口同款）+ 箭頭 | 指令內容下方 | 次要功能，收合時只有一行字，不搶複製鈕 | 320ms | 整頁 |
+| 選項面板 | `flow.modulesIntro`；五個模組列（`flow.module*` + Switch、`flow.module*Gives`，終端機路線語意分析換成 `flow.moduleSemanticNeedsAgent`、`flow.moduleDetails` 收合讀／送）；git 開啟時 `flow.emailLabel` + `flow.emailHint` + 輸入欄（不合格時 `flow.emailInvalid`）+ `flow.emailAdd` | 展開在按鈕下方 | 想少給一點、或用公司／學校信箱 commit 的人在這裡調整；指令即時更新。最後一個開著的模組不能關（collector 至少要讀一樣） | 展開時 `motion-rise` | 收合 |
+| story 數 | `flow.modulesStoryCount` | `ActionBar` 的 aside（按鈕上方一行） | 一直看得到：收合時是預告，展開調整時每關一個模組都立刻看到少了幾個 story，不必捲回面板底部 | 480ms | 整頁 |
+| 前進鈕 | `flow.promptDone` | `ActionBar`，accent | 使用者自己回報「拿到了」 | 480ms | 整頁 |
+| 上一步 | `flow.back` | 前進鈕左側，secondary | 回 F2 改帳號 | 480ms | 整頁 |
 
-- **跳過規則**：無。prompt 本身不因 agent 而變；終端機路線是一行 `npx … collect … && npx … finalize`，不含語意分析。
-- **分享框**：無。
-- **無障礙**：選擇器是 radio group，名稱取自標題；Tab 進入目前選取（或第一格），方向鍵移動並選取。複製成功時 announce `flow.promptCopied`。
+- **已移除**：獨立的模組頁、「卡片上的名字」（帳號就是名字；暱稱只在沒有 GitHub 的路線）、email 欄、選終端機時的 `promptNoSemantic`（選項面板裡的語意分析列會說明原因）。
+- **無障礙**：選擇器是 radio group，名稱取自 `flow.promptPick`。選項按鈕是 disclosure（`aria-expanded`）。story 數 `role="status"`。
 
 ### F4 貼上字串
 
@@ -217,7 +219,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 下一步說明 | `flow.pasteNext` | 標題下方一行 | 回答「貼了之後呢」：先看全部資料（F5），再開始播放 | 80ms | 整頁 |
 | 貼上框 | placeholder `flow.pastePlaceholder`；拖放提示 `flow.pasteDrop` | Z2 | 主角；placeholder 直接示範字串長相，拖放提示給拿到 sc42.txt 的人 | 160ms | 成功時 morph 進 F5 |
 | 狀態列 | `flow.pasteChecking`；錯誤 `flow.err*`；警告 `flow.warnNonce` | 貼上框正下方 | 每一種錯誤對應一句「怎麼修」，不說技術原因 | 有狀態時 `duration.ui` | `duration.exitFast` |
-| 上一步 | `flow.back` | 內容末端，secondary | 還沒拿到字串、或要換 agent 的人不必靠瀏覽器返回 | 400ms | 整頁 |
+| 上一步 | `flow.back` | `ActionBar`，secondary，保持自己的寬度（這頁沒有前進鈕：字串對了會自己往下走） | 還沒拿到字串、或要換 agent 的人不必靠瀏覽器返回 | 400ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無。
@@ -235,7 +237,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 判讀者 | `flow.dataAgent`（meta 的 agent 名稱） | 標題下方小字 | 讓使用者知道評語是誰寫的 | 120ms | 整頁 |
 | 模組分組 ×n | 組名沿用 `flow.module*`；欄位標籤 `flow.field*`；值為解碼後的數字、字典名稱；每組附 `flow.dataRange` | Z2–Z3，可捲動 | 主角；字典 id 換回名稱，人看得懂 | 200ms 起，`stagger.item` | 整頁 |
 | 原始內容 | `flow.dataRaw` Collapsible，內含解碼後 JSON；第一行是 `SC42.1` 前綴，`42` 微亮 | 清單最後 | 給想逐字檢查的人；`SC42` 是 42 線索 | 跟隨清單 | — |
-| 開始鈕 | `flow.dataStart` | Z4，滿寬，固定在底部 | 開始 story 的唯一入口 | 400ms | morph |
+| 開始鈕 | `flow.dataStart` | `ActionBar`，滿寬（長清單時黏在畫面底部） | 開始 story 的唯一入口 | 400ms | morph |
 
 - **跳過規則**：關閉的模組整組不出現。
 - **分享框**：無。
@@ -251,7 +253,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 狀態 | `flow.authLoading`；失敗 `flow.authFailed` | Z2 中央 | 主角；OAuth 往返有延遲，要讓人知道正在發生什麼 | 0ms | 整頁 |
 | 重試 | `flow.authRetry` | 失敗時，狀態下方 | 最常見的恢復方式 | 失敗時 | — |
-| 改填暱稱 | `flow.authSkip` | 重試旁，文字按鈕 | GitHub 是選填，不能卡住流程 | 失敗時 | — |
+| 先不登入 | `flow.authSkip` → F2 | 重試旁，文字按鈕 | 登入是查詢失敗時的備案，不能卡住流程；回到 F2 帶著帳號繼續 | 失敗時 | — |
 
 - **無障礙**：狀態為 `role="status"`。
 

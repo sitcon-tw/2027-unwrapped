@@ -5,6 +5,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import { GOLDEN, mockWorld } from './c1-mocks'
 import { analyse, capture, type Measured, readBoxes, TEXTURE_MAX } from './helpers/legibility'
+import { mockLookup } from './helpers/lookup'
 
 /*
  * U1a legibility audit (docs/design/legibility.md). For every entry-flow page, size and scroll
@@ -21,7 +22,15 @@ import { analyse, capture, type Measured, readBoxes, TEXTURE_MAX } from './helpe
 const BEFORE = process.env.LEGIBILITY_BEFORE === '1'
 /** A quick look while tuning: normal mode, 393×852 and 1440×900, the sheet's pages only. */
 const QUICK = process.env.LEGIBILITY_QUICK === '1'
-const out = join(import.meta.dirname, '..', '..', '..', 'evidence', 'U1a')
+/** Evidence folder under <worktree>/evidence/ (U2a audits its steps into its own). */
+const out = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'evidence',
+  ...(process.env.LEGIBILITY_EVIDENCE ?? 'U1a').split('/'),
+)
 const side = BEFORE ? 'before' : 'after'
 
 interface Size {
@@ -51,10 +60,31 @@ const goto = (path: string) => async (page: Page) => {
   await expect(page.locator('main[data-route]')).toBeVisible()
 }
 
+/** The username step with the lookup mocked (U2a), and a login typed in. */
+const github =
+  (login: string, shown: string) =>
+  async (page: Page): Promise<void> => {
+    await mockLookup(page, 'ok')
+    await goto('/start')(page)
+    if (!login) return
+    await page.locator('[data-github-login]').fill(login)
+    await expect(page.locator(shown)).toBeVisible({ timeout: 10_000 })
+  }
+
 const STATES: State[] = [
   { name: 'home', open: goto('/') },
-  { name: 'modules', open: goto('/start') },
+  { name: 'github', open: github('', '') },
+  { name: 'github-confirmed', open: github('octo-cat', '[data-confirm-card]') },
+  { name: 'github-not-found', open: github('nobody-here', '[data-lookup="not-found"]') },
   { name: 'prompt', open: goto('/start?step=prompt') },
+  {
+    name: 'prompt-options',
+    open: async (page) => {
+      await goto('/start?step=prompt')(page)
+      await page.locator('[data-options-toggle]').click()
+      await expect(page.locator('[data-module="shell"]')).toBeVisible()
+    },
+  },
   { name: 'prompt-no-agent', open: goto('/start?mode=no-agent&step=prompt') },
   { name: 'paste', open: goto('/start?step=paste') },
   {
@@ -75,7 +105,7 @@ type Mode = 'normal' | 'reduced' | 'no-webgl2'
 const MODES: Mode[] = BEFORE || QUICK ? ['normal'] : ['normal', 'reduced', 'no-webgl2']
 
 /** States whose before/after screenshots go on the contact sheet (DoD). */
-const SHEET = new Set(['home', 'modules', 'prompt'])
+const SHEET = new Set(['home', 'github', 'prompt'])
 const SHEET_SIZES = new Set(['393x852', '1440x900'])
 
 interface Row {
@@ -115,9 +145,7 @@ async function openPage(browser: Browser, size: Size, mode: Mode) {
 
 /** Scroll positions to audit: the top, and for long pages the middle and the end. */
 async function scrollStops(page: Page): Promise<number[]> {
-  const max = await page.evaluate(
-    () => document.documentElement.scrollHeight - window.innerHeight,
-  )
+  const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
   if (max < 40) return [0]
   return [0, Math.round(max / 2), max]
 }

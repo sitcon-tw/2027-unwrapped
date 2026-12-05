@@ -1,33 +1,32 @@
-// The deal, said once and then kept in view: ① pick what to look back on, ② hand it to your
-// agent (raw data stays on your computer), ③ paste the string back. One component, three
-// densities: `intro` opens F2 and explains; `compact` is the labelled step indicator of F3–F4;
-// `home` is the short strip under home's call to action (storyboard F1–F4).
+// The deal, said once and then kept in view: ① your GitHub, ② paste to your agent (it runs only
+// on your computer), ③ paste the string back. One component, two densities: `home` is the strip
+// under home's call to action, with icons and the privacy note on ②; `compact` is the labelled
+// step indicator of F2–F4 (storyboard F1–F4).
 
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type { ReactNode } from 'react'
 
 import { CheckIcon, cn } from '@/ui'
 
-import { ChecklistIcon, GiftIcon, LaptopIcon, LockIcon } from './flow-icons'
+import { AtIcon, GiftIcon, LaptopIcon, LockIcon } from './flow-icons'
+import { ActionBar, Enter } from './ui'
 
 type Step = 1 | 2 | 3
-type Variant = 'intro' | 'compact' | 'home'
+type Variant = 'compact' | 'home'
 
 const STEPS = [
-  { n: 1, label: flowCopy.step1.text, Icon: ChecklistIcon },
+  { n: 1, label: flowCopy.step1.text, Icon: AtIcon },
   { n: 2, label: flowCopy.step2.text, Icon: LaptopIcon },
   { n: 3, label: flowCopy.step3.text, Icon: GiftIcon },
 ] as const
 
 const RING: Record<Variant, string> = {
-  intro: 'size-12 [&_svg]:size-6',
   compact: 'size-8 text-sm [&_svg]:size-4',
   home: 'size-10 [&_svg]:size-5',
 }
 
 /** The hairline from the previous step's ring to this one, through the ring centres. */
 const LINK: Record<Variant, string> = {
-  intro: 'top-6',
   compact: 'top-4',
   home: 'top-5',
 }
@@ -84,8 +83,7 @@ export function FlowSteps({
             </span>
             <span
               className={cn(
-                'flex flex-col gap-1',
-                variant === 'intro' ? 'text-sm' : 'text-xs',
+                'flex flex-col gap-1 text-xs',
                 state === 'now' || state === 'idle' ? 'font-bold text-cream' : 'text-cream-muted',
               )}
             >
@@ -93,7 +91,7 @@ export function FlowSteps({
                 {variant !== 'compact' && <span className="tabular-nums">{`${n}. `}</span>}
                 {label}
               </span>
-              {variant === 'intro' && <StepNote step={n} />}
+              {variant === 'home' && n === 2 && <PrivacyNote />}
             </span>
           </li>
         )
@@ -102,31 +100,37 @@ export function FlowSteps({
   )
 }
 
-/** Intro only: the privacy promise sits on ②, where the worry arises; ③ names the payoff. */
-function StepNote({ step }: { step: Step }): ReactNode {
-  if (step === 2) {
-    return (
-      <span className="flex items-start justify-center gap-1 text-xs font-medium text-celestial">
-        <LockIcon className="mt-0.5 size-3.5 shrink-0" />
-        {flowCopy.homePrivacy.text}
-      </span>
-    )
-  }
-  if (step === 3) {
-    return <span className="text-xs font-medium text-cream-muted">{flowCopy.step3Payoff.text}</span>
-  }
-  return null
+/** Home only: the privacy promise sits on ②, where the worry arises. */
+function PrivacyNote() {
+  return (
+    <span className="flex items-start justify-center gap-1 font-medium text-celestial">
+      <LockIcon className="mt-0.5 size-3.5 shrink-0" />
+      {flowCopy.step2Note.text}
+    </span>
+  )
 }
 
 /**
- * The step's actions, inline at the end of the content until U1a's ActionBar lands. The aside
- * (e.g. the story count) takes its own line, so it can never run into the buttons.
+ * The step's bottom bar: U1a's ActionBar, entering at its storyboard time. The Enter wrapper is
+ * the sticky box (an ActionBar nested in a wrapper of its own height could not stick), so the bar
+ * still sits at the foot of the screen on a long step and at the foot of the column on a short one.
  */
-export function FlowActions({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
+export function StepBar({
+  at,
+  aside,
+  children,
+}: {
+  at: number
+  aside?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <div data-legible className="mt-8 flex flex-col gap-2 pb-2">
-      {aside}
-      <div className="flex items-center gap-3">{children}</div>
-    </div>
+    // The bar's top margin moves to the wrapper: inside it, it would be a transparent strip above
+    // the fade that catches taps meant for the content showing through.
+    <Enter at={at} className="sticky bottom-0 z-10 mt-6">
+      <ActionBar aside={aside} className="mt-0">
+        {children}
+      </ActionBar>
+    </Enter>
   )
 }

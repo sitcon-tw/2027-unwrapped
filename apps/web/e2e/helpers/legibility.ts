@@ -5,8 +5,8 @@
 // - normal: the page as seen;
 // - textless: every glyph in the page column made transparent, fills and borders kept. The pixels
 //   under a text line are what the text sits on (universe, quiet zone, button surface);
-// - bare: the whole column hidden except the action bar's scrim: the universe as rendered under
-//   the content (its mask is unchanged: hidden elements keep their boxes).
+// - bare: the whole column hidden except the action bar's scrim and solid box: the universe as
+//   rendered under the content (its mask is unchanged: hidden elements keep their boxes).
 // The pixel maths runs in the page (OffscreenCanvas decodes the PNGs), as in C7.
 
 import type { Page } from '@playwright/test'
@@ -35,8 +35,8 @@ ${SCOPE} *, ${SCOPE} *::placeholder, ${SCOPE} *::before, ${SCOPE} *::after {
 /** The column's contents hidden (boxes kept, so the quiet mask stays), the bar's scrim kept. */
 const BARE_CSS = `
 ${SCOPE} * { visibility: hidden !important; transition: none !important; }
-${SCOPE} [data-action-bar] { visibility: visible !important; }
-${SCOPE} [data-action-bar] * { visibility: hidden !important; }`
+${SCOPE} :is([data-action-bar-scrim], [data-action-bar-body]) { visibility: visible !important; }
+${SCOPE} [data-action-bar-body] * { visibility: hidden !important; }`
 
 /** Only the controls hidden: what surrounds each control (its container's fill, or the universe). */
 const NOCONTROLS_CSS = `
@@ -132,6 +132,13 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       return right - left > 1 && bottom - top > 1 ? new DOMRect(left, top, right - left, bottom - top) : null
     }
 
+    /** A hit inside the action bar that hides what is behind it: its fade, or its opaque box. */
+    const underBar = (hit: Element): boolean => {
+      if (hit.closest('[data-action-bar-scrim]')) return true
+      const body = hit.closest('[data-action-bar-body]')
+      return !!body && parseColor(getComputedStyle(body).backgroundColor)[3] === 1
+    }
+
     const texts: TextBox[] = []
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -154,9 +161,10 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
           Math.min(vh - 1, (Math.max(0, r.top) + Math.min(vh, r.bottom)) / 2),
         )
         const covered = hit && !el.contains(hit) && !hit.contains(el) ? hit : null
-        // Under the action bar's own scrim (not under its buttons or aside): the line is fading
-        // out as designed, neither measured nor a collision.
-        if (covered?.matches('[data-action-bar]')) continue
+        // Page text behind the action bar is hidden, neither measured nor a collision, only where
+        // it is: inside the scrim's fade, or under the bar's opaque box. Anything else painted
+        // over it (bar text over a see-through bar included) is a collision.
+        if (covered && !el.closest('[data-action-bar]') && underBar(covered)) continue
         texts.push({
           occludedBy: covered
             ? `${covered.tagName.toLowerCase()} "${(covered.textContent ?? '').trim().slice(0, 20)}"`
@@ -184,7 +192,23 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       const r = el.getBoundingClientRect()
       const seen = clipOf(el, r)
       // Only controls fully in view (and not clipped by a scroller) have all four sides to judge.
-      if (!seen || !onScreen(r) || r.top < 0 || r.bottom > vh || seen.height < r.height - 1) continue
+      if (
+        !seen ||
+        !onScreen(r) ||
+        r.top < 0 ||
+        r.bottom > vh ||
+        seen.height < r.height - 1 ||
+        seen.width < r.width - 1
+      )
+        continue
+      // A page control with an edge behind the action bar (in its fade or under its opaque box,
+      // as for text lines) has that edge painted over by design, so its boundary is not judged.
+      const edge = (y: number) => document.elementFromPoint((r.left + r.right) / 2, y)
+      if (
+        !el.closest('[data-action-bar]') &&
+        [edge(r.top + 1), edge(r.bottom - 1)].some((hit) => !!hit && underBar(hit))
+      )
+        continue
       // A control drawn as text only (a disclosure row, a text link) has no boundary to judge;
       // its label is audited as text (WCAG 1.4.11 asks for the indicator, not a box).
       const cs = getComputedStyle(el)

@@ -63,7 +63,10 @@ import { ActionBar } from '@/flow/ui'
 - `aside` (optional): a count or hint. It gets its own line above the buttons, so it never collides with them at any width.
 - `className` (optional): spacing tweaks only.
 - Behaviour: `position: sticky; bottom: 0` as the last element of the step. On a short page it sits at the foot of the column (after the step's `flex-1` spacer); on a long one it sticks to the bottom of the screen, and at the end of the scroll it sits after the last row, so the last row is never covered. Its bottom padding includes the safe area.
-- It is a quiet zone (`data-legible`) and carries a scrim, `bg-linear-to-t from-ink from-70% to-transparent` with 32 px of fade above the buttons. Content scrolling under the bar fades into `ink` instead of colliding with the buttons. Its edges sit inside the bar's own quiet zone, so no box shows.
+- It is a quiet zone (`data-legible`) in two layers:
+  - `data-action-bar-scrim`: a 32 px fade into `ink` (`bg-linear-to-t from-ink to-transparent`), `aria-hidden`. Content scrolling under the bar dissolves here instead of being cut off.
+  - `data-action-bar-body`: a solid `bg-ink` box holding the aside (`data-action-bar-aside`) and the buttons. Every word and control of the bar sits on solid ink, so nothing scrolling behind can show through it. (U2a: the first version was one gradient, solid only in its bottom 70%, and the aside line sat partly over the fade, where a row scrolling behind showed through it.)
+- Its edges sit inside the bar's own quiet zone, so no box shows. `src/flow/ui.test.tsx` pins this structure.
 
 ### Buttons and fields on the universe
 
@@ -98,7 +101,9 @@ Constellation `+` and `○` marks, star-map lines and the 042° label (with its 
   - **textless**: every glyph transparent, fills and borders kept: what each line of text actually sits on (the universe's quiet zone, a button surface, the prompt box). Contrast and texture are measured here.
   - **nocontrols**: only the controls hidden: what surrounds each control, for its boundary.
   - **normal**: the page as seen: the controls' borders and fills.
-- Text lines clipped away by a scrolling box are not measured. A line painted over by another element is a **collision**, not a contrast case: asserted when the ActionBar's buttons or aside are involved (a line fading under the bar's own scrim is by design), and listed in the report otherwise (the inline bars from before the ActionBar).
+- Text lines clipped away by a scrolling box are not measured. A line painted over by another element is a **collision**, not a contrast case: asserted when the ActionBar's buttons or aside are involved, and listed in the report otherwise (the inline bars from before the ActionBar).
+- **Hidden under the bar.** Page text behind the ActionBar is hidden, neither measured nor a collision, only where it really is: inside the scrim's fade, or under the bar's box while that box is opaque (its computed background alpha is 1). Text painted over by anything else, including bar text over a see-through bar, is still a collision. The bar's own text and controls are measured as usual, against its solid ink, and anything above the scrim is checked normally. A page control with an edge in the fade or under the box is not judged for its boundary, for the same reason.
+- Controls are judged only when fully in view: not past the viewport's top or bottom, and not clipped on any side by a scrolling box (the agent picker's chip cut off at the row's edge).
 - The audit discovers text and controls on whatever a URL shows, so it keeps working as the entry steps change; each row records the `data-step` it saw.
 - Output: `evidence/U1a/legibility.json`, per-state screenshots in `evidence/U1a/after/`, the same for `main` in `evidence/U1a/before/`, and `evidence/U1a/contact-sheet.png`.
 

@@ -3,6 +3,7 @@
 // table and the skip rules.
 
 import { languageOf } from '../dicts'
+import type { AuthorMatcher } from '../identity'
 import { isoOffset } from '../time'
 import { git } from './exec'
 
@@ -76,11 +77,11 @@ export interface WordMatcher {
  */
 export async function readCommits(
   repo: string,
-  emails: readonly string[],
+  author: AuthorMatcher,
   year: number,
   words: WordMatcher,
 ): Promise<RawCommit[] | undefined> {
-  if (emails.length === 0) return []
+  if (author.empty) return []
   const args = [
     '-c',
     'core.quotepath=off',
@@ -89,7 +90,7 @@ export async function readCommits(
     '--no-merges',
     '--use-mailmap',
     '--regexp-ignore-case',
-    ...emails.map((e) => `--author=${escapeBre(e)}`),
+    ...author.gitArgs,
     `--since=${year - 1}-12-30T00:00:00Z`,
     `--until=${year + 1}-01-02T00:00:00Z`,
     '--numstat',
@@ -98,7 +99,6 @@ export async function readCommits(
   ]
   const out = await git(args, repo)
   if (out === undefined) return undefined
-  const wanted = new Set(emails)
   const commits: RawCommit[] = []
   for (const chunk of out.split('\x1e')) {
     if (!chunk) continue
@@ -107,7 +107,7 @@ export async function readCommits(
     const [hash, aI, , aE, subject = ''] = header.split('\x1f')
     if (!hash || !aI || !aE) continue
     // --author is a substring regex over "Name <email>"; keep exact email matches only.
-    if (!wanted.has(aE.toLowerCase())) continue
+    if (!author.matches(aE)) continue
     const ms = Date.parse(aI)
     const offset = isoOffset(aI)
     if (Number.isNaN(ms) || offset === undefined) continue

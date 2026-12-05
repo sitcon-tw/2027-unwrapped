@@ -88,11 +88,6 @@ export function promptInputFor(
   return { ...input, noAgent: false }
 }
 
-/** True when the pick quietly drops semantic analysis the person switched on. */
-export function dropsSemantic(agent: AgentId | null, semanticOn: boolean): boolean {
-  return agent === 'terminal' && semanticOn
-}
-
 /** Test hook. */
 export function resetAgentForTests(agent: AgentId | null = null): void {
   agentStore.setState({ agent })

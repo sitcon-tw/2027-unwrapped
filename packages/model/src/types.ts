@@ -888,6 +888,8 @@ export interface BackendFeatures {
   groups: boolean
   questions: boolean
   github: boolean
+  /** Username lookup (`GET /v1/github/users/{login}/snapshot`); absent means off. */
+  githubLookup?: boolean
 }
 export interface BackendSlice {
   /** Base URL in use (origin + path). */

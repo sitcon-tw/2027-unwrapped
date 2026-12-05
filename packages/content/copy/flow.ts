@@ -16,22 +16,37 @@ export const flowCopy = defineCopy({
   homeQuizOnly: { text: '只玩心理測驗', max: 6 },
   homePrivacy: { text: '原始資料不離開你的電腦', max: 11 },
 
-  // F1–F4 三步驟：首頁的說明條、F2 頂端的說明條、F3／F4 的步驟指示，共用同一組標籤
+  // F1–F4 三步驟：首頁的說明條與 F2–F4 的步驟指示，共用同一組標籤
   stepsLabel: { text: '三個步驟', max: 4 },
-  step1: { text: '挑你想回顧的', max: 10 },
-  step2: { text: '交給你的 agent', max: 10 },
+  step1: { text: '你的 GitHub', max: 10 },
+  step2: { text: '貼給你的 agent', max: 10 },
   step3: { text: '貼回字串', max: 10 },
-  step3Payoff: { text: '拆開你的 2026', max: 9 },
+  step2Note: { text: '在你電腦上跑', max: 6 },
 
-  // F2 勾選模組
-  modulesTitle: { text: '你想回顧哪些部分？', max: 10 },
-  modulesIntro: { text: '勾好的項目會寫進給 agent 的指令', max: 19 },
+  // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
+  githubTitle: { text: '你的 GitHub 帳號是？', max: 14 },
+  githubHint: { text: '只讀公開資料，不用登入', max: 11 },
+  githubHintLocal: { text: '只在你的電腦上用來認出你的 commit', max: 20 },
+  githubReads: { text: '讀：公開的貢獻日曆、PR、review、repo', max: 24 },
+  githubSends: {
+    text: '送：帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存',
+    max: 44,
+  },
+  githubChecking: { text: '查詢中', max: 3 },
+  githubNotFound: { text: '找不到這個帳號', max: 7 },
+  githubInvalid: { text: 'GitHub 帳號只有英數字和 -', max: 17 },
+  githubYear: { text: '2026 年的貢獻', max: 9 },
+  githubNotYou: { text: '不是你？', max: 4 },
+  githubUnavailable: { text: '現在查不到 GitHub 資料，可以先繼續', max: 21 },
+  githubLoginWhy: { text: '登入 GitHub，故事裡才有你的貢獻', max: 19 },
+  noGithub: { text: '我沒有 GitHub', max: 10 },
+  haveGithub: { text: '我有 GitHub', max: 9 },
+  nicknameTitle: { text: '卡片上要印什麼名字？', max: 10 },
+
+  // F3 調整要讀的資料（收合在 prompt 下方）
+  modulesIntro: { text: '指令會跟著你的選擇即時更新', max: 13 },
   modulesStoryCount: { text: '{count} 個 story', max: 15 },
   moduleDetails: { text: '會讀什麼？', max: 5 },
-  moduleGithub: { text: 'GitHub 貢獻', max: 9 },
-  moduleGithubGives: { text: '時光機：回到你的第一個 repo', max: 16 },
-  moduleGithubReads: { text: '讀：貢獻日曆、PR、review、歷年貢獻', max: 21 },
-  moduleGithubSends: { text: '送：不經過字串，網站直接向 GitHub 讀', max: 22 },
   moduleGit: { text: '你電腦裡的 commit', max: 12 },
   moduleGitGives: { text: '寫 code 的時段、語言、最像你的名人', max: 20 },
   moduleGitReads: { text: '讀：你的 commit 時間、改動量、副檔名', max: 22 },
@@ -54,19 +69,18 @@ export const flowCopy = defineCopy({
   moduleLeaksReads: { text: '讀：對話與 history 裡疑似密鑰的樣式', max: 22 },
   moduleLeaksSends: { text: '送：類型與數量，不含密鑰本身', max: 14 },
   githubLogin: { text: '用 GitHub 登入', max: 11 },
-  githubLoggedIn: { text: '已登入 {login}', max: 43 },
-  nicknameLabel: { text: '卡片上的名字', max: 6 },
-  nicknameHint: { text: '印在你的卡片上；登入 GitHub 就不用填', max: 22 },
-  emailLabel: { text: 'commit 用的 email', max: 15 },
-  emailHint: { text: '只在你的電腦上用來挑出你的 commit', max: 20 },
-  emailFromGithub: { text: '已從 GitHub 帶入', max: 12 },
-  emailEmpty: { text: '留空就用 git 設定裡的 email', max: 19 },
+  nicknameHint: { text: '沒有 GitHub 也能玩，可以留空', max: 18 },
+  emailLabel: { text: '其他 commit email', max: 15 },
+  emailHint: { text: '用公司或學校信箱 commit 的話，加在這裡', max: 23 },
+  emailInvalid: { text: '這不像 email，不會寫進指令', max: 16 },
   emailAdd: { text: '再加一個', max: 4 },
   next: { text: '下一步', max: 3 },
   back: { text: '上一步', max: 3 },
 
-  // F3 選 agent 與步驟（{agent} 是下方 agent* 名稱，最長 14：GitHub Copilot）
-  promptTitle: { text: '你用哪個 agent？', max: 11 },
+  // F3 prompt 與步驟（{agent} 是下方 agent* 名稱，最長 14：GitHub Copilot）
+  promptTitle: { text: '貼給你的 agent', max: 10 },
+  promptPick: { text: '你用哪個 agent？', max: 11 },
+  optionsToggle: { text: '調整要讀的資料', max: 7 },
   agentClaudeCode: { text: 'Claude Code', max: 11 },
   agentCodex: { text: 'Codex', max: 5 },
   agentGemini: { text: 'Gemini CLI', max: 10 },
@@ -77,6 +91,7 @@ export const flowCopy = defineCopy({
   agentYours: { text: '你的 agent', max: 8 },
   promptStepsLabel: { text: '接下來', max: 3 },
   promptOpen: { text: '打開 {agent}，在哪個資料夾都行', max: 26 },
+  promptOpenYours: { text: '打開你的 agent，在哪個資料夾都行', max: 19 },
   promptOpenTerminal: { text: '打開終端機', max: 5 },
   promptPaste: { text: '貼上這段指令', max: 6 },
   promptPasteTerminal: { text: '貼上這行指令，按 Enter', max: 14 },
@@ -89,11 +104,8 @@ export const flowCopy = defineCopy({
   hintCopilot: { text: '切到 Agent 模式，執行指令時按 Allow', max: 24 },
   hintOther: { text: '它要能在你的電腦上執行終端機指令', max: 16 },
   hintTerminal: { text: '需要 Node.js 20 以上', max: 16 },
-  promptNoSemantic: { text: '語意分析要靠 agent，這條路線會略過', max: 20 },
   promptSummary: { text: '在你的電腦上跑 {tool}，什麼都不上傳', max: 32 },
   promptShow: { text: '看看指令內容', max: 6 },
-  /** Retired by U1b (F3 now asks 「你用哪個 agent？」); only e2e/c1-flow.spec.ts reads it. Drop with that spec's update. */
-  promptTitleNoAgent: { text: '貼進你的終端機', max: 7 },
   promptIntro: { text: '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。', max: 38 },
   promptRun: { text: '{step}. 執行：{command}', max: 22 },
   promptLabel: {
@@ -156,7 +168,7 @@ export const flowCopy = defineCopy({
   authLoading: { text: '正在向 GitHub 確認', max: 13 },
   authFailed: { text: '登入沒有成功', max: 6 },
   authRetry: { text: '再試一次', max: 4 },
-  authSkip: { text: '不登入，填暱稱', max: 7 },
+  authSkip: { text: '先不登入', max: 4 },
 
   // /settings
   settingsTitle: { text: '後端', max: 2 },
@@ -170,6 +182,13 @@ export const flowCopy = defineCopy({
   settingsConfirmBody: { text: '{host} 不在官方清單，不能用來登入 GitHub。', max: 62 },
   settingsConfirm: { text: '仍要使用', max: 4 },
   cancel: { text: '取消', max: 2 },
+
+  // Retired by U2a (the modules step and the in-row GitHub login are gone). Only D2's
+  // e2e/c1-flow.spec.ts and e2e/u1-onboarding.spec.ts still read these; drop with their update.
+  modulesTitle: { text: '你想回顧哪些部分？', max: 10 },
+  githubLoggedIn: { text: '已登入 {login}', max: 43 },
+  nicknameLabel: { text: '卡片上的名字', max: 6 },
+  promptTitleNoAgent: { text: '貼進你的終端機', max: 7 },
 
   // StoryPlayer 介面（storyboard §0.2）：暫停鈕與關閉鈕是圖示，以下只給螢幕閱讀器
   pause: { text: '暫停', max: 2 },

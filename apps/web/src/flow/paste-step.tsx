@@ -8,7 +8,7 @@ import { Button, cn, Field, FieldDescription, Textarea } from '@/ui'
 
 import { checkPaste, errorText, type PasteStatus, readDroppedFile } from './paste'
 import { pasteScene } from './scenes'
-import { FlowActions, FlowSteps } from './flow-steps'
+import { FlowSteps, StepBar } from './flow-steps'
 import { Enter, useFlowScene } from './ui'
 
 /** How long the nonce warning stays readable before the data page takes over. */
@@ -143,13 +143,14 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
 
       <div className="flex-1" />
 
-      <Enter at={400}>
-        <FlowActions>
-          <Button variant="secondary" size="lg" onClick={onBack}>
-            {flowCopy.back.text}
-          </Button>
-        </FlowActions>
-      </Enter>
+      {/* No primary here: a valid string moves on by itself. The empty last slot keeps 上一步 at
+          its own width instead of stretching it into what looks like the main action. */}
+      <StepBar at={400}>
+        <Button variant="secondary" size="lg" onClick={onBack}>
+          {flowCopy.back.text}
+        </Button>
+        <span aria-hidden="true" />
+      </StepBar>
     </div>
   )
 }

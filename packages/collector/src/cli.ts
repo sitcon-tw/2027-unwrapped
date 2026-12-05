@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 
 import { parseArgs, USAGE } from './args'
@@ -13,18 +12,6 @@ import { COLLECTOR_NAME, COLLECTOR_VERSION } from './version'
 
 const out = (s: string) => process.stdout.write(s + '\n')
 const err = (s: string) => process.stderr.write(s + '\n')
-
-function gitEmail(): string[] {
-  try {
-    const e = execFileSync('git', ['config', '--get', 'user.email'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-    return e ? [e] : []
-  } catch {
-    return []
-  }
-}
 
 async function main(): Promise<number> {
   const cmd = parseArgs(process.argv.slice(2))
@@ -41,8 +28,8 @@ async function main(): Promise<number> {
       err(USAGE)
       return 2
     case 'collect': {
-      const emails = cmd.emails.length ? cmd.emails : gitEmail()
-      const r = await runCollect({ ...cmd, emails })
+      // Author emails come from git config and --github on this machine (identity.ts).
+      const r = await runCollect(cmd)
       for (const name of r.unavailable) err(`${name}: not available in this version, skipped`)
       for (const w of r.state.warnings) err(`warning: ${w}`)
       for (const line of collectLines(r)) out(line)

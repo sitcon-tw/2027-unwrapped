@@ -1,5 +1,5 @@
 // Entry-flow choices for this page lifetime. Memory only: emails, nickname and the nonce never
-// touch Web Storage (PLAN-impl §2.5). The nickname and the nonce are mirrored into the app
+// touch Web Storage (PLAN-impl §2.5). The GitHub login lives in identity.ts. The nickname and the nonce are mirrored into the app
 // store's payload slice, where the ViewModel reads them.
 
 import { useSyncExternalStore } from 'react'
@@ -10,14 +10,15 @@ import { initialSelection, type ModuleId, type ModuleSelection } from './modules
 import { newNonce } from './prompt'
 
 export interface FlowState {
-  /** Entered through 「我沒有 agent」: the prompt becomes one npx line, semantic is unavailable. */
+  /** Entered through 「我沒有 agent」: semantic starts off (the terminal is preselected on F3). */
   noAgent: boolean
+  /** F3's options. `github` is unused here: GitHub is decided on F2. */
   modules: ModuleSelection
-  /** Addresses typed by hand (GitHub's come from the snapshot). Always ≥ 1 input row. */
+  /** Extra commit addresses typed in F3's options. Always ≥ 1 input row. */
   emails: string[]
   /** Prompt nonce issued in this page lifetime; null until the prompt page is reached. */
   nonce: number | null
-  /** The prompt was copied at least once (F3: the done button turns primary). */
+  /** The prompt was copied at least once. */
   copied: boolean
 }
 
@@ -41,16 +42,10 @@ export function setNoAgent(noAgent: boolean): void {
   flowStore.setState({ ...fresh(noAgent), emails: flowStore.getState().emails })
 }
 
+/** Semantic analysis is only unavailable on the terminal path, which drops it (agents.ts). */
 export function setModule(id: ModuleId, on: boolean): void {
   const s = flowStore.getState()
-  if (id === 'semantic' && s.noAgent) return
   flowStore.setState({ modules: { ...s.modules, [id]: on }, copied: false })
-}
-
-/** Restore switches carried through the GitHub round trip (see `selectionParam`). */
-export function restoreModules(modules: ModuleSelection): void {
-  const s = flowStore.getState()
-  flowStore.setState({ modules: s.noAgent ? { ...modules, semantic: false } : modules })
 }
 
 export function setEmail(index: number, value: string): void {
@@ -79,19 +74,6 @@ export function ensureNonce(): number {
 
 export function markCopied(): void {
   flowStore.setState({ copied: true })
-}
-
-/** Compact form of the switches for a URL: e.g. `github,git,agent`. */
-export function selectionParam(modules: ModuleSelection): string {
-  return (Object.keys(modules) as ModuleId[]).filter((k) => modules[k]).join(',')
-}
-
-export function parseSelectionParam(value: unknown, base: ModuleSelection): ModuleSelection | null {
-  if (typeof value !== 'string') return null
-  const on = new Set(value.split(','))
-  const out = { ...base }
-  for (const k of Object.keys(out) as ModuleId[]) out[k] = on.has(k)
-  return out
 }
 
 /** Test hook. */
