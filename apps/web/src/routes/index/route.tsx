@@ -3,6 +3,7 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 import { useMemo } from 'react'
 
 import { rootRoute } from '@/app/root-route'
+import { FlowSteps } from '@/flow/flow-steps'
 import { homeScene } from '@/flow/scenes'
 import { setNoAgent } from '@/flow/state'
 import { Enter, FlowFrame, useFlowScene, usePageExit } from '@/flow/ui'
@@ -61,7 +62,11 @@ function HomePage() {
                 {flowCopy.homeQuizOnly.text}
               </Button>
             </Enter>
-            <Enter at={800} className="mt-6">
+            {/* The deal in three steps, before anyone has to ask (U1b, storyboard §F1). */}
+            <Enter at={760} className="mt-6">
+              <FlowSteps variant="home" />
+            </Enter>
+            <Enter at={800} className="mt-4">
               <Link
                 to="/privacy"
                 className="inline-flex min-h-11 items-center text-xs text-cream-muted underline underline-offset-4 focus-ring"

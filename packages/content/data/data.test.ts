@@ -211,7 +211,7 @@ describe('mbti', () => {
     id: number
     low: string
     high: string
-    threshold: { value: number; provisional: boolean }
+    threshold: { value: number; provisional: boolean; derivation: string }
   }
   type Type = {
     code: string
@@ -235,12 +235,16 @@ describe('mbti', () => {
     }
   })
 
-  it('uses the axis letters from codes.json and provisional thresholds', () => {
+  it('uses the axis letters from codes.json; a non-provisional threshold says how it was calibrated', () => {
     const axes = codes.axis!.entries as unknown as Axis[]
     expect(mbti.axes.map((a) => [a.id, a.code, a.low, a.high])).toEqual(
       axes.map((a) => [a.id, a.code, a.low, a.high]),
     )
-    for (const a of mbti.axes) expect(a.threshold.provisional).toBe(true)
+    for (const a of mbti.axes)
+      if (!a.threshold.provisional)
+        expect(a.threshold.derivation).toMatch(
+          /^calibrated \((synthetic|real), \d{4}-\d{2}-\d{2}\)/,
+        )
   })
 })
 

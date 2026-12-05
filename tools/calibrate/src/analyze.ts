@@ -12,7 +12,10 @@ import {
   celebrityStats,
   celebrityZ,
   personaAxes,
-  similarityPermille,
+  CELEBRITY_BIAS,
+  CELEBRITY_BIAS_BOUND,
+  piecewiseLinear,
+  SIMILARITY_ANCHORS,
   THRESHOLDS,
   USER_FEATURE_STATS,
   userRaw,
@@ -20,6 +23,7 @@ import {
   type AgentModule,
   type Celebrity,
   type CelebrityFeature,
+  type GitHubSnapshot,
   type Payload,
   type PersonaAxisRule,
 } from './workspace.ts'
@@ -42,6 +46,20 @@ export const personaEligible = (p: Payload): p is Payload & { 2: AgentModule } =
   p[2] !== undefined && p[2][AgentKey.transcriptMessages] >= THRESHOLDS.minPersonaMessages
 
 // ---------------------------------------------------------------- six features
+
+/**
+ * GitHub data of a sample, when its folder has one (synthetic users: `.github.json`). SC42
+ * strings never carry it; on the site it comes from OAuth. Only the two fields the collab
+ * feature reads are present.
+ */
+const GITHUB = new WeakMap<Payload, GitHubSnapshot>()
+export const githubOf = (p: Payload): GitHubSnapshot | null => GITHUB.get(p) ?? null
+export function attachGithub(
+  p: Payload,
+  gh: { pullRequests: number; mergedExternalPullRequests: number },
+): void {
+  GITHUB.set(p, gh as unknown as GitHubSnapshot)
+}
 
 type Stats = Record<
   CelebrityFeature,
@@ -78,7 +96,7 @@ export function featureStats(payloads: readonly Payload[]): FeatureResult[] {
   return CELEBRITY_FEATURES.map((feature) => {
     const prov = USER_FEATURE_STATS[feature]
     const xs = payloads
-      .map((p) => userRaw(p, null)[feature])
+      .map((p) => userRaw(p, githubOf(p))[feature])
       .filter((x): x is number => x !== null && Number.isFinite(x))
       .map((x) => transform(feature, x))
     const d = DECIMALS[feature]
@@ -86,7 +104,7 @@ export function featureStats(payloads: readonly Payload[]): FeatureResult[] {
     const s = sd(xs)
     const unit = 10 ** -d
     let note: string | null = null
-    if (feature === 'collab')
+    if (feature === 'collab' && xs.length < 2)
       note =
         'Needs the GitHub snapshot (OAuth on the site); SC42 strings do not carry it. Kept provisional.'
     else if (xs.length < 2) note = 'Fewer than two samples. Kept provisional.'
@@ -114,7 +132,7 @@ export const statsFrom = (rows: readonly FeatureResult[]): Stats =>
 
 /** userZ from celebrity.ts with the stats as a parameter. Null (no data) -> 0. */
 export function zVector(p: Payload, stats: Stats): number[] {
-  const raw = userRaw(p, null)
+  const raw = userRaw(p, githubOf(p))
   return CELEBRITY_FEATURES.map((f) => {
     const x = raw[f]
     if (x === null || !Number.isFinite(x)) return 0
@@ -143,99 +161,212 @@ export function celebrityVectors(list: readonly Celebrity[] = celebrities): numb
   return list.map((c) => celebrityZ(c, stats).map((z) => z ?? 0))
 }
 
-/** Same order as rankCelebrities: cosine descending, ties by id ascending. */
-function ranking(
-  zu: readonly number[],
-  zc: readonly number[][],
-  list: readonly Celebrity[],
-): number[] {
-  const cos = zc.map((c) => cosine(zu, c))
-  return list
-    .map((_, i) => i)
-    .sort((a, b) => cos[b]! - cos[a]! || (list[a]!.id < list[b]!.id ? -1 : 1))
+/** Top-1 share above this fails the G3 check (user decision, 2026-12-05). */
+export const MAX_TOP1_SHARE = 0.06
+/** Display targets of the similarity mapping: top-1 score percentile -> permille. */
+export const SIMILARITY_TARGETS: readonly (readonly [quantile: number, permille: number])[] = [
+  [0.05, 600],
+  [0.5, 800],
+  [0.95, 950],
+]
+
+type Bias = Readonly<Record<string, number>>
+type Anchors = readonly (readonly [number, number])[]
+
+/** Users x celebrities cosine matrix (celebrity order = `celebrities`). */
+function cosines(users: readonly number[][], zc: readonly number[][]): number[][] {
+  return users.map((u) => zc.map((c) => cosine(u, c)))
 }
+
+/** Same order as rankCelebrities: cosine + bias descending, ties by id ascending. */
+function rankRow(cos: readonly number[], bias: readonly number[]): number[] {
+  const score = cos.map((c, i) => c + bias[i]!)
+  return celebrities
+    .map((_, i) => i)
+    .sort(
+      (a, b) =>
+        score[b]! - score[a]! ||
+        (celebrities[a]!.id < celebrities[b]!.id
+          ? -1
+          : celebrities[a]!.id > celebrities[b]!.id
+            ? 1
+            : 0),
+    )
+}
+
+const biasVector = (bias: Bias): number[] => celebrities.map((c) => bias[c.id] ?? 0)
 
 export interface CelebrityRow {
   id: string
   name: string
   top1: number
   top3: number
-}
-
-export interface HotSuggestion {
-  id: string
-  name: string
-  share: number
-  /** Feature whose |z| is largest in the celebrity's profile. */
-  feature: CelebrityFeature
-  z: number
-  /** Smallest shrink of that z (multiply by factor) that brings the share to <= HOT_SHARE. */
-  factor: number | null
-  shareAfter: number | null
+  bias: number
 }
 
 export interface CelebrityResult {
   n: number
   rows: CelebrityRow[]
-  hot: HotSuggestion[]
-  /** "風格相似度" permille of each user's top match. */
+  /** Celebrities above MAX_TOP1_SHARE. */
+  hot: { id: string; name: string; share: number }[]
+  /** Never anyone's top match. */
+  unreachable: string[]
+  /** Top-1 share of the most frequent celebrity. */
+  maxShare: number
+  /** Raw score (cosine + bias) of each user's top match, and its display permille. */
+  topScore: Summary
   similarity: Summary
+  /** True when for every user the three displayed permilles are non-increasing in rank. */
+  displayFollowsRank: boolean
 }
 
-function top1Counts(users: readonly number[][], zc: readonly number[][]): number[] {
-  const counts = zc.map(() => 0)
-  for (const u of users) counts[ranking(u, zc, celebrities)[0]!]!++
-  return counts
-}
-
-export function celebrityDistribution(payloads: readonly Payload[], stats: Stats): CelebrityResult {
-  const users = payloads.map((p) => zVector(p, stats))
-  const zc = celebrityVectors()
-  const top1 = zc.map(() => 0)
-  const top3 = zc.map(() => 0)
+export function celebrityDistribution(
+  payloads: readonly Payload[],
+  stats: Stats,
+  bias: Bias,
+  anchors: Anchors,
+): CelebrityResult {
+  const cos = cosines(
+    payloads.map((p) => zVector(p, stats)),
+    celebrityVectors(),
+  )
+  const b = biasVector(bias)
+  const top1 = celebrities.map(() => 0)
+  const top3 = celebrities.map(() => 0)
+  const scores: number[] = []
   const sims: number[] = []
-  for (const u of users) {
-    const r = ranking(u, zc, celebrities)
+  let ordered = true
+  const display = (x: number): number =>
+    Math.min(1000, Math.max(0, Math.round(piecewiseLinear(anchors, Math.min(1, Math.max(-1, x))))))
+  for (const row of cos) {
+    const r = rankRow(row, b)
     top1[r[0]!]!++
     for (const i of r.slice(0, 3)) top3[i]!++
-    sims.push(similarityPermille(cosine(u, zc[r[0]!]!)))
+    const shown = r.slice(0, 3).map((i) => display(row[i]! + b[i]!))
+    if (shown[1]! > shown[0]! || shown[2]! > shown[1]!) ordered = false
+    scores.push(row[r[0]!]! + b[r[0]!]!)
+    sims.push(shown[0]!)
   }
-  const n = users.length
+  const n = cos.length
   const rows = celebrities
-    .map((c, i) => ({ id: c.id, name: c.name, top1: top1[i]!, top3: top3[i]! }))
-    .sort((a, b) => b.top1 - a.top1 || b.top3 - a.top3 || (a.id < b.id ? -1 : 1))
-  const hot: HotSuggestion[] = []
-  if (n > 0)
-    celebrities.forEach((c, i) => {
-      const share = top1[i]! / n
-      if (share <= HOT_SHARE) return
-      let j = 0
-      zc[i]!.forEach((z, k) => {
-        if (Math.abs(z) > Math.abs(zc[i]![j]!)) j = k
-      })
-      let factor: number | null = null
-      let shareAfter: number | null = null
-      for (let f = 0.9; f >= 0.29; f -= 0.1) {
-        const trial = zc.map((v) => [...v])
-        trial[i]![j]! *= f
-        const s = top1Counts(users, trial)[i]! / n
-        if (s <= HOT_SHARE) {
-          factor = Math.round(f * 10) / 10
-          shareAfter = s
-          break
-        }
+    .map((c, i) => ({ id: c.id, name: c.name, top1: top1[i]!, top3: top3[i]!, bias: b[i]! }))
+    .sort((x, y) => y.top1 - x.top1 || y.top3 - x.top3 || (x.id < y.id ? -1 : 1))
+  return {
+    n,
+    rows,
+    hot: n
+      ? rows
+          .filter((r) => r.top1 / n > MAX_TOP1_SHARE)
+          .map((r) => ({ id: r.id, name: r.name, share: r.top1 / n }))
+      : [],
+    unreachable: rows.filter((r) => r.top1 === 0).map((r) => r.id),
+    maxShare: n ? Math.max(...top1) / n : NaN,
+    topScore: summarize(scores),
+    similarity: summarize(sims),
+    displayFollowsRank: ordered,
+  }
+}
+
+/** Bias fit: step size on (1/k − share) and number of iterations. */
+export const FIT_RATE = 0.25
+export const FIT_ITERATIONS = 2000
+
+export interface BiasFit {
+  bias: Record<string, number>
+  iterations: number
+  maxShare: number
+  unreachable: number
+  /** True when the bound was binding for at least one celebrity. */
+  bound: boolean
+}
+
+/**
+ * Fit CELEBRITY_BIAS: start at 0 and move each celebrity's offset toward the uniform top-1 share
+ * (bias += rate × (1/42 − share)), re-centred and clamped to ±CELEBRITY_BIAS_BOUND. Deterministic: no
+ * randomness, fixed iterations. Keeps the iterate with the smallest maximum share (then fewest
+ * unreachable, then smallest squared deviation from uniform). Offsets rounded to 0.001.
+ */
+export function fitBias(
+  payloads: readonly Payload[],
+  stats: Stats,
+  iterations = FIT_ITERATIONS,
+  rate = FIT_RATE,
+): BiasFit {
+  const cos = cosines(
+    payloads.map((p) => zVector(p, stats)),
+    celebrityVectors(),
+  )
+  const k = celebrities.length
+  const n = cos.length
+  const target = 1 / k
+  const bound = CELEBRITY_BIAS_BOUND
+  const shares = (b: readonly number[]): number[] => {
+    const c = new Array<number>(k).fill(0)
+    for (const row of cos) {
+      let best = 0
+      for (let i = 1; i < k; i++) {
+        const d = row[i]! + b[i]! - (row[best]! + b[best]!)
+        if (d > 0 || (d === 0 && celebrities[i]!.id < celebrities[best]!.id)) best = i
       }
-      hot.push({
-        id: c.id,
-        name: c.name,
-        share,
-        feature: CELEBRITY_FEATURES[j]!,
-        z: zc[i]![j]!,
-        factor,
-        shareAfter,
-      })
-    })
-  return { n, rows, hot, similarity: summarize(sims) }
+      c[best]!++
+    }
+    return c.map((x) => x / Math.max(1, n))
+  }
+  const quality = (sh: readonly number[]): [number, number, number] => [
+    Math.max(...sh),
+    sh.filter((x) => x === 0).length,
+    sh.reduce((a, x) => a + (x - target) ** 2, 0),
+  ]
+  const better = (a: [number, number, number], b: [number, number, number]): boolean =>
+    a[0] < b[0] - 1e-12 ||
+    (Math.abs(a[0] - b[0]) <= 1e-12 && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))
+  let b = new Array<number>(k).fill(0)
+  let best = { b: [...b], q: quality(shares(b)), it: 0 }
+  for (let it = 1; it <= iterations && n > 0; it++) {
+    const sh = shares(b)
+    const step = b.map((x, i) => x + rate * (target - sh[i]!))
+    // Ranking depends only on differences, so re-centre before clamping: the bound then limits
+    // the spread (max − min ≤ 2 × bound), not an arbitrary level.
+    const mid = (Math.max(...step) + Math.min(...step)) / 2
+    b = step.map((x) => Math.min(bound, Math.max(-bound, x - mid)))
+    const rounded = b.map((x) => Math.round(x * 1000) / 1000)
+    const q = quality(shares(rounded))
+    if (better(q, best.q)) best = { b: rounded, q, it }
+  }
+  const bias: Record<string, number> = {}
+  celebrities.forEach((c, i) => {
+    if (best.b[i] !== 0) bias[c.id] = best.b[i]!
+  })
+  return {
+    bias,
+    iterations: best.it,
+    maxShare: best.q[0],
+    unreachable: best.q[1],
+    bound: best.b.some((x) => Math.abs(x) >= bound - 1e-9),
+  }
+}
+
+/** Similarity anchors: SIMILARITY_TARGETS at these top-1 score percentiles, plus the ends. */
+export function similarityAnchors(topScores: readonly number[]): [number, number][] {
+  const out: [number, number][] = [[-1, 0]]
+  for (const [q, permille] of SIMILARITY_TARGETS) {
+    const x = Math.round(Math.min(0.999, Math.max(-0.999, quantile(topScores, q))) * 1000) / 1000
+    if (x > out[out.length - 1]![0]) out.push([x, permille])
+  }
+  out.push([1, 1000])
+  return out
+}
+
+/** Top-1 scores under a bias (for the anchors). */
+export function topScores(payloads: readonly Payload[], stats: Stats, bias: Bias): number[] {
+  const b = biasVector(bias)
+  return cosines(
+    payloads.map((p) => zVector(p, stats)),
+    celebrityVectors(),
+  ).map((row) => {
+    const r = rankRow(row, b)
+    return row[r[0]!]! + b[r[0]!]!
+  })
 }
 
 // ---------------------------------------------------------------- persona axes
@@ -428,8 +559,12 @@ export interface Analysis {
   celebrityEligible: number
   personaEligible: number
   features: FeatureResult[]
+  /** Calibrated: new μ/σ, fitted bias, new similarity anchors. */
   celebrity: CelebrityResult
+  /** Before: the constants currently in calibration.ts. */
   celebrityProvisional: CelebrityResult
+  fit: BiasFit
+  anchors: [number, number][]
   axes: AxisResult[]
   types: TypeResult
 }
@@ -439,14 +574,24 @@ export function analyze(samples: readonly Sample[]): Analysis {
   const git = payloads.filter(celebrityEligible)
   const agent = payloads.filter(personaEligible)
   const features = featureStats(git)
+  const stats = statsFrom(features)
+  const fit = fitBias(git, stats)
+  const anchors = similarityAnchors(topScores(git, stats, fit.bias))
   const axisRows = axes(agent)
   return {
     samples: payloads.length,
     celebrityEligible: git.length,
     personaEligible: agent.length,
     features,
-    celebrity: celebrityDistribution(git, statsFrom(features)),
-    celebrityProvisional: celebrityDistribution(git, USER_FEATURE_STATS),
+    celebrity: celebrityDistribution(git, stats, fit.bias, anchors),
+    celebrityProvisional: celebrityDistribution(
+      git,
+      USER_FEATURE_STATS,
+      CELEBRITY_BIAS,
+      SIMILARITY_ANCHORS,
+    ),
+    fit,
+    anchors,
     axes: axisRows,
     types: types(
       agent,
@@ -454,4 +599,121 @@ export function analyze(samples: readonly Sample[]): Analysis {
       axisRows.map((a) => a.calibrated),
     ),
   }
+}
+
+export interface Holdout {
+  celebrity: CelebrityResult
+  types: TypeResult
+}
+
+/** The fitted constants applied unchanged to another sample (held-out check against overfitting). */
+export function holdout(samples: readonly Sample[], a: Analysis): Holdout {
+  const payloads = samples.map((s) => s.payload)
+  return {
+    celebrity: celebrityDistribution(
+      payloads.filter(celebrityEligible),
+      statsFrom(a.features),
+      a.fit.bias,
+      a.anchors,
+    ),
+    types: types(
+      payloads.filter(personaEligible),
+      proposedRules(a.axes),
+      a.axes.map((x) => x.calibrated),
+    ),
+  }
+}
+
+export interface Check {
+  check: string
+  target: string
+  value: string
+  pass: boolean
+}
+
+const pc = (x: number): string => `${(100 * x).toFixed(2)}%`
+
+/** The G3 outcome checks (user decision, 2026-12-05). */
+export function outcomeChecks(a: Analysis, h: Holdout | null): Check[] {
+  const typeShares = (t: TypeResult): number[] =>
+    t.codes.map((c) => t.calibrated[c]! / Math.max(1, t.n))
+  const ts = typeShares(a.types)
+  const clip = Math.max(
+    ...a.axes.flatMap((x) => x.inputs.flatMap((i) => [i.atLoAfter, i.atHiAfter])),
+  )
+  const maxBias = Math.max(0, ...Object.values(a.fit.bias).map(Math.abs))
+  const out: Check[] = [
+    {
+      check: 'Persona types reachable',
+      target: '16 of 16',
+      value: `${16 - a.types.empty.length} of 16`,
+      pass: a.types.empty.length === 0,
+    },
+    {
+      check: 'Largest persona type',
+      target: '≤ 20%',
+      value: pc(Math.max(...ts)),
+      pass: Math.max(...ts) <= 0.2,
+    },
+    {
+      check: 'Smallest persona type',
+      target: '≥ 1%',
+      value: pc(Math.min(...ts)),
+      pass: Math.min(...ts) >= 0.01,
+    },
+    {
+      check: 'Celebrity top-1 share, max',
+      target: '≤ 6%',
+      value: pc(a.celebrity.maxShare),
+      pass: a.celebrity.maxShare <= MAX_TOP1_SHARE,
+    },
+    {
+      check: 'Celebrities reachable (someone’s top match)',
+      target: `${a.celebrity.rows.length} of ${a.celebrity.rows.length}`,
+      value: `${a.celebrity.rows.length - a.celebrity.unreachable.length} of ${a.celebrity.rows.length}`,
+      pass: a.celebrity.unreachable.length === 0,
+    },
+    {
+      check: 'Axis input clipping, worst end',
+      target: '≤ 5%',
+      value: pc(clip),
+      pass: clip <= 0.05,
+    },
+    {
+      check: 'Similarity display follows rank',
+      target: 'every user',
+      value: a.celebrity.displayFollowsRank ? 'every user' : 'violated',
+      pass: a.celebrity.displayFollowsRank,
+    },
+    {
+      check: '|CELEBRITY_BIAS|, max',
+      target: `≤ ${CELEBRITY_BIAS_BOUND}`,
+      value: maxBias.toFixed(3),
+      pass: maxBias <= CELEBRITY_BIAS_BOUND + 1e-9,
+    },
+  ]
+  if (h) {
+    const hs = typeShares(h.types)
+    out.push(
+      {
+        check: 'Held out: persona types, smallest / largest',
+        target: '≥ 1% / ≤ 20%',
+        value: `${pc(Math.min(...hs))} / ${pc(Math.max(...hs))}`,
+        pass: Math.min(...hs) >= 0.01 && Math.max(...hs) <= 0.2,
+      },
+      {
+        check: 'Held out: celebrity top-1 share, max',
+        target: '≤ 6%',
+        value: pc(h.celebrity.maxShare),
+        pass: h.celebrity.maxShare <= MAX_TOP1_SHARE,
+      },
+      {
+        check: 'Held out: celebrities reachable',
+        target: `${h.celebrity.rows.length} of ${h.celebrity.rows.length}`,
+        value: `${h.celebrity.rows.length - h.celebrity.unreachable.length} of ${h.celebrity.rows.length}`,
+        pass: h.celebrity.unreachable.length === 0,
+      },
+    )
+  }
+  return out
 }

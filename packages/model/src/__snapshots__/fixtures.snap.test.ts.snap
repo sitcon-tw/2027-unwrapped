@@ -60,7 +60,7 @@ exports[`fixture snapshots > full 1`] = `
           "letter": "H",
           "position": {
             "kind": "data",
-            "permille": 442,
+            "permille": 584,
           },
           "semantic": false,
         },
@@ -85,7 +85,7 @@ exports[`fixture snapshots > full 1`] = `
           "letter": "M",
           "position": {
             "kind": "data",
-            "permille": 240,
+            "permille": 157,
           },
           "semantic": true,
         },
@@ -101,7 +101,7 @@ exports[`fixture snapshots > full 1`] = `
           "letter": "I",
           "position": {
             "kind": "data",
-            "permille": 304,
+            "permille": 312,
           },
           "semantic": true,
         },
@@ -321,27 +321,27 @@ exports[`fixture snapshots > full 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
-          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
-          "discipline": "軟體工程師",
-          "era": "20–21 世紀",
-          "name": "瑪格麗特·漢彌爾頓",
+          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
+          "discipline": "電腦科學家",
+          "era": "20 世紀",
+          "name": "葛麗絲·霍普",
         },
         "commits": 1337,
         "lateNight": 580,
         "reasons": [
           {
-            "contribution": 2.9777500019127903,
+            "contribution": 1.43765662707206,
+            "direction": "high",
+            "feature": "breadth",
+          },
+          {
+            "contribution": 1.0422125006694762,
             "direction": "high",
             "feature": "night",
           },
-          {
-            "contribution": 0.537511061930516,
-            "direction": "high",
-            "feature": "iterate",
-          },
         ],
         "relationship": "TRIANGLE",
-        "similarity": 873,
+        "similarity": 677,
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
@@ -361,7 +361,7 @@ exports[`fixture snapshots > full 1`] = `
             "letter": "H",
             "position": {
               "kind": "data",
-              "permille": 442,
+              "permille": 584,
             },
             "semantic": false,
           },
@@ -386,7 +386,7 @@ exports[`fixture snapshots > full 1`] = `
             "letter": "M",
             "position": {
               "kind": "data",
-              "permille": 240,
+              "permille": 157,
             },
             "semantic": true,
           },
@@ -402,7 +402,7 @@ exports[`fixture snapshots > full 1`] = `
             "letter": "I",
             "position": {
               "kind": "data",
-              "permille": 304,
+              "permille": 312,
             },
             "semantic": true,
           },
@@ -472,6 +472,48 @@ exports[`fixture snapshots > full 1`] = `
     "value": {
       "matches": [
         {
+          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
+          "anecdoteId": "grace-hopper",
+          "celebrityId": "grace-hopper",
+          "discipline": "電腦科學家",
+          "era": "20 世紀",
+          "name": "葛麗絲·霍普",
+          "reasons": [
+            {
+              "contribution": 1.43765662707206,
+              "direction": "high",
+              "feature": "breadth",
+            },
+            {
+              "contribution": 1.0422125006694762,
+              "direction": "high",
+              "feature": "night",
+            },
+          ],
+          "similarity": 677,
+        },
+        {
+          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+          "anecdoteId": "lea-salonga",
+          "celebrityId": "lea-salonga",
+          "discipline": "歌手／演員",
+          "era": "20–21 世紀",
+          "name": "莉亞·莎隆加",
+          "reasons": [
+            {
+              "contribution": 1.43765662707206,
+              "direction": "high",
+              "feature": "breadth",
+            },
+            {
+              "contribution": 0.43711483145282165,
+              "direction": "high",
+              "feature": "volume",
+            },
+          ],
+          "similarity": 648,
+        },
+        {
           "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
           "anecdoteId": "margaret-hamilton",
           "celebrityId": "margaret-hamilton",
@@ -485,54 +527,12 @@ exports[`fixture snapshots > full 1`] = `
               "feature": "night",
             },
             {
-              "contribution": 0.537511061930516,
-              "direction": "high",
-              "feature": "iterate",
-            },
-          ],
-          "similarity": 873,
-        },
-        {
-          "anecdote": "35 年的人生，留下超過六百部作品",
-          "anecdoteId": "wolfgang-amadeus-mozart",
-          "celebrityId": "wolfgang-amadeus-mozart",
-          "discipline": "作曲家",
-          "era": "18 世紀",
-          "name": "莫札特",
-          "reasons": [
-            {
-              "contribution": 2.275224429297237,
+              "contribution": 0.43711483145282165,
               "direction": "high",
               "feature": "volume",
             },
-            {
-              "contribution": 1.0422125006694762,
-              "direction": "high",
-              "feature": "night",
-            },
           ],
-          "similarity": 766,
-        },
-        {
-          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
-          "anecdoteId": "grace-hopper",
-          "celebrityId": "grace-hopper",
-          "discipline": "電腦科學家",
-          "era": "20 世紀",
-          "name": "葛麗絲·霍普",
-          "reasons": [
-            {
-              "contribution": 1.0422125006694762,
-              "direction": "high",
-              "feature": "night",
-            },
-            {
-              "contribution": 0.9327073525848623,
-              "direction": "high",
-              "feature": "breadth",
-            },
-          ],
-          "similarity": 755,
+          "similarity": 623,
         },
       ],
       "raw": {
@@ -545,9 +545,9 @@ exports[`fixture snapshots > full 1`] = `
       },
       "scores": {
         "breadth": 5,
-        "burst": 4,
+        "burst": 3,
         "collab": 4,
-        "iterate": 4,
+        "iterate": 3,
         "night": 5,
         "volume": 5,
       },
@@ -995,10 +995,10 @@ exports[`fixture snapshots > full 1`] = `
         134,
         132,
         150,
-        442,
+        584,
         1000,
-        240,
-        304,
+        157,
+        312,
         580,
         420,
         577,
@@ -1118,18 +1118,18 @@ exports[`fixture snapshots > no-agent 1`] = `
         "lateNight": 121,
         "reasons": [
           {
-            "contribution": 2.400461494091372,
+            "contribution": 2.985475241877094,
             "direction": "low",
             "feature": "burst",
           },
           {
-            "contribution": 0.5108508672150052,
+            "contribution": 0.9150025744014407,
             "direction": "high",
             "feature": "breadth",
           },
         ],
         "relationship": "SINGLE",
-        "similarity": 928,
+        "similarity": 869,
         "topLanguage": {
           "name": "Python",
           "share": 520,
@@ -1162,17 +1162,17 @@ exports[`fixture snapshots > no-agent 1`] = `
           "name": "達爾文",
           "reasons": [
             {
-              "contribution": 2.400461494091372,
+              "contribution": 2.985475241877094,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.5108508672150052,
+              "contribution": 0.9150025744014407,
               "direction": "high",
               "feature": "breadth",
             },
           ],
-          "similarity": 928,
+          "similarity": 869,
         },
         {
           "anecdote": "在改裝的舊棚屋裡，處理數噸礦石找新元素",
@@ -1183,38 +1183,38 @@ exports[`fixture snapshots > no-agent 1`] = `
           "name": "瑪麗·居禮",
           "reasons": [
             {
-              "contribution": 1.2237646832622684,
+              "contribution": 1.5220069860549892,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.5108508672150052,
+              "contribution": 0.9150025744014407,
               "direction": "high",
               "feature": "breadth",
             },
           ],
-          "similarity": 923,
+          "similarity": 845,
         },
         {
-          "anecdote": "一邊當宮中女官，一邊寫《源氏物語》",
-          "anecdoteId": "murasaki-shikibu",
-          "celebrityId": "murasaki-shikibu",
-          "discipline": "作家",
-          "era": "10–11 世紀",
-          "name": "紫式部",
+          "anecdote": "作品極費工，他說一天大概只能完成半平方英尺",
+          "anecdoteId": "el-anatsui",
+          "celebrityId": "el-anatsui",
+          "discipline": "雕塑家",
+          "era": "20–21 世紀",
+          "name": "艾爾·安納崔",
           "reasons": [
             {
-              "contribution": 1.2237646832622684,
+              "contribution": 2.985475241877094,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.1330380011472283,
+              "contribution": 0.804271631319407,
               "direction": "high",
-              "feature": "volume",
+              "feature": "collab",
             },
           ],
-          "similarity": 906,
+          "similarity": 812,
         },
       ],
       "raw": {
@@ -1226,10 +1226,10 @@ exports[`fixture snapshots > no-agent 1`] = `
         "volume": 388,
       },
       "scores": {
-        "breadth": 4,
+        "breadth": 5,
         "burst": 1,
         "collab": 4,
-        "iterate": 4,
+        "iterate": 3,
         "night": 3,
         "volume": 4,
       },
@@ -1583,7 +1583,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "letter": "H",
           "position": {
             "kind": "data",
-            "permille": 442,
+            "permille": 584,
           },
           "semantic": false,
         },
@@ -1608,7 +1608,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "letter": "M",
           "position": {
             "kind": "data",
-            "permille": 240,
+            "permille": 157,
           },
           "semantic": true,
         },
@@ -1624,7 +1624,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "letter": "I",
           "position": {
             "kind": "data",
-            "permille": 304,
+            "permille": 312,
           },
           "semantic": true,
         },
@@ -1838,27 +1838,27 @@ exports[`fixture snapshots > no-github 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
-          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
-          "discipline": "軟體工程師",
+          "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
+          "discipline": "小說家",
           "era": "20–21 世紀",
-          "name": "瑪格麗特·漢彌爾頓",
+          "name": "納吉布·馬哈福茲",
         },
         "commits": 1337,
         "lateNight": 580,
         "reasons": [
           {
-            "contribution": 2.9777500019127903,
+            "contribution": 2.6226889887169276,
             "direction": "high",
-            "feature": "night",
+            "feature": "volume",
           },
           {
-            "contribution": 0.537511061930516,
+            "contribution": 1.43765662707206,
             "direction": "high",
-            "feature": "iterate",
+            "feature": "breadth",
           },
         ],
         "relationship": "TRIANGLE",
-        "similarity": 853,
+        "similarity": 600,
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
@@ -1878,7 +1878,7 @@ exports[`fixture snapshots > no-github 1`] = `
             "letter": "H",
             "position": {
               "kind": "data",
-              "permille": 442,
+              "permille": 584,
             },
             "semantic": false,
           },
@@ -1903,7 +1903,7 @@ exports[`fixture snapshots > no-github 1`] = `
             "letter": "M",
             "position": {
               "kind": "data",
-              "permille": 240,
+              "permille": 157,
             },
             "semantic": true,
           },
@@ -1919,7 +1919,7 @@ exports[`fixture snapshots > no-github 1`] = `
             "letter": "I",
             "position": {
               "kind": "data",
-              "permille": 304,
+              "permille": 312,
             },
             "semantic": true,
           },
@@ -1989,6 +1989,27 @@ exports[`fixture snapshots > no-github 1`] = `
     "value": {
       "matches": [
         {
+          "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
+          "anecdoteId": "naguib-mahfouz",
+          "celebrityId": "naguib-mahfouz",
+          "discipline": "小說家",
+          "era": "20–21 世紀",
+          "name": "納吉布·馬哈福茲",
+          "reasons": [
+            {
+              "contribution": 2.6226889887169276,
+              "direction": "high",
+              "feature": "volume",
+            },
+            {
+              "contribution": 1.43765662707206,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 600,
+        },
+        {
           "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
           "anecdoteId": "margaret-hamilton",
           "celebrityId": "margaret-hamilton",
@@ -2002,54 +2023,33 @@ exports[`fixture snapshots > no-github 1`] = `
               "feature": "night",
             },
             {
-              "contribution": 0.537511061930516,
-              "direction": "high",
-              "feature": "iterate",
-            },
-          ],
-          "similarity": 853,
-        },
-        {
-          "anecdote": "35 年的人生，留下超過六百部作品",
-          "anecdoteId": "wolfgang-amadeus-mozart",
-          "celebrityId": "wolfgang-amadeus-mozart",
-          "discipline": "作曲家",
-          "era": "18 世紀",
-          "name": "莫札特",
-          "reasons": [
-            {
-              "contribution": 2.275224429297237,
+              "contribution": 0.43711483145282165,
               "direction": "high",
               "feature": "volume",
             },
-            {
-              "contribution": 1.0422125006694762,
-              "direction": "high",
-              "feature": "night",
-            },
           ],
-          "similarity": 791,
+          "similarity": 591,
         },
         {
-          "anecdote": "午夜起床，靠黑咖啡一路寫到早上",
-          "anecdoteId": "honore-de-balzac",
-          "celebrityId": "honore-de-balzac",
-          "discipline": "小說家",
+          "anecdote": "一生用過至少三十個畫號，畫風跟著變",
+          "anecdoteId": "katsushika-hokusai",
+          "celebrityId": "katsushika-hokusai",
+          "discipline": "浮世繪畫家",
           "era": "18–19 世紀",
-          "name": "巴爾扎克",
+          "name": "葛飾北齋",
           "reasons": [
             {
-              "contribution": 4.913287503156104,
-              "direction": "high",
-              "feature": "night",
-            },
-            {
-              "contribution": 2.275224429297237,
+              "contribution": 2.6226889887169276,
               "direction": "high",
               "feature": "volume",
             },
+            {
+              "contribution": 1.43765662707206,
+              "direction": "high",
+              "feature": "breadth",
+            },
           ],
-          "similarity": 775,
+          "similarity": 589,
         },
       ],
       "raw": {
@@ -2062,9 +2062,9 @@ exports[`fixture snapshots > no-github 1`] = `
       },
       "scores": {
         "breadth": 5,
-        "burst": 4,
+        "burst": 3,
         "collab": null,
-        "iterate": 4,
+        "iterate": 3,
         "night": 5,
         "volume": 5,
       },
@@ -2475,10 +2475,10 @@ exports[`fixture snapshots > no-github 1`] = `
         134,
         132,
         150,
-        442,
+        584,
         1000,
-        240,
-        304,
+        157,
+        312,
         580,
         420,
         577,
@@ -2756,7 +2756,7 @@ exports[`fixture snapshots > sparse 1`] = `
           "letter": "L",
           "position": {
             "kind": "data",
-            "permille": 359,
+            "permille": 446,
           },
           "semantic": false,
         },
@@ -2768,7 +2768,7 @@ exports[`fixture snapshots > sparse 1`] = `
           "letter": "A",
           "position": {
             "kind": "data",
-            "permille": 167,
+            "permille": 41,
           },
           "semantic": false,
         },
@@ -2780,7 +2780,7 @@ exports[`fixture snapshots > sparse 1`] = `
           "letter": "F",
           "position": {
             "kind": "data",
-            "permille": 1000,
+            "permille": 759,
           },
           "semantic": false,
         },
@@ -2795,7 +2795,7 @@ exports[`fixture snapshots > sparse 1`] = `
           "letter": "I",
           "position": {
             "kind": "data",
-            "permille": 417,
+            "permille": 430,
           },
           "semantic": false,
         },
@@ -2857,7 +2857,7 @@ exports[`fixture snapshots > sparse 1`] = `
             "letter": "L",
             "position": {
               "kind": "data",
-              "permille": 359,
+              "permille": 446,
             },
             "semantic": false,
           },
@@ -2869,7 +2869,7 @@ exports[`fixture snapshots > sparse 1`] = `
             "letter": "A",
             "position": {
               "kind": "data",
-              "permille": 167,
+              "permille": 41,
             },
             "semantic": false,
           },
@@ -2881,7 +2881,7 @@ exports[`fixture snapshots > sparse 1`] = `
             "letter": "F",
             "position": {
               "kind": "data",
-              "permille": 1000,
+              "permille": 759,
             },
             "semantic": false,
           },
@@ -2896,7 +2896,7 @@ exports[`fixture snapshots > sparse 1`] = `
             "letter": "I",
             "position": {
               "kind": "data",
-              "permille": 417,
+              "permille": 430,
             },
             "semantic": false,
           },
@@ -3076,10 +3076,10 @@ exports[`fixture snapshots > sparse 1`] = `
         250,
         83,
         167,
-        359,
-        167,
-        1000,
-        417,
+        446,
+        41,
+        759,
+        430,
         0,
         0,
         117,

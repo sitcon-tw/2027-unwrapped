@@ -216,3 +216,12 @@
 - **P1 合併**（f2be4e9）：每個 story 的分享鈕、`interactive {introMs, revealMs}`、`advanceNow`，以及 KineticText 不再拆開拉丁字。已確認的決定：`advanceNow` 是選用的；`shareNow` 可另帶 URL；長按存圖的面板用 portal 放在 player 外（因為 player 關掉了 iOS 的長按選單），storyboard 由 P2b 補上；揭曉長度在每個 story 的定義裡固定。檢查結果：typecheck、lint、web 405 個測試、model 148 個測試全過。P2b 已啟動（`ctx_e49c8b3f3412`，Sonnet high）。
 - **Collector 合併**：契約、validator 與 CDDL 都只接受字典 id（D3-3 完整關閉）；`leaks/rules.ts` 的 Stripe 文件 key 改存 SHA-256；collector fixture 裡形狀像密鑰的字串改成分段組合。之後的 push 不會再因為這些被擋。
 - **P2a 合併**：Wordmark 元件會挑欄寬放得下的最大字級，桌面也成立；首頁的 header 與 CTA 共用同一條左緣；2.4 的「安全」那句只在 onlyExampleKeys 時出現；3.1 起司加強調暗；第二幕強調暗（像素取樣最低 6.17:1）；按鈕改用 accent；社群卡的 k-anonymity「其他」桶；/wall 遇到 503 依 Retry-After 退避重連；指令名改用 Noto Sans。已確認的決定：download 也用 accent；persona 的「其他」借用問題段的 OTHER 標籤；首頁 CTA 靠左；Retry-After 探測會多打一個 request。
+- **D4 合併**：8 個 workflow，加上 Dependabot、PR template、gitleaks 設定、`deploy/`（compose、Caddy、Postgres 17、會照顧 purge 的備份、CSP header 產生器）。actionlint 與 shellcheck 都過；act 只跑 dry-run（記憶體規則）；gitleaks 掃完整歷史 0 筆（白名單只有 fixture、文件 key 與 dev placeholder）。**修正 coordinator 自己 spec 的錯**：D4.md 要求 `_redirects` 寫 `/* /index.html 200`，但 Cloudflare Pages 不管有沒有對應的 asset 都會套用 `_redirects`，這條規則會讓 JS bundle 和 `config.json` 都回傳 HTML。Pages 只要沒有頂層 `404.html` 就會自動做 SPA fallback，所以 prepare.mjs 不再產生 `_redirects`；dist 裡如果有 `404.html` 或 `_redirects` 就直接失敗。部署行為：web 與 api 的部署只能手動觸發（workflow_dispatch），並受 environment 保護；npm 只在推 `collector-v*` tag 時發佈；push 到 main 會自動建 API image 並推上 GHCR。
+
+## 2026-12-05 使用者重新定義進入流程 → U2a、U2b
+
+- **新流程**：首頁 → 輸入 GitHub 帳號（附確認卡：頭像、名字、2026 貢獻數）→ 立刻顯示提示詞與複製鈕；模組勾選收進一顆次要按鈕（「調整要讀的資料」），跟首頁的次要按鈕同一個層級 → 貼回字串。原本獨立的模組步驟、「卡片上的名字」與 email 欄位都拿掉。
+- **email**：使用者問為什麼要問 git email。答：只用來在共用 repo 裡分辨哪些 commit 是你的，collector 在本機就能自己判斷：全域與各 repo 的 `user.email`（含 includeIf），加上由 `--github <login>` 推出的 noreply 位址。所以不再問，只在選項裡保留「其他 commit email」。
+- **本機 git 保留，預設開啟**：GitHub 只有公開資料，給得出每天的貢獻數、PR 與 review；但給不出一天中的時段、改動行數與語言組成，也看不到私人、公司、學校或 GitLab 的 repo，這些都只能從本機讀。agent 本來就在本機跑，多讀 git 不增加使用者的步驟。
+- **用帳號取得 GitHub 資料**：GraphQL 需要 token，未登入的 REST 每個 IP 每小時只有 60 次，會場 NAT 一下就用完。所以由 API 用一把沒有任何 scope 的 server token 查公開資料（`GET /v1/github/users/{login}/snapshot`）：快取 10 分鐘、同一帳號的並發請求合併、依 IP 限流、剩餘額度低時回 503；不記錄帳號、不存資料庫。查不到時，退回原本的 OAuth 登入（次要按鈕），或略過 GitHub 的 story。隱私頁要寫明帳號會送到 SITCON 的伺服器。
+- U2a 從 U1b 的分支開工；U2b 與它平行做 API。D2 的最後一輪改到 U1a、U2a、U2b 都合併之後再跑。

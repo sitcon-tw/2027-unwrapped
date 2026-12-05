@@ -4,11 +4,12 @@ import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react'
 
 import { store, updateSlice } from '@/data/store'
 import { duration, ease, seconds } from '@/styles/motion'
-import { cn, Field, FieldDescription, Textarea } from '@/ui'
+import { Button, cn, Field, FieldDescription, Textarea } from '@/ui'
 
 import { checkPaste, errorText, type PasteStatus, readDroppedFile } from './paste'
 import { pasteScene } from './scenes'
-import { Enter, StepDots, useFlowScene } from './ui'
+import { FlowActions, FlowSteps } from './flow-steps'
+import { Enter, useFlowScene } from './ui'
 
 /** How long the nonce warning stays readable before the data page takes over. */
 const NONCE_WARNING_MS = 2400
@@ -17,7 +18,7 @@ const NONCE_WARNING_MS = 2400
 const PREFIX_GLYPHS = ['S', 'C', '4', '2'] as const
 
 /** F4 貼上字串 (storyboard §F4): paste or drop, decoded live; every failure says how to fix it. */
-export function PasteStep({ onDecoded }: { onDecoded: () => void }) {
+export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack: () => void }) {
   const [text, setText] = useState(() => store.getState().payload.raw ?? '')
   const [status, setStatus] = useState<PasteStatus>({ kind: 'empty' })
   const [dragging, setDragging] = useState(false)
@@ -76,15 +77,19 @@ export function PasteStep({ onDecoded }: { onDecoded: () => void }) {
   return (
     <div className="flex flex-1 flex-col">
       <Enter at={0} className="mt-2">
-        <StepDots current={3} />
+        <FlowSteps variant="compact" current={3} />
       </Enter>
-      <Enter at={80} className="mt-4">
-        <h1 className="text-2xl font-black text-cream">{flowCopy.pasteTitle.text}</h1>
+      <Enter at={80} className="mt-8">
+        <div data-legible className="flex flex-col gap-1">
+          <h1 className="text-2xl font-black text-cream">{flowCopy.pasteTitle.text}</h1>
+          <p className="text-base text-cream-muted">{flowCopy.pasteNext.text}</p>
+        </div>
       </Enter>
 
       <Enter at={160} hero className="relative mt-6">
         <div
           data-dropzone
+          data-legible
           data-dragging={dragging || undefined}
           className="rounded-md data-dragging:outline-2 data-dragging:outline-celestial"
           onDragOver={(e) => {
@@ -114,6 +119,7 @@ export function PasteStep({ onDecoded }: { onDecoded: () => void }) {
       <p
         role="status"
         aria-live="polite"
+        data-legible
         data-paste-status={status.kind === 'error' ? status.error : status.kind}
         className={cn(
           'mt-3 min-h-6 text-sm font-medium',
@@ -134,6 +140,16 @@ export function PasteStep({ onDecoded }: { onDecoded: () => void }) {
           )}
         </AnimatePresence>
       </p>
+
+      <div className="flex-1" />
+
+      <Enter at={400}>
+        <FlowActions>
+          <Button variant="secondary" size="lg" onClick={onBack}>
+            {flowCopy.back.text}
+          </Button>
+        </FlowActions>
+      </Enter>
     </div>
   )
 }

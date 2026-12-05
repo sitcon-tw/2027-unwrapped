@@ -24,6 +24,10 @@ export {
   userRaw,
 } from '../../../packages/model/src/celebrity.ts'
 export {
+  CELEBRITY_BIAS,
+  CELEBRITY_BIAS_BOUND,
+  piecewiseLinear,
+  SIMILARITY_ANCHORS,
   THRESHOLDS,
   USER_FEATURE_STATS,
   Z_CLAMP,
@@ -35,7 +39,11 @@ export {
   type Celebrity,
   type PersonaAxisRule,
 } from '../../../packages/model/src/data.ts'
-export { CELEBRITY_FEATURES, type CelebrityFeature } from '../../../packages/model/src/types.ts'
+export {
+  CELEBRITY_FEATURES,
+  type CelebrityFeature,
+  type GitHubSnapshot,
+} from '../../../packages/model/src/types.ts'
 
 /** Repository root. */
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
