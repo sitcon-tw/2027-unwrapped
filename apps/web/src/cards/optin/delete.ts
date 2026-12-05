@@ -42,6 +42,8 @@ async function deleteOne(kind: UploadKind, id: string, token: string): Promise<n
 
 /** Kinds a bare `#del=<id>.<token>` link may be, tried in this order (cards first). */
 const LINK_KINDS: readonly UploadKind[] = ['card', 'question', 'twin']
+/** Group codes (`^[a-z]+-[a-z]+-[0-9]{2}$`) never look like a random upload id. */
+const GROUP_CODE = /^[a-z]+-[a-z]+-[0-9]{2}$/
 
 function afterDelete(kind: UploadKind, id: string): void {
   forgetUpload(id)
@@ -53,7 +55,9 @@ function afterDelete(kind: UploadKind, id: string): void {
 
 /**
  * Delete `id` with `token`. With a known kind, one request; from a bare delete link (kind
- * unknown, e.g. after a reload), the kinds are tried in turn while the server says 404.
+ * unknown, e.g. after a reload), a group code leaves that group, and any other id tries the
+ * kinds in turn while the server says 404. Leaving a group uses the member delete token, so no
+ * GitHub round trip is needed.
  */
 export async function deleteUpload(
   id: string,
@@ -61,7 +65,7 @@ export async function deleteUpload(
   kind?: UploadKind,
 ): Promise<DeleteResult> {
   if (!getApi()) return 'off'
-  const kinds = kind ? [kind] : LINK_KINDS
+  const kinds = kind ? [kind] : GROUP_CODE.test(id) ? (['group'] as const) : LINK_KINDS
   for (const k of kinds) {
     const status = await deleteOne(k, id, token)
     if (status === 204) {

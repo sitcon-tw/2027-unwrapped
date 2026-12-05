@@ -235,7 +235,7 @@ test.describe(`C6b opt-in (${REAL ? 'real' : 'mock'} backend)`, () => {
     await expect(page.getByText('刪掉就找不回來了')).toBeVisible()
     await shot(page, '4-me-confirm', project)
     await page.getByTestId('me-confirm-delete').click()
-    await expect(page.getByText('已刪除')).toBeVisible()
+    await expect(page.getByText('已刪除').last()).toBeVisible()
     await expect(page.getByTestId('me-empty')).toBeVisible()
     await shot(page, '5-me-deleted', project)
     expect(await shareStatus(context, a.shareUrl)).toBe(410)
@@ -254,14 +254,14 @@ test.describe(`C6b opt-in (${REAL ? 'real' : 'mock'} backend)`, () => {
     await expect(page.getByTestId('me-empty')).toBeVisible()
     await shot(page, '6-link-confirm', project)
     await page.getByTestId('me-confirm-delete').click()
-    await expect(page.getByText('已刪除')).toBeVisible()
+    await expect(page.getByText('已刪除').last()).toBeVisible()
     await shot(page, '7-link-deleted', project)
     expect(await shareStatus(context, b.shareUrl)).toBe(410)
 
     // 3) The same link again: deleting is idempotent, still a clear result.
     await page.goto(b.deleteLink)
     await page.getByTestId('me-confirm-delete').click()
-    await expect(page.getByText('已刪除')).toBeVisible()
+    await expect(page.getByText('已刪除').last()).toBeVisible()
 
     const finalWrites = await storageDump(page)
     for (const t of [a.token, b.token]) expect(finalWrites).not.toContain(t)
