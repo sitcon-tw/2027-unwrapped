@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "pnpm -r --parallel typecheck",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=3",
     "build": "pnpm -r build",
     "e2e": "pnpm --filter web e2e",
     "format": "prettier --write .",

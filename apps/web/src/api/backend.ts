@@ -46,6 +46,8 @@ export interface DeployConfig {
    */
   cfpUrl?: string
   ticketsUrl?: string
+  /** Contact address on /privacy (`contactEmail`); the line is hidden when null. */
+  contactEmail?: string | null
 }
 
 /** Defaults for the CTA links when config.json does not set them (or is not loaded yet). */
@@ -65,6 +67,15 @@ function httpsUrl(value: unknown): string | null {
   }
 }
 
+const PLAIN_EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$/
+
+/** A plain address (local@domain.tld, no name part, no spaces), or null. */
+export function plainEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const v = value.trim()
+  return v.length <= 254 && PLAIN_EMAIL.test(v) ? v : null
+}
+
 function parseDeployConfig(raw: unknown, dev: boolean): DeployConfig | null {
   if (typeof raw !== 'object' || raw === null) return null
   const r = raw as Record<string, unknown>
@@ -77,7 +88,8 @@ function parseDeployConfig(raw: unknown, dev: boolean): DeployConfig | null {
   const gtmId = typeof r.gtmId === 'string' && /^GTM-[A-Z0-9]{4,12}$/.test(r.gtmId) ? r.gtmId : null
   const cfpUrl = httpsUrl(r.cfpUrl) ?? DEFAULT_CTA_URLS.cfpUrl
   const ticketsUrl = httpsUrl(r.ticketsUrl) ?? DEFAULT_CTA_URLS.ticketsUrl
-  return { apiBase, allowedBackends, gtmId, cfpUrl, ticketsUrl }
+  const contactEmail = plainEmail(r.contactEmail)
+  return { apiBase, allowedBackends, gtmId, cfpUrl, ticketsUrl, contactEmail }
 }
 
 /** Where a story 3.3 CTA points: config.json's value, else the default. */
@@ -86,6 +98,11 @@ export function ctaUrl(kind: 'cfp' | 'tickets'): string {
   return kind === 'cfp'
     ? (config?.cfpUrl ?? DEFAULT_CTA_URLS.cfpUrl)
     : (config?.ticketsUrl ?? DEFAULT_CTA_URLS.ticketsUrl)
+}
+
+/** config.json's contact address for /privacy, or null when unset or not a plain email. */
+export function contactEmail(): string | null {
+  return getDeployConfig()?.contactEmail ?? null
 }
 
 /** Fetch `{BASE_URL}config.json`, editable on the static host without a rebuild. */
