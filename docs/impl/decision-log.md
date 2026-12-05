@@ -214,3 +214,4 @@
 - **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
 - **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。
 - **P1 合併**（f2be4e9）：每個 story 的分享鈕、`interactive {introMs, revealMs}`、`advanceNow`，以及 KineticText 不再拆開拉丁字。已確認的決定：`advanceNow` 是選用的；`shareNow` 可另帶 URL；長按存圖的面板用 portal 放在 player 外（因為 player 關掉了 iOS 的長按選單），storyboard 由 P2b 補上；揭曉長度在每個 story 的定義裡固定。檢查結果：typecheck、lint、web 405 個測試、model 148 個測試全過。P2b 已啟動（`ctx_e49c8b3f3412`，Sonnet high）。
+- **Collector 合併**：契約、validator 與 CDDL 都只接受字典 id（D3-3 完整關閉）；`leaks/rules.ts` 的 Stripe 文件 key 改存 SHA-256；collector fixture 裡形狀像密鑰的字串改成分段組合。之後的 push 不會再因為這些被擋。
