@@ -183,3 +183,12 @@
   - **其他修正**：檢查前先做 NFKC 正規化，並去掉不可見字元；`/v1/events` 的 card 改成白名單，並檢查 Origin；萬用字元 pattern 只接受自有網域（allowlist）；社群卡的小群組做 k-匿名；purge 之後寫入一律回 410；initial load 不帶 referrer；隱私文案和實作對齊。
   - **接受為 info**：卡片只能用刪除連結刪除、OAuth 往返期間用 sessionStorage、雙胞胎可被探測。
   - **建議使用者**：改用獨立子網域（unwrapped.sitcon.org），可以從根本消除同源風險。
+- **V1 獨立驗證**：PLAN 的功能全部都在，9 個 42 線索也都在；唯一缺的是「每個 story 單獨分享」。coordinator 的決定如下：
+  - **每個 story 的分享鈕**：放在 player chrome，progress 到 0.7 時淡入；圖片在 active 時就預先產生（iOS 手勢限制）；網址帶 `utm_content=story-<id>`（P1）。
+  - **interactive timeline**：每頁可以自訂 `introMs`、`revealMs`，並加上 `advanceNow()`。「先不要」「拿卡」「先不寫」都直接前進，不讓人對著沒變化的畫面等 4.4 秒（P1 提供 API，P2 套用）。
+  - **KineticText**：拉丁單字當成一個單位，避免片尾的 "and t/hanks" 斷在單字中間（P1）。
+  - **3.1**：三數並列出現時，第三段要退場，不重複顯示同一句；起司底下加調暗，黑洞讓位（P2）。
+  - **字型**：指令名稱也用 Noto Sans。這是 PLAN 的明文規定，優先於 storyboard 的等寬字。
+  - **小偏差**：V1 認為合理的位置差異，在 storyboard 追認。
+  - **按鈕顏色**：分享卡片與加入配對不是 SITCON 的行動呼籲，改用 accent（P2）。
+  - **其他**：首頁字標在 375/393 寬會被切（P2）；2.4 的「安全」那句只在 onlyExampleKeys 時出現（P2）；2.0、2.1、2.5、2.6 的文字底下加強調暗（P2）。
