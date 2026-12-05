@@ -332,8 +332,9 @@ export function analyse(
           const [or, og, ob] = px(around, (x - dx * 3) * k, (y - dy * 3) * k)
           const out = lum(or, og, ob)
           let best = 1
-          // The border or fill: the most distinct pixel within 3 CSS px inside the edge.
-          for (const d of [0.25, 0.75, 1.25, 2, 3]) {
+          // The border or fill: the most distinct pixel within 3 CSS px inside the edge. A box
+          // edge at a fractional position is drawn snapped to the pixel row or column before it.
+          for (const d of [-0.75, -0.25, 0.25, 0.75, 1.25, 2, 3]) {
             const [ir, ig, ib] = px(normal, (x + dx * d) * k, (y + dy * d) * k)
             best = Math.max(best, ratio(lum(ir, ig, ib), out))
           }
