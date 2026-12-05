@@ -21,14 +21,7 @@ import {
 import { MODULES, type ModuleId, storyCount } from './modules'
 import { hasLocalModules } from './prompt'
 import { modulesScene } from './scenes'
-import {
-  addEmail,
-  selectionParam,
-  setEmail,
-  setModule,
-  setNickname,
-  useFlow,
-} from './state'
+import { addEmail, selectionParam, setEmail, setModule, setNickname, useFlow } from './state'
 import { Enter, StepDots, useFlowScene } from './ui'
 
 type FlowKey = keyof typeof flowCopy
@@ -85,12 +78,7 @@ export function ModulesStep({ onNext }: { onNext: () => void }) {
           {fill(flowCopy.modulesStoryCount.text, 'count', count)}
         </p>
         <div className="grid flex-1">
-          <Button
-            variant="primary"
-            size="lg"
-            disabled={!hasLocalModules(modules)}
-            onClick={onNext}
-          >
+          <Button variant="accent" size="lg" disabled={!hasLocalModules(modules)} onClick={onNext}>
             {flowCopy.next.text}
           </Button>
         </div>

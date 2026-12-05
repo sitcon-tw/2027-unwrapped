@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '@/app/providers'
 import { router } from '@/app/router'
 
-import { currentUniverseScene, HOST_FIRST_SCENE, resetUniverseHostForTests, useUniverse } from './host'
+import {
+  currentUniverseScene,
+  HOST_FIRST_SCENE,
+  resetUniverseHostForTests,
+  useUniverse,
+} from './host'
 
 beforeEach(() => {
   vi.stubGlobal(
