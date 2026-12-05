@@ -67,6 +67,8 @@ test.beforeEach(async ({ page, context, browserName }) => {
 test('home → modules → prompt (Codex by keyboard, copy, raw prompt) → paste', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('/')
+  // Home already tells the deal in three steps, under the call to action.
+  await expect(page.locator('[data-flow-steps="home"]').getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: c.homeStart.text }).click()
   await stepIs(page, 'modules')
 
@@ -205,7 +207,10 @@ test.describe('evidence', () => {
         await page.screenshot({ path: join(out, `${size.name}-${name}.png`), fullPage: true })
       }
 
-      await page.goto('/start')
+      await page.goto('/')
+      await expect(page.locator('[data-flow-steps="home"]')).toBeVisible()
+      await shot('0-home')
+      await page.getByRole('button', { name: c.homeStart.text }).click()
       await stepIs(page, 'modules')
       await shot('1-modules')
       await page.getByRole('button', { name: c.moduleDetails.text }).nth(1).click()
