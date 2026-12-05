@@ -2,7 +2,8 @@
 <html lang="zh-Hant-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Starts at no-referrer so the first requests of /auth/github never carry ?code= (D3-8); startup switches other pages to strict-origin-when-cross-origin (auth/scrub.ts). -->
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#151F41" />
     <title>SITCON 2027 Unwrapped</title>
