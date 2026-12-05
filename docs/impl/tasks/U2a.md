@@ -15,7 +15,7 @@ The user redefined the entry flow (2026-12-05). In their words:
 
 They also asked why we need the user's git email at all. Answer: only to tell the user's own commits from co-authors' in shared repos, and the collector can work that out locally. So the email field goes away.
 
-Your worktree starts from U1b's branch: its strip, friendly copy, agent picker and token-safe prompt are your base. Build on them; don't redo them.
+U1b is merged on main: its strip, friendly copy, agent picker and token-safe prompt are your base. Build on them; don't redo them.
 
 ## Read first
 
