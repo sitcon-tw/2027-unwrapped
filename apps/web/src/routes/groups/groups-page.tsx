@@ -297,7 +297,7 @@ export function GroupsPage() {
         )}
       </AnimatePresence>
 
-      {!fields && view.kind !== 'card' && (
+      {(!fields || featureOff) && view.kind !== 'card' && (
         <Enter at={160} className="mt-6">
           <Link
             to="/"

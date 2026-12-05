@@ -181,7 +181,10 @@ export function connectWall(opts: WallSourceOptions): () => void {
   let stream: StreamLike | null = null
   let timer: unknown = null
   let delay = RECONNECT_MIN_MS
-  /** Generation of the current connection: late answers of an older one are ignored. */
+  /**
+   * Generation of the current connection, bumped only when a new one opens (or on stop): the
+   * list of a connection that already dropped still applies until the next one starts.
+   */
   let generation = 0
 
   const resync = (gen: number) => {
@@ -228,12 +231,13 @@ export function connectWall(opts: WallSourceOptions): () => void {
     s.onopen = () => {
       delay = RECONNECT_MIN_MS
     }
+    let failed = false
     s.onerror = () => {
-      if (gen !== generation || stopped) return
+      if (failed || gen !== generation || stopped) return
+      failed = true
       // Close it ourselves: the next connection starts fresh and resyncs from the list.
       s.close()
       stream = null
-      generation++
       timer = setTimer(open, delay)
       delay = Math.min(delay * 2, RECONNECT_MAX_MS)
     }

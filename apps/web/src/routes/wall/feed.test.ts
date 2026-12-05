@@ -199,6 +199,14 @@ describe('connectWall', () => {
     expect(h.timers[1]?.ms).toBe(RECONNECT_MIN_MS * 2)
   })
 
+  it('applies the list even when the stream drops before the list answers', async () => {
+    const h = harness([[{ id: q(3).id, text: 'three' }]])
+    h.streams[0]!.emit('question', { id: q(4).id, text: 'four' })
+    h.streams[0]!.onerror?.(new Event('error'))
+    await flush()
+    expect(h.actions.map((a) => a.type)).toEqual(['reset', 'question'])
+  })
+
   it('falls back to the stream replay when the list fails, and ignores a stopped stream', async () => {
     const h = harness([])
     h.streams[0]!.emit('question', { id: q(1).id, text: 'one' })

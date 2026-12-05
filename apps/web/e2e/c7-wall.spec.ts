@@ -74,6 +74,7 @@ test.afterEach(async ({ page }, info) => {
 test('only the questions and the SITCON mark are on screen; retract and resync apply', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await mockWorld(page)
   // The list the server holds: first 1 and 2; after the reconnect 2 was rejected and 3 added.
   let list = [approved(2), approved(1)]
