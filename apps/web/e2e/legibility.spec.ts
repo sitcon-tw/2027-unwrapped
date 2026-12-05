@@ -42,21 +42,25 @@ interface State {
   open: (page: Page) => Promise<void>
 }
 
-const goto = (path: string, step?: string) => async (page: Page) => {
+/**
+ * Open a URL and audit whatever it shows: the entry steps are being rebuilt (U2a), so a URL that
+ * now lands on another step is audited as that step, not failed. The step is in the report.
+ */
+const goto = (path: string) => async (page: Page) => {
   await page.goto(path)
-  if (step) await expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
+  await expect(page.locator('main[data-route]')).toBeVisible()
 }
 
 const STATES: State[] = [
   { name: 'home', open: goto('/') },
-  { name: 'modules', open: goto('/start', 'modules') },
-  { name: 'prompt', open: goto('/start?step=prompt', 'prompt') },
-  { name: 'prompt-no-agent', open: goto('/start?mode=no-agent&step=prompt', 'prompt') },
-  { name: 'paste', open: goto('/start?step=paste', 'paste') },
+  { name: 'modules', open: goto('/start') },
+  { name: 'prompt', open: goto('/start?step=prompt') },
+  { name: 'prompt-no-agent', open: goto('/start?mode=no-agent&step=prompt') },
+  { name: 'paste', open: goto('/start?step=paste') },
   {
     name: 'data',
     open: async (page) => {
-      await goto('/start?step=paste', 'paste')(page)
+      await goto('/start?step=paste')(page)
       await page.locator('textarea').first().fill(GOLDEN.full)
       await expect(page.locator('[data-step="data"]')).toBeVisible({ timeout: 10_000 })
     },
@@ -76,6 +80,8 @@ const SHEET_SIZES = new Set(['393x852', '1440x900'])
 
 interface Row {
   state: string
+  /** The step actually shown (data-step), when the page has steps. */
+  step: string | null
   mode: Mode
   size: string
   scroll: number
@@ -164,6 +170,11 @@ for (const mode of MODES) {
             const rowFailures = failuresOf(measured)
             rows.push({
               state: state.name,
+              step: await page
+                .locator('[data-step]')
+                .first()
+                .getAttribute('data-step', { timeout: 500 })
+                .catch(() => null),
               mode,
               size: `${size.width}x${size.height}`,
               scroll: y,
@@ -179,9 +190,16 @@ for (const mode of MODES) {
           await context.close()
         }
       }
+      // Parts survive the worker restart Playwright does after a failed test.
+      const parts = join(out, 'parts', side)
+      mkdirSync(parts, { recursive: true })
+      writeFileSync(join(parts, `${mode}-${state.name}.json`), JSON.stringify(rows.splice(0)))
+      const all = readdirSync(parts)
+        .sort()
+        .flatMap((f) => JSON.parse(readFileSync(join(parts, f), 'utf8')) as Row[])
       writeFileSync(
         join(out, BEFORE ? 'legibility-before.json' : 'legibility.json'),
-        `${JSON.stringify(summary(rows), null, 2)}\n`,
+        `${JSON.stringify(summary(all), null, 2)}\n`,
       )
       if (!BEFORE) expect(failures).toEqual([])
     })

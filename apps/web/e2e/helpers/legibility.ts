@@ -38,6 +38,12 @@ ${SCOPE} * { visibility: hidden !important; transition: none !important; }
 ${SCOPE} [data-action-bar] { visibility: visible !important; }
 ${SCOPE} [data-action-bar] * { visibility: hidden !important; }`
 
+/** Only the controls hidden: what surrounds each control (its container's fill, or the universe). */
+const NOCONTROLS_CSS = `
+${SCOPE} :is(button, input, textarea, select, [role="switch"], [role="checkbox"], [role="radio"]) {
+  visibility: hidden !important; transition: none !important;
+}`
+
 export interface TextBox {
   kind: 'text'
   text: string
@@ -49,6 +55,9 @@ export interface TextBox {
   color: [number, number, number, number]
   large: boolean
   inBar: boolean
+  /** Covered by another element (its description); then it is a collision, not a contrast case. */
+  occludedBy: string | null
+  occluderInBar: boolean
 }
 
 export interface ControlBox {
@@ -61,7 +70,13 @@ export interface ControlBox {
 }
 
 export interface Measured {
-  texts: (TextBox & { contrast: number; texture: number; need: number; pass: boolean })[]
+  texts: (TextBox & {
+    contrast: number
+    texture: number
+    universeTexture: number
+    need: number
+    pass: boolean
+  })[]
   controls: (ControlBox & { contrast: number; pass: boolean })[]
   /** Text lines of different nodes that overlap (e.g. content scrolled under a bar). */
   collisions: { a: string; b: string; inBar: boolean }[]
@@ -102,6 +117,21 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       return false
     }
 
+    /** The part of a box its scrolling or clipping ancestors leave visible (null when none). */
+    const clipOf = (el: Element, r: DOMRect): DOMRect | null => {
+      let { left, top, right, bottom } = r
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e)
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+        const c = e.getBoundingClientRect()
+        left = Math.max(left, c.left)
+        top = Math.max(top, c.top)
+        right = Math.min(right, c.right)
+        bottom = Math.min(bottom, c.bottom)
+      }
+      return right - left > 1 && bottom - top > 1 ? new DOMRect(left, top, right - left, bottom - top) : null
+    }
+
     const texts: TextBox[] = []
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -113,11 +143,25 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       const weight = Number(cs.fontWeight) || 400
       const range = document.createRange()
       range.selectNodeContents(node)
-      for (const r of range.getClientRects()) {
-        if (!onScreen(r)) continue
+      for (const raw of range.getClientRects()) {
+        const r = clipOf(el, raw)
+        if (!r || !onScreen(r)) continue
         const x = Math.max(0, r.left)
         const y = Math.max(0, r.top)
+        // Whatever is painted on top at the line's centre must be this text's own element.
+        const hit = document.elementFromPoint(
+          Math.min(vw - 1, (Math.max(0, r.left) + Math.min(vw, r.right)) / 2),
+          Math.min(vh - 1, (Math.max(0, r.top) + Math.min(vh, r.bottom)) / 2),
+        )
+        const covered = hit && !el.contains(hit) && !hit.contains(el) ? hit : null
+        // Under the action bar's own scrim (not under its buttons or aside): the line is fading
+        // out as designed, neither measured nor a collision.
+        if (covered?.matches('[data-action-bar]')) continue
         texts.push({
+          occludedBy: covered
+            ? `${covered.tagName.toLowerCase()} "${(covered.textContent ?? '').trim().slice(0, 20)}"`
+            : null,
+          occluderInBar: !!covered?.closest('[data-action-bar]'),
           kind: 'text',
           text: text.slice(0, 40),
           x,
@@ -138,7 +182,15 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       // Inner parts of a composite (a hidden native input inside a switch) are not the control.
       if (el.parentElement?.closest(sel)) continue
       const r = el.getBoundingClientRect()
-      if (!onScreen(r) || r.top < 0 || r.bottom > vh) continue
+      const seen = clipOf(el, r)
+      // Only controls fully in view (and not clipped by a scroller) have all four sides to judge.
+      if (!seen || !onScreen(r) || r.top < 0 || r.bottom > vh || seen.height < r.height - 1) continue
+      // A control drawn as text only (a disclosure row, a text link) has no boundary to judge;
+      // its label is audited as text (WCAG 1.4.11 asks for the indicator, not a box).
+      const cs = getComputedStyle(el)
+      const alpha = (c: string) => parseColor(c)[3]
+      const bordered = parseFloat(cs.borderTopWidth) > 0 && alpha(cs.borderTopColor) > 0
+      if (!bordered && alpha(cs.backgroundColor) === 0) continue
       controls.push({
         kind: 'control',
         text: (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 40),
@@ -165,13 +217,15 @@ export interface Captures {
   normal: string
   textless: string
   bare: string
+  nocontrols: string
 }
 
 export async function capture(page: Page): Promise<Captures> {
   const normal = await shotWith(page, null)
   const textless = await shotWith(page, TEXTLESS_CSS)
   const bare = await shotWith(page, BARE_CSS)
-  return { normal, textless, bare }
+  const nocontrols = await shotWith(page, NOCONTROLS_CSS)
+  return { normal, textless, bare, nocontrols }
 }
 
 /** The audit's numbers for one captured state. */
@@ -191,10 +245,11 @@ export function analyse(
         ctx.drawImage(img, 0, 0)
         return ctx.getImageData(0, 0, img.width, img.height)
       }
-      const [normal, textless, bare] = await Promise.all([
+      const [normal, textless, bare, around] = await Promise.all([
         decode(shots.normal),
         decode(shots.textless),
         decode(shots.bare),
+        decode(shots.nocontrols),
       ])
       const k = normal.width / innerWidth
       const lin = (v: number) => {
@@ -212,11 +267,13 @@ export function analyse(
         return [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!] as const
       }
 
-      const texts = boxes.texts.map((t) => {
+      const texts = boxes.texts.filter((t) => !t.occludedBy).map((t) => {
         const [fr, fg, fb, fa] = t.color
         let worst = Infinity
         let sum = 0
         let sum2 = 0
+        let usum = 0
+        let usum2 = 0
         let n = 0
         const x0 = Math.floor(t.x * k)
         const y0 = Math.floor(t.y * k)
@@ -232,16 +289,23 @@ export function analyse(
             const l = lstar(bg)
             sum += l
             sum2 += l * l
+            const [ur, ug, ub] = px(bare, x, y)
+            const ul = lstar(lum(ur, ug, ub))
+            usum += ul
+            usum2 += ul * ul
             n++
           }
         }
         const texture = n ? Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2)) : 0
+        // The universe alone under the line (whatever fills sit between): reported, not asserted.
+        const universeTexture = n ? Math.sqrt(Math.max(0, usum2 / n - (usum / n) ** 2)) : 0
         const need = t.large ? LARGE_MIN : BODY_MIN
         const contrast = Number.isFinite(worst) ? worst : 21
         return {
           ...t,
           contrast: Math.round(contrast * 100) / 100,
           texture: Math.round(texture * 100) / 100,
+          universeTexture: Math.round(universeTexture * 100) / 100,
           need,
           pass: contrast >= need && texture <= TEXTURE_MAX,
         }
@@ -252,19 +316,24 @@ export function analyse(
       const controls = boxes.controls.map((c) => {
         let worst = Infinity
         const sides: [number, number, number, number, number, number][] = []
+        // Rounded corners (pills) curve away from the box: top and bottom sides are sampled over
+        // the middle half of the width, the left and right sides only near mid-height.
         const steps = 9
         for (let i = 0; i < steps; i++) {
-          const fx = c.x + c.width * (0.25 + (0.5 * i) / (steps - 1))
-          const fy = c.y + c.height * (0.25 + (0.5 * i) / (steps - 1))
-          // [x, y, inward dx, inward dy] per side
+          const fx = c.x + Math.max(c.height / 2, c.width * 0.25) +
+            ((c.width - 2 * Math.max(c.height / 2, c.width * 0.25)) * i) / (steps - 1)
           sides.push([fx, c.y, 0, 1, 0, 0], [fx, c.y + c.height, 0, -1, 0, 0])
+        }
+        for (const f of [0.45, 0.5, 0.55]) {
+          const fy = c.y + c.height * f
           sides.push([c.x, fy, 1, 0, 0, 0], [c.x + c.width, fy, -1, 0, 0, 0])
         }
         for (const [x, y, dx, dy] of sides) {
-          const [or, og, ob] = px(bare, (x - dx * 3) * k, (y - dy * 3) * k)
+          const [or, og, ob] = px(around, (x - dx * 3) * k, (y - dy * 3) * k)
           const out = lum(or, og, ob)
           let best = 1
-          for (let d = 1; d <= 3; d++) {
+          // The border or fill: the most distinct pixel within 3 CSS px inside the edge.
+          for (const d of [0.25, 0.75, 1.25, 2, 3]) {
             const [ir, ig, ib] = px(normal, (x + dx * d) * k, (y + dy * d) * k)
             best = Math.max(best, ratio(lum(ir, ig, ib), out))
           }
@@ -274,7 +343,9 @@ export function analyse(
         return { ...c, contrast: Math.round(contrast * 100) / 100, pass: contrast >= LARGE_MIN }
       })
 
-      const collisions: { a: string; b: string; inBar: boolean }[] = []
+      const collisions: { a: string; b: string; inBar: boolean }[] = boxes.texts
+        .filter((t) => t.occludedBy)
+        .map((t) => ({ a: t.text, b: t.occludedBy!, inBar: t.inBar || t.occluderInBar }))
       const tb = boxes.texts
       for (let i = 0; i < tb.length; i++) {
         for (let j = i + 1; j < tb.length; j++) {
