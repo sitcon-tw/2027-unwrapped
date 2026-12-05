@@ -40,7 +40,22 @@ async function settle(page: Page) {
 
 const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'home', open: (p) => p.goto('/').then(() => undefined) },
-  { name: 'start-modules', open: (p) => p.goto('/start').then(() => undefined) },
+  {
+    name: 'start-github',
+    open: async (p) => {
+      await p.goto('/start')
+      await p.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+      await expect(p.locator('[data-confirm-card]')).toBeVisible()
+    },
+  },
+  {
+    name: 'start-prompt-options',
+    open: async (p) => {
+      await p.goto('/start?step=prompt')
+      await p.getByRole('button', { name: c.optionsToggle.text }).click()
+      await expect(p.locator('[data-module="shell"]')).toBeVisible()
+    },
+  },
   { name: 'start-paste', open: (p) => p.goto('/start?step=paste').then(() => undefined) },
   {
     name: 'start-data',
@@ -122,20 +137,29 @@ test('keyboard only: home to a downloaded card', async ({ page, browserName }) =
   await page.goto('/')
   await tabTo(page, page.getByRole('button', { name: c.homeStart.text }))
   await page.keyboard.press('Enter')
-  await expect(page.locator('[data-step="modules"]')).toBeVisible()
-  // No GitHub: the switch is a real control, Space toggles it.
-  await tabTo(page, page.locator('[data-module="github"]'))
-  await page.keyboard.press('Space')
-  await tabTo(page, page.getByRole('textbox', { name: c.nicknameLabel.text }))
-  await page.keyboard.type('鍵盤旅人')
-  await tabTo(page, page.getByRole('button', { name: c.next.text }))
+  await expect(page.locator('[data-step="github"]')).toBeVisible()
+  // F2: type the username; the lookup confirms it with the card.
+  await tabTo(page, page.getByRole('textbox', { name: c.githubTitle.text }))
+  await page.keyboard.type('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await tabTo(page, page.getByRole('button', { name: c.next.text, exact: true }))
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-step="prompt"]')).toBeVisible()
+  // F3: the options open from the keyboard, and a module switch toggles with Space.
+  const toggle = page.getByRole('button', { name: c.optionsToggle.text })
+  await tabTo(page, toggle)
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const shell = page.locator('[data-module="shell"]')
+  await tabTo(page, shell)
+  const before = await shell.getAttribute('aria-checked')
+  await page.keyboard.press('Space')
+  await expect(shell).not.toHaveAttribute('aria-checked', before ?? '')
   await tabTo(page, page.getByRole('button', { name: c.promptDone.text }))
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-step="paste"]')).toBeVisible()
   await tabTo(page, page.getByRole('textbox', { name: c.pasteTitle.text }))
-  await page.keyboard.insertText(GOLDEN.noGithub)
+  await page.keyboard.insertText(GOLDEN.full)
   await expect(page.locator('[data-step="data"]')).toBeVisible()
   await tabTo(page, page.getByRole('button', { name: c.dataStart.text }))
   await page.keyboard.press('Enter')

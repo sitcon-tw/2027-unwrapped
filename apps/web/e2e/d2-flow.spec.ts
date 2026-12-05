@@ -19,9 +19,9 @@ import { dragBy, pressAt } from './helpers/gestures'
 /*
  * D2: the whole flow (PLAN-impl §5.3) on iPhone 15 and Pixel 7, once per fixture, against a
  * production build with a mocked backend:
- *   modules -> prompt copied -> (GitHub login) -> paste -> F5 -> every story (tap, long press,
- *   act swipe; Esc is in d2-gestures) -> cards page -> download A, B, C -> README opt-in upload
- *   -> delete from /me.
+ *   your GitHub (the lookup confirms it | a nickname) -> prompt copied -> paste -> F5 -> every
+ *   story (tap, long press, act swipe; Esc is in d2-gestures) -> cards page -> download A, B, C
+ *   -> README opt-in upload -> delete from /me.
  * quiz-only runs the quiz instead of the paste and stories.
  * Evidence: <worktree>/evidence/D2/flow/<project>/<role>-*.{png,json}.
  */

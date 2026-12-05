@@ -52,26 +52,24 @@ export async function seriousAxe(page: Page, include?: string): Promise<string[]
 }
 
 /**
- * Home -> modules -> (GitHub login | nickname) -> prompt (copied) -> paste -> F5 data.
- * Ends on F5 with the decoded data on screen.
+ * Home -> F2 your GitHub (the mocked lookup confirms octo-cat | a nickname) -> F3 prompt
+ * (copied) -> F4 paste -> F5 data. Ends on F5 with the decoded data on screen.
  */
 export async function enterData(page: Page, role: Role): Promise<void> {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeVisible()
   if (role === 'no-agent') await page.getByRole('button', { name: c.homeNoAgent.text }).click()
   else await page.getByRole('button', { name: c.homeStart.text }).click()
-  await stepIs(page, 'modules')
+  await stepIs(page, 'github')
 
-  if (role === 'full') {
-    await page.getByRole('button', { name: c.githubLogin.text }).click()
-    await expect(page).toHaveURL(/\/start/, { timeout: 15_000 })
-    await expect(page.getByText(c.githubLoggedIn.text.replace('{login}', 'octo-cat'))).toBeVisible()
-  } else if (role !== 'no-agent') {
-    // No GitHub: switch it off and go by nickname.
-    await page.locator('[data-module="github"]').click()
-    await page.getByRole('textbox', { name: c.nicknameLabel.text }).fill('星際旅人')
+  if (role === 'no-github' || role === 'sparse') {
+    await page.getByRole('button', { name: c.noGithub.text }).click()
+    await page.getByRole('textbox', { name: c.nicknameTitle.text }).fill('星際旅人')
+  } else {
+    await page.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+    await expect(page.locator('[data-confirm-card]')).toBeVisible()
   }
-  await page.getByRole('button', { name: c.next.text }).click()
+  await page.getByRole('button', { name: c.next.text, exact: true }).click()
   await stepIs(page, 'prompt')
   await page.getByRole('button', { name: c.promptCopy.text }).click()
   await expect(page.getByText(c.promptCopied.text)).toBeVisible()

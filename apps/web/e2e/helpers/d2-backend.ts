@@ -1,9 +1,10 @@
-// D2: one mocked backend for the whole-app suites (https://api.test), on the browser context so
-// every page and popup of a test sees it. GitHub OAuth and GitHub's APIs come from C1's mocks.
+// D2: one mocked backend for the whole-app suites (https://api.test). GitHub OAuth and GitHub's
+// APIs come from C1's mocks, the username lookup (octo-cat) from helpers/lookup.ts.
 // Nothing here reaches the network.
 import type { BrowserContext, Page, Route } from '@playwright/test'
 
-import { API, mockWorld } from '../c1-mocks'
+import { API } from '../c1-mocks'
+import { mockLookup } from './lookup'
 
 export { API, GOLDEN } from '../c1-mocks'
 
@@ -25,12 +26,13 @@ export interface Backend {
 }
 
 /**
- * Cards, twins, questions, groups and events on top of C1's meta, OAuth and GitHub mocks.
+ * Cards, twins, questions, groups and events on top of C1's OAuth and GitHub mocks and the
+ * username lookup.
  * Call before the first navigation.
  */
 export async function mockBackend(page: Page): Promise<Backend> {
   const backend: Backend = { calls: [], events: [], questions: [], cards: new Map() }
-  await mockWorld(page)
+  await mockLookup(page, 'ok')
   let n = 0
   const handle = async (route: Route) => {
     const req = route.request()
@@ -97,11 +99,12 @@ export async function mockBackend(page: Page): Promise<Backend> {
     if (/^\/v1\/questions\/[\w-]+$/.test(p) && req.method() === 'DELETE') return send(204)
     return send(404, { type: 'about:blank', title: 'Not Found', status: 404 })
   }
-  // Registered after mockWorld: Playwright tries the newest route first, so meta, token and
-  // revoke fall through to C1's handlers.
+  // Registered after mockLookup: Playwright tries the newest route first, so meta, token, revoke
+  // and the lookup fall through to its handlers and C1's.
   await page.route(`${API}/**`, async (route) => {
     const p = new URL(route.request().url()).pathname
     if (['/v1/meta', '/v1/github/token', '/v1/github/revoke'].includes(p)) return route.fallback()
+    if (p.startsWith('/v1/github/users/')) return route.fallback()
     return handle(route)
   })
   return backend

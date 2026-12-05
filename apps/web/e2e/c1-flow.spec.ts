@@ -5,11 +5,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 
-import { GOLDEN, mockWorld, SELF_HOSTED } from './c1-mocks'
+import { GOLDEN, SELF_HOSTED } from './c1-mocks'
+import { mockLookup } from './helpers/lookup'
 
 /*
- * C1 entry flow. Every test is recorded; the iPhone 15 videos are copied to
- * <worktree>/evidence/C1/ (gitignored) as the DoD recordings.
+ * C1 entry flow, on U2a's steps: home -> your GitHub (the mocked lookup confirms octo-cat, or a
+ * nickname) -> prompt -> paste -> data -> stories. Also the agent picker by keyboard (from U1b's
+ * suite), the OAuth fallback when the lookup is busy, and /settings. Every test is recorded; the
+ * iPhone 15 videos are copied to <worktree>/evidence/C1/ (gitignored) as the DoD recordings.
  */
 const out = join(import.meta.dirname, '..', '..', '..', 'evidence', 'C1')
 const c = flowCopy
@@ -20,7 +23,7 @@ test.beforeEach(async ({ page, context, browserName }) => {
   if (browserName === 'chromium') {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   }
-  await mockWorld(page)
+  await mockLookup(page, 'ok')
 })
 
 test.afterEach(async ({ page }, info) => {
@@ -35,6 +38,9 @@ test.afterEach(async ({ page }, info) => {
 const status = (page: Page) => page.locator('[data-paste-status]')
 const stepIs = (page: Page, step: string) =>
   expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
+const loginField = (page: Page) => page.getByRole('textbox', { name: c.githubTitle.text })
+const next = (page: Page) => page.getByRole('button', { name: c.next.text, exact: true })
+const radio = (page: Page, agent: string) => page.locator(`[data-agent="${agent}"]`)
 
 async function noSeriousAxe(page: Page, label: string) {
   // Wait for enter animations so contrast is measured on settled elements.
@@ -45,6 +51,29 @@ async function noSeriousAxe(page: Page, label: string) {
     bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
     label,
   ).toEqual([])
+}
+
+/** Every token of the rendered prompt sits on one line box: nothing breaks inside a token. */
+async function expectNoTokenBreaks(page: Page) {
+  const tokens = page.locator('[data-prompt] code[data-token]')
+  expect(await tokens.count()).toBeGreaterThan(5)
+  const broken = await tokens.evaluateAll((els) =>
+    els.filter((el) => el.getClientRects().length !== 1).map((el) => el.textContent),
+  )
+  expect(broken).toEqual([])
+}
+
+/** WebKit only tabs to form fields unless Option is held, as in Safari. */
+const tabKey = (page: Page) =>
+  page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
+
+/** F2 with the username: the confirm card shows, then on to the prompt. */
+async function confirmGithub(page: Page) {
+  await stepIs(page, 'github')
+  await loginField(page).fill('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await next(page).click()
+  await stepIs(page, 'prompt')
 }
 
 async function paste(page: Page, text: string) {
@@ -62,41 +91,36 @@ async function finishFromPrompt(page: Page, golden: string) {
   await expect(page.locator('main[data-route="story"]')).toBeAttached()
 }
 
-test('all modules on, with GitHub login', async ({ page }) => {
+test('all modules on, with the GitHub username', async ({ page }) => {
   test.setTimeout(180_000)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeVisible()
   await noSeriousAxe(page, 'home')
   await page.getByRole('button', { name: c.homeStart.text }).click()
-  await stepIs(page, 'modules')
+  await stepIs(page, 'github')
+  await noSeriousAxe(page, 'github')
+  await confirmGithub(page)
 
-  // Switch shell off, then log in: the switch must survive the OAuth round trip.
-  await page.locator('[data-module="shell"]').click()
-  await page.getByRole('button', { name: c.githubLogin.text }).click()
-  await expect(page).toHaveURL(/\/start/, { timeout: 10_000 })
-  await expect(page.getByText(c.githubLoggedIn.text.replace('{login}', 'octo-cat'))).toBeVisible()
-  await expect(page.locator('[data-module="shell"]')).not.toBeChecked()
-  await page.locator('[data-module="shell"]').click()
-  await expect(page.locator('[data-module="shell"]')).toBeChecked()
-  await noSeriousAxe(page, 'modules')
-
-  // Module details are collapsed by default.
-  await expect(page.getByText(c.moduleGitReads.text)).toBeHidden()
-  await page.getByRole('button', { name: c.moduleDetails.text }).nth(1).click()
-  await expect(page.getByText(c.moduleGitReads.text)).toBeVisible()
-
-  await page.getByRole('textbox', { name: c.emailLabel.text }).first().fill('me@example.com')
-  await page.getByRole('button', { name: c.next.text }).click()
-  await stepIs(page, 'prompt')
-
-  const prompt = page.locator('[data-prompt]')
+  // The prompt is ready at once, with every module and the login.
+  const prompt = page.locator('[data-prompt]').first()
   await expect(prompt).toContainText('--modules git,agent,shell,semantic,leaks')
-  await expect(prompt).toContainText('me@example.com')
-  await expect(prompt).toContainText('users.noreply.github.com')
+  await expect(prompt).toContainText('--github octo-cat')
   await expect(prompt).toContainText(/--nonce \d{8,10}/)
   await page.getByRole('button', { name: c.promptCopy.text }).click()
   await expect(page.getByText(c.promptCopied.text)).toBeVisible()
   await noSeriousAxe(page, 'prompt')
+
+  // Switch shell off in the options, then come back: the switch is kept for the session.
+  const toggle = page.getByRole('button', { name: c.optionsToggle.text })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('[data-module="shell"]').click()
+  await expect(prompt).toContainText('--modules git,agent,semantic,leaks')
+  await page.getByRole('button', { name: c.back.text }).click()
+  await stepIs(page, 'github')
+  await next(page).click()
+  await stepIs(page, 'prompt')
+  await expect(prompt).toContainText('--modules git,agent,semantic,leaks')
 
   await page.getByRole('button', { name: c.promptDone.text }).click()
   await stepIs(page, 'paste')
@@ -118,32 +142,91 @@ test('all modules on, with GitHub login', async ({ page }) => {
   await expect(page.locator('main[data-route="story"]')).toBeAttached()
 })
 
+test('the agent picker by keyboard, and the raw prompt unbroken', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/start')
+  await confirmGithub(page)
+  const picker = page.getByRole('radiogroup', { name: c.promptPick.text })
+  await expect(picker.getByRole('radio')).toHaveCount(7)
+  // Nothing picked yet: the generic steps.
+  await expect(page.locator('[data-agent-steps="none"]')).toBeVisible()
+
+  // Tab into the group, arrows move and pick, as in a native radio set.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press(tabKey(page))
+    const inPicker = await page.evaluate(
+      () => document.activeElement?.closest('[data-agent-picker]') !== null,
+    )
+    if (inPicker) break
+  }
+  await expect(radio(page, 'claude-code')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(radio(page, 'claude-code')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect(radio(page, 'codex')).toBeFocused()
+  await expect(radio(page, 'codex')).toHaveAttribute('aria-checked', 'true')
+  await expect(radio(page, 'claude-code')).toHaveAttribute('aria-checked', 'false')
+  await expect(page.locator('[data-agent-steps="codex"]')).toBeVisible()
+  await expect(page.getByText(c.hintCodex.text)).toBeVisible()
+
+  const show = page.getByRole('button', { name: c.promptShow.text })
+  await show.click()
+  await expect(show).toHaveAttribute('aria-expanded', 'true')
+  await expectNoTokenBreaks(page)
+
+  // The pick survives a reload (session).
+  await page.reload()
+  await stepIs(page, 'prompt')
+  await expect(radio(page, 'codex')).toHaveAttribute('aria-checked', 'true')
+})
+
 test('no agent', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.goto('/')
   await page.getByRole('button', { name: c.homeNoAgent.text }).click()
-  await stepIs(page, 'modules')
-  await expect(page.locator('[data-module="semantic"]')).toBeDisabled()
-  await expect(page.locator('[data-module="semantic"]')).not.toBeChecked()
-  await page.getByRole('button', { name: c.next.text }).click()
-  await stepIs(page, 'prompt')
-  await expect(page.getByRole('heading', { name: c.promptTitleNoAgent.text })).toBeVisible()
+  await confirmGithub(page)
+  // 「我沒有 agent」 preselects the terminal, with its one line on screen.
+  await expect(radio(page, 'terminal')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText(c.promptOpenTerminal.text)).toBeVisible()
   const lines = page.locator('[data-prompt] p')
   await expect(lines).toHaveCount(1)
   await expect(lines.first()).toContainText(
     /^npx .* collect --modules git,agent,shell,leaks .* && npx .* finalize$/,
   )
+  await expectNoTokenBreaks(page)
+  await noSeriousAxe(page, 'prompt terminal')
   await finishFromPrompt(page, GOLDEN.noAgent)
 })
 
 test('no GitHub', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.goto('/start')
-  await stepIs(page, 'modules')
-  await page.locator('[data-module="github"]').click()
-  await expect(page.getByRole('button', { name: c.githubLogin.text })).toBeHidden()
-  await page.getByRole('textbox', { name: c.nicknameLabel.text }).fill('星際旅人')
-  await page.getByRole('button', { name: c.next.text }).click()
+  await stepIs(page, 'github')
+  await page.getByRole('button', { name: c.noGithub.text }).click()
+  await page.getByRole('textbox', { name: c.nicknameTitle.text }).fill('星際旅人')
+  await next(page).click()
   await stepIs(page, 'prompt')
+  await expect(page.locator('[data-prompt]').first()).not.toContainText('--github')
   await finishFromPrompt(page, GOLDEN.noGithub)
+})
+
+test('lookup busy: GitHub sign-in survives the round trip', async ({ page }) => {
+  await mockLookup(page, 'unavailable')
+  await page.goto('/start')
+  await stepIs(page, 'github')
+  await loginField(page).fill('octo-cat')
+  await page
+    .locator('[data-oauth-fallback]')
+    .getByRole('button', { name: c.githubLogin.text })
+    .click()
+  await expect(page).toHaveURL(/\/start/, { timeout: 10_000 })
+  await stepIs(page, 'github')
+  // The signed-in snapshot confirms the same login without asking again.
+  await expect(loginField(page)).toHaveValue('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await next(page).click()
+  await stepIs(page, 'prompt')
+  await expect(page.locator('[data-prompt]').first()).toContainText('--github octo-cat')
 })
 
 test('quiz only', async ({ page }) => {
@@ -190,8 +273,8 @@ test('GitHub callback failure offers retry and a nickname', async ({ page }) => 
   await expect(page.getByRole('button', { name: c.authRetry.text })).toBeVisible()
   await noSeriousAxe(page, 'auth failed')
   await page.getByRole('button', { name: c.authSkip.text }).click()
-  await stepIs(page, 'modules')
-  await expect(page.getByRole('textbox', { name: c.nicknameLabel.text })).toBeVisible()
+  await stepIs(page, 'github')
+  await expect(loginField(page)).toBeVisible()
 })
 
 test.describe('/settings', () => {
