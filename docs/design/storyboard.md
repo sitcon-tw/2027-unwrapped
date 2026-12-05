@@ -131,7 +131,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
 | 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
 | 隱私連結 | `flow.homePrivacy` → `/privacy` | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮 | 800ms | 整頁 |
-| 三步驟條（精簡） | `FlowSteps variant="home"`：`flow.step1`–`flow.step3`，各配一個圖示 | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：挑、交給 agent、貼回來。用圖示和三個短標籤說明，不寫段落（U1b；等 P2a 合併後接進 `routes/index`） | 760ms | 整頁 |
+| 三步驟條（精簡） | `FlowSteps variant="home"`：`flow.step1`–`flow.step3`，各配一個圖示 | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：挑、交給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私連結緊接其下，所以這裡不重複隱私句 | 760ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
