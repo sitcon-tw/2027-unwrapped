@@ -40,4 +40,8 @@ if command -v systemd-run >/dev/null && systemd-run --user --scope --quiet true 
     "${run[@]}")
 fi
 
-exec flock "$cache/heavy.lock" "${run[@]}" "$@"
+# flock is Linux-only (util-linux); without it (e.g. macOS) run unserialized.
+if command -v flock >/dev/null; then
+  exec flock "$cache/heavy.lock" "${run[@]}" "$@"
+fi
+exec "${run[@]}" "$@"
