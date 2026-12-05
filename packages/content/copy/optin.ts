@@ -16,6 +16,8 @@ export const optinCopy = defineCopy({
   wallFields: { text: '這個問題，不含名字', max: 9 },
   wallReviewed: { text: '審核後才會投影', max: 7 },
   wallSent: { text: '3/13 現場見', max: 8 },
+  /** /wall 右下角的 SITCON 字標；KV 的 LOGO SVG 到位後由 WallMark 改畫 SVG。 */
+  wallMark: { text: 'SITCON', max: 6 },
 
   // 宇宙雙胞胎（2.6）
   twinInvite: { text: '找一位行為跟你很像的陌生人', max: 13 },
