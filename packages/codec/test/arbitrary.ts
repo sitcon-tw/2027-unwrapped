@@ -10,6 +10,7 @@ import languages from '../dict/languages.json' with { type: 'json' }
 import models from '../dict/models.json' with { type: 'json' }
 import tools from '../dict/tools.json' with { type: 'json' }
 import type { Payload } from '../src/schema'
+import { TYPO_VOCABULARY } from '../src/validate'
 
 type Dict = { entries: { id: number }[] }
 const ids = (d: Dict): number[] => d.entries.map((e) => e.id)
@@ -163,14 +164,16 @@ const agentModule = hourWeek.chain((hw) => {
     )
 })
 
-const commandRef = fc.oneof(from(ids(commands)), text(24))
+const commandRef = from(ids(commands))
+const typo = fc.constantFrom(...TYPO_VOCABULARY.entries())
 const shell = fc.record({
   0: big,
   1: fc
     .array(fc.tuple(commandRef, count), { maxLength: 20 })
     .map((r) => [...r].sort((a, b) => b[1] - a[1])),
   2: fc
-    .array(fc.tuple(text(24), from(ids(commands)), count), { maxLength: 10 })
+    .array(fc.tuple(typo, count), { maxLength: 10 })
+    .map((r) => r.map(([[typed, intended], n]) => [typed, intended, n] as const))
     .map((r) => [...r].sort((a, b) => b[2] - a[2])),
   3: count,
   4: fc.array(from(code('shell')), { minLength: 1, maxLength: 3 }),
