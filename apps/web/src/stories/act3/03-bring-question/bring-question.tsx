@@ -1,7 +1,7 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
 import { optinCopy } from '@unwrapped/content/copy/optin'
 import type { StoryProps } from '@unwrapped/model'
-import { AnimatePresence, m } from 'motion/react'
+import { AnimatePresence, m, type TargetAndTransition, type Transition } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { trackCta } from '@/analytics'
@@ -33,10 +33,10 @@ function initialQuestion(draft: string | null): string {
  * While the question is being sent, the take-cards button breathes like an unanswered story's
  * progress segment (`progressBar` tokens): it is working, not stuck. Reduced motion: held dim.
  */
-const SENDING = {
+const SENDING: { animate: TargetAndTransition; transition: Transition } = {
   animate: { opacity: [progressBar.breatheMax, progressBar.breatheMin, progressBar.breatheMax] },
   transition: { duration: seconds(progressBar.breathePeriod), repeat: Infinity },
-} as const
+}
 
 /**
  * 3.3 那麼，就由你帶著問題來吧: write the question you would bring to SITCON; tick the box to put

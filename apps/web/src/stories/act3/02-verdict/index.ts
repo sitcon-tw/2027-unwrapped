@@ -1,25 +1,12 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
-import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/model'
+import { availableFor, type StoryDefinition } from '@unwrapped/model'
 
-import { store } from '@/data/store'
-import { preloadStoryText, storyFrame } from '@/stories/common'
+import { preloadStoryText } from '@/stories/common'
 
 import { verdictScene } from '../common/scene'
 import { answersText, fromText, quote, T32_TIMING, verdictAnnounce, verdictsValue } from './model'
+import { verdictShareFrame } from './share'
 import { Verdict } from './verdict'
-
-/** Card C's lower half: the source and the picked verdict (the first until one is picked). */
-function shareFrame(vm: ViewModel) {
-  const v = verdictsValue(vm)
-  const scene = verdictScene(vm)
-  if (!v) return storyFrame('agent-verdict', 3, scene, { kicker: null, hero: '' })
-  const picked = store.getState().selections.verdictIndex
-  const item = v.items.find((i) => i.index === picked) ?? v.items[0]!
-  return storyFrame('agent-verdict', 3, scene, {
-    kicker: fromText(v),
-    hero: quote(item.text),
-  })
-}
 
 export const verdictStory: StoryDefinition = {
   id: 'agent-verdict',
@@ -38,6 +25,6 @@ export const verdictStory: StoryDefinition = {
     ])
   },
   Component: Verdict,
-  shareFrame,
+  shareFrame: verdictShareFrame,
   announce: verdictAnnounce,
 }
