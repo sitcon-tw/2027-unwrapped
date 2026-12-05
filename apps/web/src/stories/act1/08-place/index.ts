@@ -16,6 +16,7 @@ function shareFrame(vm: ViewModel) {
     kicker: act1Copy.placeLabel.text,
     hero: placeName(p),
     support: [placeWhy(p)],
+    illustration: { name: placeIllustration(p) },
   })
 }
 

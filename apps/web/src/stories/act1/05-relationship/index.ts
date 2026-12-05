@@ -19,6 +19,7 @@ function shareFrame(vm: ViewModel) {
     kicker: act1Copy.relationLabel.text,
     hero: relationName(r),
     support: [relationWhy(r)],
+    illustration: { name: relationBadge(r) },
   })
 }
 
