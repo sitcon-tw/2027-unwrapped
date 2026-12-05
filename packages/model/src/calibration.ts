@@ -1,5 +1,6 @@
-// Every tunable number of the view-model in one place. PROVISIONAL means "a reasoned first
-// guess": D1 replaces these with values calibrated on play-test data. Story skip thresholds
+// Every tunable number of the view-model in one place. Values whose comment says "calibrated
+// (synthetic, 2026-12-05)" come from D1 (G3, docs/calibration/report.md); PROVISIONAL marks the
+// rest that are still a reasoned first guess (DAYTIME_HOURS, SCORE_CUTS). Story skip thresholds
 // come from docs/design/storyboard.md (G1); place, relationship and persona rules live in the
 // A4a data tables in packages/content/data and are read from there, not copied here.
 
@@ -77,13 +78,52 @@ export const Z_CLAMP = 3
 export const SCORE_CUTS = [-0.842, -0.253, 0.253, 0.842] as const
 
 /**
- * Cosine (-1..1) to the "風格相似度" permille on the card. Linear: 0 -> 500‰, 1 -> 1000‰.
- * PROVISIONAL until D1 looks at the play-test spread of top-1 cosines.
+ * Piecewise-linear map through `anchors` ([x, y] pairs, x strictly increasing). x is clamped to
+ * the first and last anchor. Pure helper for similarityPermille and the calibration tool.
  */
-export function similarityPermille(cosine: number): number {
-  if (!Number.isFinite(cosine)) return 0
-  return Math.min(1000, Math.max(0, Math.round(500 + 500 * cosine)))
+export function piecewiseLinear(
+  anchors: readonly (readonly [number, number])[],
+  x: number,
+): number {
+  const first = anchors[0]!
+  const last = anchors[anchors.length - 1]!
+  if (x <= first[0]) return first[1]
+  for (let i = 1; i < anchors.length; i++) {
+    const [x1, y1] = anchors[i]!
+    if (x <= x1) {
+      const [x0, y0] = anchors[i - 1]!
+      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)
+    }
+  }
+  return last[1]
 }
+
+/**
+ * Match score (cosine + CELEBRITY_BIAS, -1..1 after clamping) to the "風格相似度" permille on
+ * the card, piecewise linear through these [score, permille] anchors. Rank and display use the
+ * same score, so the three cards always read in descending order.
+ */
+export const SIMILARITY_ANCHORS: readonly (readonly [score: number, permille: number])[] = [
+  [-1, 0],
+  [1, 1000],
+]
+
+/** Score to permille through SIMILARITY_ANCHORS; NaN -> 0. */
+export function similarityPermille(score: number): number {
+  if (!Number.isFinite(score)) return 0
+  const s = Math.min(1, Math.max(-1, score))
+  return Math.min(1000, Math.max(0, Math.round(piecewiseLinear(SIMILARITY_ANCHORS, s))))
+}
+
+/** Largest |CELEBRITY_BIAS| allowed (G3 condition: no celebrity pushed onto clear mismatches). */
+export const CELEBRITY_BIAS_BOUND = 0.08
+
+/**
+ * Per-celebrity additive offset on the cosine, for ranking and display (hubness correction: in
+ * six dimensions a few profiles would otherwise win far more often than others). Celebrities not
+ * listed get 0. Reasons still use the raw per-feature z contributions.
+ */
+export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {}
 
 /** 3.3: call to action switches from CFP to tickets after 2027-01-15 23:59 Asia/Taipei. */
 export const CFP_DEADLINE_MS = Date.parse('2027-01-16T00:00:00+08:00')
