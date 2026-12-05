@@ -98,7 +98,7 @@ function Lineup({ vm, active }: StoryProps) {
       }
       z2={
         // Top-aligned: the orbits own the space below (around your planet in Z3).
-        <div className="flex h-full flex-col items-start justify-start gap-3" data-hero>
+        <div className="flex h-full flex-col items-start justify-start gap-2" data-hero>
           <p className="flex flex-col">
             <Reveal
               inline
@@ -112,11 +112,11 @@ function Lineup({ vm, active }: StoryProps) {
               {act2Copy.lineupSessionsUnit.text}
             </Reveal>
           </p>
-          <Stagger at={times.models} className="flex flex-wrap gap-2" inline>
+          <Stagger at={times.models} className="flex flex-wrap gap-1.5" inline>
             {models.map((name) => (
               <span
                 key={name}
-                className="inline-block rounded-full border border-lavender px-3 py-1 text-sm font-bold whitespace-nowrap"
+                className="inline-block rounded-full border border-lavender px-2 py-0.5 text-xs font-bold whitespace-nowrap"
               >
                 {name}
               </span>

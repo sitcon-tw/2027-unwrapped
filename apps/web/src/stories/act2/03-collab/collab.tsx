@@ -9,7 +9,7 @@ import { stagger } from '@/styles/motion'
 import { collabText } from '@/cards/templates/labels'
 
 import { arcPath, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
-import { collabArcs, collabValue, T23, typeLine, typeName } from './model'
+import { collabArcs, collabValue, legendTurns, T23, typeLine, typeName } from './model'
 
 const R = 220
 const LABEL_R = 290
@@ -27,6 +27,7 @@ export function CollabStyles({ vm, active }: StoryProps) {
   const lineAt = nameAt + 200
   const arcs = collabArcs(c)
   const others = arcs.filter((a) => !a.top)
+  const turns = legendTurns(others)
 
   return (
     <StoryStage
@@ -70,8 +71,7 @@ export function CollabStyles({ vm, active }: StoryProps) {
           />
         ))}
         {others.map((a, i) => {
-          const mid = (a.from + a.to) / 2
-          const [x, y] = polar(LABEL_R, mid)
+          const [x, y] = polar(LABEL_R, turns[i]!)
           return (
             <Fade key={a.code} at={T23.legend + i * stagger.item}>
               <text

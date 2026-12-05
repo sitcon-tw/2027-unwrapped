@@ -224,7 +224,11 @@ function Matched({
       <div className="absolute inset-0">
         <StoryStage
           z3={
-            <Reveal at={giftAt} phase="reveal" className="flex flex-wrap items-baseline gap-3">
+            <Reveal
+              at={giftAt}
+              phase="reveal"
+              className="mt-auto flex flex-wrap items-baseline gap-3"
+            >
               <span className="text-xl font-bold">{act2Copy.twinGift.text}</span>
               {cmd ? (
                 <code className="rounded-full border border-lavender px-4 py-1 text-2xl font-black text-lavender">

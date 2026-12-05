@@ -63,6 +63,21 @@ export function collabArcs(c: CollabStylesVM): CollabArc[] {
   return arcs
 }
 
+/** Minimum gap between legend labels, in turns, so small neighbouring arcs never stack names. */
+export const LABEL_GAP = 0.075
+
+/** Where each non-top arc's name sits (turns): its arc's middle, pushed on past the previous label. */
+export function legendTurns(arcs: readonly CollabArc[]): number[] {
+  const out: number[] = []
+  let last = Number.NEGATIVE_INFINITY
+  for (const a of arcs) {
+    const t = Math.max((a.from + a.to) / 2, last + LABEL_GAP)
+    out.push(t)
+    last = t
+  }
+  return out
+}
+
 export function collabAnnounce(vm: ViewModel): string {
   const c = collabValue(vm)
   if (!c) return ''

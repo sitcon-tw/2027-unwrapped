@@ -7,7 +7,7 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { renderStory } from '../test-utils'
 import { CollabStyles } from './collab'
 import { collabStylesStory } from './index'
-import { collabArcs, collabValue, typeLine, typeName } from './model'
+import { collabArcs, collabValue, LABEL_GAP, legendTurns, typeLine, typeName } from './model'
 
 afterEach(cleanup)
 
@@ -28,6 +28,13 @@ describe('2.3 collaboration styles', () => {
     expect(arcs.at(-1)!.to).toBeLessThanOrEqual(1)
     const len = (i: number) => arcs[i]!.to - arcs[i]!.from
     expect(len(0)).toBeGreaterThan(len(1))
+  })
+
+  it('spreads the names of small neighbouring arcs so they never stack', () => {
+    const others = collabArcs(collabValue(fixtureViewModel('full'))!).filter((a) => !a.top)
+    const turns = legendTurns(others)
+    for (let i = 1; i < turns.length; i++)
+      expect(turns[i]! - turns[i - 1]!).toBeGreaterThanOrEqual(LABEL_GAP - 1e-9)
   })
 
   it('labels the other six arcs by name, without percentages', () => {

@@ -105,7 +105,7 @@ export function AngerReasons({ vm, progress, active }: StoryProps) {
       z2={
         <div className="flex flex-col gap-2 self-stretch" data-hero>
           <Reveal at={T22.quote} variant="hero" className="origin-left">
-            <Headline size="text-5xl" className="font-black text-lavender">
+            <Headline size="text-4xl" className="font-black text-lavender">
               {quoteText(a)}
             </Headline>
           </Reveal>
