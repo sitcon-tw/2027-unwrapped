@@ -27,7 +27,7 @@ paths = [
 description = "Copy deck key references"
 targetRules = ["generic-api-key"]
 regexTarget = "line"
-regexes = ['''(?:title|copy|label|body)Key["']?\s*[:=]\s*["'][a-z0-9]+\.[A-Za-z0-9]+["']''']
+regexes = ['''(?:title|copy|label|body)Key["']?\s*[:=]\s*["'`][a-z0-9]+\.[A-Za-z0-9]+["'`]''']
 
 # Development placeholders that are public by design: the HMAC test key used by the API's
 # tests, and ADMIN_TOKEN_HASH = sha256("dev-admin-token") in .env.example / docker-compose.yml
