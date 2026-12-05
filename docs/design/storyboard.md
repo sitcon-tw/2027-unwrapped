@@ -509,6 +509,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：沒有 agent 資料跳過（改播 2.0）。人類訊息 < 42 時不顯示第 42 則。
 - **分享框**：軌道圖 + 數字 + 資料期間。
 - **無障礙**：announce `act2.lineupAnnounce`。
+- **V1 追認（D-7）**：模型膠囊與打字數放在 Z2 主數字下方，不在 Z3 左右；Z3 讓給軌道與 agent 名。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.2 你最常對 Agent 生氣的理由
 
@@ -529,6 +530,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：語意分析關閉或不滿訊息 < 10 跳過。高峰倍數 < 1.5 時不顯示環與高峰句。鬼打牆 < 4 輪不顯示。
 - **分享框**：引言 + 百分比 + 高峰句（環也保留）。
 - **無障礙**：announce `act2.angerLabel` + 理由 + 百分比；接著 announce 高峰句。
+- **V1 追認（D-5）**：24 小時環加上 0/6/12/18 刻度數字，讓人不必猜環從哪裡開始；只有數字，不加文案。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.3 你和 Agent 們怎麼合作
 
@@ -548,6 +550,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：語意分析關閉或判讀的 session < 5 跳過。
 - **分享框**：弧 + 主角百分比 + 型態名 + 一句話。
 - **無障礙**：announce `act2.collabAnnounce` + 一句話。
+- **V1 追認（D-8）**：型態名放在百分比下方，不在右側；手機寬度下右側放不下最大字級的百分比加型態名。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 2.4 Mostly Harmless?
 
@@ -703,6 +706,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：語意關閉（沒有評語）時跳過；C 卡改放 3.3 寫下的問題。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。
 - **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
 - **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。
+- **V1 追認（D-9）**：三張評語卡改成水平 snap 捲動、左右翻看（依 C4 spec），不是垂直排列。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### 3.3 那麼，就由你帶著問題來吧
 
@@ -990,6 +994,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 進度 | `optin.groupProgress`，10 格星點逐一點亮 | 已加入時，主體 | 用星點表達還差幾人 |
 | 分享代碼 | `optin.groupShareCode` | 進度下方 | 擴散 |
 | 社群卡 | K-G | 滿 10 人時取代進度 | 成果 |
+
+- **V1 追認（D-14）**：還沒有年度回顧資料（或社群卡功能關閉）時，加入與建立之上多一個「拆開我的 2026」連結回首頁，給還沒拆過的人一個入口。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
 
 ### O6 `/admin/questions`（工作人員）
 
