@@ -14,6 +14,9 @@
 
 ## 要求
 
+- README opt-in 的 UI 照 storyboard K 段，文案在 `optin.*`。卡片頁（C6a 的 `routes/cards`）要預留勾選開關的位置。需要修改 C6a 的檔案時先 ask。
+- UTM 一律用 `utm_source=unwrapped`，medium 分成 `card`、`link`、`readme`，`utm_content=card-<kind>`。
+
 - 在卡片頁加一個勾選開關：「產生 README 卡與連結預覽」。
   - 勾選前，先完整列出會上傳的欄位。
   - 評語預設不上傳，要另外勾選。
