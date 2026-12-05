@@ -43,6 +43,36 @@ const DICT = {
   shell: codeIds('shell'),
 }
 
+/**
+ * Typo vocabulary (D3-3): generated from commands.json alone, so a typo in a payload is a
+ * (dictionary command, slip) pair and never free text. For each of the first 200 commands:
+ * every adjacent transposition, single deletion and single doubling, 2..24 characters, minus
+ * strings that are dictionary commands; a variant reachable from several commands belongs to the
+ * earlier one. The collector generates the same map (packages/collector/src/shell/typo.ts; a
+ * collector test checks they are identical).
+ */
+export const TYPO_VOCABULARY: ReadonlyMap<string, number> = (() => {
+  const names = new Set(commands.entries.map((e) => e.name))
+  const vocab = new Map<string, number>()
+  const add = (variant: string, id: number) => {
+    if (variant.length < 2 || variant.length > 24) return
+    if (names.has(variant) || vocab.has(variant)) return
+    vocab.set(variant, id)
+  }
+  for (const { id, name } of commands.entries.slice(0, 200)) {
+    if (name.length < 2) continue
+    for (let i = 0; i + 1 < name.length; i++) {
+      if (name[i] !== name[i + 1])
+        add(name.slice(0, i) + name[i + 1] + name[i] + name.slice(i + 2), id)
+    }
+    for (let i = 0; i < name.length; i++) {
+      add(name.slice(0, i) + name.slice(i + 1), id)
+      add(name.slice(0, i + 1) + name.slice(i), id)
+    }
+  }
+  return vocab
+})()
+
 // ----------------------------------------------------------------- primitives
 
 const fail = (out: Issue[], path: string, message: string): void => {
@@ -80,16 +110,6 @@ const dict =
   (v, p, out) => {
     uint(v, p, out)
     if (typeof v === 'number' && !DICT[name].has(v)) fail(out, p, `unknown ${name} id ${v}`)
-  }
-const oneOf =
-  (...cs: Check[]): Check =>
-  (v, p, out) => {
-    const results = cs.map((c) => {
-      const o: Issue[] = []
-      c(v, p, o)
-      return o
-    })
-    if (!results.some((r) => r.length === 0)) out.push(...(results[0] ?? []))
   }
 
 const array =
@@ -220,11 +240,18 @@ const agent = map({
   18: uint,
 })
 
-const commandRef = oneOf(dict('command'), text(1, 24))
+/** `[typed, intended, count]`: typed must be a vocabulary typo of exactly the intended command. */
+const typoCount: Check = (v, p, out) => {
+  tuple(text(1, 24), dict('command'), uint)(v, p, out)
+  if (!Array.isArray(v) || typeof v[0] !== 'string') return
+  const from = TYPO_VOCABULARY.get(v[0])
+  if (from === undefined) fail(out, `${p}/0`, 'typo text is not in the dictionary typo vocabulary')
+  else if (from !== v[1]) fail(out, `${p}/1`, `typo intends command ${from}, not ${String(v[1])}`)
+}
 const shell = map({
   0: uint,
-  1: all(array(tuple(commandRef, uint), 0, 20), sortedDesc(1)),
-  2: all(array(tuple(text(1, 24), dict('command'), uint), 0, 10), sortedDesc(2)),
+  1: all(array(tuple(dict('command'), uint), 0, 20), sortedDesc(1)),
+  2: all(array(typoCount, 0, 10), sortedDesc(2)),
   3: uint,
   4: array(dict('shell'), 1, 3),
   5: bool,

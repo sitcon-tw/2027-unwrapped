@@ -13,6 +13,7 @@ import type {
 } from '@unwrapped/model'
 
 import { CountUp, countUpEnds, GuessThenReveal, KineticText, Reveal, Stagger } from '@/motion'
+import { storyFrame } from '@/stories/common/share'
 import { duration, stagger, timing } from '@/styles/motion'
 
 import { demoViewModel } from './demo-vm'
@@ -96,6 +97,14 @@ function UniverseComposition({ vm }: StoryProps) {
           </span>
         ))}
       </Stagger>
+      {/* Latin kinetic text (V1 item 3): lines may break only between words. */}
+      <p className="text-3xl font-black" data-kinetic-latin>
+        <KineticText
+          text="So long, and thanks for all the commits."
+          granularity="grapheme"
+          at={ends.label + stagger.item}
+        />
+      </p>
     </div>
   )
 }
@@ -154,6 +163,14 @@ export const demoStories: readonly StoryDefinition[] = [
     scene: (vm) => demoScene(vm, 'orbit', 'celestial'),
     prepare: loadFonts,
     Component: YearInAnswers,
+    shareFrame: (vm) => {
+      const s = vm['year-in-answers']
+      return storyFrame('year-in-answers', 1, demoScene(vm, 'orbit', 'celestial'), {
+        kicker: 'A year of answers',
+        hero: s.ok ? String(s.value.commits) : '',
+        heroUnit: 'commits',
+      })
+    },
     announce: (vm) => {
       const s = vm['year-in-answers']
       return s.ok ? `${s.value.commits} commits` : ''

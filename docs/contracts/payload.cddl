@@ -159,9 +159,14 @@ shell = {
   6: bool,                   ; some history looked cut at HISTSIZE. row M-S4
   7: uint,                   ; distinct command names. row M-S5
 }
-command-ref   = command-id / tstr .size (1..24)   ; text only when not in commands.json
+command-ref   = command-id   ; dictionary id only (D3-3). Names outside commands.json are never written;
+                             ; they count in shell 0 and 7, so "other" = shell 0 minus the listed counts.
 command-count = [command: command-ref, count: uint]
-typo-count    = [typed: tstr .size (1..24), intended: command-id, count: uint]
+typo-count    = [typed: typo-text, intended: command-id, count: uint]
+typo-text     = tstr .size (1..24)   ; not user text: must be a key of the typo vocabulary generated from
+                                     ; commands.json (one adjacent swap, drop or doubling of one of the first
+                                     ; 200 commands; packages/codec/src/validate.ts TYPO_VOCABULARY), and
+                                     ; `intended` must be the command it was generated from.
 
 ; ------------------------------------------------------------------ 4 semantic
 semantic = {

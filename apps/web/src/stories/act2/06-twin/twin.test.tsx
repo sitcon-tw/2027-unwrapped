@@ -48,6 +48,12 @@ describe('2.6 universe twin: 18+ gate', () => {
     expect(isDisabled(joinButton())).toBe(false)
   })
 
+  it('joins with the accent button: Signal Pink stays for SITCON calls to action (V1-10)', () => {
+    renderStory(UniverseTwin, vm, { at: 0.5, interactive: true })
+    expect(joinButton().className).toContain('bg-orbit')
+    expect(joinButton().className).not.toContain('bg-signal')
+  })
+
   it('lists the 22 cities plus overseas, and states what is uploaded and for how long', () => {
     const { container } = renderStory(UniverseTwin, vm, { at: 0.5, interactive: true })
     const options = container.querySelectorAll('[data-twin-city] option:not([disabled])')
@@ -121,7 +127,10 @@ describe('2.6 universe twin: API (mocked services)', () => {
     const text = container.textContent ?? ''
     expect(text).toContain(act2Copy.twinFrom.text.replace('{city}', cityName('TXG')!))
     expect(text).toContain(act2Copy.twinGift.text)
-    expect(container.querySelector('code')?.textContent).toBe('git')
+    const gift = container.querySelector('code')!
+    expect(gift.textContent).toBe('git')
+    // Noto Sans like everywhere else (PLAN), not the UA's monospace for <code>.
+    expect(gift.classList).toContain('font-sans')
     expect(text).not.toContain('TXG')
   })
 

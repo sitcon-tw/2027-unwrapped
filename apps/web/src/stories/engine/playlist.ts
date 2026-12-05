@@ -46,7 +46,13 @@ export function actCardDuration(act: CardAct): number {
 export function timelineOf(item: PlayerItem): TimelineSpec {
   if (item.kind === 'act') return { kind: 'timed', durationMs: actCardDuration(item.act) }
   const d = item.duration
-  return d === 'interactive' ? { kind: 'interactive' } : { kind: 'timed', durationMs: d }
+  if (d !== 'interactive') return { kind: 'timed', durationMs: d }
+  const { introMs, revealMs } = item.story.interactive ?? {}
+  return {
+    kind: 'interactive',
+    ...(introMs === undefined ? {} : { introMs }),
+    ...(revealMs === undefined ? {} : { revealMs }),
+  }
 }
 
 /** Stories that also need live backend state to play (model `availableWithServices`). */

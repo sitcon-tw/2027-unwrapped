@@ -5,15 +5,21 @@ import { CountUp, Reveal } from '@/motion'
 import { formatNumber, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 
 import { Cheese } from './cheese'
-import { beatNumber, beats, holeCount, T31, whysValue } from './model'
-
-const BEAT_AT = [T31.beat1, T31.beat2, T31.beat3] as const
-const BEAT_EXIT = [T31.beat2, T31.beat3, undefined] as const
+import {
+  BEAT_AT,
+  BEAT_EXIT,
+  beatNumber,
+  beats,
+  CHEESE_DIM,
+  holeCount,
+  T31,
+  whysValue,
+} from './model'
 
 /** 3.1 三個為什麼: the cheese gets a hole per "why"; three theme questions, three numbers. */
 export function ThreeWhys({ vm, active }: StoryProps) {
   const w = whysValue(vm)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ZONE_DIM.z1, CHEESE_DIM, ZONE_DIM.z3, ZONE_DIM.z4])
   if (!w) return null
   const list = beats(w)
   return (
