@@ -6,6 +6,8 @@ export {
   actCardDuration,
   type ActCardItem,
   buildPlaylist,
+  type PlaylistServices,
+  resolveDuration,
   type PlayerItem,
   type StoryItem,
 } from './playlist'
