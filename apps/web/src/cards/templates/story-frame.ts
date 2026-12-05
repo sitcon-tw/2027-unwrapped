@@ -4,7 +4,7 @@ import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
 import { fitSize } from './format'
-import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
+import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
 import { actName } from './labels'
 
 /**
@@ -107,16 +107,7 @@ export const storyFrameTemplate = defineLayoutTemplate<'story'>({
       )
       y += 50
     }
-    if (d.badge)
-      nodes.push({
-        type: 'pill',
-        x: MX,
-        y,
-        text: d.badge,
-        size: 30,
-        height: 64,
-        color,
-      })
+    if (d.badge) nodes.push(...backedPill({ x: MX, y, text: d.badge, size: 30, height: 64, color }))
     const supportStep = by(g, 58, 52)
     const support = d.support.slice(0, by(g, 4, 3))
     support.forEach((line, i) =>

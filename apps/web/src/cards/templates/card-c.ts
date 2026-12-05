@@ -4,7 +4,8 @@ import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
-import { estimateEm, fitSize, formatCount } from './format'
+import { fitText, sizeSteps } from './fit'
+import { fitSize, formatCount } from './format'
 import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
 /** C Agent 評語卡, the main card (storyboard K-C, CONCEPT.jpg C). Strings resolved by specs.ts. */
@@ -25,12 +26,6 @@ export interface CardCData {
   text: string | null
   /** Campaign URL with `utm_content=card-c`, for the QR. */
   url: string
-}
-
-/** Estimated lines `text` wraps to at `size` in `width`. */
-function linesAt(text: string, width: number, size: number): number {
-  // 12% slack: clause breaks and 禁則 end lines early.
-  return Math.max(1, Math.ceil((estimateEm(text) * size * 1.12) / width))
 }
 
 export const cardCTemplate = defineLayoutTemplate<'C'>({
@@ -110,26 +105,29 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
 
     // Title, quote and invite: their block ends above the divider whatever the text length.
     const blockTop = hasWhys
-      ? by(g, 1150, 778)
+      ? by(g, 1110, 750)
       : d.number !== null
         ? by(g, 960, 690)
         : by(g, 760, 520)
-    const quoteTop = blockTop + by(g, 62, 54)
-    const inviteTop = by(g, 1400, 1100)
-    const budget = inviteTop - 20 - quoteTop
+    const quoteTop = blockTop + by(g, 56, 50)
+    const inviteTop = by(g, 1420, 1110)
+    const budget = inviteTop - 16 - quoteTop
     const quote = d.text ? fill(d.text) : ''
-    const sizes = d.mode === 'agent' ? [54, 48, 42, 36, 32] : [60, 54, 48, 42, 36, 32, 28]
     const lineHeight = 1.5
-    let qs = sizes[sizes.length - 1]!
-    for (const s of sizes) {
-      const lines = Math.floor(budget / (s * lineHeight))
-      if (lines >= 1 && linesAt(quote, INNER, s) <= lines) {
-        qs = s
-        break
-      }
-    }
-    const maxLines = Math.max(1, Math.floor(budget / (qs * lineHeight)))
-    const usedLines = Math.min(maxLines, linesAt(quote, INNER, qs))
+    // A question (<= 80 graphemes) or verdict (<= 40) is never cut: the size steps down to
+    // the format's minimum first (fit.ts); an ellipsis only beyond the contract.
+    const fit = fitText(quote, {
+      sizes: sizeSteps(d.mode === 'agent' ? 54 : 60, by(g, 30, 28)),
+      width: INNER,
+      height: budget,
+      maxLines: 8,
+      weight: 900,
+      lineHeight,
+      clauseBreak: 0.4,
+    })
+    const qs = fit.size
+    const maxLines = fit.maxLines
+    const usedLines = Math.min(maxLines, fit.lines)
     // Centre the quote in its budget so short verdicts sit close to the title, like CONCEPT.
     const quoteY = quoteTop + Math.max(0, (budget - usedLines * qs * lineHeight) / 2) * 0.5
 

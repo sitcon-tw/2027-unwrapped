@@ -3,7 +3,7 @@ import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
-import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
+import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
 
 /** Leak Receipts mini card (storyboard K-L): only secret types and counts. */
 export interface CardLeakData {
@@ -37,17 +37,14 @@ export const cardLeakTemplate = defineLayoutTemplate<'LEAK'>({
         clauseBreak: 0.4,
       },
       ...(d.level
-        ? [
-            {
-              type: 'pill',
-              x: MX,
-              y: top + by(g, 520, 470),
-              text: d.level,
-              size: 34,
-              height: 72,
-              color: d.harmless ? 'celestial' : 'signal',
-            } satisfies LayoutNode,
-          ]
+        ? backedPill({
+            x: MX,
+            y: top + by(g, 520, 470),
+            text: d.level,
+            size: 34,
+            height: 72,
+            color: d.harmless ? 'celestial' : 'signal',
+          })
         : []),
       ...footer(g, 'short'),
     ]

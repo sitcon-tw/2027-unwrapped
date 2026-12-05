@@ -1,7 +1,7 @@
 import { cardsCopy } from '@unwrapped/content/copy/cards'
 import type { CardSize, ViColor } from '@unwrapped/model'
 
-import type { LayoutNode, Scrim } from '@/cards/compositor'
+import type { LayoutNode, PillNode, Scrim } from '@/cards/compositor'
 
 // The frame every card shares (storyboard §0.1, §0.4, §K; CONCEPT.jpg):
 // brand row and tag pill on top, date, venue, URL and hashtag at the foot.
@@ -36,6 +36,18 @@ export function geometry(size: CardSize): Geometry {
 /** Pick by size: `[story, post]`. */
 export const by = <T>(g: Geometry, tall: T, post: T): T => (g.tall ? tall : post)
 
+/**
+ * An outline pill on a solid Navy backing of the same shape, so its label keeps >= 4.5:1
+ * contrast whatever the universe draws behind it (bright nebula, planet column). The backing
+ * is a filled Navy pill with the same text, size and padding: same width, label invisible.
+ */
+export function backedPill(p: Omit<PillNode, 'type'>): LayoutNode[] {
+  return [
+    { ...p, type: 'pill', color: 'navy', filled: true },
+    { ...p, type: 'pill', filled: false },
+  ]
+}
+
 /** Brand row, tag pill and (debug only) the IG safe-area guide. */
 export function header(g: Geometry, tag: string, color: ViColor): LayoutNode[] {
   const guide: LayoutNode[] = g.tall
@@ -50,8 +62,7 @@ export function header(g: Geometry, tag: string, color: ViColor): LayoutNode[] {
       text: cardsCopy.brand.text,
       size: 34,
     },
-    {
-      type: 'pill',
+    ...backedPill({
       x: W - MX,
       y: by(g, 103, 47),
       align: 'right',
@@ -59,7 +70,7 @@ export function header(g: Geometry, tag: string, color: ViColor): LayoutNode[] {
       size: 30,
       height: 64,
       color,
-    },
+    }),
   ]
 }
 
