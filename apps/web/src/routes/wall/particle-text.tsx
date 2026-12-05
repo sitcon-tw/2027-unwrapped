@@ -10,6 +10,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import { duration, ease, seconds } from '@/styles/motion'
 
+import { fitWithoutOrphan } from './wrap'
+
 /** Gather time (storyboard O1). */
 export const GATHER_MS = 1600
 const MAX_DOTS = 460
@@ -94,32 +96,52 @@ export function ParticleText({
   id,
   text,
   reduced,
-  className,
+  classes,
+  onLayout,
 }: {
   id: string
   text: string
   reduced: boolean
-  className: string
+  /** Full class strings, largest size first; the first without an orphaned last line is used. */
+  classes: readonly string[]
+  /** The laid-out text box, in viewport px (for the universe's dim rect). */
+  onLayout?: (box: DOMRect) => void
 }) {
   const ref = useRef<HTMLParagraphElement>(null)
   const [dots, setDots] = useState<Dot[] | null>(null)
   const [settled, setSettled] = useState(false)
+  const [size, setSize] = useState(0)
 
   useLayoutEffect(() => {
     const el = ref.current
+    if (el) {
+      setSize(fitWithoutOrphan(el, classes))
+      onLayout?.(el.getBoundingClientRect())
+    }
     const points = !reduced && el ? sampleTextPoints(el, id) : null
     setDots(points)
     // JS clock, never an animation-end event: the text replaces the dots after the gather.
     const timer = setTimeout(() => setSettled(true), points ? GATHER_MS : 0)
-    return () => clearTimeout(timer)
-  }, [id, reduced, text])
+    // Web fonts can change the line breaks: fit again once they are in.
+    let live = true
+    void document.fonts?.ready.then(() => {
+      if (!live || !ref.current) return
+      setSize(fitWithoutOrphan(ref.current, classes))
+      onLayout?.(ref.current.getBoundingClientRect())
+    })
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [id, reduced, text, classes, onLayout])
 
   return (
-    <div className="relative">
+    <div className="relative mx-auto w-fit max-w-full">
       <m.p
         ref={ref}
         data-wall-text
-        className={className}
+        data-settled={settled || undefined}
+        className={classes[size]}
         initial={{ opacity: 0 }}
         animate={{ opacity: settled ? 1 : 0 }}
         transition={{ duration: seconds(duration.crossfade), ease: [...ease.enter] }}

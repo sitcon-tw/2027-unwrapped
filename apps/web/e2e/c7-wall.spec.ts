@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, type Route, test } from '@playwright/test'
 
 import { API, mockWorld } from './c1-mocks'
+import { WALL_QUESTIONS } from './c7-wall-questions'
 
 /*
  * C7 /wall, the 1920×1080 projector page.
@@ -22,28 +23,7 @@ test.use({
 
 const CORS = { 'access-control-allow-origin': '*' }
 const id = (n: number) => `wallq${String(n).padStart(6, '0')}`
-const QUESTIONS = [
-  '為什麼答案越多，問題也越多？',
-  '如果 agent 寫的 code 有 bug，算誰的？',
-  '我該不該把 side project 開源？',
-  '為什麼 CSS 置中這麼難？',
-  '如果沒有 Stack Overflow，我們會怎麼學程式？',
-  '為什麼週五下午的 deploy 總是出事？',
-  '我該不該學 Rust？',
-  '為什麼 merge conflict 總在最後一刻出現？',
-  '如果 AI 會寫測試，我們還要寫什麼？',
-  '為什麼 README 永遠寫不完？',
-  '我該不該在高中就開始參加黑客松？',
-  '為什麼 vim 很難離開？',
-  '如果每個人都有自己的 agent，團隊會變成什麼樣子？',
-  '為什麼命名是最難的事？',
-  '我該不該相信 agent 說「已經修好了」？',
-  '為什麼 git rebase 讓人緊張？',
-  '如果程式碼會說話，它最想抱怨什麼？',
-  '為什麼 42 是答案？',
-  '我該不該先寫測試再寫程式？',
-  '為什麼越想快就越慢？',
-]
+const QUESTIONS = WALL_QUESTIONS
 
 const sse = (events: { event: string; id?: string; data: unknown }[]) =>
   events
