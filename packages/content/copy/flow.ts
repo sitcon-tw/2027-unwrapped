@@ -21,7 +21,7 @@ export const flowCopy = defineCopy({
   step1: { text: '你的 GitHub', max: 10 },
   step2: { text: '貼給你的 agent', max: 10 },
   step3: { text: '貼回字串', max: 10 },
-  step2Note: { text: '只在你的電腦上跑', max: 8 },
+  step2Note: { text: '在你電腦上跑', max: 6 },
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub 帳號是？', max: 14 },
@@ -91,6 +91,7 @@ export const flowCopy = defineCopy({
   agentYours: { text: '你的 agent', max: 8 },
   promptStepsLabel: { text: '接下來', max: 3 },
   promptOpen: { text: '打開 {agent}，在哪個資料夾都行', max: 26 },
+  promptOpenYours: { text: '打開你的 agent，在哪個資料夾都行', max: 19 },
   promptOpenTerminal: { text: '打開終端機', max: 5 },
   promptPaste: { text: '貼上這段指令', max: 6 },
   promptPasteTerminal: { text: '貼上這行指令，按 Enter', max: 14 },

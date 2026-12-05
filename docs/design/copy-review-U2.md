@@ -23,7 +23,7 @@ All strings are in `packages/content/copy/flow.ts`, except the privacy promise, 
 | `step1` | 挑你想回顧的 | 你的 GitHub (10) | The first step is now telling us who you are. Choosing modules became an option inside F3. |
 | `step2` | 交給你的 agent | 貼給你的 agent (10) | The user's own words. "Paste" says what you actually do. It is also F3's title, so one phrase names one thing. |
 | `step3` | 貼回字串 | unchanged (10) | Still true. |
-| `step2Note` | (new; the strip reused `homePrivacy`) | 只在你的電腦上跑 (8) | The spec puts the privacy promise on ② of the home strip. Home's privacy link right below already reads 原始資料不離開你的電腦, so the same sentence would appear twice, a few pixels apart. This line gives the step-level version of the promise (where it runs), and the link gives the full one. |
+| `step2Note` | (new; the strip reused `homePrivacy`) | 在你電腦上跑 (6) | The spec puts the privacy promise on ② of the home strip. Home's privacy link right below already reads 原始資料不離開你的電腦, so the same sentence would appear twice, a few pixels apart. This line gives the step-level version of the promise (where it runs), and the link gives the full one. Six characters so it stays on one line under the icon at 375px; 只在你的電腦上跑 wrapped. |
 | `step3Payoff` | 拆開你的 2026 | **removed** | Only the F2 intro strip used it, and that strip is gone: home already tells the deal, and on a phone the keyboard needs the space. |
 
 ## F2 your GitHub (new)
@@ -81,4 +81,10 @@ All strings are in `packages/content/copy/flow.ts`, except the privacy promise, 
 ## Not changed on purpose
 
 - The prompt text (`promptIntro`, `promptRun`, `promptLabel`, `promptReport`) is unchanged. Only the command inside it changed: `--github <login>` replaces `--emails`, guarded by the golden test.
-- `step3`, `promptOpen`, `promptPaste`, `promptWait`, the `hint*` lines and every F4 and F5 string are unchanged. Without a pick, `{agent}` becomes `agentYours` (你的 agent), so the generic steps read 打開你的 agent，在哪個資料夾都行.
+- `step3`, `promptOpen`, `promptPaste`, `promptWait`, the `hint*` lines and every F4 and F5 string are unchanged.
+
+## F3 generic first step
+
+| Key | Before | After (`max`) | Why |
+| --- | --- | --- | --- |
+| `promptOpenYours` | (new; `promptOpen` filled with 你的 agent) | 打開你的 agent，在哪個資料夾都行 (19) | With no pick, or 其他 agent, `promptOpen`'s space before `{agent}` (right for names like Codex) gave 打開 你的 agent. A string of its own reads naturally. |

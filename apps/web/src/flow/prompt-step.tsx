@@ -177,7 +177,7 @@ function AgentSteps({
 }) {
   const terminal = agent === 'terminal'
   const key = agent ?? 'none'
-  const name = agent === null || agent === 'other' ? flowCopy.agentYours.text : AGENT_NAME[agent]
+  const generic = agent === null || agent === 'other'
   return (
     <div className="flex flex-col gap-6" data-agent-steps={key}>
       <ol aria-label={flowCopy.promptStepsLabel.text} className="flex flex-col gap-5">
@@ -185,7 +185,9 @@ function AgentSteps({
           <Swap id={key}>
             {terminal
               ? flowCopy.promptOpenTerminal.text
-              : fill(flowCopy.promptOpen.text, 'agent', name)}
+              : generic
+                ? flowCopy.promptOpenYours.text
+                : fill(flowCopy.promptOpen.text, 'agent', AGENT_NAME[agent])}
           </Swap>
         </StepItem>
         <StepItem icon={<ClipboardIcon />}>
