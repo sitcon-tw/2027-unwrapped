@@ -13,7 +13,8 @@
  * 3. PARTICLES (full resolution): one instanced point per commit.
  *
  * Coordinates: world units are half the short side; camera = centre, zoom,
- * roll. Dim rects are in GL uv (origin bottom-left).
+ * roll. The quiet mask (mask.ts) is a texture with rows top-down: R = legibility
+ * (DOM text and controls), G = story dim (setDimRects).
  */
 
 export const FULLSCREEN_VS = /* glsl */ `#version 300 es
@@ -24,8 +25,7 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 const COMMON = /* glsl */ `
 uniform vec2 uRes;
 uniform vec4 uCam;       // centre.xy, zoom, roll
-uniform vec4 uDim[4];    // uv rect x0, y0, x1, y1
-uniform vec4 uDimAmt;    // strength per rect
+uniform sampler2D uMask; // quiet mask: R legibility, G story dim (rows top-down)
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
@@ -34,17 +34,10 @@ vec2 toWorld(vec2 px) {
   return rot(uCam.w) * v / uCam.z + uCam.xy;
 }
 
-float dimMask(vec2 uv) {
-  float m = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec4 r = uDim[i];
-    float f = 0.035;
-    vec2 a = smoothstep(r.xy - f, r.xy + f, uv);
-    vec2 b = 1.0 - smoothstep(r.zw - f, r.zw + f, uv);
-    m = max(m, a.x * a.y * b.x * b.y * uDimAmt[i]);
-  }
-  return m;
-}
+vec2 maskAt(vec2 uv) { return texture(uMask, vec2(uv.x, 1.0 - uv.y)).rg; }
+// How much to silence at uv (GL orientation): the legibility channel fully, the story dim
+// scaled by k (the factor each pass has always used for it).
+float quietAt(vec2 uv, float k) { vec2 m = maskAt(uv); return max(m.r, k * m.g); }
 `
 
 const NOISE = /* glsl */ `
@@ -175,7 +168,7 @@ void main() {
 
   vec3 hue = c / max(d, 1e-4);
   // Compress the raw sum so overlapping sources saturate softly instead of clipping.
-  float dens = (1.0 - exp(-1.1 * d)) * (1.0 - 0.85 * dimMask(gl_FragCoord.xy * uCell / uRes));
+  float dens = (1.0 - exp(-1.1 * d)) * (1.0 - quietAt(gl_FragCoord.xy * uCell / uRes, 0.85));
   outColor = vec4(hue * dens, dens);
 }
 `
@@ -223,7 +216,8 @@ void main() {
   vec4 g1 = textureLod(uField, uv, 1.3);
   vec4 g2 = textureLod(uField, uv, 2.8);
   vec3 glow = ramp(hueOf(g1), g1.a) * g1.a * g1.a * 0.55 + ramp(hueOf(g2), g2.a) * g2.a * 0.4;
-  vec3 bg = uBase * 0.28 + glow * uGlow;
+  // Under text the glow goes too: the page reads on the quiet floor (uBase * 0.28, token ink).
+  vec3 bg = uBase * 0.28 + glow * uGlow * (1.0 - maskAt(px / uRes).r);
 
   vec2 l = cf - vec2(ci) - 0.5;
   float h = hash21(vec2(ci) + uSeedHash);
@@ -257,8 +251,10 @@ uniform vec4 uOrbit;
 uniform vec2 uOrbitShape;
 uniform vec3 uLineCol;
 uniform vec4 uStars[16];   // px.x, px.y, kind (0 plus, 1 ring, 2 spark), size px
+uniform float uStarAlpha[16]; // 0 where a star would touch the content (ornaments.ts)
 uniform int uStarCount;
 uniform vec4 uLines[6];    // px a.xy, b.xy
+uniform float uLineAlpha[6];
 uniform int uLineCount;
 uniform vec4 uMarkRect;    // label rect in px: x0, y0, x1, y1
 uniform vec3 uMarkPt;      // tick px.xy, alpha
@@ -274,7 +270,7 @@ float cover(float sd) { return clamp(0.5 - sd, 0.0, 1.0); }
 void main() {
   vec2 px = gl_FragCoord.xy;
   vec3 col = texture(uScene, px / uRes).rgb;
-  float fade = 1.0 - 0.75 * dimMask(px / uRes);
+  float fade = 1.0 - quietAt(px / uRes, 0.75);
   vec2 w = toWorld(px);
   float unit = 0.5 * min(uRes.x, uRes.y) * uCam.z;
 
@@ -309,7 +305,7 @@ void main() {
   for (int i = 0; i < 6; i++) {
     if (i >= uLineCount) break;
     float d = sdSeg(px, uLines[i].xy, uLines[i].zw);
-    line = max(line, cover(d - 0.35 * uPx) * 0.16);
+    line = max(line, cover(d - 0.35 * uPx) * 0.16 * uLineAlpha[i]);
   }
 
   // Star marks: + and ○, plus small sparks.
@@ -321,7 +317,7 @@ void main() {
     float k = st.z;
     float sz = st.w;
     float reach = sz + 2.0 * uPx;
-    if (dot(p, p) > reach * reach) continue;
+    if (uStarAlpha[i] <= 0.0 || dot(p, p) > reach * reach) continue;
     float sd;
     float alpha;
     if (k < 0.5) {
@@ -335,7 +331,7 @@ void main() {
       sd = length(p) - sz * 0.5;
       alpha = 0.55 * (0.7 + 0.3 * sin(uTime * 1.7 + float(i) * 2.3));
     }
-    mark = max(mark, cover(sd) * alpha);
+    mark = max(mark, cover(sd) * alpha * uStarAlpha[i]);
   }
 
   // The 042° label and its tick on the orbit.
@@ -405,27 +401,19 @@ void main() {
 export const PARTICLE_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform vec4 uDim[4];
-uniform vec4 uDimAmt;
+uniform sampler2D uMask;
 in vec3 vCol;
 in float vAlpha;
 out vec4 outColor;
 
-float dimMask(vec2 uv) {
-  float m = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec4 r = uDim[i];
-    float f = 0.035;
-    vec2 a = smoothstep(r.xy - f, r.xy + f, uv);
-    vec2 b = 1.0 - smoothstep(r.zw - f, r.zw + f, uv);
-    m = max(m, a.x * a.y * b.x * b.y * uDimAmt[i]);
-  }
-  return m;
+float quietAt(vec2 uv, float k) {
+  vec2 m = texture(uMask, vec2(uv.x, 1.0 - uv.y)).rg;
+  return max(m.r, k * m.g);
 }
 
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  float a = (1.0 - smoothstep(0.55, 1.0, d)) * vAlpha * (1.0 - 0.8 * dimMask(gl_FragCoord.xy / uRes));
+  float a = (1.0 - smoothstep(0.55, 1.0, d)) * vAlpha * (1.0 - quietAt(gl_FragCoord.xy / uRes, 0.8));
   outColor = vec4(vCol * a, a);
 }
 `

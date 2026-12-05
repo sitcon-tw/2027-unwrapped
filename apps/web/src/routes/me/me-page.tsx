@@ -104,6 +104,7 @@ export function MePage() {
   return (
     <main
       data-route="me"
+      data-legible-scope
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 pt-safe-4 px-safe-4 pb-safe-6"
     >
       <h1 className="text-3xl font-black text-cream">{optinCopy.meTitle.text}</h1>

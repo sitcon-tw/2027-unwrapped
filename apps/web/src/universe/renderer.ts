@@ -2,7 +2,16 @@ import type { UniverseRenderer, UniverseScene } from '@unwrapped/model'
 
 import { drawFallback } from './canvas2d'
 import { StillCrossfader } from './crossfade'
-import { type DimRect, GlCore, MAX_DIM_RECTS } from './gl-core'
+import { type DimRect, GlCore, type MaskFrame } from './gl-core'
+import {
+  MASK_PAD,
+  MaskSource,
+  padRect,
+  type PxRect,
+  type QuietTarget,
+  QuietTween,
+} from './mask'
+import { OrnamentGate } from './ornaments'
 import { QualityGovernor, QUALITY_TIERS } from './quality'
 import { createProjector } from './layout'
 import { type FrameState, resolveScene } from './state'
@@ -127,6 +136,13 @@ async function loadLabelFont(text: string): Promise<void> {
   }
 }
 
+/** A one-off mask for an offscreen still: the story channel only, at the still's size. */
+function offscreenMask(w: number, h: number, dim: readonly DimRect[]): MaskFrame {
+  const source = new MaskSource()
+  source.update({ width: w, height: h, quiet: [], dim })
+  return { image: source.image, version: source.version }
+}
+
 /**
  * Render a still at full resolution for share cards (B7): 1080×1920,
  * 1080×1350, 1200×630. Same scene and seed always give the same pixels.
@@ -159,7 +175,7 @@ export async function renderUniverseOffscreen(
         vortex: 0,
         tier: QUALITY_TIERS[0]!,
         internalScale: 1,
-        dim: opts.dim ?? [],
+        mask: offscreenMask(w, h, opts.dim ?? []),
         markLabel,
       })
       // Copy the pixels out before the context is released: a bitmap that still
@@ -174,7 +190,7 @@ export async function renderUniverseOffscreen(
   }
   const ctx = canvas.getContext('2d') as Ctx2D | null
   if (!ctx) throw new Error('universe: no WebGL2 and no Canvas2D for offscreen render')
-  drawFallback(ctx, state, w, h, opts.dim ?? [])
+  drawFallback(ctx, state, w, h, { mask: offscreenMask(w, h, opts.dim ?? []).image })
   return canvas instanceof OffscreenCanvas
     ? canvas.transferToImageBitmap()
     : createImageBitmap(canvas)
@@ -195,6 +211,12 @@ export class HalftoneUniverse implements UniverseRenderer {
   private reduced: boolean
   private markLabel: string
   private dim: DimRect[]
+  /** Quiet zones from the DOM (legible.ts), with their enter/exit fades. */
+  private readonly quiet = new QuietTween()
+  /** Content column(s) ornaments keep out of, CSS px. */
+  private columns: PxRect[] = []
+  private readonly mask = new MaskSource()
+  private readonly ornaments = new OrnamentGate()
   private paused = false
   private hidden = false
   private disposed = false
@@ -219,7 +241,7 @@ export class HalftoneUniverse implements UniverseRenderer {
     this.governor = new QualityGovernor(opts.initialTier ?? 0)
     this.reduced = opts.reducedMotion ?? false
     this.markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
-    this.dim = (opts.dim ?? []).slice(0, MAX_DIM_RECTS)
+    this.dim = [...(opts.dim ?? [])]
     this.fader = new StillCrossfader(canvas)
 
     if (!opts.forceFallback) this.gl = getGl(canvas, false)
@@ -348,10 +370,32 @@ export class HalftoneUniverse implements UniverseRenderer {
     return this.litOverride === null ? state : { ...state, litRatio: this.litOverride }
   }
 
+  /** Build this frame's mask (only re-rasterized when it changed) and the ornament keep-out. */
+  private maskFrame(dtMs: number): { mask: MaskFrame; keepOut: PxRect[]; cssWidth: number } {
+    const { width, height } = this.canvas
+    const cssWidth = this.canvas.clientWidth || width
+    const cssHeight = this.canvas.clientHeight || height
+    this.quiet.step(dtMs)
+    const quiet = this.quiet.rects()
+    this.mask.update({ width: cssWidth, height: cssHeight, quiet, dim: this.dim })
+    // Ornaments keep out of the column and every quiet zone (padded like the mask), in buffer px.
+    const k = width / cssWidth
+    const keepOut = [...this.columns, ...quiet.map((r) => padRect(r, MASK_PAD))].map((r) => ({
+      x: r.x * k,
+      y: r.y * k,
+      width: r.width * k,
+      height: r.height * k,
+    }))
+    return { mask: { image: this.mask.image, version: this.mask.version }, keepOut, cssWidth }
+  }
+
   private draw(now: number, dt: number): void {
     const state = this.stateAt(now)
     this.vortex = (this.vortex + dt * VORTEX_RATE * state.vortexSpeed) % (Math.PI * 200)
     const { width, height } = this.canvas
+    // Stills snap the quiet zones; the loop fades them.
+    const dtMs = this.canAnimate ? dt * 1000 : Infinity
+    const { mask, keepOut, cssWidth } = this.maskFrame(dtMs)
     if (this.core) {
       this.core.render(state, {
         width,
@@ -359,11 +403,15 @@ export class HalftoneUniverse implements UniverseRenderer {
         time: this.time,
         vortex: this.vortex,
         tier: this.governor.current,
-        dim: this.dim,
+        mask,
+        keepOut,
+        ornamentGate: this.ornaments,
+        dtMs,
+        cssWidth,
         markLabel: this.markLabel,
       })
     } else if (this.ctx2d) {
-      drawFallback(this.ctx2d, state, width, height, this.dim)
+      drawFallback(this.ctx2d, state, width, height, { mask: mask.image, keepOut })
     } else {
       return
     }
@@ -398,10 +446,33 @@ export class HalftoneUniverse implements UniverseRenderer {
     if (!this.canAnimate) this.requestStill()
   }
 
-  /** Dim regions under text (PLAN: the image under text dims itself). Up to four. */
+  /**
+   * Dim regions under text (PLAN: the image under text dims itself), as frame fractions. Drawn
+   * into the mask's story channel with the same falloff and strength as before; any number.
+   */
   setDimRects(rects: readonly DimRect[]): void {
-    this.dim = rects.slice(0, MAX_DIM_RECTS)
+    this.dim = rects.map((r) => ({ ...r }))
     this.update(true)
+  }
+
+  /**
+   * The DOM's quiet zones (legible.ts): text and control boxes in viewport CSS px, keyed by
+   * element so each fades in and out on its own; and the content columns ornaments avoid.
+   */
+  setQuietZones(targets: readonly QuietTarget[], columns: readonly PxRect[] = []): void {
+    if (this.disposed) return
+    const membership = this.quiet.set(targets)
+    this.columns = columns.map((c) => ({ ...c }))
+    if (!this.canAnimate) {
+      // Reduced motion: a page change crossfades its still instead of cutting.
+      if (membership && this.reduced) this.crossfadeNext = true
+      this.requestStill()
+    }
+  }
+
+  /** Mask texture uploads so far (tests). */
+  get maskUploads(): number {
+    return this.core?.maskUploads ?? 0
   }
 
   setReducedMotion(reduced: boolean): void {

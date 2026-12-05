@@ -15,4 +15,6 @@ export {
   type UniverseStats,
 } from './renderer'
 export { DEFAULT_SCENE_DURATION } from './tween'
+export { LEGIBLE_ATTR, SCOPE_ATTR } from './legible'
+export { MASK_FEATHER, MASK_PAD, type PxRect, type QuietRect } from './mask'
 export { measureFrames, type FrameReport } from './measure'

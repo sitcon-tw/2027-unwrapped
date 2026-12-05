@@ -20,9 +20,15 @@ const buttonVariants = cva(
          * next, confirm). Navy text keeps AA contrast (≈4.6:1) at every size.
          */
         accent: 'bg-orbit text-navy hover:bg-celestial',
+        /**
+         * On the universe every action needs a visible surface: an ink fill and a hairline
+         * border (≥ 3:1), so it never floats on bright halftone (docs/design/legibility.md).
+         */
         secondary:
-          'border border-cream-line bg-cream-wash text-cream hover:border-cream-muted hover:bg-cream-line',
-        ghost: 'text-cream-muted hover:bg-cream-wash hover:text-cream',
+          'border border-hairline bg-surface text-cream hover:border-cream-muted hover:bg-surface-raised',
+        /** The quieter of the two: same surface, muted label until hovered. */
+        ghost:
+          'border border-hairline bg-surface font-medium text-cream-muted hover:border-cream-muted hover:bg-surface-raised hover:text-cream',
       },
       size: {
         md: 'min-h-11 px-5 text-base',
@@ -31,6 +37,13 @@ const buttonVariants = cva(
         icon: 'size-11 p-0',
       },
     },
+    compoundVariants: [
+      /**
+       * Icon-only ghost buttons (the story player's pause and close) stay bare: a glyph in the
+       * chrome zone, which has no content under it. Labelled actions always get the surface.
+       */
+      { variant: 'ghost', size: 'icon', className: 'border-transparent bg-transparent' },
+    ],
     defaultVariants: { variant: 'secondary', size: 'md' },
   },
 )
