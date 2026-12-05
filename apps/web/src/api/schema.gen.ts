@@ -317,7 +317,9 @@ export interface paths {
      *       was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
      *       different way, or wait a few minutes."
      *     - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
-     *       (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+     *       (`QUESTIONS_PENDING_MAX` pending, default 2000), or while this client network already has
+     *       `QUESTIONS_PENDING_PER_SOURCE` (default 40) questions pending (D3-2). The source is a
+     *       daily-salted HMAC of the client IP (IPv6 /64), kept only while the question is pending. `detail`: "The question queue is busy.
      *       Please try again in a minute." The per-IP limit also answers 429, with detail
      *       "Retry in {n} s."
      *     Both `detail` texts are written to be shown to the user as is.
@@ -367,6 +369,10 @@ export interface paths {
      *     database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
      *     the approved questions after that id. A question retracted while the client was disconnected is
      *     not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
+     *     Limits (D3-4): a stream ends after 30 minutes (`SSE_MAX_LIFETIME_SECS`) and EventSource
+     *     reconnects with `Last-Event-ID`. At most `SSE_MAX_STREAMS` (1000) streams per instance and
+     *     `SSE_MAX_STREAMS_PER_SOURCE` (20) per client network; over a cap the answer is 503 with
+     *     `Retry-After` (EventSource gives up on a non-200, so the wall should retry after that delay).
      *     CORS applies the same origin allow-list (EventSource sends `Origin`).
      */
     get: operations['streamQuestions']
@@ -462,6 +468,28 @@ export interface paths {
     put?: never
     /** Approve; pushes the question to SSE subscribers. */
     post: operations['approveQuestion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/admin/questions/{id}/reject-source': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: components['parameters']['UploadId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Reject every pending question from the same source as this one (flood clean-up).
+     * @description The source is the daily-salted client key kept on pending rows only. A question that is no longer pending has no source, so nothing else is rejected (`rejected: 0`). None of the rejected questions was on the wall, so no `retract` is sent.
+     */
+    post: operations['rejectQuestionSource']
     delete?: never
     options?: never
     head?: never
@@ -704,6 +732,10 @@ export interface components {
       items: components['schemas']['ApprovedQuestion'][]
       next_cursor: string | null
     }
+    SourceRejected: {
+      /** @description Pending questions rejected, including the one named in the path. */
+      rejected: number
+    }
     ModerationItem: {
       id: components['schemas']['UploadId']
       text: string
@@ -815,6 +847,16 @@ export interface components {
     /** @description GitHub failed or timed out. */
     Upstream: {
       headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
+    /** @description Too many concurrent streams; retry after `Retry-After` seconds. */
+    Busy: {
+      headers: {
+        'Retry-After': components['headers']['RetryAfter']
         [name: string]: unknown
       }
       content: {
@@ -1383,6 +1425,7 @@ export interface operations {
       }
       404: components['responses']['FeatureOff']
       429: components['responses']['TooManyRequests']
+      503: components['responses']['Busy']
     }
   }
   listApprovedQuestions: {
@@ -1509,6 +1552,33 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      401: components['responses']['Unauthorized']
+      403: components['responses']['Forbidden']
+      404: components['responses']['NotFound']
+      429: components['responses']['TooManyRequests']
+    }
+  }
+  rejectQuestionSource: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: components['parameters']['UploadId']
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Rejected. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SourceRejected']
+        }
       }
       401: components['responses']['Unauthorized']
       403: components['responses']['Forbidden']

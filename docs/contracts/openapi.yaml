@@ -435,7 +435,9 @@ paths:
           was submitted in the last 10 minutes. `detail`: "Someone just asked this. Try asking it a
           different way, or wait a few minutes."
         - 429 `rate-limited` with `Retry-After: 60` while the moderation queue is full
-          (`QUESTIONS_PENDING_MAX` pending, default 300). `detail`: "The question queue is busy.
+          (`QUESTIONS_PENDING_MAX` pending, default 2000), or while this client network already has
+          `QUESTIONS_PENDING_PER_SOURCE` (default 40) questions pending (D3-2). The source is a
+          daily-salted HMAC of the client IP (IPv6 /64), kept only while the question is pending. `detail`: "The question queue is busy.
           Please try again in a minute." The per-IP limit also answers 429, with detail
           "Retry in {n} s."
         Both `detail` texts are written to be shown to the user as is.
@@ -491,6 +493,10 @@ paths:
         database listener reconnects); `EventSource` then reconnects with `Last-Event-ID` and receives
         the approved questions after that id. A question retracted while the client was disconnected is
         not replayed: a client resuming after a gap should refetch `/v1/questions/approved` to rebuild the wall.
+        Limits (D3-4): a stream ends after 30 minutes (`SSE_MAX_LIFETIME_SECS`) and EventSource
+        reconnects with `Last-Event-ID`. At most `SSE_MAX_STREAMS` (1000) streams per instance and
+        `SSE_MAX_STREAMS_PER_SOURCE` (20) per client network; over a cap the answer is 503 with
+        `Retry-After` (EventSource gives up on a non-200, so the wall should retry after that delay).
         CORS applies the same origin allow-list (EventSource sends `Origin`).
       x-rate-limit: { burst: 10, per_second: 0.1 }
       parameters:
@@ -510,6 +516,7 @@ paths:
               schema: { type: string }
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Busy' }
 
   /v1/questions/approved:
     get:
@@ -616,6 +623,31 @@ paths:
         '204':
           description: Approved.
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/admin/questions/{id}/reject-source:
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
+    post:
+      tags: [admin]
+      operationId: rejectQuestionSource
+      summary: Reject every pending question from the same source as this one (flood clean-up).
+      description: >-
+        The source is the daily-salted client key kept on pending rows only. A question that is
+        no longer pending has no source, so nothing else is rejected (`rejected: 0`). None of the
+        rejected questions was on the wall, so no `retract` is sent.
+      x-rate-limit: { burst: 60, per_second: 5 }
+      security:
+        - admin: []
+      responses:
+        '200':
+          description: Rejected.
+          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceRejected' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -750,6 +782,13 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Upstream:
       description: GitHub failed or timed out.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Busy:
+      description: Too many concurrent streams; retry after `Retry-After` seconds.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1051,6 +1090,14 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ApprovedQuestion' }
         next_cursor: { type: [string, 'null'] }
+    SourceRejected:
+      type: object
+      required: [rejected]
+      properties:
+        rejected:
+          type: integer
+          minimum: 0
+          description: Pending questions rejected, including the one named in the path.
     ModerationItem:
       type: object
       required: [id, text, source, status, created_at]

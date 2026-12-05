@@ -244,12 +244,58 @@ pub struct Config {
     pub features: Features,
     pub purge_after: OffsetDateTime,
     /// `QUESTIONS_PENDING_MAX`: submissions are refused (429) while this many questions wait
-    /// for moderation. IP-independent anti-flood for the 3/13 venue NAT.
+    /// for moderation, whoever sent them. The last line of defence (D3-2).
     pub questions_pending_max: i64,
+    /// `QUESTIONS_PENDING_PER_SOURCE`: pending questions one source (daily-salted client
+    /// key, see `questions::source`) may have before its submissions get 429 (D3-2).
+    pub questions_pending_per_source: i64,
+    /// `SSE_MAX_STREAMS`: concurrent `/questions/stream` connections per instance (D3-4).
+    pub sse_max_streams: usize,
+    /// `SSE_MAX_STREAMS_PER_SOURCE`: concurrent streams per client key (D3-4).
+    pub sse_max_streams_per_source: usize,
+    /// `SSE_MAX_LIFETIME_SECS`: a stream ends after this long; EventSource reconnects (D3-4).
+    pub sse_max_lifetime: std::time::Duration,
+    /// `EVENTS_MAX_ROWS_PER_DAY`: distinct (name, card) counters per day; beyond it new
+    /// combinations are dropped with 204 (D3-7).
+    pub events_max_rows_per_day: i64,
 }
 
 /// Default `QUESTIONS_PENDING_MAX`.
-pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 300;
+pub const DEFAULT_QUESTIONS_PENDING_MAX: i64 = 2000;
+/// Default `QUESTIONS_PENDING_PER_SOURCE`.
+pub const DEFAULT_QUESTIONS_PENDING_PER_SOURCE: i64 = 40;
+/// Default `SSE_MAX_STREAMS`.
+pub const DEFAULT_SSE_MAX_STREAMS: usize = 1000;
+/// Default `SSE_MAX_STREAMS_PER_SOURCE` (one venue NAT address can hold several walls).
+pub const DEFAULT_SSE_MAX_STREAMS_PER_SOURCE: usize = 20;
+/// Default `SSE_MAX_LIFETIME_SECS`: 30 minutes.
+pub const DEFAULT_SSE_MAX_LIFETIME: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+/// Default `EVENTS_MAX_ROWS_PER_DAY`.
+pub const DEFAULT_EVENTS_MAX_ROWS_PER_DAY: i64 = 2000;
+
+/// Reads an optional integer variable in `range`, recording an error otherwise.
+fn int_var(
+    value: Option<String>,
+    name: &str,
+    default: i64,
+    range: std::ops::RangeInclusive<i64>,
+    errors: &mut Vec<String>,
+) -> i64 {
+    match value {
+        None => default,
+        Some(v) => match v.parse::<i64>() {
+            Ok(n) if range.contains(&n) => n,
+            _ => {
+                errors.push(format!(
+                    "{name} must be an integer from {} to {}",
+                    range.start(),
+                    range.end()
+                ));
+                default
+            }
+        },
+    }
+}
 
 /// Every problem found while reading the environment.
 #[derive(Debug, thiserror::Error)]
@@ -430,18 +476,52 @@ impl Config {
             );
         }
 
-        let questions_pending_max = match get("QUESTIONS_PENDING_MAX") {
-            None => DEFAULT_QUESTIONS_PENDING_MAX,
-            Some(v) => match v.parse::<i64>() {
-                Ok(n) if (1..=1_000_000).contains(&n) => n,
-                _ => {
-                    errors.push(
-                        "QUESTIONS_PENDING_MAX must be an integer from 1 to 1000000".to_owned(),
-                    );
-                    DEFAULT_QUESTIONS_PENDING_MAX
-                }
-            },
-        };
+        let questions_pending_max = int_var(
+            get("QUESTIONS_PENDING_MAX"),
+            "QUESTIONS_PENDING_MAX",
+            DEFAULT_QUESTIONS_PENDING_MAX,
+            1..=1_000_000,
+            &mut errors,
+        );
+        let questions_pending_per_source = int_var(
+            get("QUESTIONS_PENDING_PER_SOURCE"),
+            "QUESTIONS_PENDING_PER_SOURCE",
+            DEFAULT_QUESTIONS_PENDING_PER_SOURCE,
+            1..=1_000_000,
+            &mut errors,
+        );
+        let as_usize = |n: i64| usize::try_from(n).unwrap_or(1);
+        let sse_max_streams = as_usize(int_var(
+            get("SSE_MAX_STREAMS"),
+            "SSE_MAX_STREAMS",
+            DEFAULT_SSE_MAX_STREAMS as i64,
+            1..=1_000_000,
+            &mut errors,
+        ));
+        let sse_max_streams_per_source = as_usize(int_var(
+            get("SSE_MAX_STREAMS_PER_SOURCE"),
+            "SSE_MAX_STREAMS_PER_SOURCE",
+            DEFAULT_SSE_MAX_STREAMS_PER_SOURCE as i64,
+            1..=1_000_000,
+            &mut errors,
+        ));
+        let sse_max_lifetime = std::time::Duration::from_secs(
+            u64::try_from(int_var(
+                get("SSE_MAX_LIFETIME_SECS"),
+                "SSE_MAX_LIFETIME_SECS",
+                DEFAULT_SSE_MAX_LIFETIME.as_secs() as i64,
+                30..=86_400,
+                &mut errors,
+            ))
+            .unwrap_or(1800),
+        );
+        let events_max_rows_per_day = int_var(
+            get("EVENTS_MAX_ROWS_PER_DAY"),
+            "EVENTS_MAX_ROWS_PER_DAY",
+            DEFAULT_EVENTS_MAX_ROWS_PER_DAY,
+            1..=1_000_000,
+            &mut errors,
+        );
 
         let (Some(public_base_url), Some(frontend_url)) = (public_base_url, frontend_url) else {
             return Err(ConfigError(errors));
@@ -464,6 +544,11 @@ impl Config {
             features,
             purge_after: DEFAULT_PURGE_AFTER,
             questions_pending_max,
+            questions_pending_per_source,
+            sse_max_streams,
+            sse_max_streams_per_source,
+            sse_max_lifetime,
+            events_max_rows_per_day,
         })
     }
 
@@ -491,6 +576,11 @@ impl Config {
             },
             purge_after: DEFAULT_PURGE_AFTER,
             questions_pending_max: DEFAULT_QUESTIONS_PENDING_MAX,
+            questions_pending_per_source: DEFAULT_QUESTIONS_PENDING_PER_SOURCE,
+            sse_max_streams: DEFAULT_SSE_MAX_STREAMS,
+            sse_max_streams_per_source: DEFAULT_SSE_MAX_STREAMS_PER_SOURCE,
+            sse_max_lifetime: DEFAULT_SSE_MAX_LIFETIME,
+            events_max_rows_per_day: DEFAULT_EVENTS_MAX_ROWS_PER_DAY,
         }
     }
 
