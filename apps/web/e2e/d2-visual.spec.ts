@@ -53,7 +53,11 @@ test('every story at progress 0.5', async ({ page }) => {
       await page.goto(`/story?fixture=${role}&story=${id}&freeze=0.5&twin=matched`)
       const main = page.locator('main[data-frozen]')
       // Story time is frozen; only the page clock settles fonts, prepare() and two frames.
-      for (let i = 0; i < 40 && (await main.getAttribute('data-ready')) === null; i++) {
+      // count() first: getAttribute() would wait for the element, and on the frozen clock
+      // nothing mounts until advance() runs.
+      const ready = async () =>
+        (await main.count()) > 0 && (await main.getAttribute('data-ready')) !== null
+      for (let i = 0; i < 80 && !(await ready()); i++) {
         await advance(page, 100)
       }
       await expect(main).toHaveAttribute('data-ready', 'true')
