@@ -12,7 +12,7 @@ Measured on the pixels actually rendered, never assumed from tokens.
 | --- | --- | --- |
 | Body text | 4.5:1 | Worst pixel under each text line (not the mean), with the text colour composited over that pixel when it is translucent (`cream-muted` is 72% cream). |
 | Large text (≥ 24 px, or ≥ 18.66 px bold) | 3:1 | Same. |
-| Control boundaries, icons | 3:1 | Along the middle half of each side: the most distinct pixel just inside the edge (border or fill) against the background just outside. |
+| Control boundaries, icons | 3:1 | Along each side (the middle of a pill's straight run, near mid-height on its round ends): the most distinct pixel within 3 px inside the edge (border or fill) against what surrounds the control, 3 px outside it. Controls drawn as text only (a disclosure row) have no boundary; their label is audited as text. |
 | Texture under a text line | std of L\* ≤ 4 | Standard deviation of CIE lightness (0–100) of the background under the line. |
 
 Why a texture cap: halftone rings are high-frequency noise. A dim ring field can pass a contrast test against light text and still be tiring to read, because every glyph edge competes with a ring edge. The threshold of **4 L\*** sits between the two regimes the audit sees: the quiet floor and its soft glow vary by well under 2 L\* across a line, while even the dimmest hollow rings of the halftone swing by 8 L\* or more between ring and gap. So the cap rejects any visible halftone mark under text and accepts the smooth gradients of the glow. (Numbers from `evidence/U1a/legibility.json`, `totals.worstTexture`.)
@@ -67,7 +67,7 @@ import { ActionBar } from '@/flow/ui'
 
 ### Buttons and fields on the universe
 
-Every action needs an affordance. `secondary` and `ghost` now have a **surface**: an `ink` fill at 88% (`bg-surface`) and a **hairline** border (`border-hairline`, cream at 44%, ≥ 3:1 on ink). `ghost` keeps a muted label until hovered. Sizes are unchanged (`md` is 44 px tall). `accent` (Orbit Blue) stays for the main action; `primary` (Signal Pink) stays for SITCON calls to action. Inputs, switches and radio cards use the same surface and hairline.
+Every action needs an affordance. `secondary` and `ghost` now have a **surface**: an `ink` fill at 88% (`bg-surface`) and a **hairline** border (`border-hairline`, cream at 56%: about 5:1 on ink, and still ≥ 3:1 where a 1 px border falls between device pixels on a 1× screen and is drawn at half strength). `ghost` keeps a muted label until hovered. Sizes are unchanged (`md` is 44 px tall). `accent` (Orbit Blue) stays for the main action; `primary` (Signal Pink) stays for SITCON calls to action. Inputs, switches and radio cards use the same surface and hairline.
 
 Tokens (theme.css, legibility only): `ink`, `surface`, `surface-raised`, `hairline`.
 
@@ -93,7 +93,13 @@ Constellation `+` and `○` marks, star-map lines and the 042° label (with its 
 - Pages: home; `/start` modules, prompt, prompt (no agent), paste, data view; `/auth/github` (failed), `/settings`, `/privacy`, `/me`.
 - Sizes: 375×812, 393×852, 430×932 (DPR 2) and 1440×900 (DPR 1). Long pages at the top, the middle and the end.
 - Modes: normal (WebGL2, asserted through `canvas[data-universe-mode]`), reduced motion, and no WebGL2 (the Canvas2D fallback), the last two at 393×852 and 1440×900.
-- Method: three captures per state (normal; glyphs transparent; the whole column hidden except the action bar scrim; hidden elements keep their boxes, so the mask is the same), then the numbers of §1 per text line and control. Text-on-text collisions are asserted inside the ActionBar; the old inline bars are listed in the report.
+- Method: four captures per state, all with the universe really rendering:
+  - **bare**: the column's contents hidden (`visibility: hidden`, so every box and therefore the mask stays) except the action bar's scrim: the pure background. Its texture under each line is reported as `universeTexture`.
+  - **textless**: every glyph transparent, fills and borders kept: what each line of text actually sits on (the universe's quiet zone, a button surface, the prompt box). Contrast and texture are measured here.
+  - **nocontrols**: only the controls hidden: what surrounds each control, for its boundary.
+  - **normal**: the page as seen: the controls' borders and fills.
+- Text lines clipped away by a scrolling box are not measured. A line painted over by another element is a **collision**, not a contrast case: asserted when the ActionBar's buttons or aside are involved (a line fading under the bar's own scrim is by design), and listed in the report otherwise (the inline bars from before the ActionBar).
+- The audit discovers text and controls on whatever a URL shows, so it keeps working as the entry steps change; each row records the `data-step` it saw.
 - Output: `evidence/U1a/legibility.json`, per-state screenshots in `evidence/U1a/after/`, the same for `main` in `evidence/U1a/before/`, and `evidence/U1a/contact-sheet.png`.
 
 ## 7. For stories, later
