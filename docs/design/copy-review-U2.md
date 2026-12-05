@@ -88,3 +88,10 @@ All strings are in `packages/content/copy/flow.ts`, except the privacy promise, 
 | Key | Before | After (`max`) | Why |
 | --- | --- | --- | --- |
 | `promptOpenYours` | (new; `promptOpen` filled with 你的 agent) | 打開你的 agent，在哪個資料夾都行 (19) | With no pick, or 其他 agent, `promptOpen`'s space before `{agent}` (right for names like Codex) gave 打開 你的 agent. A string of its own reads naturally. |
+
+## After U1a merged: placement only, no string changes
+
+| Key | Before | After | Why |
+| --- | --- | --- | --- |
+| `modulesStoryCount` | Last line of the open options panel | The prompt step's `ActionBar` aside, always shown | The count is what a switch costs you. Above the buttons it stays in sight while you flip switches, instead of sitting below the list where you have to scroll to see it. |
+| `promptPick`, `agent*` | Over a 4-column grid of 80 px tiles (two rows) | Over one row of 44 px chips, logo and name | The picker is optional. Two rows of big tiles pushed 複製指令 toward the fold at 375×812, and the copy button is the step's main action. |
