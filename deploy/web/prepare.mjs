@@ -96,7 +96,7 @@ const csp = [
     ...backends,
     ...gtm,
   ].join(' '),
-  "font-src 'self'",
+  "font-src 'self' data:",
   [
     'connect-src',
     "'self'",
