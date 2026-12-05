@@ -145,6 +145,7 @@ paths:
           description: Revoked (or already invalid).
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenOrigin' }
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '502': { $ref: '#/components/responses/Upstream' }
@@ -546,6 +547,11 @@ paths:
       description: >-
         Increments one counter. The server stores no IP, user agent or identifier: only
         (day, name, card) -> count. GTM is not loaded on pages that show year data.
+        `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id
+        from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is
+        400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`),
+        events for new combinations are dropped (still 204). A request whose `Origin` is not on
+        the CORS allowlist is 403.
       x-rate-limit: { burst: 20, per_second: 2 }
       requestBody:
         description: >-
@@ -563,6 +569,7 @@ paths:
           description: Counted.
           headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenOrigin' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /v1/admin/stats:
@@ -735,6 +742,14 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     Unauthorized:
       description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ForbiddenOrigin:
+      description: >-
+        The request's `Origin` is present and not on the CORS allowlist. Endpoints that accept
+        CORS simple requests (text/plain bodies) check this themselves, since a browser sends a
+        simple request cross-site without a preflight.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

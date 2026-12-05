@@ -324,6 +324,24 @@ impl ClientIpKeyExtractor {
     }
 }
 
+/// Refuses a request whose `Origin` is present and not on the CORS allowlist (403).
+///
+/// CORS only governs what a browser lets a page read; a simple request (`text/plain` body,
+/// no credentials) is still sent cross-site without a preflight. Endpoints that accept simple
+/// requests check the origin themselves (D3-7). A request without `Origin` (curl, older
+/// same-origin navigations) passes.
+pub fn require_allowed_origin(
+    headers: &axum::http::HeaderMap,
+    cors: &CorsConfig,
+) -> Result<(), ApiError> {
+    match headers.get(header::ORIGIN) {
+        None => Ok(()),
+        Some(origin) if origin.to_str().is_ok_and(|o| cors.allows(o)) => Ok(()),
+        Some(_) => Err(ApiError::new(ProblemKind::Forbidden)
+            .with_detail("This origin may not call this endpoint.")),
+    }
+}
+
 /// The client key of a request in a handler: the same address the rate limiter uses (trusted
 /// `X-Forwarded-For` only, IPv6 reduced to its /64).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

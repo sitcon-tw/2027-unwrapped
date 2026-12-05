@@ -412,7 +412,7 @@ export interface paths {
     put?: never
     /**
      * First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
-     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data.
+     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data. `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is 400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`), events for new combinations are dropped (still 204). A request whose `Origin` is not on the CORS allowlist is 403.
      */
     post: operations['postEvent']
     delete?: never
@@ -771,6 +771,15 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
+    /** @description The request's `Origin` is present and not on the CORS allowlist. Endpoints that accept CORS simple requests (text/plain bodies) check this themselves, since a browser sends a simple request cross-site without a preflight. */
+    ForbiddenOrigin: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/problem+json': components['schemas']['Problem']
+      }
+    }
     /** @description Credentials valid but not for this resource. */
     Forbidden: {
       headers: {
@@ -994,6 +1003,7 @@ export interface operations {
         content?: never
       }
       400: components['responses']['BadRequest']
+      403: components['responses']['ForbiddenOrigin']
       404: components['responses']['FeatureOff']
       429: components['responses']['TooManyRequests']
       502: components['responses']['Upstream']
@@ -1479,6 +1489,7 @@ export interface operations {
         content?: never
       }
       400: components['responses']['BadRequest']
+      403: components['responses']['ForbiddenOrigin']
       429: components['responses']['TooManyRequests']
     }
   }
