@@ -205,3 +205,9 @@
 - **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
 - **D3-3 修正合併**：shell 指令只收字典內的 id，打錯字也只在字典之間比對；canary 與 fuzz 測試會擋住任何文字。契約（CDDL、validate）也同步收緊成只接受字典 id，作為縱深防禦。
 - **推送 main 被 GitHub push protection 擋下**：commit 5347535 的 `leaks/rules.ts` 裡有兩把 Stripe 官方文件的測試 key（`EXAMPLE_KEYS` 白名單，用來「不」把它們算成外洩）。不改寫歷史（會打斷所有進行中的 worker 分支），改由使用者在 GitHub 上把這兩筆標記為 used in tests 放行。後續：collector worker 把原始碼裡的字面值換成 SHA-256 摘要；D4 的 gitleaks job 對測試 fixture 與這兩筆歷史紀錄設白名單。
+
+## 2026-12-05 使用者實測回饋（筆電）→ U1a、U1b
+
+- **可讀性**（"REALLY, REALLY bad"）：問題出在系統而不是單一顏色。亮的 halftone 直接壓在文字與按鈕後面。U1a 用 DOM 驅動的 quiet mask（`data-legible`）讓宇宙在文字下自己變暗，不在上面加卡片：首頁的亮核心移到沒有字的地方，表單步驟改用安靜的背景，裝飾線不進入內容欄，另加 `ActionBar` 與 ghost 按鈕的 affordance。驗收用像素取樣量最差對比與紋理。
+- **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
+- 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
