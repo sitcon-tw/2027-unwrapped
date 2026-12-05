@@ -6,28 +6,18 @@ import { rootRoute } from '@/app/root-route'
 import { useStore } from '@/data/store'
 import { enterFlow } from '@/flow/agents'
 import { DataStep } from '@/flow/data-step'
-import { hasLocalModules } from '@/flow/prompt'
-import { ModulesStep } from '@/flow/modules-step'
+import { GithubStep } from '@/flow/github-step'
 import { PasteStep } from '@/flow/paste-step'
 import { PromptStep } from '@/flow/prompt-step'
-import {
-  ensureNonce,
-  flowStore,
-  parseSelectionParam,
-  restoreModules,
-  setNoAgent,
-  useFlow,
-} from '@/flow/state'
+import { ensureNonce, setNoAgent } from '@/flow/state'
 import { FlowFrame } from '@/flow/ui'
 
-export const START_STEPS = ['modules', 'prompt', 'paste', 'data'] as const
+export const START_STEPS = ['github', 'prompt', 'paste', 'data'] as const
 export type StartStep = (typeof START_STEPS)[number]
 
 export interface StartSearch {
   step?: StartStep
   mode?: 'no-agent'
-  /** Switches carried through the GitHub round trip (`github,git,…`); read once, then dropped. */
-  modules?: string
 }
 
 function validateSearch(raw: Record<string, unknown>): StartSearch {
@@ -36,9 +26,6 @@ function validateSearch(raw: Record<string, unknown>): StartSearch {
     out.step = raw.step as StartStep
   }
   if (raw.mode === 'no-agent') out.mode = 'no-agent'
-  if (typeof raw.modules === 'string' && /^[a-z,]{0,64}$/.test(raw.modules)) {
-    out.modules = raw.modules
-  }
   return out
 }
 
@@ -47,7 +34,6 @@ function StartPage() {
   const search: StartSearch = startRoute.useSearch()
   const navigate = useNavigate()
   const hasPayload = useStore((s) => s.payload.payload !== null)
-  const modules = useFlow((s) => s.modules)
 
   const noAgent = search.mode === 'no-agent'
   useEffect(() => {
@@ -56,22 +42,9 @@ function StartPage() {
     enterFlow(noAgent)
   }, [noAgent])
 
-  // Back from GitHub: restore the switches, then drop them from the URL.
-  useEffect(() => {
-    if (search.modules === undefined) return
-    const restored = parseSelectionParam(search.modules, flowStore.getState().modules)
-    if (restored) restoreModules(restored)
-    void navigate({
-      to: '/start',
-      search: { ...(search.mode ? { mode: search.mode } : {}), step: search.step },
-      replace: true,
-    })
-  }, [search.modules, search.mode, search.step, navigate])
-
-  let step: StartStep = search.step ?? 'modules'
-  // Steps that cannot show anything fall back to the one that can.
+  let step: StartStep = search.step ?? 'github'
+  // The data view needs a decoded string; without one, the paste step.
   if (step === 'data' && !hasPayload) step = 'paste'
-  if (step === 'prompt' && !hasLocalModules(modules)) step = 'modules'
 
   const go = (next: StartStep) =>
     void navigate({
@@ -83,8 +56,8 @@ function StartPage() {
     <FlowFrame route="start">
       <AnimatePresence mode="popLayout">
         <m.div key={step} className="flex flex-1 flex-col" data-step={step}>
-          {step === 'modules' && (
-            <ModulesStep
+          {step === 'github' && (
+            <GithubStep
               onNext={() => {
                 ensureNonce()
                 go('prompt')
@@ -92,7 +65,7 @@ function StartPage() {
             />
           )}
           {step === 'prompt' && (
-            <PromptStep onBack={() => go('modules')} onDone={() => go('paste')} />
+            <PromptStep onBack={() => go('github')} onDone={() => go('paste')} />
           )}
           {step === 'paste' && (
             <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />

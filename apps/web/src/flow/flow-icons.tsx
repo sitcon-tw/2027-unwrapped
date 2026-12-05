@@ -33,11 +33,12 @@ function Line({ children, ...props }: IconProps) {
   )
 }
 
-/** Step 1: pick what to look back on. */
-export function ChecklistIcon(props: IconProps) {
+/** Step 1: your GitHub username, the `@` the field starts with. */
+export function AtIcon(props: IconProps) {
   return (
     <Line {...props}>
-      <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5M11 7h9M11 13h9M11 19h6" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M15.5 8.5v4.75a2.25 2.25 0 0 0 4.5 0V12a8 8 0 1 0-3.5 6.6" />
     </Line>
   )
 }

@@ -4,7 +4,6 @@ import {
   AGENT_STORAGE_KEY,
   agentStore,
   AGENTS,
-  dropsSemantic,
   enterFlow,
   isAgentId,
   promptInputFor,
@@ -14,7 +13,7 @@ import {
 import { ALL_ON } from './modules'
 import { buildPrompt } from './prompt'
 
-const base = { modules: ALL_ON, emails: ['you@example.com'], nonce: 42130613 }
+const base = { modules: ALL_ON, github: 'octo-cat', emails: [] as string[], nonce: 42130613 }
 
 describe('agent picker state', () => {
   beforeEach(() => {
@@ -66,11 +65,5 @@ describe('prompt for each pick', () => {
     expect(input.modules.semantic).toBe(false)
     expect(buildPrompt(input)).not.toContain('\n')
     expect(buildPrompt(input)).toContain('--modules git,agent,shell,leaks ')
-  })
-
-  it('flags the terminal dropping semantic only when it was on', () => {
-    expect(dropsSemantic('terminal', true)).toBe(true)
-    expect(dropsSemantic('terminal', false)).toBe(false)
-    expect(dropsSemantic('codex', true)).toBe(false)
   })
 })

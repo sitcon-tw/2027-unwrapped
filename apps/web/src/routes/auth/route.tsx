@@ -26,10 +26,10 @@ export function resetAuthCallbackForTests(): void {
 
 /** Only app-relative paths are followed after login. */
 function safeReturn(path: string | null): string {
-  return path && path.startsWith('/') && !path.startsWith('//') ? path : '/start'
+  return path && path.startsWith('/') && !path.startsWith('//') ? path : '/start?step=github'
 }
 
-/** F6 GitHub 回呼 (storyboard §F6): wait, and when it fails, retry or go on with a nickname. */
+/** F6 GitHub 回呼 (storyboard §F6): wait, and when it fails, retry or go on without signing in. */
 function AuthCallback() {
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
@@ -56,7 +56,7 @@ function AuthCallback() {
     setBusy(true)
     pending = null
     whenBackendReady()
-      .then(() => startGitHubLogin({ returnTo: '/start' }))
+      .then(() => startGitHubLogin({ returnTo: '/start?step=github' }))
       .catch(() => setBusy(false))
   }
 
@@ -74,7 +74,9 @@ function AuthCallback() {
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => void navigate({ to: '/start', replace: true })}
+                onClick={() =>
+                  void navigate({ to: '/start', search: { step: 'github' }, replace: true })
+                }
               >
                 {flowCopy.authSkip.text}
               </Button>

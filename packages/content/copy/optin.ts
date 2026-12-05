@@ -88,10 +88,10 @@ export const optinCopy = defineCopy({
     text: '抽樣的訊息先移除程式碼與疑似密鑰，再交給你的 agent 判讀，依你和該服務的條款送到它的模型供應商；SITCON 收不到。',
     max: 62,
   },
-  pGithubTitle: { text: 'GitHub 只讀必要的資料', max: 14 },
+  pGithubTitle: { text: 'GitHub 只讀公開資料', max: 13 },
   pGithubBody: {
-    text: '登入只要求 read:user 與 user:email；email 只用來在你的電腦上篩 commit。我們不保存你的 GitHub 存取權杖。',
-    max: 73,
+    text: '你填的 GitHub 帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存。改用登入時，我們不保存你的存取權杖。',
+    max: 72,
   },
   pConsentTitle: { text: '上傳一定經過你同意', max: 9 },
   pConsentBody: {
