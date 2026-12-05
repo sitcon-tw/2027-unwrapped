@@ -263,6 +263,7 @@ fn quota_lock_key(who: &IdentityHmac) -> i64 {
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited (also: 3 groups per identity per day).", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -273,6 +274,7 @@ async fn create(
     body: Result<ApiJson<GroupCreate>, ApiError>,
 ) -> Result<(StatusCode, Json<GroupCreated>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "groups")?;
     let ApiJson(req) = body?;
     let name = clean_name(&req.name)?;
     let GithubIdentity(who) = identity?;
@@ -344,6 +346,7 @@ async fn member_count(db: impl sqlx::PgExecutor<'_>, code: &str) -> Result<i64, 
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Unknown group.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -355,6 +358,7 @@ async fn join(
     body: Result<ApiJson<GroupJoin>, ApiError>,
 ) -> Result<(StatusCode, Json<GroupJoined>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "groups")?;
     if !is_group_code(&code) {
         return Err(ApiError::not_found());
     }

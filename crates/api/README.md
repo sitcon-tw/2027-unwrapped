@@ -84,12 +84,30 @@ Snapshots live in `src/cards/tests/snapshots/`; refresh with `UPDATE_SNAPSHOTS=1
   any status, is refused with 409 `conflict`: "Someone just asked this. Try asking it a
   different way, or wait a few minutes." Identical submissions racing each other are
   serialized by an advisory lock, so only one is stored.
-- **Queue cap.** While `QUESTIONS_PENDING_MAX` questions (default 300) wait for moderation,
-  new submissions get 429 `rate-limited` with `Retry-After: 60`: "The question queue is busy.
-  Please try again in a minute." Approving or rejecting frees slots.
+- **Per-source cap (D3-2).** One source may have at most `QUESTIONS_PENDING_PER_SOURCE`
+  (default 40) questions pending. The source is the client key (IP, IPv6 /64), so a venue
+  NAT counts as one source; 40 leaves room for a busy hall while a flooder from one network
+  stops at 40.
+- **Queue cap.** While `QUESTIONS_PENDING_MAX` questions (default 2000) wait for moderation,
+  new submissions get 429. It is the last line of defence now that each source is capped; a
+  warning is logged once the queue passes 80%.
+- Both caps answer 429 `rate-limited` with `Retry-After: 60` and the same detail: "The
+  question queue is busy. Please try again in a minute." Approving or rejecting frees slots.
+- **Flood clean-up.** `POST /v1/admin/questions/{id}/reject-source` (admin token) rejects
+  every pending question from the same source as `{id}` and returns `{"rejected": n}`.
+- **Filters (D3-5, D3-6).** URL, email, secret and profanity checks run on a normalized copy:
+  NFKC, default-ignorable code points removed (soft hyphen, ZWSP, ZWNJ, ZWJ, word joiner,
+  bidi marks), `。`, `｡`, `[.]` and `(.)` read as `.`, whitespace collapsed. The stored and
+  shown text is the submission minus control characters (turned into spaces) and bidi
+  controls. Card verdicts and group names go through the same checks; group names also
+  allow only letters, digits, single spaces and simple punctuation (1-40 characters).
 
-Both `detail` texts are meant to be shown to the user as is. There is no per-submitter cap:
-submitting needs no credential, so two submissions cannot be linked to one person.
+The `detail` texts are meant to be shown to the user as is.
+
+**Privacy.** A pending question carries `source_hash` = HMAC(`HMAC_SECRET`, Taipei day,
+client key) for anti-abuse. The daily salt means sources cannot be linked across days, no IP
+is stored, and the hash is deleted when the question is approved or rejected (and with the
+row on delete or purge).
 
 ## Bodies without a CORS preflight
 
@@ -143,8 +161,51 @@ data: {"id":"<question id>"}
 A retract sent while a client was disconnected is not replayed: on reconnect after a gap,
 refetch `GET /v1/questions/approved` to rebuild the wall.
 
+Stream limits (D3-4), all per instance:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `SSE_MAX_STREAMS` | 1000 | Concurrent streams; over it, 503 with `Retry-After: 30`. |
+| `SSE_MAX_STREAMS_PER_SOURCE` | 20 | Concurrent streams per client key (IP, IPv6 /64), sized so a venue NAT can run several walls; over it, 503. |
+| `SSE_MAX_LIFETIME_SECS` | 1800 | A stream ends after 30 minutes; EventSource reconnects with `Last-Event-ID`. |
+
+A disconnecting client frees its slot at once. EventSource does not retry after a 503, so the
+wall page should reconnect itself after `Retry-After`. D4: set the ingress idle timeout above
+the 25 s heartbeat and its connection limit above `SSE_MAX_STREAMS`.
+
 ## First-party event counter
 
 `POST /v1/events` (`{name, card}`) increments one `(day, name, card)` row in `event_counts`.
 `day` is the Asia/Taipei calendar day. Nothing about the sender (IP, user agent, id) is
 stored. `GET /v1/admin/stats` returns the rows and needs the admin token.
+
+Abuse limits (D3-7):
+
+- `card` must be a known kind: a, b, c, leak, group, readme; `story-<id>` with an id from
+  `packages/model` `STORY_IDS` (a test keeps the Rust copy equal); direct; `card-<kind>`;
+  cfp; tickets. Anything else is 400, so a link sender cannot mint a counter per recipient.
+- At most `EVENTS_MAX_ROWS_PER_DAY` (default 2000) distinct (name, card) rows per day; events
+  for new combinations beyond it are dropped with 204.
+- `POST /v1/events` and `POST /v1/github/revoke` accept CORS simple requests, which a browser
+  sends cross-site without a preflight, so they check `Origin` themselves: present and not on
+  the CORS allowlist is 403. No `Origin` passes.
+- The counts can still be inflated from many networks; treat them as indicative, not KPIs.
+
+## Community groups (D3-10)
+
+`GET /v1/groups/{code}` stays 404 below 10 members. Above it, persona and question-type
+buckets with fewer than 3 members are merged into `other` (persona) or code 0 (question
+type), and the commit total is rounded to 2 significant figures, so nine accounts one person
+controls cannot read the tenth member's row back out of the aggregate.
+
+## After the event: purge, backups and WAL (D3-11)
+
+- After `PURGE_AFTER` (2027-03-13T23:59:59+08:00) the endpoints that store event data
+  answer 410 `gone`: `POST /v1/twins`, `POST /v1/groups`, `POST /v1/groups/{code}/members`
+  and `POST /v1/questions`. Nothing new arrives between the deadline and the next hourly
+  purge, which deletes twins, groups, members and questions. Cards and event counts are kept.
+- The promise "deleted after 3/13" has to hold for copies too. For D4's deploy docs: keep
+  database backups and PITR/WAL archives for at most 7 days, so the last copy holding event
+  data expires by 2027-03-21; after that, confirm no backup older than the purge remains
+  (and say so in the privacy notice). Logs never contain question text, so their usual
+  retention is fine.

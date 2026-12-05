@@ -136,3 +136,61 @@ async fn meta_has_no_last_run_before_any_purge(pool: PgPool) {
         None | Some(Value::Null)
     ));
 }
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn d3_11_after_the_deadline_nothing_new_is_stored(pool: PgPool) {
+    // D3-11: between PURGE_AFTER and the next hourly pass, the POSTs used to store new rows.
+    let gh = github_users([1]).await;
+    let mut c = config(Some(&gh));
+    c.purge_after = OffsetDateTime::now_utc() - time::Duration::minutes(1);
+    let app = router(&pool, c);
+    // A group from before the deadline, so joining it is a real write attempt.
+    sqlx::query("insert into groups (code, name, creator_hmac) values ('orbit-blue-01', 'G', $1)")
+        .bind(vec![0u8; 32])
+        .execute(&pool)
+        .await
+        .unwrap();
+    let v: Vec<i16> = vec![1; 32];
+    for (uri, auth, body) in [
+        (
+            "/v1/twins",
+            None,
+            json!({ "vector": v, "age_confirmed": true, "city": "TPE", "gift_command": 1 }),
+        ),
+        ("/v1/groups", Some(github(1)), json!({ "name": "SITCON" })),
+        (
+            "/v1/groups/orbit-blue-01/members",
+            Some(github(1)),
+            json!({ "persona": "HDMI", "commits": 1, "top_question_type": null }),
+        ),
+        (
+            "/v1/questions",
+            None,
+            json!({ "text": "還能問嗎？", "source": "story" }),
+        ),
+    ] {
+        let r = call(&app, "POST", uri, auth.as_deref(), Some(&body)).await;
+        assert_eq!(r.status, StatusCode::GONE, "{uri}");
+        assert_eq!(r.json["type"], "https://unwrapped.sitcon.org/problems/gone");
+    }
+    for table in ["twins", "group_members", "questions"] {
+        assert_eq!(count(&pool, table).await, 0, "{table}");
+    }
+    assert_eq!(
+        count(&pool, "groups").await,
+        1,
+        "only the pre-deadline group"
+    );
+
+    // Before the deadline the same requests are stored as usual.
+    let app = router(&pool, config(Some(&gh)));
+    let r = call(
+        &app,
+        "POST",
+        "/v1/questions",
+        None,
+        Some(&json!({ "text": "還能問嗎？", "source": "story" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED);
+}

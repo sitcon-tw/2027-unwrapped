@@ -244,6 +244,7 @@ pub fn source_hash(secret: &str, client: std::net::IpAddr, now: OffsetDateTime) 
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
         (status = 409, description = "The same question (ignoring case, spacing and punctuation) was submitted in the last 10 minutes.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed (length, secret-like text, URL/email, profanity).", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -254,6 +255,7 @@ async fn submit(
     body: Result<ApiJson<QuestionSubmit>, ApiError>,
 ) -> Result<(StatusCode, Json<QuestionCreated>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "the question wall")?;
     let ApiJson(req) = body?;
     let text = filter::screen(&req.text).map_err(|r| {
         ApiError::new(ProblemKind::Validation)

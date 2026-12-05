@@ -810,7 +810,7 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
-    /** @description The resource was deleted. */
+    /** @description The resource was deleted, or the event is over (after `PURGE_AFTER`) and the endpoint no longer stores data. */
     Gone: {
       headers: {
         [name: string]: unknown
@@ -1185,6 +1185,7 @@ export interface operations {
       }
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1265,6 +1266,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       401: components['responses']['Unauthorized']
       404: components['responses']['FeatureOff']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1332,6 +1334,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       401: components['responses']['Unauthorized']
       404: components['responses']['NotFound']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
@@ -1386,6 +1389,7 @@ export interface operations {
       400: components['responses']['BadRequest']
       404: components['responses']['FeatureOff']
       409: components['responses']['Conflict']
+      410: components['responses']['Gone']
       422: components['responses']['Unprocessable']
       429: components['responses']['TooManyRequests']
     }
