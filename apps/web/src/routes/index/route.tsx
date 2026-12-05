@@ -43,16 +43,16 @@ function HomePage() {
             <div className="flex-1" />
 
             <Enter at={640}>
-              <p className="mb-2 text-center text-sm text-cream-muted">
-                {flowCopy.homeDuration.text}
-              </p>
+              <p className="mb-2 text-sm text-cream-muted">{flowCopy.homeDuration.text}</p>
             </Enter>
             <Enter at={600} className="grid">
               <Button variant="accent" size="lg" onClick={() => start(false)}>
                 {flowCopy.homeStart.text}
               </Button>
             </Enter>
-            <Enter at={720} className="mt-3 flex justify-center gap-2">
+            {/* One column (V1-2 follow-up): everything starts at the column's left edge, like the
+                kicker and wordmark; -ml-5 cancels the ghost button's padding so its text lines up. */}
+            <Enter at={720} className="mt-3 -ml-5 flex flex-wrap gap-2">
               <Button variant="ghost" onClick={() => start(true)}>
                 {flowCopy.homeNoAgent.text}
               </Button>
@@ -60,7 +60,7 @@ function HomePage() {
                 {flowCopy.homeQuizOnly.text}
               </Button>
             </Enter>
-            <Enter at={800} className="mt-6 text-center">
+            <Enter at={800} className="mt-6">
               <Link
                 to="/privacy"
                 className="inline-flex min-h-11 items-center text-xs text-cream-muted underline underline-offset-4 focus-ring"
