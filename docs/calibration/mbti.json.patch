@@ -1,0 +1,122 @@
+diff --git a/packages/content/data/mbti.json b/packages/content/data/mbti.json
+--- a/packages/content/data/mbti.json
++++ b/packages/content/data/mbti.json
+@@ -14,24 +14,24 @@
+       "scales": [
+         {
+           "raw": "agent 14.0",
+-          "lo": 10,
+-          "hi": 110,
++          "lo": 14,
++          "hi": 209,
+           "weight": 0.6,
+           "meaning": "每則人類訊息平均 grapheme 數"
+         },
+         {
+           "raw": "agent 14.1",
+-          "lo": 20,
+-          "hi": 220,
++          "lo": 29,
++          "hi": 450,
+           "weight": 0.4,
+           "meaning": "每個 session 平均人類訊息數（十分之一為單位：20 = 2.0 則）"
+         }
+       ],
+       "semantic": null,
+       "threshold": {
+-        "value": 500,
++        "value": 202,
+         "provisional": true,
+-        "derivation": "中點對應每則約 60 字、每個 session 約 12 則；取自 PLAN 第 1、3 題的題意（「五則以內」vs「二三十則」），等 D1 用試玩資料的中位數校準。"
++        "derivation": "D1 管線檢查，不是校準：scale 兩端取對照資料（fixtures + synthetic，304 份）原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（2026-12-05，tools/calibrate）。等 30 位以上真人試玩資料重跑。"
+       }
+     },
+     {
+@@ -44,17 +44,17 @@
+       "scales": [
+         {
+           "raw": "agent 14.2",
+-          "lo": 0,
+-          "hi": 600,
++          "lo": 19,
++          "hi": 640,
+           "weight": 1,
+           "meaning": "帶 code／path／行號／錯誤／URL 的訊息千分比"
+         }
+       ],
+       "semantic": null,
+       "threshold": {
+-        "value": 500,
++        "value": 444,
+         "provisional": true,
+-        "derivation": "中點 = 30% 的訊息帶具體指涉。貼錯誤訊息、檔案路徑是 coding agent 的日常，三成以上才算 Detailed；等 D1 校準。"
++        "derivation": "D1 管線檢查，不是校準：scale 兩端取對照資料（fixtures + synthetic，304 份）原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（2026-12-05，tools/calibrate）。等 30 位以上真人試玩資料重跑。"
+       }
+     },
+     {
+@@ -68,7 +68,7 @@
+         {
+           "raw": "agent 14.3",
+           "lo": 0,
+-          "hi": 300,
++          "hi": 314,
+           "weight": 1,
+           "meaning": "含情緒標記的訊息千分比"
+         }
+@@ -79,9 +79,9 @@
+         "rule": "有 semantic 時 position = 0.5 × 資料 + 0.5 × agent 判讀（千分比）。只用在使用者自己的卡片，不拿來跨人比較（PLAN）。"
+       },
+       "threshold": {
+-        "value": 500,
++        "value": 506,
+         "provisional": true,
+-        "derivation": "中點 = 15% 的訊息帶情緒標記；大部分 coding 指令是中性語氣，一成五已經是明顯有溫度。等 D1 校準。"
++        "derivation": "D1 管線檢查，不是校準：scale 兩端取對照資料（fixtures + synthetic，304 份）原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（2026-12-05，tools/calibrate）。等 30 位以上真人試玩資料重跑。"
+       }
+     },
+     {
+@@ -95,28 +95,28 @@
+         {
+           "raw": "agent 14.6",
+           "lo": 0,
+-          "hi": 400,
++          "hi": 439,
+           "weight": 0.5,
+           "meaning": "用 plan mode 的 session 千分比（J）"
+         },
+         {
+           "raw": "agent 14.7",
+           "lo": 0,
+-          "hi": 300,
++          "hi": 311,
+           "weight": 0.5,
+           "meaning": "第一則訊息是編號規格的 session 千分比（J）"
+         },
+         {
+           "raw": "agent 14.4",
+           "lo": 0,
+-          "hi": 300,
++          "hi": 288,
+           "weight": -0.5,
+           "meaning": "短追問的訊息千分比（I）"
+         },
+         {
+           "raw": "agent 14.5",
+           "lo": 0,
+-          "hi": 200,
++          "hi": 210,
+           "weight": -0.5,
+           "meaning": "被中斷的回合 / 人類訊息千分比（I）"
+         }
+@@ -127,9 +127,9 @@
+         "rule": "同 TONE。"
+       },
+       "threshold": {
+-        "value": 500,
++        "value": 476,
+         "provisional": true,
+-        "derivation": "J 與 I 訊號各佔一半、互相抵銷：兩邊一樣強時剛好在 500。"
++        "derivation": "D1 管線檢查，不是校準：scale 兩端取對照資料（fixtures + synthetic，304 份）原始值的 p5／p95（長尾的量在 log 空間取），門檻取資料位置中位數（2026-12-05，tools/calibrate）。等 30 位以上真人試玩資料重跑。"
+       }
+     }
+   ],
