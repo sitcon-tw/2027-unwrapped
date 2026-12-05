@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import full from '../../../../packages/codec/test/vectors/full.json' with { type: 'json' }
 import noAgent from '../../../../packages/codec/test/vectors/no-agent.json' with { type: 'json' }
+import codesDict from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
+
 import {
+  codeLabel,
   dataGroups,
   dayLabel,
   hourTotals,
@@ -50,6 +53,40 @@ describe('dataGroups', () => {
 
   it('gives each group a date range', () => {
     for (const g of dataGroups(fullPayload)) expect(g.range).toMatch(/^\d+\/\d+–\d+\/\d+$/)
+  })
+})
+
+describe('no raw codes on screen', () => {
+  // Sections whose ids the payload carries (cardKind's "A"/"B"/"C" would collide with the C
+  // language, and never appears in a payload).
+  const sections = [
+    'anger',
+    'collab',
+    'question',
+    'leakType',
+    'leakSource',
+    'leakLevel',
+    'source',
+    'module',
+  ] as const
+  const codes = new Set(sections.flatMap((k) => codesDict[k].entries.map((e) => e.code)))
+
+  it('shows labels, never codes.json codes, in any group', () => {
+    for (const payload of [fullPayload, noAgentPayload]) {
+      for (const g of dataGroups(payload)) {
+        for (const f of g.fields) {
+          if (f.value.kind !== 'list') continue
+          for (const item of f.value.items) expect(codes.has(item.name), item.name).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('labels question and leak types in zh from codes.json', () => {
+    expect(codeLabel('question', 1)).toBe('為什麼')
+    expect(codeLabel('leakType', 1)).toBe('AWS access key')
+    expect(codeLabel('source', 1)).toBe('本機 git')
+    expect(codeLabel('question', 999)).toBe(codeLabel('question', 0))
   })
 })
 

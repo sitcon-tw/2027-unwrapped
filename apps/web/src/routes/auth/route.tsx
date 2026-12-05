@@ -68,7 +68,7 @@ function AuthCallback() {
         </p>
         {failed && (
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" onClick={retry} disabled={busy}>
+            <Button variant="accent" onClick={retry} disabled={busy}>
               {flowCopy.authRetry.text}
             </Button>
             <Button variant="ghost" onClick={() => void navigate({ to: '/start', replace: true })}>

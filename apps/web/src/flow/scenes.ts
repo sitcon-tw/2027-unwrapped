@@ -39,8 +39,10 @@ function closer(step: FlowStep, base: UniverseScene = HOST_FIRST_SCENE): Univers
 export function modulesScene(sel: ModuleSelection): UniverseScene {
   const base = closer('modules')
   const nebula = [...base.nebula]
-  if (sel.shell) nebula.push({ center: { x: 0, y: -0.9 }, radius: 1.5, intensity: 0.22, color: 'cream' })
-  if (sel.leaks) nebula.push({ center: { x: 0.62, y: -0.55 }, radius: 0.14, intensity: 1.1, color: 'signal' })
+  if (sel.shell)
+    nebula.push({ center: { x: 0, y: -0.9 }, radius: 1.5, intensity: 0.22, color: 'cream' })
+  if (sel.leaks)
+    nebula.push({ center: { x: 0.62, y: -0.55 }, radius: 0.14, intensity: 1.1, color: 'signal' })
   return {
     ...base,
     nebula,

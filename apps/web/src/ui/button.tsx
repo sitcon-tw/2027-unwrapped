@@ -15,6 +15,11 @@ const buttonVariants = cva(
       variant: {
         /** Signal Pink: reserved for SITCON calls to action. */
         primary: 'bg-signal text-navy hover:bg-cream',
+        /**
+         * Orbit Blue: the main action of a screen that is not a SITCON call to action (start,
+         * next, confirm). Navy text keeps AA contrast (≈4.6:1) at every size.
+         */
+        accent: 'bg-orbit text-navy hover:bg-celestial',
         secondary:
           'border border-cream-line bg-cream-wash text-cream hover:border-cream-muted hover:bg-cream-line',
         ghost: 'text-cream-muted hover:bg-cream-wash hover:text-cream',
