@@ -16,6 +16,8 @@ export const optinCopy = defineCopy({
   wallFields: { text: '這個問題，不含名字', max: 9 },
   wallReviewed: { text: '審核後才會投影', max: 7 },
   wallSent: { text: '3/13 現場見', max: 8 },
+  /** /wall 右下角的 SITCON 字標；KV 的 LOGO SVG 到位後由 WallMark 改畫 SVG。 */
+  wallMark: { text: 'SITCON', max: 6 },
 
   // 宇宙雙胞胎（2.6）
   twinInvite: { text: '找一位行為跟你很像的陌生人', max: 13 },
@@ -47,6 +49,7 @@ export const optinCopy = defineCopy({
   groupShareCode: { text: '分享代碼', max: 4 },
   groupProgress: { text: '{count} / 10', max: 12 },
   groupNotFound: { text: '找不到這個代碼', max: 7 },
+  groupFailed: { text: '沒有成功，再試一次', max: 9 },
 
   // /me 我的上傳
   meTitle: { text: '我的上傳', max: 4 },
@@ -97,8 +100,8 @@ export const optinCopy = defineCopy({
   },
   pTrackingTitle: { text: '不追蹤你的內容', max: 7 },
   pTrackingBody: {
-    text: '只用 sitcon.org 既有的 Google Tag Manager 記錄瀏覽與分享按鈕的點擊，年度回顧的內容不會進任何分析或廣告工具。',
-    max: 70,
+    text: '只有首頁和隱私頁使用 sitcon.org 的 Google Tag Manager 記錄瀏覽次數。分享與下載次數由 SITCON 伺服器匿名累加，不記錄 IP 或任何識別資訊。年度回顧的內容不會進任何分析或廣告工具。',
+    max: 109,
   },
   pTwinTitle: { text: '宇宙雙胞胎只限 18 歲以上', max: 14 },
   pTwinBody: { text: '配對結果只顯示城市，也不提供任何聯絡方式。', max: 21 },
@@ -119,4 +122,5 @@ export const optinCopy = defineCopy({
   adminApprove: { text: '核准（A）', max: 5 },
   adminReject: { text: '拒絕（R）', max: 5 },
   adminEmpty: { text: '目前沒有待審的問題', max: 9 },
+  adminWrongToken: { text: 'token 不對，再試一次', max: 13 },
 })

@@ -2,12 +2,10 @@ import { createRoute } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
 
-function Placeholder() {
-  return <main data-route="groups" />
-}
+import { GroupsPage } from './groups-page'
 
 export const groupsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/groups',
-  component: Placeholder,
+  component: GroupsPage,
 })
