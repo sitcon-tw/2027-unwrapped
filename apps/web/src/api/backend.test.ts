@@ -5,10 +5,13 @@ import { STORAGE_KEYS } from '../data/storage'
 import {
   type BackendSources,
   confirmBackend,
+  contactEmail,
+  loadDeployConfig,
   getApi,
   initBackend,
   needsBackendConfirmation,
   normalizeBackendUrl,
+  plainEmail,
   resetBackendForTests,
   resolveBackend,
   saveBackendSetting,
@@ -260,5 +263,43 @@ describe('initBackend', () => {
     expect(needsBackendConfirmation(store.getState().backend)).toBe(true)
     expect(getApi()).toBeNull()
     expect(calls.some((c) => c.url.startsWith(EVIL))).toBe(false)
+  })
+})
+
+describe('contactEmail (config.json)', () => {
+  it('accepts a plain address and rejects anything else', () => {
+    expect(plainEmail('contact@sitcon.org')).toBe('contact@sitcon.org')
+    expect(plainEmail('  a.b+c@mail.example.tw ')).toBe('a.b+c@mail.example.tw')
+    for (const bad of [
+      'SITCON <contact@sitcon.org>',
+      'contact@sitcon',
+      'javascript:alert(1)@x.y',
+      'a b@sitcon.org',
+      'mailto:contact@sitcon.org',
+      '',
+      42,
+      null,
+    ]) {
+      expect(plainEmail(bad)).toBeNull()
+    }
+  })
+
+  it('is read from config.json, and null when unset or invalid', async () => {
+    mockFetch({ 'config.json': () => json({ contactEmail: 'contact@sitcon.org' }) })
+    expect((await loadDeployConfig())?.contactEmail).toBe('contact@sitcon.org')
+    mockFetch({ 'config.json': () => json({ contactEmail: '<b>x</b>@y.z' }) })
+    expect((await loadDeployConfig())?.contactEmail).toBeNull()
+    mockFetch({ 'config.json': () => json({}) })
+    expect((await loadDeployConfig())?.contactEmail).toBeNull()
+  })
+
+  it('contactEmail() follows the loaded config', async () => {
+    mockFetch({
+      'config.json': () => json({ apiBase: TRUSTED, contactEmail: 'hi@sitcon.org' }),
+      [`GET ${TRUSTED}/v1/meta`]: () => json(META_ON),
+    })
+    expect(contactEmail()).toBeNull()
+    await initBackend(false)
+    expect(contactEmail()).toBe('hi@sitcon.org')
   })
 })

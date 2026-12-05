@@ -2,12 +2,10 @@ import { createRoute } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
 
-function Placeholder() {
-  return <main data-route="privacy" />
-}
+import { PrivacyPage } from './privacy-page'
 
 export const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/privacy',
-  component: Placeholder,
+  component: PrivacyPage,
 })
