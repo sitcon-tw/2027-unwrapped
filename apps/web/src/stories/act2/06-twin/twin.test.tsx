@@ -1,0 +1,157 @@
+import { act2Copy } from '@unwrapped/content/copy/act2'
+import { optinCopy } from '@unwrapped/content/copy/optin'
+import type { TwinState } from '@unwrapped/model'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { fixtureViewModel } from '@/routes/story/lab/fixtures'
+
+import { mockServices, renderStory } from '../test-utils'
+import { canJoin, cityName, twinValue, twinView } from './model'
+import { UniverseTwin } from './twin'
+
+afterEach(cleanup)
+
+const vm = fixtureViewModel('full')
+
+function joinButton() {
+  return screen.getByText(optinCopy.twinJoin.text).closest('button')!
+}
+const isDisabled = (b: HTMLButtonElement) =>
+  b.disabled || b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('data-disabled')
+
+function tickAdult(container: HTMLElement) {
+  fireEvent.click(container.querySelector('[data-twin-adult]')!)
+}
+function pickCity(container: HTMLElement, code: string) {
+  fireEvent.change(container.querySelector('[data-twin-city]')!, { target: { value: code } })
+}
+
+describe('2.6 universe twin: 18+ gate', () => {
+  it('needs both the 18+ tick and a city', () => {
+    expect(canJoin(false, 'TPE')).toBe(false)
+    expect(canJoin(true, '')).toBe(false)
+    expect(canJoin(true, 'XXX')).toBe(false)
+    expect(canJoin(true, 'TXG')).toBe(true)
+  })
+
+  it('keeps "join" disabled until 18+ is ticked and a city is chosen', () => {
+    const mock = mockServices()
+    const { services } = mock
+    const { container } = renderStory(UniverseTwin, vm, { at: 0.5, interactive: true, services })
+    expect(isDisabled(joinButton())).toBe(true)
+    pickCity(container, 'TXG')
+    expect(isDisabled(joinButton())).toBe(true)
+    fireEvent.click(joinButton())
+    expect(mock.joinTwin).not.toHaveBeenCalled()
+    tickAdult(container)
+    expect(isDisabled(joinButton())).toBe(false)
+  })
+
+  it('lists the 22 cities plus overseas, and states what is uploaded and for how long', () => {
+    const { container } = renderStory(UniverseTwin, vm, { at: 0.5, interactive: true })
+    const options = container.querySelectorAll('[data-twin-city] option:not([disabled])')
+    expect(options).toHaveLength(23)
+    const text = container.textContent ?? ''
+    expect(text).toContain(optinCopy.twinFields.text)
+    expect(text).toContain(optinCopy.twinNoContact.text)
+    expect(text).toContain(optinCopy.keepUntilEvent.text)
+  })
+})
+
+describe('2.6 universe twin: API (mocked services)', () => {
+  it('uploads vector, 18+, city and the gift command from the VM, then moves on', async () => {
+    const onInteractiveDone = vi.fn()
+    const mock = mockServices()
+    const { services } = mock
+    const { container } = renderStory(UniverseTwin, vm, {
+      at: 0.5,
+      interactive: true,
+      services,
+      onInteractiveDone,
+    })
+    tickAdult(container)
+    pickCity(container, 'KHH')
+    await act(async () => {
+      fireEvent.click(joinButton())
+      await Promise.resolve()
+    })
+    const t = twinValue(vm)!
+    expect(mock.joinTwin).toHaveBeenCalledWith({
+      vector: t.vector,
+      ageConfirmed: true,
+      city: 'KHH',
+      giftCommand: 1,
+    })
+    expect(t.vector).toHaveLength(32)
+    expect(onInteractiveDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('"not now" declines for the session and moves on without uploading', () => {
+    const onInteractiveDone = vi.fn()
+    const mock = mockServices()
+    const { services } = mock
+    renderStory(UniverseTwin, vm, { at: 0.5, interactive: true, services, onInteractiveDone })
+    fireEvent.click(screen.getByText(optinCopy.decline.text))
+    expect(mock.declineTwin).toHaveBeenCalledTimes(1)
+    expect(mock.joinTwin).not.toHaveBeenCalled()
+    expect(onInteractiveDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the waiting state after joining', () => {
+    const mock = mockServices({ twin: { status: 'waiting', id: 't1' } })
+    const { services } = mock
+    const { container } = renderStory(UniverseTwin, vm, { at: 1, interactive: true, services })
+    expect(container.querySelector('[data-twin-view]')?.getAttribute('data-twin-view')).toBe(
+      'waiting',
+    )
+    expect(container.textContent).toContain(optinCopy.twinWaiting.text)
+    expect(container.querySelector('[data-twin-invite]')).toBeNull()
+  })
+
+  it('reveals the city and the gifted command when matched', () => {
+    const twin: TwinState = {
+      status: 'matched',
+      id: 't1',
+      match: { city: 'TXG', giftCommand: 1, similarity: 912 },
+    }
+    const mock = mockServices({ twin })
+    const { services } = mock
+    const { container } = renderStory(UniverseTwin, vm, { at: 1, interactive: true, services })
+    const text = container.textContent ?? ''
+    expect(text).toContain(act2Copy.twinFrom.text.replace('{city}', cityName('TXG')!))
+    expect(text).toContain(act2Copy.twinGift.text)
+    expect(container.querySelector('code')?.textContent).toBe('git')
+    expect(text).not.toContain('TXG')
+  })
+
+  it('re-checks a waiting twin once, only while active, and plays through', () => {
+    const onInteractiveDone = vi.fn()
+    const mock = mockServices({ twin: { status: 'waiting', id: 't1' } })
+    const { services } = mock
+    const { rerenderWith } = renderStory(UniverseTwin, vm, {
+      active: false,
+      interactive: true,
+      services,
+      onInteractiveDone,
+    })
+    // Pre-mounted (inactive): no network, no advancing.
+    expect(mock.refreshTwin).not.toHaveBeenCalled()
+    expect(onInteractiveDone).not.toHaveBeenCalled()
+    rerenderWith({ active: true })
+    expect(mock.refreshTwin).toHaveBeenCalledTimes(1)
+    expect(onInteractiveDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps service states to the storyboard states', () => {
+    expect(twinView({ status: 'not-joined' })).toBe('invite')
+    expect(twinView({ status: 'joining' })).toBe('invite')
+    expect(twinView({ status: 'error', problem: 'x' })).toBe('invite')
+    expect(twinView({ status: 'waiting', id: 'a' })).toBe('waiting')
+    expect(twinView({ status: 'declined' })).toBe('none')
+  })
+
+  it('is left out without a command to gift (no shell module)', () => {
+    expect(twinValue(fixtureViewModel('sparse'))).toBeNull()
+  })
+})
