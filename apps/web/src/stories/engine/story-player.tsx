@@ -186,7 +186,13 @@ export function StoryPlayer({
   initialIndex = 0,
 }: StoryPlayerProps) {
   const reducedMotion = useReducedMotion()
-  const items = useMemo(() => buildPlaylist(stories, vm), [stories, vm])
+  // Services are a snapshot from mount (see buildPlaylist): a decline or a
+  // backend change mid-play never reshuffles the list under the player.
+  const [servicesAtStart] = useState(services)
+  const items = useMemo(
+    () => buildPlaylist(stories, vm, servicesAtStart),
+    [stories, vm, servicesAtStart],
+  )
   const segments = useMemo(() => storyItems(items), [items])
 
   const [index, setIndex] = useState(() => Math.min(Math.max(initialIndex, 0), items.length - 1))
@@ -285,7 +291,7 @@ export function StoryPlayer({
       progress: (value) => {
         progressValuesRef.current.get(currentKey.current)?.set(value)
         const item = itemsRef.current[indexRef.current]
-        if (item?.kind === 'story' && item.story.duration === 'interactive') {
+        if (item?.kind === 'story' && item.duration === 'interactive') {
           const { split } = interactiveTimeline
           barFill.set(Math.max(0, (value - split) / (1 - split)))
         } else barFill.set(item?.kind === 'story' ? value : 0)
@@ -520,7 +526,7 @@ export function StoryPlayer({
   // ── Render ───────────────────────────────────────────────────────────────
   const item = items[index]
   const waiting =
-    item?.kind === 'story' && item.story.duration === 'interactive' && answeredKey !== item.key
+    item?.kind === 'story' && item.duration === 'interactive' && answeredKey !== item.key
   const breathing = waiting && breathingKey === item.key
   const announcement = useMemo(() => announcementFor(item, vm), [item, vm])
   const nextItemIndex = nextIndex(items, index)
