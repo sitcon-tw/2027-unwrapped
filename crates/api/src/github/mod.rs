@@ -1,9 +1,14 @@
-//! GitHub OAuth token exchange and revoke, plus the GitHub identity helper.
+//! GitHub OAuth token exchange and revoke, the GitHub identity helper, and the public
+//! snapshot lookup ([`lookup`]).
 //!
 //! Tokens pass through memory only: they are never stored, logged, or echoed in errors.
 //! Request types redact themselves in `Debug`, and upstream bodies never reach a log line.
 
+pub mod lookup;
+pub mod snapshot;
+
 use std::fmt;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -445,6 +450,17 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
         REVOKE_PERIOD,
         trusted,
     ))
+    // lookup: burst 10, one every 2 s. Served even without a token (it then answers 503), so
+    // the route and its contract do not depend on configuration.
+    .merge(
+        rate_limited(
+            OpenApiRouter::new().routes(routes!(lookup::get_snapshot)),
+            lookup::LOOKUP_BURST,
+            lookup::LOOKUP_PERIOD,
+            trusted,
+        )
+        .layer(axum::Extension(Arc::new(lookup::LookupRuntime::new()))),
+    )
 }
 
 #[cfg(test)]

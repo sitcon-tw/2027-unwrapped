@@ -4,7 +4,7 @@ import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/m
 import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
 
 import { CommandPlaylist } from './command-playlist'
-import { playlistAnnounce, playlistValue, typoText } from './model'
+import { playlistAnnounce, playlistValue, T17_TIMING, typoText } from './model'
 import { guessScene, revealScene } from './scene'
 
 /** The playlist and the typo; never the guess (storyboard 1.7). */
@@ -26,6 +26,8 @@ export const commandPlaylistStory: StoryDefinition = {
   id: 'command-playlist',
   act: 1,
   duration: 'interactive',
+  // Storyboard 1.7: the playlist shows for 6s after the hold.
+  interactive: T17_TIMING,
   available: (vm) => availableFor('command-playlist')(vm) && playlistValue(vm) !== null,
   scene: guessScene,
   prepare: (vm) => {

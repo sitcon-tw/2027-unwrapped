@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
-use axum::extract::{ConnectInfo, Request};
+use axum::extract::{ConnectInfo, MatchedPath, Request};
 use axum::http::Method;
 use axum::http::header::{self, HeaderName, HeaderValue};
 use axum::middleware::Next;
@@ -66,8 +66,10 @@ pub async fn sanitize_request_id(mut req: Request, next: Next) -> Response {
 // ---------------------------------------------------------------------------------------------
 // Tracing
 
-/// Span for one request. Logs method, path, the query with sensitive values masked, the request
-/// id, and whether an `authorization` header was present (its value is always masked).
+/// Span for one request. Logs method, the matched route template (`/v1/cards/{id}`, never the
+/// raw path, so logins, ids and other path parameters stay out of logs; `unmatched` when no
+/// route matched), the query with sensitive values masked, the request id, and whether an
+/// `authorization` header was present (its value is always masked).
 pub fn make_span(req: &axum::http::Request<Body>) -> Span {
     let request_id = req
         .headers()
@@ -79,10 +81,14 @@ pub fn make_span(req: &axum::http::Request<Body>) -> Span {
         .contains_key(header::AUTHORIZATION)
         .then_some(REDACTED);
     let query = req.uri().query().map(redact_query);
+    let path = req
+        .extensions()
+        .get::<MatchedPath>()
+        .map_or("unmatched", MatchedPath::as_str);
     tracing::info_span!(
         "request",
         method = %req.method(),
-        path = %req.uri().path(),
+        path = %path,
         query = query.as_deref(),
         request_id,
         authorization,
@@ -490,6 +496,89 @@ mod tests {
         assert_eq!(
             k.extract(&req("10.0.0.2", Some("10.0.0.9"))).unwrap(),
             "10.0.0.2".parse::<IpAddr>().unwrap()
+        );
+    }
+
+    /// Runs `uris` through a router with the app's trace layer and returns the log output.
+    fn span_log(uris: &[&str]) -> String {
+        use std::io::Write;
+        use std::sync::Mutex;
+
+        use tower::ServiceExt;
+        use tower_http::trace::{DefaultOnResponse, TraceLayer};
+
+        #[derive(Clone, Default)]
+        struct Capture(Arc<Mutex<Vec<u8>>>);
+        impl Write for Capture {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Capture {
+            type Writer = Self;
+            fn make_writer(&'a self) -> Self {
+                self.clone()
+            }
+        }
+
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_max_level(tracing::Level::INFO)
+            .with_ansi(false)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+        let inner = axum::Router::new()
+            .route(
+                "/github/users/{login}/snapshot",
+                axum::routing::get(|| async { "" }),
+            )
+            .route("/cards/{id}", axum::routing::delete(|| async { "" }));
+        let router = axum::Router::new().nest("/v1", inner).layer(
+            TraceLayer::new_for_http()
+                .make_span_with(make_span)
+                .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)),
+        );
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        for uri in uris {
+            let method = if uri.starts_with("/v1/cards/") {
+                Method::DELETE
+            } else {
+                Method::GET
+            };
+            let req = axum::http::Request::builder()
+                .method(method)
+                .uri(*uri)
+                .body(Body::empty())
+                .unwrap();
+            rt.block_on(router.clone().oneshot(req)).unwrap();
+        }
+        String::from_utf8(capture.0.lock().unwrap().clone()).unwrap()
+    }
+
+    #[test]
+    fn spans_log_the_route_template_not_the_path() {
+        let log = span_log(&[
+            "/v1/github/users/CANARYLOGIN/snapshot?year=2026",
+            "/v1/cards/CANARYCARDID",
+            "/v1/nowhere/CANARYUNMATCHED",
+        ]);
+        assert!(
+            log.contains("path=/v1/github/users/{login}/snapshot"),
+            "{log}"
+        );
+        assert!(log.contains("year=2026"), "{log}");
+        assert!(log.contains("path=/v1/cards/{id}"), "{log}");
+        assert!(log.contains("path=unmatched"), "{log}");
+        assert!(
+            !log.contains("CANARY"),
+            "a path parameter reached the log:\n{log}"
         );
     }
 

@@ -48,7 +48,7 @@ servers:
     description: Production (placeholder host). The web picks the base URL at runtime; local dev uses http://localhost:8080.
 tags:
   - name: core
-    description: Health, metadata and the GitHub OAuth token exchange (A3).
+    description: Health, metadata, the GitHub OAuth token exchange (A3) and the public GitHub lookup (U2b).
   - name: cards
     description: Opt-in README card and link preview (B6a).
   - name: twins
@@ -149,6 +149,66 @@ paths:
         '404': { $ref: '#/components/responses/FeatureOff' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '502': { $ref: '#/components/responses/Upstream' }
+
+  /v1/github/users/{login}/snapshot:
+    get:
+      tags: [core]
+      operationId: getGithubSnapshot
+      summary: A user's public GitHub year, looked up with the server's token.
+      description: |
+        Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase),
+        with `emails` always empty. The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`,
+        a token with no scopes, so only public data is read. `features.githubLookup` in
+        `/v1/meta` says whether a token is configured.
+
+        Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+        for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+        never logged or stored, and nothing is written to the database.
+
+        Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+        `upstream` (502), `unavailable` (503). 503 covers both "no token configured" and
+        "GitHub's remaining budget is below the floor (200 points)"; both carry `Retry-After`.
+        The whole GitHub lookup times out after 8 s (502).
+      x-rate-limit: { burst: 10, per_second: 0.5 }
+      parameters:
+        - name: login
+          in: path
+          required: true
+          description: GitHub login, case-insensitive.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 39
+            pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+        - name: year
+          in: query
+          required: false
+          description: Year of the calendar, 2008 to the current year (400 otherwise).
+          schema: { type: integer, minimum: 2008, default: 2026 }
+      responses:
+        '200':
+          description: The snapshot.
+          headers:
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+            cache-control: { $ref: '#/components/headers/CachePrivate' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GitHubSnapshot' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404':
+          description: GitHub has no such user.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502': { $ref: '#/components/responses/Upstream' }
+        '503':
+          description: Lookup unavailable, no server token, or GitHub's budget is nearly spent.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /v1/cards:
     post:
@@ -737,6 +797,8 @@ components:
       schema: { type: string, const: 'public, max-age=300' }
     CacheLong:
       schema: { type: string, const: 'public, max-age=86400' }
+    CachePrivate:
+      schema: { type: string, const: 'private, max-age=300' }
 
   responses:
     BadRequest:
@@ -897,14 +959,20 @@ components:
       type: object
       description: >-
         Feature flags of this backend. After `purge_after`, twins, groups and questions are
-        reported as false (their writes answer 410); cards and github stay as configured.
-      required: [cards, twins, groups, questions, github]
+        reported as false (their writes answer 410); cards, github and githubLookup stay as
+        configured.
+      required: [cards, twins, groups, questions, github, githubLookup]
       properties:
         cards: { type: boolean, description: 'README card, link preview, /s/{id}.' }
         twins: { type: boolean, description: 'Universe twin.' }
         groups: { type: boolean, description: 'Community cards.' }
         questions: { type: boolean, description: 'Question wall.' }
         github: { type: boolean, description: 'OAuth token exchange and revoke.' }
+        githubLookup:
+          type: boolean
+          description: >-
+            Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can
+            still answer 503 while GitHub's budget is low.
     Meta:
       type: object
       required: [version, features, github_client_id, purge_after]
@@ -943,6 +1011,74 @@ components:
       additionalProperties: false
       properties:
         token: { type: string, maxLength: 256 }
+    GitHubSnapshot:
+      type: object
+      description: A user's public GitHub year; `GitHubSnapshot` in packages/model/src/types.ts.
+      required:
+        - login
+        - name
+        - avatarUrl
+        - emails
+        - year
+        - calendar
+        - totalContributions
+        - contributionYears
+        - contributionsByYear
+        - firstRepoYear
+        - pullRequests
+        - reviews
+        - externalPullRequests
+        - mergedExternalPullRequests
+        - publicRepos
+        - fetchedAt
+      properties:
+        login: { type: string, description: Canonical login as GitHub spells it. }
+        name: { type: [string, 'null'], description: Display name; null when unset. }
+        avatarUrl: { type: string }
+        emails:
+          type: array
+          maxItems: 0
+          description: Always empty; the lookup sees public data only.
+          items: { type: string }
+        year: { type: integer }
+        calendar:
+          type: object
+          description: 'Contribution calendar of `year`: one count per day starting at `firstDay`.'
+          required: [firstDay, counts]
+          properties:
+            firstDay: { type: string, format: date }
+            counts:
+              type: array
+              items: { type: integer, minimum: 0 }
+        totalContributions: { type: integer, minimum: 0, description: Sum of `calendar.counts`. }
+        contributionYears:
+          type: array
+          description: Descending.
+          items: { type: integer }
+        contributionsByYear:
+          type: array
+          description: Ascending by year.
+          items:
+            type: object
+            required: [year, total]
+            properties:
+              year: { type: integer }
+              total: { type: integer, minimum: 0 }
+        firstRepoYear:
+          type: [integer, 'null']
+          description: Year of the user's oldest owned repo; null if none is visible.
+        pullRequests: { type: integer, minimum: 0 }
+        reviews: { type: integer, minimum: 0 }
+        externalPullRequests: { type: integer, minimum: 0 }
+        mergedExternalPullRequests: { type: integer, minimum: 0 }
+        publicRepos:
+          type: array
+          items:
+            type: object
+            required: [nameWithOwner]
+            properties:
+              nameWithOwner: { type: string }
+        fetchedAt: { type: string, format: date-time, description: When GitHub was queried; a cached answer keeps its time. }
 
     CardKind:
       type: string

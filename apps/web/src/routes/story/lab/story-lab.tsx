@@ -302,7 +302,9 @@ export function StoryLab() {
       lines: (selector) => Array.from(document.querySelectorAll(selector), (el) => lineLengths(el)),
       async sharePng(id, size) {
         const story = registry.find((s) => s.id === id)
-        if (!story?.shareFrame) throw new Error(`no share frame for ${id}`)
+        if (!story?.shareFrame || story.shareable?.(vm) === false) {
+          throw new Error(`no share frame for ${id}`)
+        }
         const canvas = await renderCard(labStoryTemplate, story.shareFrame(vm), size)
         const blob = await new Promise<Blob>((resolve, reject) =>
           canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), 'image/png'),

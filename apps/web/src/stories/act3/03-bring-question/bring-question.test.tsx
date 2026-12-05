@@ -9,7 +9,7 @@ import { DEFAULT_CTA_URLS, getApi, loadDeployConfig } from '@/api/backend'
 import { pregenerate } from '@/cards/compositor'
 import { initialState, store, updateSlice } from '@/data/store'
 import { FIXTURES, fixtureViewModel } from '@/routes/story/lab/fixtures'
-import { interactiveTimeline } from '@/stories/engine/timeline'
+import { interactiveLengths } from '@/stories/engine/timeline'
 
 import { frames, mountAct3, services, settle, setupFrames } from '../common/player.test-helper'
 import { verdictStory } from '../02-verdict'
@@ -23,6 +23,12 @@ vi.mock('@/api/backend', async (importOriginal) => ({
 vi.mock('@/analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/analytics')>()),
   trackCta: vi.fn(() => true),
+}))
+/** The app's toast manager (AppProviders mounts it above every route). */
+const addToast = vi.fn()
+vi.mock('@/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/ui')>()),
+  useToast: () => ({ add: addToast }),
 }))
 vi.mock('@/cards/compositor', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/cards/compositor')>()),
@@ -51,6 +57,7 @@ beforeEach(() => {
   vi.mocked(getApi).mockReturnValue(null)
   vi.mocked(trackCta).mockClear()
   vi.mocked(pregenerate).mockClear()
+  addToast.mockClear()
 })
 afterEach(() => {
   cleanup()
@@ -64,10 +71,12 @@ const at = (iso: string): ViewModel =>
   })
 const full = at('2026-12-20T12:00:00+08:00')
 
+const lengths = interactiveLengths({ kind: 'interactive', ...bringQuestionStory.interactive })
+
 async function mountQuestion(vm: ViewModel = full, wall = true) {
   const p = await mountAct3([bringQuestionStory], vm, services({ questions: wall }))
   expect(p.item()).toBe('bring-your-question')
-  frames(interactiveTimeline.introMs)
+  frames(lengths.introMs)
   await settle()
   return p
 }
@@ -102,8 +111,7 @@ describe('3.3 bring your question', () => {
     fireEvent.click(takeCards())
     await settle()
     expect(POST).not.toHaveBeenCalled()
-    frames(interactiveTimeline.revealMs + 200)
-    await settle()
+    // No reveal: straight on to the next story.
     expect(p.onEnd).toHaveBeenCalledOnce()
     expect(store.getState().uploads.items).toHaveLength(0)
   })
@@ -114,10 +122,18 @@ describe('3.3 bring your question', () => {
   })
 
   it('ticked: posts the question once, keeps the delete link in memory, shows the toast', async () => {
-    const POST = fakeApi({
-      status: 201,
-      body: { id: UPLOAD_ID, delete_token: DELETE_TOKEN, status: 'pending' },
-    })
+    let reply!: () => void
+    const POST = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          reply = () =>
+            resolve({
+              data: { id: UPLOAD_ID, delete_token: DELETE_TOKEN, status: 'pending' },
+              response: new Response(null, { status: 201 }),
+            })
+        }),
+    )
+    vi.mocked(getApi).mockReturnValue({ POST } as unknown as ReturnType<typeof getApi>)
     const p = await mountQuestion()
     fireEvent.change(input(), { target: { value: '  為什麼‮要寫測試？ ' } })
     fireEvent.click(screen.getByRole('checkbox'))
@@ -130,17 +146,22 @@ describe('3.3 bring your question', () => {
     expect(POST).toHaveBeenCalledWith('/v1/questions', {
       body: { text: '為什麼 要寫測試？', source: 'story' },
     })
-    expect(screen.getByRole('status').textContent).toBe(optinCopy.wallSent.text)
+    // On its way: the button says it is working and the story waits for the answer.
+    expect(takeCards().getAttribute('aria-busy')).toBe('true')
+    expect(takeCards()).toHaveProperty('disabled', true)
+    fireEvent.click(takeCards())
+    expect(POST).toHaveBeenCalledOnce()
+    expect(p.onEnd).not.toHaveBeenCalled()
+    reply()
+    await settle()
+    // Sent: the app's toast confirms it (it outlives this page) and the story moves on at once.
+    expect(addToast).toHaveBeenCalledExactlyOnceWith({ title: optinCopy.wallSent.text })
+    expect(p.onEnd).toHaveBeenCalledOnce()
     const [record] = store.getState().uploads.items
     expect(record?.kind).toBe('question')
     expect(record?.deleteLink).toContain(`#del=${UPLOAD_ID}.${DELETE_TOKEN}`)
     expect(JSON.stringify({ ...localStorage })).not.toContain(DELETE_TOKEN)
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(DELETE_TOKEN)
-    fireEvent.click(takeCards())
-    expect(POST).toHaveBeenCalledOnce()
-    frames(interactiveTimeline.revealMs + 200)
-    await settle()
-    expect(p.onEnd).toHaveBeenCalledOnce()
   })
 
   it('429: shows the server detail and stays so the user can retry or untick', async () => {
@@ -151,7 +172,8 @@ describe('3.3 bring your question', () => {
     fireEvent.click(takeCards())
     await settle()
     expect(screen.getByRole('alert').textContent).toBe(detail)
-    frames(interactiveTimeline.revealMs + 200)
+    expect(addToast).not.toHaveBeenCalled()
+    frames(lengths.revealMs + 200)
     await settle()
     expect(p.onEnd).not.toHaveBeenCalled()
     expect(store.getState().uploads.items).toHaveLength(0)
@@ -164,10 +186,8 @@ describe('3.3 bring your question', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(takeCards())
     await settle()
-    expect(screen.getByRole('status').textContent).toBe(detail)
-    expect(screen.getByRole('status').querySelector('b')).toBeNull()
-    frames(interactiveTimeline.revealMs + 200)
-    await settle()
+    // The detail goes to the toast as a plain string title (React renders it as text).
+    expect(addToast).toHaveBeenCalledExactlyOnceWith({ title: detail })
     expect(p.onEnd).toHaveBeenCalledOnce()
   })
 
@@ -176,7 +196,6 @@ describe('3.3 bring your question', () => {
     const p = await mountQuestion()
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: act3Copy.questionSkip.text }))
-    frames(interactiveTimeline.revealMs + 200)
     await settle()
     expect(POST).not.toHaveBeenCalled()
     expect(p.onEnd).toHaveBeenCalledOnce()
@@ -233,10 +252,11 @@ describe('3.3 bring your question', () => {
     expect(p.item()).toBe('agent-verdict')
     expect(document.querySelector('[data-preload="bring-your-question"]')).not.toBeNull()
     expect(pregenerate).not.toHaveBeenCalled()
-    frames(interactiveTimeline.introMs)
+    const verdict = interactiveLengths({ kind: 'interactive', ...verdictStory.interactive })
+    frames(verdict.introMs)
     await settle()
     fireEvent.click(screen.getAllByRole('radio')[0]!)
-    frames(interactiveTimeline.revealMs + 200)
+    frames(verdict.revealMs + 200)
     await settle()
     expect(p.item()).toBe('bring-your-question')
     expect(pregenerate).toHaveBeenCalledOnce()
