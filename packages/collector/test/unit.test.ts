@@ -23,6 +23,7 @@ import { commitWordMatcher } from '../src/git/words'
 import { painter } from '../src/output/ansi'
 import { galaxyGrid, renderGalaxy } from '../src/output/galaxy'
 import { commandName, parseBash, parseFish, parseZsh } from '../src/shell/parse'
+import { TYPO_VOCABULARY as CODEC_TYPO_VOCABULARY } from '../../codec/src/validate'
 import { intendedCommand, TYPO_VOCABULARY } from '../src/shell/typo'
 import { isoOffset, localTime, weekIndex } from '../src/time'
 
@@ -167,6 +168,8 @@ describe('shell', () => {
       expect(commandId(typo)).toBeUndefined()
       expect(typeof id).toBe('number')
     }
+    // The codec validator accepts exactly the typos the collector can emit.
+    expect([...TYPO_VOCABULARY]).toEqual([...CODEC_TYPO_VOCABULARY])
     // Custom names are never typos, even when close to a command by substitution.
     expect(intendedCommand('acme-deploy', new Set())).toBeUndefined()
     expect(intendedCommand('gut', new Set())).toBeUndefined()
