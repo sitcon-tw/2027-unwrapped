@@ -128,3 +128,15 @@
   - 修正：使用者寫的問題（上限 80 字）在自己的卡上絕不截斷，改成自動縮字、可以多行；評語與名人名稱比照辦理。pill 要有保證的對比底色（≥4.5:1）。
   - UTM 統一：`utm_source=unwrapped`；medium 分成 `card`（圖片或 QR）、`link`（/s 連結預覽）、`readme`；`utm_content=card-<kind>`。伺服器的轉址也已改成這組。
   - 片尾到卡片頁的 morph 由 C4 接上（`cardsNavigation()` 與 view transition，不支援時改用 crossfade）。
+- **進入流程（C1）合併**：首頁、`/start`（F2–F5 放在同一個 AnimatePresence）、`/auth/github`、`/settings` 都已完成；全 app 共用的 UniverseHost 也已 mount。
+  - 修正：首頁的「開始」改用 Orbit Blue，Signal Pink 只留給問題與 SITCON 的行動呼籲。
+  - 使用者複製的 prompt 必須和 B5 的 PROMPT.md 逐字一致，並用測試防止兩者脫節。
+  - 資料頁絕不顯示原始代碼，一律用 codes.json 的中文 label。
+  - C2a 改用 `useUniverse()`，讓 F5 到 P0 的交棒不會出現硬切。
+- **第一幕 6–10（C2b）合併**：名人卡堆疊、旅程、指令歌單、地點、時光機都符合 storyboard。
+  - 修正：
+    - 大標題要平衡斷行，不能讓單一個字獨佔一行（黑客松會場地／板）。
+    - 宇宙場景的天體上限提高到 10，讓 1.7 能放 10 顆指令星、1.3 能放 8 顆行星。
+    - 名人免責聲明補上「非背書」。
+  - 分享框可以加插畫（地點、徽章、起司、Leak 印章），用 E1 的 halftone 繪製。
+- **測試穩定性**：`lab-build.test.ts` 會跑真的 Vite build，在整個 repo 並行測試時可能逾時，所以 timeout 拉長到 5 分鐘。另外我自己的合併指令曾經沒有以測試結果把關；事後確認失敗是負載造成的 flake，不是 C2b 的問題。之後一律先確認測試結果，再合併。

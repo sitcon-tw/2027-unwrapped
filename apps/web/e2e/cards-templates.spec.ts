@@ -291,3 +291,104 @@ test.describe('cards page', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 })
+
+// ---------------------------------------------------------------------------
+// User text up to its contract is never cut; outline pills keep >= 4.5:1.
+
+const seg = new Intl.Segmenter('zh-Hant-TW', { granularity: 'grapheme' })
+const take = (text: string, n: number): string =>
+  Array.from(seg.segment(text.repeat(4)), (s) => s.segment)
+    .slice(0, n)
+    .join('')
+const CJK_80 = take(
+  '如果 agent 什麼都會寫，我們還需要學什麼？我想知道人跟工具之間的界線在哪裡，',
+  80,
+).replace(/[a-z ]/g, '問')
+const MIXED_80 = take(
+  'Why does my TypeScript build pass locally but fail on CI with ESM imports and 中文路徑? ',
+  80,
+)
+const CJK_40 = take('你很少問為什麼，但你說不對的時候，通常是對的。你也常在半夜重寫整個專案。', 40)
+const MIXED_40 = take('You ship at 3 a.m. and call it a small refactor, 然後再重寫一次。', 40)
+
+test.describe('fit and contrast', () => {
+  test.setTimeout(300_000)
+
+  test('80-grapheme questions, 40-grapheme verdicts and long names fit without truncation', async ({
+    page,
+  }, info) => {
+    await open(page)
+    const project = slug(info.project.name)
+    expect([...seg.segment(CJK_80)].length).toBe(80)
+    expect([...seg.segment(MIXED_80)].length).toBe(80)
+    const cases: { role: string; id: string; name: string; patch: Patch }[] = [
+      { role: 'no-agent', id: 'C', name: 'question-cjk-80', patch: { text: CJK_80 } },
+      { role: 'no-agent', id: 'C', name: 'question-mixed-80', patch: { text: MIXED_80 } },
+      { role: 'quiz-only', id: 'C', name: 'quiz-cjk-80', patch: { text: CJK_80 } },
+      { role: 'quiz-only', id: 'C', name: 'quiz-mixed-80', patch: { text: MIXED_80 } },
+      { role: 'full', id: 'C', name: 'verdict-cjk-40', patch: { text: CJK_40 } },
+      { role: 'full', id: 'C', name: 'verdict-mixed-40', patch: { text: MIXED_40 } },
+      {
+        role: 'full',
+        id: 'A',
+        name: 'name-cjk-16',
+        patch: { name: take('沃爾夫岡·阿瑪迪斯·莫札特', 16) },
+      },
+      {
+        role: 'full',
+        id: 'A',
+        name: 'name-latin-24',
+        patch: { name: 'Wolfgang Amadeus Mozart X' },
+      },
+    ]
+    const report: unknown[] = []
+    for (const c of cases)
+      for (const size of SIZES) {
+        const r = await page.evaluate(
+          ([ro, i, s, p]) => window.__cardTemplates!.inspect(ro as never, i, s, p),
+          [c.role, c.id, size, c.patch] as const,
+        )
+        report.push({ ...c, size, fits: r.fits })
+        expect(r.fits.length, `${c.name} ${size}`).toBeGreaterThan(0)
+        for (const f of r.fits) expect(f.truncated, `${c.name} ${size}: ${f.text}`).toBe(false)
+        const url = await page.evaluate(
+          ([ro, i, s, p]) => window.__cardTemplates!.renderPng(ro as never, i, s, { patch: p }),
+          [c.role, c.id, size, c.patch] as const,
+        )
+        expectSize(save(`fit-${project}`, `${c.id}-${c.name}-${size}.png`, url), size)
+      }
+    writeFileSync(join(EVIDENCE, `fit-${project}`, 'report.json'), JSON.stringify(report, null, 2))
+  })
+
+  test('every outline pill keeps >= 4.5:1 against the rendered pixels', async ({ page }, info) => {
+    await open(page)
+    const rows: { card: string; size: string; text: string; ratio: number }[] = []
+    const targets: [string, string][] = []
+    for (const role of ROLES) {
+      const ids = await page.evaluate((r) => window.__cardTemplates!.cards(r), role)
+      for (const id of ids) targets.push([role, id])
+    }
+    targets.push(['extra', 'group'], ['extra', 'story'])
+    for (const [role, id] of targets)
+      for (const size of SIZES) {
+        const r = await page.evaluate(
+          ([ro, i, s]) => window.__cardTemplates!.inspect(ro as never, i, s),
+          [role, id, size] as const,
+        )
+        for (const p of r.pills)
+          rows.push({ card: `${role}/${id}`, size, text: p.text, ratio: p.ratio })
+      }
+    mkdirSync(EVIDENCE, { recursive: true })
+    writeFileSync(
+      join(EVIDENCE, `pill-contrast-${slug(info.project.name)}.json`),
+      JSON.stringify(
+        rows.map((r) => ({ ...r, ratio: Math.round(r.ratio * 100) / 100 })),
+        null,
+        2,
+      ),
+    )
+    expect(rows.length).toBeGreaterThan(20)
+    for (const r of rows)
+      expect(r.ratio, `${r.card} ${r.size} ${r.text}`).toBeGreaterThanOrEqual(4.5)
+  })
+})

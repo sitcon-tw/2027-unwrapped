@@ -92,7 +92,7 @@ export const act1Copy = defineCopy({
   // 1.10 最像你的名人（理由句也用在 A 卡）
   celebLabel: { text: '最像你的名人', max: 6 },
   celebSimilarity: { text: '風格相似度', max: 5 },
-  celebDisclaimer: { text: '只比工作風格，不代表本人觀點', max: 14 },
+  celebDisclaimer: { text: '只比工作風格，非本人觀點或背書', max: 15 },
   reasonNightHigh: { text: '你們都在深夜趕工', max: 8 },
   reasonNightLow: { text: '你們都在白天把事做完', max: 10 },
   reasonBurstHigh: { text: '衝刺一波接一波', max: 7 },

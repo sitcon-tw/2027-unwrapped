@@ -37,12 +37,14 @@ async function buildJs(lab: boolean): Promise<string> {
 
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
 
+// Each case runs a real Vite build. Under a parallel full-repo test run on a busy machine a
+// build can take minutes, so each case gets a generous timeout (cases in a file run in order).
 describe('lab build gate', () => {
   it('drops /lab/stories from a plain build', async () => {
     expect(await buildJs(false)).not.toContain(MARKER)
-  }, 60_000)
+  }, 300_000)
 
   it('keeps it with VITE_LAB=1', async () => {
     expect(await buildJs(true)).toContain(MARKER)
-  }, 60_000)
+  }, 300_000)
 })
