@@ -61,9 +61,13 @@ export function typeRows(l: MostlyHarmlessVM): { label: string; count: number }[
     .map((t) => ({ label: leakTypeLabel(t.code), count: t.count }))
 }
 
-/** The line for people who pasted an official example key (C3 brief). */
+/**
+ * "Safe, but we saw your effort": only when every key found was an official
+ * example key (V1-4). The stamp is then always Harmless, so the line can never
+ * sit next to a rotate-now stamp. Real findings plus an example key get no line.
+ */
 export function exampleLine(l: MostlyHarmlessVM): string | null {
-  return l.exampleKeySeen || l.onlyExampleKeys ? act2Copy.leakExampleOnly.text : null
+  return l.onlyExampleKeys ? act2Copy.leakExampleOnly.text : null
 }
 
 /** Receipt timings: sources after the total settles, then detail lines one by one. */

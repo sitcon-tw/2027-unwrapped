@@ -14,14 +14,32 @@ import { Button } from '@/ui'
 
 import type { GroupAggregate } from './groups-api'
 
-/** The template's data from the aggregate: types most members first, at most 16. */
+/** The API's persona bucket for types held by fewer than 3 members together (D3-10). */
+export const OTHER_PERSONA = 'other'
+/** codes.json `question` id 0 (OTHER): also holds types shared by fewer than 3 members. */
+export const OTHER_QUESTION = 0
+
+/**
+ * The template's data from the k-anonymous aggregate (D3-10): types most members first, at most
+ * 16, with the merged `other` bucket always last and labelled with codes.json's OTHER label
+ * ("其他") instead of the raw key. Every named bucket has at least 3 members and every type in
+ * `other` fewer, so a named type is the true leader; code 0 is the top question only when no
+ * named type is left.
+ */
 export function groupCardData(g: GroupAggregate): CardGroupData {
-  const personas = [...g.personas].sort((a, b) => b.count - a.count).slice(0, 16)
-  const top = [...g.question_types].sort((a, b) => b.count - a.count)[0]
+  const named = g.personas
+    .filter((p) => p.persona !== OTHER_PERSONA)
+    .sort((a, b) => b.count - a.count)
+  const merged = g.personas.filter((p) => p.persona === OTHER_PERSONA)
+  const personas = [...named.slice(0, merged.length ? 15 : 16), ...merged.slice(0, 1)]
+  const byCount = [...g.question_types].sort((a, b) => b.count - a.count)
+  const top = byCount.find((q) => q.code !== OTHER_QUESTION) ?? byCount[0]
   return {
     name: g.name,
     members: g.members,
-    types: personas.map((p) => p.persona),
+    types: personas.map((p) =>
+      p.persona === OTHER_PERSONA ? questionLabel(OTHER_QUESTION) : p.persona,
+    ),
     typeCounts: personas.map((p) => p.count),
     commits: g.commits,
     topQuestion: top ? questionLabel(top.code) : null,

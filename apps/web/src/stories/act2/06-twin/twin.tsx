@@ -5,12 +5,12 @@ import { m, useTransform } from 'motion/react'
 import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 
 import { Reveal, useLocalProgress } from '@/motion'
-import { Headline, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { Headline, StoryStage, useTextDim } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { duration } from '@/styles/motion'
 import { Button, Checkbox } from '@/ui'
 
-import { DrawnPath, Fade } from '../common'
+import { ACT2_DIM, DrawnPath, Fade } from '../common'
 import {
   canJoin,
   CITIES,
@@ -145,8 +145,9 @@ function Invite({
         }
         z4={
           <Reveal at={T26.buttons} className="flex items-center gap-3" data-no-tap>
+            {/* Joining the twin match is not a SITCON call to action: accent (V1-10). */}
             <Button
-              variant="primary"
+              variant="accent"
               disabled={!ready}
               onClick={() => onJoin(city)}
               tabIndex={off}
@@ -231,7 +232,11 @@ function Matched({
             >
               <span className="text-xl font-bold">{act2Copy.twinGift.text}</span>
               {cmd ? (
-                <code className="rounded-full border border-lavender px-4 py-1 text-2xl font-black text-lavender">
+                // Noto Sans like everything else (PLAN), not the UA's monospace for <code>.
+                <code
+                  className="rounded-full border border-lavender px-4 py-1 font-sans text-2xl font-black text-lavender"
+                  data-twin-gift
+                >
                   {cmd}
                 </code>
               ) : null}
@@ -258,7 +263,7 @@ export function UniverseTwin(props: StoryProps) {
   useEffect(() => {
     finish.current = () => props.onInteractiveDone()
   })
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z3, ACT2_DIM.z4])
 
   const complete = () => {
     if (done.current) return

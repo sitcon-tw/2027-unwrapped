@@ -101,8 +101,8 @@ const COLLAB_TEXT: Record<string, keyof typeof act2Copy> = {
 }
 
 export const languageLabel = (id: number) => LANGUAGES.get(id) ?? other()
-export const commandLabel = (ref: number | string) =>
-  typeof ref === 'string' ? ref : (COMMANDS.get(ref) ?? String(ref))
+/** Command names are dictionary ids only (D3-3); the validator rejects text names. */
+export const commandLabel = (id: number) => COMMANDS.get(id) ?? String(id)
 export const modelLabel = (id: number) => MODELS.get(id) ?? other()
 export const toolLabel = (id: number) => TOOLS.get(id) ?? other()
 export const angerLabel = (id: number) => ANGER_TEXT.get(id) ?? codeLabel('anger', id)

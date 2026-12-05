@@ -372,9 +372,10 @@ export function universeTwin(
   persona: Section<AgentPersonaVM>,
 ): Section<UniverseTwinVM> {
   if (!p[2]) return missing('module-off')
-  const gift = p[3]?.[ShellKey.top].find(([ref]) => typeof ref === 'number')
+  // Command refs are dictionary ids only (D3-3): the top command is the gift.
+  const gift = p[3]?.[ShellKey.top][0]
   return ok({
     vector: twinVector(p, persona.ok ? persona.value.axes : null),
-    giftCommand: gift ? (gift[0] as number) : null,
+    giftCommand: gift ? gift[0] : null,
   })
 }

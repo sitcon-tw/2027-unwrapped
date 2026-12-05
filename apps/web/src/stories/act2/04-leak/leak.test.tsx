@@ -46,9 +46,15 @@ describe('2.4 Mostly Harmless?', () => {
     expect(link.textContent).toBe(act2Copy.leakRotateLink.text)
   })
 
-  it('shows the example-key line to people who pasted an official example', () => {
-    expect(exampleLine(full())).toBe(act2Copy.leakExampleOnly.text)
+  it('never says "safe" next to real findings, even when an example key was also seen (V1-4)', () => {
+    const mixed = { ...full(), exampleKeySeen: true, onlyExampleKeys: false }
+    expect(stampLevel(mixed)).not.toBe('MOSTLY_HARMLESS')
+    expect(exampleLine(mixed)).toBeNull()
     expect(exampleLine({ ...full(), exampleKeySeen: false })).toBeNull()
+    const { container } = renderStory(MostlyHarmless, withLeak(mixed))
+    expect(container.textContent).not.toContain(act2Copy.leakExampleOnly.text)
+    const frame = mostlyHarmlessStory.shareFrame!(withLeak(mixed))
+    expect(JSON.stringify(frame.data)).not.toContain(act2Copy.leakExampleOnly.text)
   })
 
   it('zero findings: "none at all", Harmless stamp, no sources or details', () => {
@@ -70,8 +76,11 @@ describe('2.4 Mostly Harmless?', () => {
     const only = { ...full(), total: 0, onlyExampleKeys: true, exampleKeySeen: true }
     expect(stampLevel(only)).toBe('MOSTLY_HARMLESS')
     expect(typeRows(only)).toEqual([])
+    expect(exampleLine(only)).toBe(act2Copy.leakExampleOnly.text)
     const { container } = renderStory(MostlyHarmless, withLeak(only))
     expect(container.textContent).toContain(act2Copy.leakExampleOnly.text)
+    const frame = mostlyHarmlessStory.shareFrame!(withLeak(only))
+    expect(JSON.stringify(frame.data)).toContain(act2Copy.leakExampleOnly.text)
   })
 
   it('shares total, details and stamp but never the two source lines', () => {
