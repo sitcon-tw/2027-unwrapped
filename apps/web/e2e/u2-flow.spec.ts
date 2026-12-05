@@ -274,6 +274,14 @@ test.describe('evidence', () => {
       await shot('2-prompt-copied')
       await optionsToggle(page).click()
       await shot('2-prompt-options-expanded')
+      // Just above the bar's fade, a tap reaches the content, not a transparent part of the bar.
+      const caught = await page.evaluate(() => {
+        const bar = document.querySelector('[data-action-bar]')!
+        const r = bar.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top - 4)
+        return r.top > 8 && !!hit && hit.contains(bar)
+      })
+      expect(caught).toBe(false)
       await page.locator('[data-module="shell"]').click()
       await page.getByRole('textbox', { name: c.emailLabel.text }).first().fill('me@school.example')
       await page.getByRole('button', { name: c.promptShow.text }).click()

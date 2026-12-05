@@ -125,8 +125,12 @@ export function StepBar({
   children: ReactNode
 }) {
   return (
-    <Enter at={at} className="sticky bottom-0 z-10">
-      <ActionBar aside={aside}>{children}</ActionBar>
+    // The bar's top margin moves to the wrapper: inside it, it would be a transparent strip above
+    // the fade that catches taps meant for the content showing through.
+    <Enter at={at} className="sticky bottom-0 z-10 mt-6">
+      <ActionBar aside={aside} className="mt-0">
+        {children}
+      </ActionBar>
     </Enter>
   )
 }
