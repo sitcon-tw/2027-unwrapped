@@ -1,9 +1,12 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast'
-import type { ReactNode } from 'react'
+import { lazy, type ReactNode, Suspense } from 'react'
 
 import { timing } from '@/styles/motion'
 
-import { cn } from './cn'
+/** The toast list's chunk; call it ahead of time to have the first toast appear at once. */
+export const preloadToastViewport = () => import('./toast-viewport')
+
+const ToastViewport = lazy(() => preloadToastViewport().then((m) => ({ default: m.ToastViewport })))
 
 /**
  * Toasts ("copied" and friends). Mount <ToastProvider> once (AppProviders
@@ -13,44 +16,21 @@ function ToastProvider({ children, ...props }: ToastPrimitive.Provider.Props) {
   return (
     <ToastPrimitive.Provider timeout={timing.toast} limit={3} {...props}>
       {children}
-      <ToastViewport />
+      <ToastViewportGate />
     </ToastPrimitive.Provider>
   )
 }
 
 const useToast = ToastPrimitive.useToastManager
 
-function ToastViewport() {
+/** Loads the toast list only once there is a toast to show. */
+function ToastViewportGate() {
   const { toasts } = ToastPrimitive.useToastManager()
+  if (toasts.length === 0) return null
   return (
-    <ToastPrimitive.Portal>
-      <ToastPrimitive.Viewport
-        data-slot="toast-viewport"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-60 flex flex-col items-center px-safe-4 pb-safe-6"
-      >
-        {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} />
-        ))}
-      </ToastPrimitive.Viewport>
-    </ToastPrimitive.Portal>
-  )
-}
-
-function ToastItem({ toast }: { toast: ToastPrimitive.Root.ToastObject }) {
-  return (
-    <ToastPrimitive.Root
-      toast={toast}
-      data-slot="toast"
-      className={cn(
-        'pointer-events-auto absolute bottom-0 flex min-h-11 motion-toast items-center gap-3 rounded-full',
-        'border border-cream-line bg-cream px-5 py-2 text-navy select-none',
-      )}
-    >
-      <ToastPrimitive.Content className="flex items-center gap-2">
-        <ToastPrimitive.Title className="text-sm font-bold" />
-        <ToastPrimitive.Description className="text-sm text-navy" />
-      </ToastPrimitive.Content>
-    </ToastPrimitive.Root>
+    <Suspense fallback={null}>
+      <ToastViewport />
+    </Suspense>
   )
 }
 

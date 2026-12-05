@@ -1,6 +1,7 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
+import { preloadToastViewport } from '@/ui/toast'
 
 const loadView = () => import('./view')
 
@@ -36,7 +37,10 @@ export const startRoute = createRoute({
 })
 
 if (typeof window !== 'undefined') {
-  const preload = () => void loadView().catch(() => undefined)
+  const preload = () => {
+    void loadView().catch(() => undefined)
+    void preloadToastViewport().catch(() => undefined)
+  }
   window.addEventListener(
     'load',
     () => {
