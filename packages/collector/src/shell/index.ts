@@ -192,7 +192,7 @@ export const shellModule: ModuleAdapter<ShellModule> = {
       if (id === undefined) other += n
       else if (top.length < 20) top.push([id, n])
     }
-    top.sort((a, b) => b[1] - a[1] || (a[0] as number) - (b[0] as number))
+    top.sort((a, b) => b[1] - a[1] || a[0] - b[0])
 
     // Typos come from the dictionary-generated vocabulary only (typo.ts).
     const typoMap = new Map<string, [number, number]>()

@@ -176,4 +176,8 @@ export const flowCopy = defineCopy({
   play: { text: '繼續播放', max: 4 },
   close: { text: '關閉', max: 2 },
   playerLabel: { text: '年度回顧', max: 4 },
+  // 分享鈕（storyboard §0.2，Z4 右下，圖示）與 iOS 不支援分享時的長按存圖
+  playerShare: { text: '分享這頁', max: 4 },
+  playerShareImage: { text: '這頁的分享圖', max: 6 },
+  playerSaveHint: { text: '長按圖片存起來', max: 7 },
 })

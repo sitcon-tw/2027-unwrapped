@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { type FixtureRole, fixtureViewModel } from '@/routes/story/lab/fixtures'
+import { ZONE_DIM } from '@/stories/common'
 import { buildPlaylist, storyItems } from '@/stories/engine/playlist'
+
+import { ACT2_DIM } from './common'
 
 import { act2Stories } from './index'
 
@@ -100,6 +103,18 @@ describe('act 2 availability', () => {
         expect(frame?.utmContent).toBe(`story-${story.id}`)
         expect(frame?.data.act).toBe(2)
       }
+    }
+  })
+})
+
+describe('act 2 text dimming (V1-9)', () => {
+  it('dims at full strength and covers each zone with room for the feathered edge', () => {
+    for (const key of ['z1', 'z2', 'z3', 'z4'] as const) {
+      const dim = ACT2_DIM[key]
+      const zone = ZONE_DIM[key]
+      expect(dim.strength).toBe(1)
+      expect(dim.y).toBeLessThan(zone.y)
+      expect(dim.y + dim.height).toBeGreaterThan(zone.y + zone.height)
     }
   })
 })

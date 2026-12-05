@@ -733,6 +733,13 @@ export interface StoryProps {
   /** Interactive stories call this when the user finished (advances the player). */
   onInteractiveDone(): void
   /**
+   * Finish now and go straight to the next story with the normal page transition, skipping
+   * whatever is left of the timeline (an interactive story's reveal included). For answers that
+   * leave nothing to reveal: "skip", "decline", "take my cards". Ignored unless this story is
+   * the one on screen. Absent outside the player: fall back to `onInteractiveDone`.
+   */
+  advanceNow?: () => void
+  /**
    * Hold the player's clock (true) or let it run again (false), e.g. while an easter egg plays
    * (story 3.4). Only the story on screen can hold; the player releases the hold when the story
    * stops being active or the player unmounts. Other pause reasons (pause button, long press)
@@ -785,6 +792,14 @@ export interface StoryServices {
 
 export type StoryDuration = number | 'interactive'
 
+/** Phase lengths of an interactive story; omitted fields keep the engine defaults. */
+export interface InteractiveTiming {
+  /** Main phase: progress runs 0 → 0.5 over this long, then waits for the answer. Default 2000. */
+  introMs?: number
+  /** Reveal phase after `onInteractiveDone`: 0.5 → 1, then the player moves on. Default 4400. */
+  revealMs?: number
+}
+
 export interface StoryDefinition {
   id: StoryId
   act: Act
@@ -794,6 +809,8 @@ export interface StoryDefinition {
    * no-agent page 2.0).
    */
   duration: StoryDuration | ((vm: ViewModel) => StoryDuration)
+  /** Phase lengths when `duration` is 'interactive' (ignored for timed stories). */
+  interactive?: InteractiveTiming
   /** False skips the story (no blank pages). */
   available(vm: ViewModel): boolean
   scene(vm: ViewModel): UniverseScene

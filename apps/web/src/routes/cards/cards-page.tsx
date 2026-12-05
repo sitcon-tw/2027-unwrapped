@@ -284,10 +284,11 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
           </p>
         ) : (
           <>
-            <Button variant="primary" disabled={!img} onClick={onShare} data-testid="share">
+            {/* Not a SITCON call to action: Orbit Blue, not Signal Pink (V1-10). */}
+            <Button variant="accent" disabled={!img} onClick={onShare} data-testid="share">
               {cardsCopy.share.text}
             </Button>
-            <Button disabled={!img} onClick={onDownload} data-testid="download">
+            <Button variant="accent" disabled={!img} onClick={onDownload} data-testid="download">
               {cardsCopy.download.text}
             </Button>
           </>

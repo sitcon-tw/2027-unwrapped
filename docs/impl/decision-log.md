@@ -161,7 +161,7 @@
   - 接受它的 5 個決定，包括 Q13 只在沒有 payload 時寫入 `selections.question`、Q13 不放返回鍵。
   - 補強：題目改用 Headline 平衡斷行；選項卡要有不透明的底，對比度 ≥4.5:1。
 - **G3 校準（coordinator 決定：暫緩套用）**：真實樣本只有本機 1 份，patch 是由合成資料推出來的，拿來校準等於重複自己的假設。暫定常數維持不變，等真人試玩之後再套用。
-  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均 909 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
+  - D1 發現 ENERGY 軸的上限（每則 110 字）會被真實資料（平均約 900 字）截斷。校準工具改成依原始值的百分位提出各軸的 lo/hi（長尾的量用 log 尺度），讓試玩資料同時校正門檻與尺度。
   - **待使用者決定**：試玩字串交給誰、保存多久；collector 的版本號。發佈 npm 的 `next` tag 屬於對外動作，等使用者確認。
 - **問卷（C5）合併**：標題用 Headline，選項卡有不透明底，對比度最差也有 12:1；整個 repo 的測試都通過。
   - 共用 Headline 的修正，交給 C5 的 worker：
@@ -211,3 +211,8 @@
 - **可讀性**（"REALLY, REALLY bad"）：問題出在系統而不是單一顏色。亮的 halftone 直接壓在文字與按鈕後面。U1a 用 DOM 驅動的 quiet mask（`data-legible`）讓宇宙在文字下自己變暗，不在上面加卡片：首頁的亮核心移到沒有字的地方，表單步驟改用安靜的背景，裝飾線不進入內容欄，另加 `ActionBar` 與 ghost 按鈕的 affordance。驗收用像素取樣量最差對比與紋理。
 - **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
 - 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
+- **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
+- **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。
+- **P1 合併**（f2be4e9）：每個 story 的分享鈕、`interactive {introMs, revealMs}`、`advanceNow`，以及 KineticText 不再拆開拉丁字。已確認的決定：`advanceNow` 是選用的；`shareNow` 可另帶 URL；長按存圖的面板用 portal 放在 player 外（因為 player 關掉了 iOS 的長按選單），storyboard 由 P2b 補上；揭曉長度在每個 story 的定義裡固定。檢查結果：typecheck、lint、web 405 個測試、model 148 個測試全過。P2b 已啟動（`ctx_e49c8b3f3412`，Sonnet high）。
+- **Collector 合併**：契約、validator 與 CDDL 都只接受字典 id（D3-3 完整關閉）；`leaks/rules.ts` 的 Stripe 文件 key 改存 SHA-256；collector fixture 裡形狀像密鑰的字串改成分段組合。之後的 push 不會再因為這些被擋。
+- **P2a 合併**：Wordmark 元件會挑欄寬放得下的最大字級，桌面也成立；首頁的 header 與 CTA 共用同一條左緣；2.4 的「安全」那句只在 onlyExampleKeys 時出現；3.1 起司加強調暗；第二幕強調暗（像素取樣最低 6.17:1）；按鈕改用 accent；社群卡的 k-anonymity「其他」桶；/wall 遇到 503 依 Retry-After 退避重連；指令名改用 Noto Sans。已確認的決定：download 也用 accent；persona 的「其他」借用問題段的 OTHER 標籤；首頁 CTA 靠左；Retry-After 探測會多打一個 request。

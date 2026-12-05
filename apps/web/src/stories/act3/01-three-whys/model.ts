@@ -1,8 +1,10 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
-import type { ThreeWhysVM, ViewModel } from '@unwrapped/model'
+import type { ThreeWhysVM, UniverseScene, ViewModel } from '@unwrapped/model'
 
 import { CHEESE_HOLES } from '@/assets/illustrations'
 import { fill, formatNumber, percent } from '@/stories/common'
+
+import { whysScene } from '../common/scene'
 
 export const WHYS_MS = 12_000
 
@@ -18,6 +20,30 @@ export const T31 = {
   holesFrom: 1200,
   holeGap: 40,
 } as const
+
+/** When each beat enters and leaves Z3. */
+export const BEAT_AT = [T31.beat1, T31.beat2, T31.beat3] as const
+/** The third beat leaves when the row of three numbers arrives, so no sentence shows twice (V1-8). */
+export const BEAT_EXIT = [T31.beat2, T31.beat3, T31.row] as const
+
+/**
+ * The camera looks up by this much (world units), so the black hole drops below the cheese
+ * (V1-8): the cheese keeps the hero zone to itself and reads as cheese, not as a ring.
+ */
+export const HOLE_DROP = 2.6
+
+/** 3.1's universe: act 3's black hole, shifted down out of the hero zone. */
+export function threeWhysScene(vm: ViewModel): UniverseScene {
+  const scene = whysScene(vm)
+  const { center } = scene.camera
+  return { ...scene, camera: { ...scene.camera, center: { x: center.x, y: center.y + HOLE_DROP } } }
+}
+
+/**
+ * Dimming under 3.1 (frame fractions): the usual text zones, plus a full-strength rect
+ * behind the cheese so the halftone does not show through its holes.
+ */
+export const CHEESE_DIM = { x: 0.06, y: 0.26, width: 0.88, height: 0.32, strength: 1 } as const
 
 export function whysValue(vm: ViewModel): ThreeWhysVM | null {
   const s = vm['three-whys']
