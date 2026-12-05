@@ -732,6 +732,13 @@ export interface StoryProps {
   reducedMotion: boolean
   /** Interactive stories call this when the user finished (advances the player). */
   onInteractiveDone(): void
+  /**
+   * Hold the player's clock (true) or let it run again (false), e.g. while an easter egg plays
+   * (story 3.4). Only the story on screen can hold; the player releases the hold when the story
+   * stops being active or the player unmounts. Other pause reasons (pause button, long press)
+   * are independent: the clock runs only when none is set. Absent outside the player.
+   */
+  hold?: (on: boolean) => void
   /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
   services: StoryServices
 }

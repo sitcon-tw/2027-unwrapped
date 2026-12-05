@@ -266,4 +266,100 @@ describe('StoryPlayer', () => {
     await settle()
     expect(p.root().hasAttribute('data-breathing')).toBe(true)
   })
+
+  describe('hold (StoryProps.hold)', () => {
+    /** A story with buttons that hold and release the clock. */
+    const holding = (id: StoryId) =>
+      story(id, 1, {
+        Component: ({ hold, active }: StoryProps) => (
+          <div data-active={String(active)}>
+            <button type="button" onClick={() => hold?.(true)}>
+              hold {id}
+            </button>
+            <button type="button" onClick={() => hold?.(false)}>
+              release {id}
+            </button>
+          </div>
+        ),
+      })
+
+    async function onFirst(
+      list = [holding('first-answer'), holding('tech-age'), story('agent-lineup', 2)],
+    ) {
+      const p = mount({ list })
+      frames(1650)
+      await settle()
+      expect(p.item()).toBe('first-answer')
+      return p
+    }
+
+    it('pauses the clock while held and resumes on release', async () => {
+      const p = await onFirst()
+      fireEvent.click(screen.getByRole('button', { name: 'hold first-answer' }))
+      await settle()
+      expect(p.root().hasAttribute('data-paused')).toBe(true)
+      frames(10_000)
+      await settle()
+      expect(p.item()).toBe('first-answer')
+      fireEvent.click(screen.getByRole('button', { name: 'release first-answer' }))
+      await settle()
+      expect(p.root().hasAttribute('data-paused')).toBe(false)
+      frames(6100)
+      await settle()
+      expect(p.item()).toBe('tech-age')
+    })
+
+    it('is released when the story stops being current', async () => {
+      const p = await onFirst()
+      fireEvent.click(screen.getByRole('button', { name: 'hold first-answer' }))
+      await settle()
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      await settle()
+      expect(p.item()).toBe('tech-age')
+      expect(p.root().hasAttribute('data-paused')).toBe(false)
+      frames(6100)
+      await settle()
+      // tech-age ran its 6s: the player moved on instead of staying held.
+      expect(p.item()).toBe('act-2')
+    })
+
+    it('ignores holds from a story that is not current', async () => {
+      const p = await onFirst()
+      // The pre-mounted next story's button is inert in the DOM; call it anyway.
+      const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
+      expect(pre.textContent).toBe('hold tech-age')
+      act(() => pre.click())
+      await settle()
+      expect(p.root().hasAttribute('data-paused')).toBe(false)
+    })
+
+    it('never resumes a pause the user made', async () => {
+      const p = await onFirst()
+      fireEvent.click(screen.getByRole('button', { name: 'hold first-answer' }))
+      fireEvent.keyDown(window, { key: ' ' })
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'release first-answer' }))
+      await settle()
+      // Still paused by the user.
+      expect(p.root().hasAttribute('data-paused')).toBe(true)
+      frames(8000)
+      await settle()
+      expect(p.item()).toBe('first-answer')
+      // And the user's resume does not override a hold either.
+      fireEvent.click(screen.getByRole('button', { name: 'hold first-answer' }))
+      fireEvent.keyDown(window, { key: ' ' })
+      await settle()
+      expect(p.root().hasAttribute('data-paused')).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'release first-answer' }))
+      await settle()
+      expect(p.root().hasAttribute('data-paused')).toBe(false)
+    })
+
+    it('releases on unmount', async () => {
+      const p = await onFirst()
+      fireEvent.click(screen.getByRole('button', { name: 'hold first-answer' }))
+      await settle()
+      expect(() => p.unmount()).not.toThrow()
+    })
+  })
 })
