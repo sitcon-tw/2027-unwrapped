@@ -173,3 +173,5 @@
 - **問題牆可讀性（C7）合併**：主問題對比度最低 11.9:1、環繞問題最低 8.2:1（需求分別是 ≥7 與 ≥4.5），20 則測試問題都沒有孤字。
 - **共用 Headline 修正（C5）合併**：用 `<wbr>` 在 CJK 標點後提供斷點，文字內容保持不變；只依寬度變化反應，並加上 hysteresis，不再來回跳動；也拿掉了問卷的固定高度。
 - **首頁 bundle**：387KB gzip，超出 180KB 的預算，原因是所有路由都 eager import。改成 lazy 路由元件；資料頁（F5）預先載入 /story，第三幕預先載入 /cards，轉場不會卡在網路上。
+- **首頁 bundle 降到 183.3kB gzip（約 179KiB）**：route 層級的 lazy 拆分，加上 sideEffects 設定。sideEffects 有風險，必須在 production build 上跑完整 e2e 驗證；另加一條 >180KiB 就失敗的測試。
+- **Lighthouse 不加入 repo 依賴**：本機用 Playwright 搭配 CDP 量測，CI 用 GitHub Action 跑。
