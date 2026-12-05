@@ -36,19 +36,32 @@ export const startRoute = createRoute({
   component: lazyRouteComponent(loadView, 'StartPage'),
 })
 
+/** After this long past `load` the home page has painted; fetch Start then (D2: LCP). */
+const PRELOAD_AFTER_LOAD_MS = 3000
+
 if (typeof window !== 'undefined') {
+  let started = false
   const preload = () => {
+    if (started) return
+    started = true
     void loadView().catch(() => undefined)
     void preloadToastViewport().catch(() => undefined)
+  }
+  // The first touch or key is intent: fetch at once. Otherwise wait until the home page has
+  // painted and gone idle, so on a slow network these chunks never compete with its first paint.
+  for (const type of ['pointerdown', 'keydown'] as const) {
+    window.addEventListener(type, preload, { once: true, passive: true, capture: true })
   }
   window.addEventListener(
     'load',
     () => {
-      // Safari before 18.4 has no requestIdleCallback.
-      const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
-        .requestIdleCallback
-      if (idle) idle.call(window, preload)
-      else window.setTimeout(preload, 1500)
+      window.setTimeout(() => {
+        // Safari before 18.4 has no requestIdleCallback.
+        const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
+          .requestIdleCallback
+        if (idle) idle.call(window, preload)
+        else preload()
+      }, PRELOAD_AFTER_LOAD_MS)
     },
     { once: true },
   )
