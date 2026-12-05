@@ -78,10 +78,29 @@ pub struct GithubConfig {
     pub client_secret: Secret,
 }
 
-/// Hosting suffixes under which anyone can publish a site. A pattern whose fixed part right
-/// after the last `*` is one of these would admit strangers, so it is refused. Hard-coded on
-/// purpose: no public-suffix-list dependency.
+/// Suffixes under which anyone can publish a site or register a domain. They may never be
+/// listed in `CORS_PATTERN_SUFFIXES` (a typo guard on top of the allowlist; D3-9). Hard-coded
+/// on purpose: no public-suffix-list dependency.
 pub const MULTI_TENANT_SUFFIXES: &[&str] = &[
+    "com.tw",
+    "org.tw",
+    "net.tw",
+    "edu.tw",
+    "gov.tw",
+    "idv.tw",
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "co.jp",
+    "com.cn",
+    "com.hk",
+    "gitlab.io",
+    "azurewebsites.net",
+    "appspot.com",
+    "surge.sh",
+    "r2.dev",
+    "deno.dev",
+    "up.railway.app",
     "pages.dev",
     "github.io",
     "vercel.app",
@@ -155,16 +174,6 @@ impl OriginPattern {
                 "origin pattern {raw:?} is too broad; the part after the last `*` must be like .example.org"
             ));
         }
-        // `*.pages.dev` has two dots but matches anyone's project (T1 F-API-4).
-        let tail = suffix
-            .trim_start_matches(|c: char| c != '.')
-            .trim_start_matches('.');
-        if let Some(shared) = MULTI_TENANT_SUFFIXES.iter().find(|s| **s == tail) {
-            return Err(format!(
-                "origin pattern {raw:?} is too broad: {shared} hosts other people's sites; \
-                 put your own project name before it, like https://*.myproject.{shared}"
-            ));
-        }
         Ok(Self {
             raw: raw.to_owned(),
             parts: raw.split('*').map(str::to_owned).collect(),
@@ -173,6 +182,14 @@ impl OriginPattern {
 
     pub fn as_str(&self) -> &str {
         &self.raw
+    }
+
+    /// The domain after the last `*.` (port dropped), e.g. `sitcon.org` for
+    /// `https://pr-*.sitcon.org:8443`; `None` when the last `*` is not followed by a dot.
+    pub fn suffix(&self) -> Option<&str> {
+        let after = &self.raw[self.raw.rfind('*')? + 1..];
+        let host = after.split(':').next().unwrap_or(after);
+        host.strip_prefix('.')
     }
 
     pub fn matches(&self, origin: &str) -> bool {
@@ -348,6 +365,7 @@ impl Config {
         let cors = parse_cors(
             get("CORS_ALLOWED_ORIGINS").as_deref(),
             get("CORS_ALLOWED_ORIGIN_PATTERNS").as_deref(),
+            get("CORS_PATTERN_SUFFIXES").as_deref(),
             production,
             &mut errors,
         );
@@ -615,12 +633,47 @@ pub fn canonical_ip(ip: IpAddr) -> IpAddr {
     }
 }
 
+/// Validates `CORS_PATTERN_SUFFIXES`: lowercase domains of at least two labels that are not
+/// a shared hosting or registry suffix.
+fn parse_pattern_suffixes(raw: Option<&str>, errors: &mut Vec<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for entry in raw
+        .iter()
+        .flat_map(|s| s.split(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let entry = entry.trim_start_matches("*.").trim_start_matches('.');
+        let labels_ok = entry.split('.').count() >= 2
+            && entry.split('.').all(|l| {
+                !l.is_empty()
+                    && l.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            });
+        if !labels_ok {
+            errors.push(format!(
+                "CORS_PATTERN_SUFFIXES entry {entry:?} must be a lowercase domain like sitcon.org"
+            ));
+        } else if MULTI_TENANT_SUFFIXES.contains(&entry) {
+            errors.push(format!(
+                "CORS_PATTERN_SUFFIXES entry {entry:?} is a shared suffix anyone can publish \
+                 under; list your own domain instead"
+            ));
+        } else {
+            out.push(entry.to_owned());
+        }
+    }
+    out
+}
+
 fn parse_cors(
     origins: Option<&str>,
     patterns: Option<&str>,
+    pattern_suffixes: Option<&str>,
     production: bool,
     errors: &mut Vec<String>,
 ) -> CorsConfig {
+    let suffixes = parse_pattern_suffixes(pattern_suffixes, errors);
     let mut cors = CorsConfig::default();
     let Some(origins) = origins else {
         errors.push("CORS_ALLOWED_ORIGINS is required".to_owned());
@@ -650,8 +703,20 @@ fn parse_cors(
             errors.push("CORS_ALLOWED_ORIGIN_PATTERNS must not be `*`".to_owned());
             continue;
         }
+        // D3-9: a wildcard is accepted only right under a domain the operator listed.
         match OriginPattern::parse(raw) {
-            Ok(p) => cors.patterns.push(p),
+            Ok(p) if p.suffix().is_some_and(|s| suffixes.iter().any(|x| x == s)) => {
+                cors.patterns.push(p);
+            }
+            Ok(_) if suffixes.is_empty() => errors.push(format!(
+                "origin pattern {raw:?} needs CORS_PATTERN_SUFFIXES: list the domain right after \
+                 its `*.` (for example sitcon.org) to allow wildcards under it"
+            )),
+            Ok(p) => errors.push(format!(
+                "origin pattern {raw:?} is not allowed: {:?} after `*.` is not in \
+                 CORS_PATTERN_SUFFIXES",
+                p.suffix().unwrap_or("")
+            )),
             Err(e) => errors.push(e),
         }
     }
@@ -890,10 +955,13 @@ mod tests {
 
     #[test]
     fn patterns_load_from_env() {
-        let c = Config::from_lookup(env(&with(&[(
-            "CORS_ALLOWED_ORIGIN_PATTERNS",
-            "https://*.unwrapped.pages.dev",
-        )])))
+        let c = Config::from_lookup(env(&with(&[
+            (
+                "CORS_ALLOWED_ORIGIN_PATTERNS",
+                "https://*.unwrapped.pages.dev",
+            ),
+            ("CORS_PATTERN_SUFFIXES", "unwrapped.pages.dev"),
+        ])))
         .unwrap();
         assert!(c.cors.allows("https://abc.unwrapped.pages.dev"));
         let e = errors(&with(&[("CORS_ALLOWED_ORIGIN_PATTERNS", "https://*")]));

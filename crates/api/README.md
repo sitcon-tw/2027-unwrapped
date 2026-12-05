@@ -102,10 +102,22 @@ charset is refused, and `application/json` keeps working. Every other endpoint i
 
 ## CORS origin patterns
 
-`CORS_ALLOWED_ORIGIN_PATTERNS` entries are refused when the fixed part right after the last
-`*` is a shared hosting suffix (`pages.dev`, `github.io`, `vercel.app` and the others in
-`config::MULTI_TENANT_SUFFIXES`), because anyone can publish there. Name your own project:
-`https://*.unwrapped.pages.dev` is fine, `https://*.pages.dev` is not.
+Wildcards in `CORS_ALLOWED_ORIGIN_PATTERNS` work by allowlist (D3-9). A pattern is accepted
+only when the domain right after its last `*.` is listed in `CORS_PATTERN_SUFFIXES`:
+
+```sh
+CORS_ALLOWED_ORIGIN_PATTERNS=https://*.unwrapped.pages.dev,https://pr-*.preview.sitcon.org
+CORS_PATTERN_SUFFIXES=unwrapped.pages.dev,preview.sitcon.org
+```
+
+- Without `CORS_PATTERN_SUFFIXES`, any pattern stops the server at startup.
+- The match is exact: `https://*.preview.sitcon.org` needs `preview.sitcon.org` listed;
+  `sitcon.org` is not enough.
+- Shared suffixes anyone can publish or register under (`pages.dev`, `github.io`, `com.tw`,
+  `co.uk` and the rest of `config::MULTI_TENANT_SUFFIXES`) are refused even as entries, so a
+  typo cannot reopen them.
+- Production should prefer exact origins in `CORS_ALLOWED_ORIGINS`; patterns are meant for
+  preview deployments.
 
 ## Question wall across instances
 
