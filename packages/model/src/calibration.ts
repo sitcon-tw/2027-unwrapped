@@ -45,27 +45,28 @@ export const THRESHOLDS = {
 export const DAYTIME_HOURS = { from: 10, to: 18 } as const
 
 /**
- * Celebrity match: reference-population mean and standard deviation of each user feature, in
- * the feature's raw unit after `transform`. A user's z-score is (transform(raw) - mu) / sigma,
- * clamped to ±Z_CLAMP. PROVISIONAL: picked from the fixture and PLAN examples; D1 replaces them
- * with the play-test medians and spreads.
+ * Celebrity match: reference-population mean and standard deviation of each user feature, in the
+ * feature's raw unit after `transform`. A user's z-score is (transform(raw) - mu) / sigma, clamped
+ * to ±Z_CLAMP. Status: calibrated (synthetic, 2026-12-05). Mean and sample standard deviation over
+ * 2618 synthetic users whose story 1.10 plays (commits >= minCommitsPersona); see
+ * docs/calibration/report.md.
  */
 export const USER_FEATURE_STATS: Record<
   CelebrityFeature,
   { mu: number; sigma: number; transform: 'identity' | 'log10p1' }
 > = {
   /** git 10, permille of commits 00:00-05:59. */
-  night: { mu: 120, sigma: 120, transform: 'identity' },
+  night: { mu: 142, sigma: 104, transform: 'identity' },
   /** git 11, burstiness -1000..1000. */
-  burst: { mu: 300, sigma: 250, transform: 'identity' },
-  /** git 0 commits, on log10(1 + x): mu ≈ 200 commits, one sigma ≈ ×3.2. */
-  volume: { mu: 2.3, sigma: 0.5, transform: 'log10p1' },
+  burst: { mu: 394, sigma: 246, transform: 'identity' },
+  /** git 0 commits, on log10(1 + x): mu ≈ 177 commits, one sigma ≈ ×2.9 */
+  volume: { mu: 2.25, sigma: 0.46, transform: 'log10p1' },
   /** (git 12 + git 13) / git 0. */
-  iterate: { mu: 0.12, sigma: 0.08, transform: 'identity' },
+  iterate: { mu: 0.15, sigma: 0.075, transform: 'identity' },
   /** git 9, language entropy in millibits. */
-  breadth: { mu: 1500, sigma: 700, transform: 'identity' },
+  breadth: { mu: 1303, sigma: 565, transform: 'identity' },
   /** merged external PRs / max(1, PRs). */
-  collab: { mu: 0.15, sigma: 0.2, transform: 'identity' },
+  collab: { mu: 0.132, sigma: 0.179, transform: 'identity' },
 }
 
 export const Z_CLAMP = 3
@@ -99,12 +100,17 @@ export function piecewiseLinear(
 }
 
 /**
- * Match score (cosine + CELEBRITY_BIAS, -1..1 after clamping) to the "風格相似度" permille on
- * the card, piecewise linear through these [score, permille] anchors. Rank and display use the
- * same score, so the three cards always read in descending order.
+ * Match score (cosine + CELEBRITY_BIAS, -1..1 after clamping) to the "風格相似度" permille on the card,
+ * piecewise linear through these [score, permille] anchors. Rank and display use the same score, so
+ * the three cards always read in descending order. Status: calibrated (synthetic, 2026-12-05): the
+ * top-1 score percentiles p5 / p50 / p95 of 2618 synthetic users map to 600 / 800 / 950 permille
+ * (docs/calibration/report.md).
  */
 export const SIMILARITY_ANCHORS: readonly (readonly [score: number, permille: number])[] = [
   [-1, 0],
+  [0.613, 600],
+  [0.814, 800],
+  [0.969, 950],
   [1, 1000],
 ]
 
@@ -119,11 +125,56 @@ export function similarityPermille(score: number): number {
 export const CELEBRITY_BIAS_BOUND = 0.08
 
 /**
- * Per-celebrity additive offset on the cosine, for ranking and display (hubness correction: in
- * six dimensions a few profiles would otherwise win far more often than others). Celebrities not
- * listed get 0. Reasons still use the raw per-feature z contributions.
+ * Per-celebrity additive offset on the cosine, for ranking and display (hubness correction: in six
+ * dimensions a few profiles would otherwise win far more often than others). Celebrities not listed
+ * get 0. Reasons still use the raw per-feature z contributions. Status: calibrated (synthetic,
+ * 2026-12-05): fitted by tools/calibrate on 2618 synthetic users so that top-1 shares even out,
+ * |bias| <= CELEBRITY_BIAS_BOUND (docs/calibration/report.md).
  */
-export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {}
+export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {
+  'ada-lovelace': 0.072,
+  'alan-turing': 0.08,
+  'albert-einstein': -0.035,
+  'andrew-tridgell': 0.075,
+  'ang-lee': 0.08,
+  'charles-darwin': 0.044,
+  'chien-shiung-wu': 0.026,
+  'clara-schumann': 0.08,
+  'donald-knuth': 0.08,
+  'el-anatsui': 0.08,
+  'franz-kafka': -0.08,
+  'georgia-okeeffe': 0.003,
+  'grace-hopper': 0.08,
+  'haruki-murakami': 0.041,
+  'honore-de-balzac': 0.037,
+  'jorge-luis-borges': 0.08,
+  'ju-ming': 0.079,
+  'katherine-johnson': 0.08,
+  'katherine-mansfield': -0.052,
+  'katsushika-hokusai': -0.017,
+  'lea-salonga': 0.08,
+  'leonardo-da-vinci': 0.08,
+  'lin-hwai-min': 0.08,
+  'linus-torvalds': 0.08,
+  'ludwig-van-beethoven': 0.074,
+  'margaret-hamilton': -0.005,
+  'marie-curie': 0.076,
+  'maryam-mirzakhani': 0.08,
+  'murasaki-shikibu': 0.023,
+  'naguib-mahfouz': 0.043,
+  'rosalind-franklin': 0.019,
+  'ryuichi-sakamoto': 0.075,
+  sanmao: 0.015,
+  'shigeru-miyamoto': 0.08,
+  'srinivasa-ramanujan': 0.08,
+  'toni-morrison': 0.053,
+  'tu-youyou': 0.063,
+  'vincent-van-gogh': 0.08,
+  'virginia-woolf': 0.009,
+  'wolfgang-amadeus-mozart': 0.023,
+  'yayoi-kusama': 0.029,
+  'yukihiro-matsumoto': -0.029,
+}
 
 /** 3.3: call to action switches from CFP to tickets after 2027-01-15 23:59 Asia/Taipei. */
 export const CFP_DEADLINE_MS = Date.parse('2027-01-16T00:00:00+08:00')
