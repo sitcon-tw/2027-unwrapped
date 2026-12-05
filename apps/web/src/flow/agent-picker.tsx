@@ -46,7 +46,7 @@ export function AgentPicker({
           value={agent}
           data-agent={agent}
           data-legible
-          className="group flex min-h-20 motion-press cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-cream-line bg-cream-wash px-1 py-2 text-center focus-ring motion-state hover:border-cream-muted data-checked:border-celestial data-checked:bg-celestial-wash"
+          className="group flex min-h-20 motion-press cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-hairline bg-surface px-1 py-2 text-center focus-ring motion-state hover:border-cream-muted data-checked:border-celestial data-checked:bg-celestial-wash"
         >
           <AgentLogo
             agent={agent}
