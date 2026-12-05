@@ -108,7 +108,7 @@ describe('lookup states', () => {
     expect(canContinue(identityStore.getState())).toBe(true)
   })
 
-  it('ok: GitHub's spelling of the login replaces what was typed', async () => {
+  it("ok: GitHub's spelling of the login replaces what was typed", async () => {
     backend(META_LOOKUP, () => json({ ...BODY, login: 'Octo-Cat' }))
     void initBackend(false)
     expect(await lookUp('octo-cat')).toBe('ok')

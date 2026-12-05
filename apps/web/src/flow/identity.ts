@@ -27,7 +27,8 @@ export const LOOKUP_DEBOUNCE_MS = 400
  * - `unavailable`: 429, 503, network or bad answer; the person may go on.
  * - `off`: this backend has no lookup (or there is no backend); the login still helps locally.
  */
-export type LookupStatus = 'idle' | 'invalid' | 'checking' | 'ok' | 'not-found' | 'unavailable' | 'off'
+export type LookupStatus =
+  'idle' | 'invalid' | 'checking' | 'ok' | 'not-found' | 'unavailable' | 'off'
 
 export interface IdentityState {
   /** 「我沒有 GitHub」: a nickname for the cards instead of a login. */
