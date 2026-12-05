@@ -13,7 +13,74 @@ navigation, gestures, keys, history, focus and announcements. A story only rende
 - `direction`, `reducedMotion`, `services`, `vm`.
 - `onInteractiveDone()`: interactive stories (`duration: 'interactive'`) call it when the user has
   answered. Progress holds at 0.5 until then (the main phase), then plays the reveal phase
-  (0.5 → 1 over `interactiveTimeline.revealMs`) and the player moves on. See `timeline.ts`.
+  (0.5 → 1 over the reveal length) and the player moves on. See `timeline.ts`.
+- `advanceNow()` (optional, see below): finish now and go straight to the next story.
+
+## Interactive timeline: `interactive` and `advanceNow`
+
+An interactive story has two phases on its `progress`:
+
+| phase  | progress                                                      | length     | default                                                |
+| ------ | ------------------------------------------------------------- | ---------- | ------------------------------------------------------ |
+| main   | 0 → 0.5, then holds until answered                            | `introMs`  | 2000 (`interactiveTimeline.introMs`)                   |
+| reveal | 0.5 → 1 after `onInteractiveDone()`, then the player advances | `revealMs` | 4400 (`interactiveTimeline.revealMs`: 400 hold + 4000) |
+
+A story sets its own lengths on its definition; omitted fields keep the defaults:
+
+```ts
+export const verdictStory: StoryDefinition = {
+  id: 'agent-verdict',
+  duration: 'interactive',
+  interactive: { introMs: 4400 }, // storyboard 3.2: 120 / 2400 / 3000 / 3200 / 4400
+  // …
+}
+```
+
+The player puts the lengths into the story's `TimelineSpec`, so `Reveal`, `KineticText`,
+`useLocalProgress` and `progressWindow(spec, …)` map milliseconds with them automatically. Code
+that builds its own spec (tests, `progressWindow` constants) must pass the same lengths:
+`{ kind: 'interactive', introMs: 4400 }`. `interactiveLengths(spec)` returns them with the
+defaults filled in. The lengths are static per definition; a reveal that depends on runtime state
+can end early with `advanceNow()` or hold with `hold()`.
+
+`StoryProps.advanceNow()` finishes the story and moves to the next one with the normal page
+transition, skipping what is left of the timeline (the reveal included). Use it when the answer
+leaves nothing to reveal, so the user never stares at an unchanged page: "skip", "decline" (2.6),
+"take my cards" / "not now" (3.3).
+
+- Only the story on screen can advance; calls from a pre-mounted or leaving story are ignored.
+- Calling it twice advances once.
+- It works on timed stories too (it ends them early).
+- It is optional: outside the player (lab pages, card export) it may be absent. Fall back with
+  `(advanceNow ?? onInteractiveDone)()`.
+
+```tsx
+function Twin({ advanceNow, onInteractiveDone, services }: StoryProps) {
+  const decline = () => {
+    services.declineTwin()
+    ;(advanceNow ?? onInteractiveDone)()
+  }
+  // …
+}
+```
+
+## Per-story share
+
+The player shows a 44px share button at the bottom right of `Z4` once the story's progress reaches
+0.7 (`SHARE_AT`), on stories that define `shareFrame(vm)`. Stories do nothing for it:
+
+1. When a story becomes active, the player renders `shareFrame(vm)` with C6a's story template
+   (9:16) in an idle slot (`story-share.ts`); leaving the story cancels it. The button appears
+   only once the PNG is ready.
+2. The tap pauses the clock (`'share'` reason), calls `navigator.share({ files: [png], url })`
+   synchronously (iOS refuses it after an await), and counts `share_click` with
+   `card = story-<id>`. The URL is the landing page with `utm_source=unwrapped`,
+   `utm_medium=card`, `utm_content=story-<id>` (`storyShareUrl`), never any personal data.
+3. Without file sharing it downloads the PNG; on iOS it shows a long-press save sheet instead.
+4. Playback resumes when the share sheet (or the save sheet) closes. A user pause stays.
+
+A story that must not be shared in some state (2.6 before matching) returns no `shareFrame`
+for that view-model, or leaves it undefined.
 
 ## `active`: when a story may have side effects
 
