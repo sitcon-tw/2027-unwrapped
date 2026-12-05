@@ -273,4 +273,82 @@ describe('StoryPlayer share button', () => {
     await settle()
     expect(p.root().hasAttribute('data-paused')).toBe(true)
   })
+
+  describe('shareable(vm) and live frames (setShareFrame)', () => {
+    const LIVE = { kind: 'story', scene: {}, data: { hero: 'live' } } as unknown as CardSpec<'story'>
+
+    /** A story whose own buttons set or clear its live share frame. */
+    function liveStory(shareable: boolean): StoryDefinition {
+      return {
+        ...story('first-answer', true),
+        shareable: () => shareable,
+        Component: ({ setShareFrame }: StoryProps) => (
+          <div>
+            <button type="button" data-set-live onClick={() => setShareFrame?.(LIVE)}>
+              set
+            </button>
+            <button type="button" data-clear-live onClick={() => setShareFrame?.(null)}>
+              clear
+            </button>
+          </div>
+        ),
+      }
+    }
+    const click = (selector: string) => fireEvent.click(document.querySelector(selector)!)
+
+    it('shareable(vm) false: nothing rendered, no button', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [liveStory(false)] })
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(p.renderPng).not.toHaveBeenCalled()
+      expect(p.button()).toBeNull()
+    })
+
+    it('not shareable at first, then a live frame: the PNG is made and the button shows', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [liveStory(false), story('tech-age', false)] })
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(p.button()).toBeNull()
+      click('[data-set-live]')
+      await settle()
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(LIVE)
+      expect(p.button()).not.toBeNull()
+      fireEvent.click(p.button()!)
+      expect(p.share).toHaveBeenCalledTimes(1)
+    })
+
+    it('a live null hides the button; a later frame brings it back (latest wins)', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [liveStory(true)] })
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(p.renderPng).toHaveBeenLastCalledWith(FRAME)
+      expect(p.button()).not.toBeNull()
+      click('[data-clear-live]')
+      await settle()
+      expect(p.button()).toBeNull()
+      click('[data-set-live]')
+      await settle()
+      expect(p.renderPng).toHaveBeenLastCalledWith(LIVE)
+      expect(p.button()).not.toBeNull()
+    })
+
+    it('a live frame lasts one visit: coming back starts from shareFrame(vm) again', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [liveStory(true), story('tech-age', false)] })
+      await toFirstStory()
+      click('[data-clear-live]')
+      await settle()
+      frames(6200)
+      await settle()
+      expect(p.root().getAttribute('data-item')).toBe('tech-age')
+      p.renderPng.mockClear()
+      fireEvent.keyDown(window, { key: 'ArrowLeft' })
+      frames(500)
+      await settle()
+      expect(p.root().getAttribute('data-item')).toBe('first-answer')
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(FRAME)
+    })
+  })
 })
