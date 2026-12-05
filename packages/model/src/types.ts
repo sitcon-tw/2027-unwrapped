@@ -738,7 +738,7 @@ export interface StoryProps {
    * stops being active or the player unmounts. Other pause reasons (pause button, long press)
    * are independent: the clock runs only when none is set. Absent outside the player.
    */
-  hold?(on: boolean): void
+  hold?: (on: boolean) => void
   /** Backend features and opt-in actions (story 2.6, 3.3). Provided by the app (B8), not B3. */
   services: StoryServices
 }

@@ -237,6 +237,8 @@ export function StoryPlayer({
     [dismissY, dismissScale, swipeX],
   )
 
+  /** Set once setReason exists (below); go() calls it on every switch. */
+  const releaseStoryHold = useRef<() => void>(() => {})
   const requestClose = useStoryHistory(onClose)
   const end = useCallback(() => (onEnd ? onEnd() : requestClose()), [onEnd, requestClose])
 
@@ -263,6 +265,8 @@ export function StoryPlayer({
         await p
       }
       if (token !== navToken.current) return
+      // A story's own hold never outlives it.
+      releaseStoryHold.current()
       setAnsweredKey(null)
       breathingKeyRef.current = null
       setBreathingKey(null)
@@ -310,6 +314,12 @@ export function StoryPlayer({
   )
 
   useEffect(() => {
+    releaseStoryHold.current = () => {
+      if (clock.has('story')) setReason('story', false)
+    }
+  }, [clock, setReason])
+
+  useEffect(() => {
     itemsRef.current = items
     progressValuesRef.current = progressValues
     goRef.current = go
@@ -322,8 +332,6 @@ export function StoryPlayer({
     indexRef.current = index
     targetRef.current = index
     currentKey.current = item.key
-    // A story's own hold never outlives it.
-    if (clock.has('story')) setReason('story', false)
     clock.load(timelineOf(item))
 
     // Universe: tween to the scene of this item (an act card shows the first
@@ -351,7 +359,7 @@ export function StoryPlayer({
     if (nextItem?.kind === 'story' && !prepared.current.has(nextItem.key)) {
       prepared.current.set(nextItem.key, prepareWithin(nextItem.story, vm))
     }
-  }, [index, items, vm, universe, reducedMotion, clock, setReason])
+  }, [index, items, vm, universe, reducedMotion, clock])
 
   // rAF loop: the only source of story time.
   useEffect(() => {

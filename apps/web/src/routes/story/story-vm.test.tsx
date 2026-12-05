@@ -128,17 +128,15 @@ describe('story ViewModel and selections', () => {
   })
 
   it('decides the CTA from the visit time, not the epoch', () => {
-    let cta: unknown = null
     function Probe() {
       const vm = useStoryViewModel()
       const s = vm?.['bring-your-question']
-      cta = s?.ok ? s.value.cta : null
-      return null
+      return <p data-cta>{s?.ok ? s.value.cta : ''}</p>
     }
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2027-02-01T00:00:00+08:00'))
-    render(<Probe />)
+    const { container } = render(<Probe />)
     vi.useRealTimers()
-    expect(cta).toBe('tickets')
+    expect(container.querySelector('[data-cta]')?.textContent).toBe('tickets')
   })
 })
