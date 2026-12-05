@@ -28,7 +28,6 @@ permissions:
 env:
   CI: 'true'
   PKG_DIR: packages/collector
-  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
 
 jobs:
   verify:
@@ -83,7 +82,8 @@ jobs:
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          # Playwright's default browser path; outside the workspace so `eslint .` never sees it.
+          path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
       # The codec (bundled into the CLI) has browser tests.
       - run: pnpm exec playwright install --with-deps chromium
