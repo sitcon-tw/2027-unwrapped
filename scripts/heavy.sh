@@ -8,7 +8,7 @@
 # memory and CPU caps, so the kernel kills it instead of the machine swapping.
 #
 # Usage: scripts/heavy.sh pnpm lint     |   scripts/heavy.sh pnpm --filter web e2e
-# Tune:  HEAVY_MEM_MAX (default 3G), HEAVY_NODE_HEAP_MB (default 2048), HEAVY_CPU_QUOTA (default 300%)
+# Tune:  HEAVY_MEM_MAX (default 2500M), HEAVY_NODE_HEAP_MB (default 2048), HEAVY_CPU_QUOTA (default 300%)
 # In CI (CI=true) it runs the command directly.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ fi
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/sitcon-unwrapped"
 mkdir -p "$cache"
 
-mem_max="${HEAVY_MEM_MAX:-3G}"
+mem_max="${HEAVY_MEM_MAX:-2500M}"
 cpu_quota="${HEAVY_CPU_QUOTA:-300%}"
 
 # Node sizes its heap from the cgroup limit; give V8 an explicit ceiling below
