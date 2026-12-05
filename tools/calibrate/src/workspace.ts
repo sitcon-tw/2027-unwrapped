@@ -16,7 +16,7 @@ export {
   type DecodeError,
   type Payload,
 } from '../../../packages/codec/src/node.ts'
-export { axisPosition } from '../../../packages/model/src/act2.ts'
+export { axisPosition, transformed } from '../../../packages/model/src/act2.ts'
 export {
   celebrityStats,
   celebrityZ,

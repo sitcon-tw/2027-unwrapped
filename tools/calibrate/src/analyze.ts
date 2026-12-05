@@ -6,6 +6,7 @@ import { summarize, mean, median, quantile, sd, type Summary } from './stats.ts'
 import {
   AgentKey,
   axisPosition,
+  transformed,
   CELEBRITY_FEATURES,
   celebrities,
   celebrityStats,
@@ -239,18 +240,11 @@ export function celebrityDistribution(payloads: readonly Payload[], stats: Stats
 
 // ---------------------------------------------------------------- persona axes
 
-/**
- * Heavy-tailed inputs (a length and a count, not shares): their scale ends are proposed from
- * percentiles of log10(1 + x), and the report shows what a log mapping would change.
- */
-export const LOG_INPUTS: ReadonlySet<string> = new Set(['agent 14.0', 'agent 14.1'])
 /** Proposed scale ends: these percentiles of the raw input (p5 / p95). */
 export const SCALE_QUANTILES = [0.05, 0.95] as const
 
 type AgentPayload = Payload & { 2: AgentModule }
 type Scale = PersonaAxisRule['scales'][number]
-
-const log1p10 = (x: number): number => Math.log10(1 + Math.max(0, x))
 
 function rawInput(a: AgentModule, raw: string): number {
   const m = /^agent 14\.(\d)$/.exec(raw)
@@ -260,16 +254,20 @@ function rawInput(a: AgentModule, raw: string): number {
 export interface ScaleProposal {
   lo: number
   hi: number
-  /** Percentiles taken on log10(1 + x), then mapped back to raw units. */
+  /** Percentiles taken on log10(1 + x) (transform log10p1), then mapped back to raw units. */
   log: boolean
   /** No proposal (too few samples or no spread): the current ends stay. */
   kept: boolean
 }
 
-/** p5 / p95 of the raw values (in log space for LOG_INPUTS), rounded outward to integers. */
+/**
+ * p5 / p95 of the raw values, rounded outward to integers. For an input with a transform
+ * (mbti.json `transform`, e.g. log10p1 for heavy-tailed lengths and counts) the percentiles are
+ * taken in the transformed space and mapped back.
+ */
 export function proposeScale(values: readonly number[], current: Scale): ScaleProposal {
-  const log = LOG_INPUTS.has(current.raw)
-  const t = values.map((v) => (log ? log1p10(v) : v))
+  const log = current.transform === 'log10p1'
+  const t = values.map((v) => transformed(v, current.transform))
   const back = (x: number): number => (log ? 10 ** x - 1 : x)
   const lo = Math.max(0, Math.floor(back(quantile(t, SCALE_QUANTILES[0])) + 1e-9))
   const hi = Math.ceil(back(quantile(t, SCALE_QUANTILES[1])) - 1e-9)
@@ -283,34 +281,6 @@ export function positions(
   rules: readonly PersonaAxisRule[] = personaAxes,
 ): number[][] {
   return payloads.map((p) => rules.map((rule) => axisPosition(rule, p[2], undefined).position))
-}
-
-/**
- * Positions under the proposed log mapping, which the model does not have yet: LOG_INPUTS and
- * their scale ends go through log10(1 + x) before the linear scale. Same rule otherwise.
- */
-export function logPositions(
-  payloads: readonly AgentPayload[],
-  rules: readonly PersonaAxisRule[],
-): number[][] {
-  return payloads.map((p) => {
-    // agent 14 is a keyed map (CBOR int keys), not an array.
-    const axes = { ...(p[2][AgentKey.axes] as unknown as Record<number, number>) }
-    for (const raw of LOG_INPUTS) {
-      const k = Number(/(\d)$/.exec(raw)![1])
-      axes[k] = log1p10(axes[k] ?? 0)
-    }
-    const a = { ...p[2], [AgentKey.axes]: axes } as unknown as AgentModule
-    return rules.map((rule) => {
-      const logRule = {
-        ...rule,
-        scales: rule.scales.map((sc) =>
-          LOG_INPUTS.has(sc.raw) ? { ...sc, lo: log1p10(sc.lo), hi: log1p10(sc.hi) } : sc,
-        ),
-      }
-      return axisPosition(logRule, a, undefined).position
-    })
-  })
 }
 
 export interface InputResult {
@@ -333,7 +303,7 @@ export interface AxisResult {
   high: string
   n: number
   provisional: number
-  /** Median position with the proposed scale ends, rounded: the new threshold. */
+  /** Median position with the proposed scale ends (transforms as in mbti.json), rounded. */
   calibrated: number
   /** Position spread with the current scales, then with the proposed ones. */
   positionsBefore: Summary
@@ -341,8 +311,6 @@ export interface AxisResult {
   inputs: InputResult[]
   /** Share of eligible samples on the high letter: current scales and threshold, then proposed. */
   highShare: { provisional: number; calibrated: number }
-  /** With the log mapping (needs the model change in the report): spread and median threshold. */
-  logMapping: { applies: boolean; positions: Summary; threshold: number }
 }
 
 /** personaAxes with the proposed scale ends. */
@@ -386,11 +354,9 @@ export function axes(payloads: readonly AgentPayload[]): AxisResult[] {
   }))
   const before = positions(payloads)
   const after = positions(payloads, rules)
-  const logged = logPositions(payloads, rules)
   return personaAxes.map((rule, k) => {
     const xs = after.map((row) => row[k]!)
     const old = before.map((row) => row[k]!)
-    const lg = logged.map((row) => row[k]!)
     const calibrated = xs.length ? Math.round(median(xs)) : rule.threshold.value
     return {
       code: rule.code,
@@ -405,11 +371,6 @@ export function axes(payloads: readonly AgentPayload[]): AxisResult[] {
       highShare: {
         provisional: frac(old, (x) => x >= rule.threshold.value),
         calibrated: frac(xs, (x) => x >= calibrated),
-      },
-      logMapping: {
-        applies: rule.scales.some((sc) => LOG_INPUTS.has(sc.raw)),
-        positions: summarize(lg),
-        threshold: lg.length ? Math.round(median(lg)) : rule.threshold.value,
       },
     }
   })

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { analyze, allCodes, HOT_SHARE, LOG_INPUTS, proposeScale } from './analyze.ts'
+import { analyze, allCodes, HOT_SHARE, proposedRules, proposeScale } from './analyze.ts'
 import { patchedCalibration, patchedMbti } from './patch.ts'
 import { reportMarkdown } from './report.ts'
 import type { Sample } from './samples.ts'
@@ -83,14 +83,13 @@ describe('analysis', () => {
 
 describe('scale ends', () => {
   const linear = { raw: 'agent 14.2', lo: 0, hi: 600, weight: 1 }
-  const heavy = { raw: 'agent 14.0', lo: 10, hi: 110, weight: 0.6 }
+  const heavy = { raw: 'agent 14.0', lo: 5, hi: 2000, transform: 'log10p1' as const, weight: 0.6 }
   const xs = Array.from({ length: 101 }, (_, i) => i * 10) // 0..1000
 
   it('propose p5 / p95 of the raw values', () => {
     expect(proposeScale(xs, linear)).toEqual({ lo: 50, hi: 950, log: false, kept: false })
   })
-  it('take heavy-tailed percentiles in log space, which gives the same raw ends', () => {
-    expect(LOG_INPUTS.has('agent 14.0')).toBe(true)
+  it('take percentiles of a log10p1 input in log space, which gives the same raw ends', () => {
     const p = proposeScale(xs, heavy)
     expect(p).toMatchObject({ log: true, kept: false })
     expect(p.lo).toBeGreaterThanOrEqual(40)
@@ -109,8 +108,11 @@ describe('scale ends', () => {
         expect(i.atHiAfter).toBeLessThanOrEqual(0.06)
       }
   })
-  it('the log mapping only reports for the axes with heavy-tailed inputs', () => {
-    expect(a.axes.filter((x) => x.logMapping.applies).map((x) => x.code)).toEqual(['ENERGY'])
+  it('follow the mbti.json transforms: log10p1 on agent 14.0 and 14.1 only', () => {
+    const logged = a.axes.flatMap((x) => x.inputs.filter((i) => i.proposed.log).map((i) => i.raw))
+    expect(logged).toEqual(['agent 14.0', 'agent 14.1'])
+    const energy = proposedRules(a.axes)[0]!
+    expect(energy.scales.map((sc) => sc.transform)).toEqual(['log10p1', 'log10p1'])
   })
 })
 

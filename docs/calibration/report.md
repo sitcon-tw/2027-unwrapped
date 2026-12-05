@@ -31,45 +31,29 @@ Users whose story 2.5 plays from data (agent module, transcript messages ≥ 30)
 
 #### Scale ends
 
-Each input is mapped linearly from lo..hi to 0..1 and clipped outside, so values beyond the ends all look the same. Proposed ends = p5 / p95 of the raw values; for the heavy-tailed inputs (agent 14.0, agent 14.1) the percentiles are taken on log10(1 + x) and mapped back (percentiles commute with a monotone transform, so the ends are the same raw numbers; the log only matters for the mapping between them, see below). Clipped = share strictly beyond an end (a value exactly at an end still maps to 0 or 1 without loss).
+Each input goes through its mbti.json `transform` (log10p1 = log10(1 + x), for heavy-tailed lengths and counts; none = linear), then maps from lo..hi to 0..1 and is clipped outside, so values beyond the ends all look the same. Proposed ends = p5 / p95 of the raw values, taken in the transformed space and mapped back (percentiles commute with a monotone transform, so these are the same raw numbers; the transform only matters for the mapping between the ends). Clipped = share strictly beyond an end (a value exactly at an end still maps to 0 or 1 without loss).
 
-| axis | input | p10 / p25 / p50 / p75 / p90 | scale before | clipped before (< lo / > hi) | scale proposed | clipped after (< lo / > hi) |
-| --- | --- | --- | --- | --- | --- | --- |
-| ENERGY | agent 14.0 | 20 / 29 / 51 / 89 / 156 | 10..110 | 0.4% / 16.4% | **14..209** (log) | 4.9% / 4.9% |
-| ENERGY | agent 14.1 | 39 / 61 / 102 / 185 / 334 | 20..220 | 1.3% / 19.6% | **29..450** (log) | 4.9% / 5.3% |
-| DETAIL | agent 14.2 | 78 / 178 / 295 / 433 / 589 | 0..600 | 0.0% / 8.9% | **19..640** | 5.3% / 4.4% |
-| TONE | agent 14.3 | 12 / 69 / 159 / 222 / 283 | 0..300 | 0.0% / 7.1% | **0..314** | 0.0% / 4.4% |
-| PROCESS | agent 14.6 | 0 / 101 / 195 / 286 / 376 | 0..400 | 0.0% / 8.4% | **0..439** | 0.0% / 5.3% |
-| PROCESS | agent 14.7 | 0 / 45 / 118 / 201 / 273 | 0..300 | 0.0% / 6.7% | **0..311** | 0.0% / 5.3% |
-| PROCESS | agent 14.4 | 14 / 69 / 131 / 198 / 259 | 0..300 | 0.0% / 4.9% | **0..288** | 0.0% / 4.9% |
-| PROCESS | agent 14.5 | 4 / 49 / 98 / 139 / 185 | 0..200 | 0.0% / 6.7% | **0..210** | 0.0% / 4.9% |
+| axis | input | transform | p10 / p25 / p50 / p75 / p90 | scale before | clipped before (< lo / > hi) | scale proposed | clipped after (< lo / > hi) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ENERGY | agent 14.0 | log10p1 | 20 / 29 / 51 / 89 / 156 | 5..2000 | 0.0% / 0.0% | **14..209** | 4.9% / 4.9% |
+| ENERGY | agent 14.1 | log10p1 | 39 / 61 / 102 / 185 / 334 | 10..2000 | 0.4% / 0.0% | **29..450** | 4.9% / 5.3% |
+| DETAIL | agent 14.2 | linear | 78 / 178 / 295 / 433 / 589 | 0..600 | 0.0% / 8.9% | **19..640** | 5.3% / 4.4% |
+| TONE | agent 14.3 | linear | 12 / 69 / 159 / 222 / 283 | 0..300 | 0.0% / 7.1% | **0..314** | 0.0% / 4.4% |
+| PROCESS | agent 14.6 | linear | 0 / 101 / 195 / 286 / 376 | 0..400 | 0.0% / 8.4% | **0..439** | 0.0% / 5.3% |
+| PROCESS | agent 14.7 | linear | 0 / 45 / 118 / 201 / 273 | 0..300 | 0.0% / 6.7% | **0..311** | 0.0% / 5.3% |
+| PROCESS | agent 14.4 | linear | 14 / 69 / 131 / 198 / 259 | 0..300 | 0.0% / 4.9% | **0..288** | 0.0% / 4.9% |
+| PROCESS | agent 14.5 | linear | 4 / 49 / 98 / 139 / 185 | 0..200 | 0.0% / 6.7% | **0..210** | 0.0% / 4.9% |
 
 #### Thresholds
 
-Threshold after = median position with the proposed scale ends (linear mapping, as the model computes today), rounded. "Before" is the current scales and threshold.
+Threshold after = median position with the proposed scale ends (transforms as in mbti.json), rounded. "Before" is the current scales and threshold.
 
 | axis | n | threshold before | threshold after | position before p10 / p25 / p50 / p75 / p90 | position after | high letter before → after |
 | --- | --- | --- | --- | --- | --- | --- |
-| ENERGY (L/H) | 225 | 500 | **202** | 138 / 250 / 454 / 700 / 952 | 47 / 104 / 202 / 394 / 633 | 44.0% → 50.2% |
+| ENERGY (L/H) | 225 | 424 | **456** | 249 / 320 / 396 / 486 / 577 | 166 / 307 / 456 / 653 / 822 | 40.9% → 50.2% |
 | DETAIL (A/D) | 225 | 500 | **444** | 130 / 297 / 492 / 722 / 982 | 95 / 256 / 444 / 667 / 919 | 48.9% → 50.7% |
 | TONE (M/F) | 225 | 500 | **506** | 41 / 230 / 530 / 740 / 942 | 39 / 220 / 506 / 707 / 900 | 55.1% → 51.1% |
 | PROCESS (I/J) | 225 | 500 | **476** | 272 / 355 / 489 / 625 / 734 | 267 / 352 / 476 / 613 / 724 | 48.0% → 50.2% |
-
-#### Log mapping for heavy-tailed inputs (needs a model change, not in the patch)
-
-With a linear mapping, the long right tail of agent 14.0 and agent 14.1 squeezes most people into the bottom of the scale. Mapping log10(1 + x) between log10(1 + lo) and log10(1 + hi) spreads them evenly. The model cannot express this today (`scale` is linear and mbti.json scales allow no extra field), so the patch keeps the linear mapping; with the same proposed ends the log mapping would give:
-
-| axis | position p10 / p25 / p50 / p75 / p90 (log) | threshold (log) | threshold (linear, in the patch) |
-| --- | --- | --- | --- |
-| ENERGY | 166 / 307 / 456 / 653 / 822 | 456 | 202 |
-
-Exact change to adopt it (owners: content for the JSON, model for the code):
-
-1. `packages/content/data/mbti.schema.json`, `axes.items.properties.scales.items.properties`: add `"transform": { "type": "string", "enum": ["identity", "log10p1"] }` (optional; absent = identity).
-2. `packages/content/data/mbti.json`: add `"transform": "log10p1"` to the scales of agent 14.0 and agent 14.1, and set that axis's `threshold.value` to the "threshold (log)" above.
-3. `packages/model/src/data.ts`, `PersonaAxisRule.scales`: add `transform?: 'identity' | 'log10p1'`.
-4. `packages/model/src/act2.ts`, `axisPosition`: replace `scale(x, sc.lo, sc.hi)` with `const t = (v: number) => (sc.transform === 'log10p1' ? Math.log10(1 + Math.max(0, v)) : v)` and `scale(t(x), t(sc.lo), t(sc.hi))`.
-5. Update the model fixture snapshots; rerun this tool (it computes "threshold (log)" the same way).
 
 ### Six coding-persona features
 
@@ -115,28 +99,28 @@ Same 225 users as the axes. "After" uses the proposed scale ends and thresholds.
 
 | type | before | after |
 | --- | --- | --- |
-| HDFJ | 14 (6.2%) | 16 (7.1%) |
-| HDFI | 16 (7.1%) | 15 (6.7%) |
+| HDFJ | 14 (6.2%) | 17 (7.6%) |
+| HDFI | 15 (6.7%) | 17 (7.6%) |
 | HDMJ | 9 (4.0%) | 13 (5.8%) |
 | HDMI | 10 (4.4%) | 15 (6.7%) |
-| HAFJ | 11 (4.9%) | 11 (4.9%) |
-| HAFI | 17 (7.6%) | 18 (8.0%) |
-| HAMJ | 10 (4.4%) | 13 (5.8%) |
-| HAMI | 12 (5.3%) | 12 (5.3%) |
-| LDFJ | 17 (7.6%) | 17 (7.6%) |
-| LDFI | 13 (5.8%) | 9 (4.0%) |
+| HAFJ | 10 (4.4%) | 10 (4.4%) |
+| HAFI | 15 (6.7%) | 17 (7.6%) |
+| HAMJ | 8 (3.6%) | 11 (4.9%) |
+| HAMI | 11 (4.9%) | 13 (5.8%) |
+| LDFJ | 17 (7.6%) | 16 (7.1%) |
+| LDFI | 14 (6.2%) | 7 (3.1%) |
 | LDMJ | 14 (6.2%) | 14 (6.2%) |
 | LDMI | 17 (7.6%) | 15 (6.7%) |
-| LAFJ | 16 (7.1%) | 12 (5.3%) |
-| LAFI | 20 (8.9%) | 17 (7.6%) |
-| LAMJ | 17 (7.6%) | 17 (7.6%) |
-| LAMI | 12 (5.3%) | 11 (4.9%) |
+| LAFJ | 17 (7.6%) | 13 (5.8%) |
+| LAFI | 22 (9.8%) | 18 (8.0%) |
+| LAMJ | 19 (8.4%) | 19 (8.4%) |
+| LAMI | 13 (5.8%) | 10 (4.4%) |
 
 Empty after calibration: none. Concentrated: none.
 
 ## Patches
 
 - `docs/calibration/calibration.ts.patch`: `USER_FEATURE_STATS` μ/σ in `packages/model/src/calibration.ts`.
-- `docs/calibration/mbti.json.patch`: in `packages/content/data/mbti.json`, the `lo`/`hi` of all eight axis inputs and the four `threshold.value` (the axis rules live there, not in calibration.ts). The log mapping above is not in the patch.
+- `docs/calibration/mbti.json.patch`: in `packages/content/data/mbti.json`, the `lo`/`hi` of all eight axis inputs and the four `threshold.value` (the axis rules live there, not in calibration.ts).
 
 G3 (2026-12-05): not applied. The provisional constants stay until real play-test samples exist; then rerun this tool, and if the new patches pass review apply them from the repository root with `git apply docs/calibration/*.patch`, then update the tests pinned to the old constants (the `packages/model` fixture snapshots and the volume z test in `celebrity.test.ts`). Unchanged on purpose: `SCORE_CUTS` (normal quintiles, display only), `similarityPermille` (500 + 500·cos), `DAYTIME_HOURS`, `PROVISIONAL`.
