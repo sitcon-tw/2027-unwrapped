@@ -183,3 +183,33 @@
   - **其他修正**：檢查前先做 NFKC 正規化，並去掉不可見字元；`/v1/events` 的 card 改成白名單，並檢查 Origin；萬用字元 pattern 只接受自有網域（allowlist）；社群卡的小群組做 k-匿名；purge 之後寫入一律回 410；initial load 不帶 referrer；隱私文案和實作對齊。
   - **接受為 info**：卡片只能用刪除連結刪除、OAuth 往返期間用 sessionStorage、雙胞胎可被探測。
   - **建議使用者**：改用獨立子網域（unwrapped.sitcon.org），可以從根本消除同源風險。
+- **V1 獨立驗證**：PLAN 的功能全部都在，9 個 42 線索也都在；唯一缺的是「每個 story 單獨分享」。coordinator 的決定如下：
+  - **每個 story 的分享鈕**：放在 player chrome，progress 到 0.7 時淡入；圖片在 active 時就預先產生（iOS 手勢限制）；網址帶 `utm_content=story-<id>`（P1）。
+  - **interactive timeline**：每頁可以自訂 `introMs`、`revealMs`，並加上 `advanceNow()`。「先不要」「拿卡」「先不寫」都直接前進，不讓人對著沒變化的畫面等 4.4 秒（P1 提供 API，P2 套用）。
+  - **KineticText**：拉丁單字當成一個單位，避免片尾的 "and t/hanks" 斷在單字中間（P1）。
+  - **3.1**：三數並列出現時，第三段要退場，不重複顯示同一句；起司底下加調暗，黑洞讓位（P2）。
+  - **字型**：指令名稱也用 Noto Sans。這是 PLAN 的明文規定，優先於 storyboard 的等寬字。
+  - **小偏差**：V1 認為合理的位置差異，在 storyboard 追認。
+  - **按鈕顏色**：分享卡片與加入配對不是 SITCON 的行動呼籲，改用 accent（P2）。
+  - **其他**：首頁字標在 375/393 寬會被切（P2）；2.4 的「安全」那句只在 onlyExampleKeys 時出現（P2）；2.0、2.1、2.5、2.6 的文字底下加強調暗（P2）。
+
+## 2026-12-05 使用者決定（醒來後）
+
+- **GTM**：確認 app 預設不載入 GTM，成效量測全部走第一方計數器。
+- **部署網域**：前端改用獨立子網域（例如 unwrapped.sitcon.org），`VITE_BASE_PATH=/`。原本 sitcon.org 共用 origin 的風險因此從根本消失；程式裡的防護仍然保留。
+- **聯絡信箱**：`contact@sitcon.org`。**索票網址**：暫時用 `https://sitcon.org/2027/`，部署時可以改 `config.json`。
+- **校準（G3）**：用合成資料完成，不招募志願者。D1 的工具會調整合成資料，讓它更貼近真實分布（長尾，並以本機唯一的真實樣本作為錨點），然後套用 patch。
+- **npm 發佈**：GitHub CI 是主要的發佈方式。推 `collector-v*` tag 就自動發佈：npm trusted publishing（OIDC），prerelease 發到 `next`、stable 發到 `latest`。
+- **API 部署**：SITCON 自己的 VPS，用 Docker compose 跑 api、Postgres 與 Caddy（TLS），並設定備份；GitHub Actions 透過 SSH 部署，需要手動核准。
+- **前端部署**：Cloudflare Pages（coordinator 選定）。原因是 GitHub Pages 不能設定 response headers；Cloudflare Pages 的 `_headers` 可以加上 CSP、Referrer-Policy 等安全標頭，`_redirects` 也能提供正確的 SPA fallback（`/auth/github` 回 200）。GitHub Pages 寫進文件作為備案。
+- **名人配對的 hubness 修正**：每位名人加一個有上限的偏移量（|bias| ≤ 0.08，由校準工具以固定 seed 擬合），讓第一名配對率平均一些、每位名人都可能被配到。顯示的百分比和排名用同一個分數，絕不會出現「第二名的百分比比第一名高」；理由仍然用原始的特徵貢獻。
+- **D3-3 修正合併**：shell 指令只收字典內的 id，打錯字也只在字典之間比對；canary 與 fuzz 測試會擋住任何文字。契約（CDDL、validate）也同步收緊成只接受字典 id，作為縱深防禦。
+- **推送 main 被 GitHub push protection 擋下**：commit 5347535 的 `leaks/rules.ts` 裡有兩把 Stripe 官方文件的測試 key（`EXAMPLE_KEYS` 白名單，用來「不」把它們算成外洩）。不改寫歷史（會打斷所有進行中的 worker 分支），改由使用者在 GitHub 上把這兩筆標記為 used in tests 放行。後續：collector worker 把原始碼裡的字面值換成 SHA-256 摘要；D4 的 gitleaks job 對測試 fixture 與這兩筆歷史紀錄設白名單。
+
+## 2026-12-05 使用者實測回饋（筆電）→ U1a、U1b
+
+- **可讀性**（"REALLY, REALLY bad"）：問題出在系統而不是單一顏色。亮的 halftone 直接壓在文字與按鈕後面。U1a 用 DOM 驅動的 quiet mask（`data-legible`）讓宇宙在文字下自己變暗，不在上面加卡片：首頁的亮核心移到沒有字的地方，表單步驟改用安靜的背景，裝飾線不進入內容欄，另加 `ActionBar` 與 ghost 按鈕的 affordance。驗收用像素取樣量最差對比與紋理。
+- **新用戶看不懂流程**：U1b 先用三步驟圖解說明「選資料 → 交給你的 agent 在你電腦上整理 → 貼回字串」，模組改用白話命名，提示詞步驟重新設計，加上 agent logo 選擇器（Simple Icons，單色，只標示相容）與分步圖解；原始提示詞仍然一鍵可看。文案前後對照放在 `docs/design/copy-review-U1.md`，給使用者審。
+- 首頁 wordmark 超出欄位是 V1-2，P2a 正在修；U1a 與 U1b 都不動 `routes/index`，等 P2a 合併後再交接。
+- **G3 合成校準完成**（D1，3000 合成用戶，seed 2027，另有 3000 人 held-out）：16 型全部可達（最小 2.79%）；名人 top-1 最高 5.58%，42/42 都可達；顯示相似度改用校準過的錨點，典型的第一名約 80%。本機唯一真實樣本的原始數值是使用者的個資，repo 又會公開，所以 synth.ts 與 report 只保留粗略值（一位有效數字或區間），並改寫該分支的歷史，讓原始數值從未進入任何 commit。
+- **Worker 模型**（使用者指示）：之後所有新 worker 一律用 Sonnet 5.5、effort high（`--model claude-sonnet-5-5 --effort high`）。U1a、U1b 才剛開始，就用這個設定重啟（`ctx_793cbd3c0dfc`、`ctx_5813497b28ee`）。已經做到一半的 worker 不重啟，以免丟掉進度。

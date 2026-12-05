@@ -2,8 +2,16 @@
 //! emails and the profanity list in `profanity.txt`.
 //!
 //! Text is untrusted. A rejection names only the reason, never the matched text.
+//!
+//! Every check runs on [`normalize_for_screening`] (NFKC, invisible characters removed,
+//! look-alike dots folded, whitespace collapsed), so full-width letters, soft hyphens, ZWNJ,
+//! word joiners or bidi marks cannot slip a link or a word past the filter (D3-5, D3-6). The
+//! text that is stored and shown is the submission itself, minus control and bidi characters
+//! ([`clean_for_storage`]).
 
 use std::sync::LazyLock;
+
+use unicode_normalization::UnicodeNormalization;
 
 /// Most user-perceived characters in a question.
 pub const MAX_GRAPHEMES: usize = 80;
@@ -37,38 +45,105 @@ impl Rejection {
     }
 }
 
-/// Checks `text` and returns the version to store (surrounding whitespace trimmed).
+/// Checks `text` and returns the version to store: as submitted, minus control and bidi
+/// characters, trimmed.
 pub fn screen(text: &str) -> Result<String, Rejection> {
-    let text = text.trim();
-    if text.is_empty() {
+    let stored = clean_for_storage(text);
+    if stored.is_empty() {
         return Err(Rejection::Empty);
     }
-    if text.chars().count() > MAX_CHARS || grapheme_len(text) > MAX_GRAPHEMES {
+    if stored.chars().count() > MAX_CHARS || grapheme_len(&stored) > MAX_GRAPHEMES {
         return Err(Rejection::TooLong);
     }
-    if text.chars().any(is_forbidden_char) {
-        return Err(Rejection::ControlCharacter);
+    let check = normalize_for_screening(&stored);
+    if check.is_empty() {
+        return Err(Rejection::Empty);
     }
-    if looks_like_secret(text) {
-        return Err(Rejection::SecretLike);
-    }
-    if has_email(text) {
-        return Err(Rejection::Email);
-    }
-    if has_url(text) {
-        return Err(Rejection::Url);
-    }
-    if has_profanity(text) {
-        return Err(Rejection::Profanity);
-    }
-    Ok(text.to_owned())
+    screen_normalized(&check)?;
+    Ok(stored)
 }
 
-/// Control characters (newlines included: a question is one line) and invisible direction
-/// overrides that could reorder what moderators see.
-fn is_forbidden_char(c: char) -> bool {
-    c.is_control()
-        || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200B}' | '\u{FEFF}')
+/// The content checks (secret, email, URL, profanity) on any user text shown in public:
+/// questions, card verdicts, group names.
+pub fn screen_content(text: &str) -> Result<(), Rejection> {
+    screen_normalized(&normalize_for_screening(text))
+}
+
+fn screen_normalized(check: &str) -> Result<(), Rejection> {
+    if looks_like_secret(check) {
+        return Err(Rejection::SecretLike);
+    }
+    if has_email(check) {
+        return Err(Rejection::Email);
+    }
+    if has_url(check) {
+        return Err(Rejection::Url);
+    }
+    if has_profanity(check) {
+        return Err(Rejection::Profanity);
+    }
+    Ok(())
+}
+
+/// Bidi controls: they reorder what a moderator or a viewer sees.
+pub fn is_bidi_control(c: char) -> bool {
+    matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
+/// The text to store: control characters (a question is one line) become spaces, bidi
+/// controls are dropped, the ends are trimmed. Everything else stays as submitted.
+pub fn clean_for_storage(text: &str) -> String {
+    text.chars()
+        .filter(|c| !is_bidi_control(*c))
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
+/// Unicode default-ignorable code points (DerivedCoreProperties), which render as nothing:
+/// soft hyphen, ZWSP, ZWNJ, ZWJ, LRM/RLM, word joiner, bidi controls, variation selectors, tags.
+pub fn is_default_ignorable(c: char) -> bool {
+    matches!(c,
+        '\u{00AD}'
+        | '\u{034F}'
+        | '\u{061C}'
+        | '\u{115F}'..='\u{1160}'
+        | '\u{17B4}'..='\u{17B5}'
+        | '\u{180B}'..='\u{180F}'
+        | '\u{200B}'..='\u{200F}'
+        | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{206F}'
+        | '\u{3164}'
+        | '\u{FE00}'..='\u{FE0F}'
+        | '\u{FEFF}'
+        | '\u{FFA0}'
+        | '\u{FFF0}'..='\u{FFF8}'
+        | '\u{1BCA0}'..='\u{1BCA3}'
+        | '\u{1D173}'..='\u{1D17A}'
+        | '\u{E0000}'..='\u{E0FFF}')
+}
+
+/// What the filters look at: NFKC (full-width and compatibility forms to plain ones),
+/// default-ignorable code points removed, ideographic and bracketed dots read as `.`,
+/// whitespace collapsed to single spaces.
+pub fn normalize_for_screening(text: &str) -> String {
+    let nfkc: String = text
+        .nfkc()
+        .filter(|c| !is_default_ignorable(*c))
+        .map(|c| match c {
+            '\u{3002}' | '\u{FF61}' | '\u{2024}' | '\u{FE52}' => '.',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let dotted = nfkc
+        .replace("[.]", ".")
+        .replace("(.)", ".")
+        .replace("{.}", ".")
+        .replace("[dot]", ".")
+        .replace("(dot)", ".");
+    dotted.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Approximate grapheme count without a segmentation table: combining marks, variation
@@ -245,7 +320,7 @@ fn parse_word_list(source: &str) -> WordList {
 /// The duplicate-check key of a question: [`squeeze`], so case, spacing, punctuation and emoji
 /// do not make a repeat look new.
 pub fn normalize(text: &str) -> String {
-    squeeze(text)
+    squeeze(&normalize_for_screening(text))
 }
 
 /// Lowercase with whitespace, punctuation and symbols removed, so "靠 北" and "靠.北" match.
@@ -303,10 +378,55 @@ mod tests {
     }
 
     #[test]
-    fn control_and_invisible_characters_are_refused() {
-        for q in ["a\nb", "a\tb", "a\u{202E}b", "a\u{0}b"] {
-            assert_eq!(screen(q), Err(Rejection::ControlCharacter), "{q:?}");
+    fn stored_text_drops_control_and_bidi_characters_only() {
+        assert_eq!(screen("a\nb"), Ok("a b".to_owned()));
+        assert_eq!(screen("a\tb"), Ok("a b".to_owned()));
+        assert_eq!(screen("a\u{0}b"), Ok("a b".to_owned()));
+        assert_eq!(screen("a\u{202E}b\u{200F}c\u{2066}"), Ok("abc".to_owned()));
+        // Emoji ZWJ sequences and full-width letters are kept as submitted.
+        assert_eq!(screen("🧑‍💻 寫程式？"), Ok("🧑‍💻 寫程式？".to_owned()));
+        assert_eq!(screen("ＡＢＣ 是什麼？"), Ok("ＡＢＣ 是什麼？".to_owned()));
+        assert_eq!(
+            screen("\u{200B}\u{2060}"),
+            Err(Rejection::Empty),
+            "only invisible"
+        );
+    }
+
+    #[test]
+    fn d3_6_bypasses_from_the_report_are_refused() {
+        // evidence/D3/questions-filter.txt: each of these was 201 before.
+        for (q, why) in [
+            ("看 ｅｖｉｌ．ｃｏｍ 這網站", Rejection::Url),
+            ("加我 evil。com", Rejection::Url),
+            ("上 evil[.]com 看", Rejection::Url),
+            ("what the ｆｕｃｋ", Rejection::Profanity),
+            ("what the f\u{00AD}ck", Rejection::Profanity),
+            ("what the f\u{200C}uck", Rejection::Profanity),
+            ("fu\u{2060}ck this", Rejection::Profanity),
+            ("寫信 me＠evil．com", Rejection::Email),
+        ] {
+            assert_eq!(screen(q), Err(why), "{q:?}");
         }
+        // The LRM case is not a bad word: it is stored without the mark, so moderators see
+        // exactly what the wall shows.
+        assert_eq!(screen("rtl \u{200F}mark"), Ok("rtl mark".to_owned()));
+        // Controls from the report still pass or fail as before.
+        assert_eq!(screen("evil.com"), Err(Rejection::Url));
+        assert_eq!(screen("what the fuck"), Err(Rejection::Profanity));
+        assert_eq!(screen("me@evil.com"), Err(Rejection::Email));
+    }
+
+    #[test]
+    fn screening_normalization() {
+        assert_eq!(normalize_for_screening("ｅｖｉｌ．ｃｏｍ"), "evil.com");
+        assert_eq!(normalize_for_screening(" a \u{3000}  b\u{00AD}c "), "a bc");
+        assert_eq!(normalize_for_screening("x｡y"), "x.y");
+        // Duplicate keys see through the same tricks.
+        assert_eq!(
+            normalize("What  the ｒａｃｅ？"),
+            normalize("what the race")
+        );
     }
 
     #[test]

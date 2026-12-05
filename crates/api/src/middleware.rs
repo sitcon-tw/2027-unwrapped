@@ -292,12 +292,24 @@ impl KeyExtractor for ClientIpKeyExtractor {
 impl ClientIpKeyExtractor {
     /// The client address before /64 reduction.
     pub fn client_ip<T>(&self, req: &axum::http::Request<T>) -> IpAddr {
-        let peer = peer_ip(req);
+        self.client_ip_of(req.headers(), req.extensions())
+    }
+
+    /// [`Self::client_ip`] from the parts of a request (handlers and extractors).
+    pub fn client_ip_of(
+        &self,
+        headers: &axum::http::HeaderMap,
+        extensions: &axum::http::Extensions,
+    ) -> IpAddr {
+        let peer = extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |ci| {
+                canonical_ip(ci.0.ip())
+            });
         if !self.is_trusted(peer) {
             return peer;
         }
-        let from_xff = req
-            .headers()
+        let from_xff = headers
             .get_all("x-forwarded-for")
             .iter()
             .filter_map(|v| v.to_str().ok())
@@ -309,6 +321,44 @@ impl ClientIpKeyExtractor {
             .rev()
             .find(|ip| !self.is_trusted(*ip));
         from_xff.unwrap_or(peer)
+    }
+}
+
+/// Refuses a request whose `Origin` is present and not on the CORS allowlist (403).
+///
+/// CORS only governs what a browser lets a page read; a simple request (`text/plain` body,
+/// no credentials) is still sent cross-site without a preflight. Endpoints that accept simple
+/// requests check the origin themselves (D3-7). A request without `Origin` (curl, older
+/// same-origin navigations) passes.
+pub fn require_allowed_origin(
+    headers: &axum::http::HeaderMap,
+    cors: &CorsConfig,
+) -> Result<(), ApiError> {
+    match headers.get(header::ORIGIN) {
+        None => Ok(()),
+        Some(origin) if origin.to_str().is_ok_and(|o| cors.allows(o)) => Ok(()),
+        Some(_) => Err(ApiError::new(ProblemKind::Forbidden)
+            .with_detail("This origin may not call this endpoint.")),
+    }
+}
+
+/// The client key of a request in a handler: the same address the rate limiter uses (trusted
+/// `X-Forwarded-For` only, IPv6 reduced to its /64).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClientKey(pub IpAddr);
+
+impl axum::extract::FromRequestParts<crate::AppState> for ClientKey {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &crate::AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let extractor =
+            ClientIpKeyExtractor::new(Arc::from(state.config.trusted_proxies.as_slice()));
+        Ok(Self(rate_limit_key(
+            extractor.client_ip_of(&parts.headers, &parts.extensions),
+        )))
     }
 }
 

@@ -129,7 +129,8 @@ pub struct GroupJoined {
 
 #[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct PersonaCount {
-    #[schema(pattern = "^[HL][DA][MF][IJ]$")]
+    /// A persona code, or `other` for personas held by fewer than 3 members together.
+    #[schema(pattern = "^([HL][DA][MF][IJ]|other)$")]
     pub persona: String,
     #[schema(minimum = 1)]
     pub count: i64,
@@ -137,6 +138,7 @@ pub struct PersonaCount {
 
 #[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct QuestionTypeCount {
+    /// codes.json `question` id; 0 (OTHER) also holds types shared by fewer than 3 members.
     #[schema(minimum = 0, maximum = 65535)]
     pub code: i32,
     #[schema(minimum = 1)]
@@ -152,10 +154,46 @@ pub struct GroupAggregate {
     pub members: i64,
     #[schema(inline)]
     pub personas: Vec<PersonaCount>,
+    /// Total commits rounded to 2 significant figures (D3-10).
     #[schema(minimum = 0)]
     pub commits: i64,
     #[schema(inline)]
     pub question_types: Vec<QuestionTypeCount>,
+}
+
+/// A distribution bucket is shown only with at least this many members; smaller ones are
+/// merged into `other` so a member cannot be singled out (D3-10).
+pub const MIN_BUCKET: i64 = 3;
+
+/// Rounds to 2 significant figures: 1234 -> 1200, 99 -> 99, 995 -> 1000.
+pub fn round_2_sig(n: i64) -> i64 {
+    if n.abs() < 100 {
+        return n;
+    }
+    let digits = n.abs().ilog10();
+    let unit = 10_i64.pow(digits - 1);
+    let q = n / unit;
+    let r = n % unit;
+    (q + i64::from(r * 2 >= unit)) * unit
+}
+
+/// Keeps buckets with at least [`MIN_BUCKET`] members, sums the rest into `other`, and drops
+/// `other` when nothing was merged. Order: count descending, then key; `other` last.
+fn suppress_small<K: Ord + Clone>(buckets: Vec<(K, i64)>, other: K) -> Vec<(K, i64)> {
+    let mut merged = 0;
+    let mut kept: Vec<(K, i64)> = Vec::new();
+    for (k, n) in buckets {
+        if n >= MIN_BUCKET && k != other {
+            kept.push((k, n));
+        } else {
+            merged += n;
+        }
+    }
+    kept.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    if merged > 0 {
+        kept.push((other, merged));
+    }
+    kept
 }
 
 fn feature_on(state: &AppState) -> Result<(), ApiError> {
@@ -175,15 +213,31 @@ fn invalid(pointer: &str, detail: &str) -> ApiError {
         }])
 }
 
-/// A group name: trimmed, 1-40 characters, no control characters.
-fn clean_name(name: &str) -> Result<String, ApiError> {
+/// Punctuation a club, school or community name may use besides letters, digits and spaces.
+const NAME_PUNCTUATION: &str = "-_.,&'+#()/·・:!?、，。！？：（）「」『』～~";
+
+/// A group name, drawn on a public card (D3-5): trimmed, 1-40 characters, letters (any
+/// script), digits, single spaces and a little punctuation; no control, bidi, zero-width or
+/// private-use characters; and the question-wall content checks (links, emails, secrets, bad
+/// words) on the normalized text.
+pub fn clean_name(name: &str) -> Result<String, ApiError> {
     let name = name.trim();
     let len = name.chars().count();
-    if !(1..=40).contains(&len) || name.chars().any(char::is_control) {
+    if !(1..=40).contains(&len) || crate::questions::filter::grapheme_len(name) > 40 {
+        return Err(invalid("/name", "must be 1-40 characters"));
+    }
+    let charset_ok = name.chars().all(|c| {
+        !crate::cards::validate::is_forbidden_char(c)
+            && (c.is_alphanumeric() || c == ' ' || NAME_PUNCTUATION.contains(c))
+    }) && !name.contains("  ");
+    if !charset_ok {
         return Err(invalid(
             "/name",
-            "must be 1-40 characters without control characters",
+            "may use letters, digits, single spaces and simple punctuation only",
         ));
+    }
+    if let Err(r) = crate::questions::filter::screen_content(name) {
+        return Err(invalid("/name", r.detail()));
     }
     Ok(name.to_owned())
 }
@@ -209,6 +263,7 @@ fn quota_lock_key(who: &IdentityHmac) -> i64 {
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited (also: 3 groups per identity per day).", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -219,6 +274,7 @@ async fn create(
     body: Result<ApiJson<GroupCreate>, ApiError>,
 ) -> Result<(StatusCode, Json<GroupCreated>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "groups")?;
     let ApiJson(req) = body?;
     let name = clean_name(&req.name)?;
     let GithubIdentity(who) = identity?;
@@ -290,6 +346,7 @@ async fn member_count(db: impl sqlx::PgExecutor<'_>, code: &str) -> Result<i64, 
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "Unknown group.", body = Problem, content_type = "application/problem+json"),
+        (status = 410, description = "The event is over (after PURGE_AFTER); nothing new is stored.", body = Problem, content_type = "application/problem+json"),
         (status = 422, description = "Validation failed.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
     )
@@ -301,6 +358,7 @@ async fn join(
     body: Result<ApiJson<GroupJoin>, ApiError>,
 ) -> Result<(StatusCode, Json<GroupJoined>), ApiError> {
     feature_on(&state)?;
+    crate::purge::ensure_before_purge(&state.config, "groups")?;
     if !is_group_code(&code) {
         return Err(ApiError::not_found());
     }
@@ -422,12 +480,12 @@ async fn get(
         code,
         name,
         members,
-        personas: personas
+        personas: suppress_small(personas, "other".to_owned())
             .into_iter()
             .map(|(persona, count)| PersonaCount { persona, count })
             .collect(),
-        commits,
-        question_types: question_types
+        commits: round_2_sig(commits),
+        question_types: suppress_small(question_types, 0)
             .into_iter()
             .map(|(code, count)| QuestionTypeCount { code, count })
             .collect(),

@@ -103,10 +103,21 @@ export function track(event: AnalyticsEvent): boolean {
 // Campaign helpers
 
 /** utm_content of `search` as a counter card: lower-cased, `[a-z0-9-]{1,40}`, else `direct`. */
+/** Card kinds the server counts as `card-<kind>` landings (crates/api events `CARD_KINDS`). */
+const LANDING_CARD_KINDS: readonly string[] = ['a', 'b', 'c', 'leak', 'group', 'readme']
+
+/**
+ * The landing `card` value for an arriving URL: `card-<kind>` or `story-<id>` when the link
+ * came from one of our shares, otherwise `direct`. Mirrors the server allowlist (D3-7), so an
+ * unknown `utm_content` is counted as `direct` instead of being rejected.
+ */
 export function landingCard(search: string): string {
   const raw = new URLSearchParams(search).get('utm_content')
   const value = raw?.trim().toLowerCase() ?? ''
-  return EVENT_CARD.test(value) ? value : 'direct'
+  if (value.startsWith('card-') && LANDING_CARD_KINDS.includes(value.slice(5))) return value
+  if (value.startsWith('story-') && (STORY_IDS as readonly string[]).includes(value.slice(6)))
+    return value
+  return 'direct'
 }
 
 let landingSent = false
