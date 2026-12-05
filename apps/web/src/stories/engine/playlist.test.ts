@@ -1,9 +1,13 @@
-import type { StoryDefinition, StoryId } from '@unwrapped/model'
+import type { StoryDefinition, StoryId, ViewModel } from '@unwrapped/model'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { demoViewModel } from './demo/demo-vm'
 import {
   buildPlaylist,
+  type PlaylistServices,
+  resolveDuration,
   nextActIndex,
   nextIndex,
   prevActIndex,
@@ -113,5 +117,61 @@ describe('navigation', () => {
     expect(prevActIndex(items, 6)).toBe(2)
     expect(prevActIndex(items, 3)).toBe(0)
     expect(prevActIndex(items, 0)).toBeNull()
+  })
+})
+
+describe('services-dependent stories (2.6)', () => {
+  const full = fixtureViewModel('full')
+  const on: PlaylistServices = {
+    features: { cards: true, twins: true, groups: true, questions: true, github: true },
+    backendStatus: 'online',
+    twin: { status: 'not-joined' },
+  }
+  const list = [story('agent-lineup', 2), story('universe-twin', 2)]
+  const ids = (services: PlaylistServices | null) =>
+    storyItems(buildPlaylist(list, full, services)).map((i) => i.story.id)
+
+  it('plays the twin when the feature is on, online and not declined', () => {
+    expect(ids(on)).toEqual(['agent-lineup', 'universe-twin'])
+  })
+  it('skips it with the feature off', () => {
+    expect(ids({ ...on, features: { ...on.features, twins: false } })).toEqual(['agent-lineup'])
+  })
+  it('skips it offline', () => {
+    expect(ids({ ...on, backendStatus: 'offline' })).toEqual(['agent-lineup'])
+  })
+  it('skips it once declined', () => {
+    expect(ids({ ...on, twin: { status: 'declined' } })).toEqual(['agent-lineup'])
+  })
+  it('gates nothing on the backend without services', () => {
+    expect(ids(null)).toEqual(['agent-lineup', 'universe-twin'])
+  })
+})
+
+describe('durations', () => {
+  it('resolves a duration function once per view-model', () => {
+    const solo = fixtureViewModel('no-agent')
+    const duration = vi.fn((v: ViewModel) => (v.meta.has.agent ? 8000 : 5000))
+    const s: StoryDefinition = { ...story('agent-lineup', 2), duration }
+    const [, item] = buildPlaylist([s], solo)
+    expect(item?.kind === 'story' && item.duration).toBe(5000)
+    expect(timelineOf(item!)).toEqual({ kind: 'timed', durationMs: 5000 })
+    const [, withAgent] = buildPlaylist([s], fixtureViewModel('full'))
+    expect(timelineOf(withAgent!)).toEqual({ kind: 'timed', durationMs: 8000 })
+    expect(duration).toHaveBeenCalledTimes(2)
+    expect(resolveDuration(story('tech-age', 1), solo)).toBe(6000)
+  })
+  it('skips a story whose duration throws', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken: StoryDefinition = {
+      ...story('anger-reasons', 2),
+      duration: () => {
+        throw new Error('boom')
+      },
+    }
+    expect(keys(buildPlaylist([broken, story('agent-lineup', 2)], vm))).toEqual([
+      'act-2',
+      'agent-lineup',
+    ])
   })
 })

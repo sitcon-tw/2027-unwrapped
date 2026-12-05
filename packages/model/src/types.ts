@@ -776,11 +776,17 @@ export interface StoryServices {
   refreshTwin(): Promise<TwinState>
 }
 
+export type StoryDuration = number | 'interactive'
+
 export interface StoryDefinition {
   id: StoryId
   act: Act
-  /** Milliseconds, or 'interactive' to wait for onInteractiveDone. */
-  duration: number | 'interactive'
+  /**
+   * Milliseconds, or 'interactive' to wait for onInteractiveDone. A function is resolved once
+   * per view-model when the player builds its playlist (e.g. 2.1 runs 8s, or 5s as the
+   * no-agent page 2.0).
+   */
+  duration: StoryDuration | ((vm: ViewModel) => StoryDuration)
   /** False skips the story (no blank pages). */
   available(vm: ViewModel): boolean
   scene(vm: ViewModel): UniverseScene

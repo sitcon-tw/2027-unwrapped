@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useReducedMotion, useReducedMotionControl } from '@/app'
 import { renderCard } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
+import { resolveDuration } from '@/stories/engine'
 import { stories as registry } from '@/stories/registry'
 import { StoryUniverseProvider } from '@/stories/universe-context'
 
@@ -73,13 +74,12 @@ function FrozenStory({ story, vm, at }: { story: StoryDefinition; vm: ViewModel;
       live = false
     }
   }, [renderer, scene, story, vm])
-  const spec = useMemo(
-    () =>
-      typeof story.duration === 'number'
-        ? ({ kind: 'timed', durationMs: story.duration } as const)
-        : ({ kind: 'interactive' } as const),
-    [story],
-  )
+  const spec = useMemo(() => {
+    const d = resolveDuration(story, vm)
+    return d === 'interactive'
+      ? ({ kind: 'interactive' } as const)
+      : ({ kind: 'timed', durationMs: d } as const)
+  }, [story, vm])
   return (
     <main data-route="story" data-frozen={at} data-ready={ready || undefined}>
       <canvas
