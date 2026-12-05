@@ -213,3 +213,25 @@ async fn events_accept_text_plain_json(pool: PgPool) {
         assert_eq!(r.slug(), "bad-request");
     }
 }
+
+/// D3-1: every event name in the contract is accepted by the database too.
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn every_contract_event_name_is_stored(pool: PgPool) {
+    let app = router(&pool, config(None));
+    for body in [
+        json!({ "name": "share_click", "card": "a" }),
+        json!({ "name": "card_download", "card": "b" }),
+        json!({ "name": "landing", "card": "card-c" }),
+        json!({ "name": "landing", "card": "direct" }),
+        json!({ "name": "cta_click", "card": "cfp" }),
+        json!({ "name": "cta_click", "card": "tickets" }),
+    ] {
+        let r = call(&app, "POST", "/v1/events", None, Some(&body)).await;
+        assert_eq!(r.status, StatusCode::NO_CONTENT, "{body}");
+    }
+    let rows: i64 = sqlx::query_scalar("select count(*) from event_counts")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 6);
+}
