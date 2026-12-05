@@ -1,0 +1,163 @@
+name: Collector release
+
+# Publishes @sitcon/unwrapped (packages/collector) to npm when a tag collector-v<version> is
+# pushed. npm trusted publishing (OIDC): no npm token anywhere, provenance attached.
+#
+#   collector-v1.2.0-beta.1  (version has a "-")  -> dist-tag next,   environment npm-next
+#   collector-v1.2.0                              -> dist-tag latest, environment npm-latest
+#
+# npm-latest must have required reviewers, so a stable release waits for manual approval;
+# prereleases go out to `next` on their own. Ship a stable version to `next` first by tagging
+# a prerelease of it (e.g. 1.2.0-rc.1), then tag 1.2.0 for `latest`.
+#
+# workflow_dispatch runs every check and `npm publish --dry-run`, never a real publish.
+# Setup (npmjs.com trusted publisher, environments): deploy/README.md#npm.
+
+on:
+  push:
+    tags: ['collector-v*']
+  workflow_dispatch:
+
+concurrency:
+  group: collector-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  PKG_DIR: packages/collector
+
+jobs:
+  verify:
+    name: Verify, test and pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dist_tag: ${{ steps.version.outputs.dist_tag }}
+      environment: ${{ steps.version.outputs.environment }}
+      tarball: ${{ steps.pack.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Tag version must equal package.json version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          pkg_version=$(node -p "require('./$PKG_DIR/package.json').version")
+          if [ "$REF_TYPE" = "tag" ]; then
+            tag_version="${REF_NAME#collector-v}"
+            if [ "$tag_version" != "$pkg_version" ]; then
+              echo "::error::Tag $REF_NAME says $tag_version but $PKG_DIR/package.json says $pkg_version."
+              exit 1
+            fi
+          else
+            echo "::notice::Not a tag push: dry run of version $pkg_version."
+          fi
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$pkg_version"; then
+            echo "::error::$pkg_version is not a plain semver version."
+            exit 1
+          fi
+          case "$pkg_version" in
+            *-*) dist_tag=next;   environment=npm-next ;;
+            *)   dist_tag=latest; environment=npm-latest ;;
+          esac
+          {
+            echo "version=$pkg_version"
+            echo "dist_tag=$dist_tag"
+            echo "environment=$environment"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $pkg_version -> dist-tag $dist_tag (environment $environment)"
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # Playwright's default browser path; outside the workspace so `eslint .` never sees it.
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      # The codec (bundled into the CLI) has browser tests.
+      - run: pnpm exec playwright install --with-deps chromium
+      # The collector and every workspace package it bundles.
+      - run: pnpm --filter "@sitcon/unwrapped..." typecheck
+      - run: pnpm --filter "@sitcon/unwrapped..." test
+      - run: pnpm --filter "@sitcon/unwrapped..." build
+      - name: Smoke test the CLI
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node "$PKG_DIR/dist/cli.js" --help > /dev/null
+          node "$PKG_DIR/dist/cli.js" --version | tee /dev/stderr | grep -F -- "$VERSION"
+      - name: npm pack --dry-run file list
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node "$GITHUB_WORKSPACE/.github/scripts/check-pack.mjs" "$RUNNER_TEMP/pack.json"
+      # pnpm pack rewrites workspace: specifiers; npm then publishes this exact tarball.
+      - name: Pack
+        id: pack
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+          tarball=$(find "$RUNNER_TEMP/pack" -maxdepth 1 -name '*.tgz' -printf '%f\n' | head -n1)
+          tar -tzf "$RUNNER_TEMP/pack/$tarball" | sed 's|^package/||' | sort > "$RUNNER_TEMP/tarball-files.txt"
+          node "$GITHUB_WORKSPACE/.github/scripts/check-pack.mjs" --list "$RUNNER_TEMP/tarball-files.txt"
+          tar -xOzf "$RUNNER_TEMP/pack/$tarball" package/package.json > "$RUNNER_TEMP/packed-package.json"
+          if grep -q '"workspace:' "$RUNNER_TEMP/packed-package.json"; then
+            echo "::error::Packed package.json still has workspace: specifiers."
+            exit 1
+          fi
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+      - name: npm publish --dry-run
+        working-directory: ${{ runner.temp }}/pack
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+        run: npm publish "./$TARBALL" --dry-run --access public --tag "$DIST_TAG"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collector-tarball
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to npm (${{ needs.verify.outputs.dist_tag }})
+    needs: verify
+    # Only a pushed collector-v* tag ever publishes.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/collector-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: ${{ needs.verify.outputs.environment }}
+      url: https://www.npmjs.com/package/@sitcon/unwrapped/v/${{ needs.verify.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@11
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collector-tarball
+          path: pack
+      - name: npm publish --provenance
+        working-directory: pack
+        env:
+          TARBALL: ${{ needs.verify.outputs.tarball }}
+          DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
+        run: npm publish "./$TARBALL" --provenance --access public --tag "$DIST_TAG"
