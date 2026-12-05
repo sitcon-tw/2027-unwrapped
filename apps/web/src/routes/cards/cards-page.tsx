@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
 import { shareNow } from '@/cards/compositor'
+import { ReadmeOptIn } from '@/cards/optin'
 import { type CardEntry, cardEntries } from '@/cards/templates'
 import { duration, ease, seconds } from '@/styles/motion'
 import { Button, cn, Toggle } from '@/ui'
@@ -298,6 +299,8 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
           <img src={shown} alt={current?.alt ?? ''} className="h-auto w-full rounded-xl" />
         </figure>
       ) : null}
+
+      <ReadmeOptIn vm={vm} card={current?.id} />
 
       <m.nav {...enter(1000, reduced)} className="flex gap-6 text-sm">
         <Link

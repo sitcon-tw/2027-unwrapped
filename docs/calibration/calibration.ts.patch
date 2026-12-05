@@ -1,0 +1,40 @@
+diff --git a/packages/model/src/calibration.ts b/packages/model/src/calibration.ts
+--- a/packages/model/src/calibration.ts
++++ b/packages/model/src/calibration.ts
+@@ -44,25 +44,26 @@
+ export const DAYTIME_HOURS = { from: 10, to: 18 } as const
+ 
+ /**
+- * Celebrity match: reference-population mean and standard deviation of each user feature, in
+- * the feature's raw unit after `transform`. A user's z-score is (transform(raw) - mu) / sigma,
+- * clamped to ±Z_CLAMP. PROVISIONAL: picked from the fixture and PLAN examples; D1 replaces them
+- * with the play-test medians and spreads.
++ * Celebrity match: reference-population mean and standard deviation of each user feature, in the
++ * feature's raw unit after `transform`. A user's z-score is (transform(raw) - mu) / sigma, clamped
++ * to ±Z_CLAMP. D1 PIPELINE CHECK, NOT A CALIBRATION: computed by tools/calibrate on control data
++ * (fixtures + synthetic, 304 strings), 2026-12-05. Rerun on at least 30 real play-test strings
++ * before treating these as final. Still provisional (not in the strings): collab.
+  */
+ export const USER_FEATURE_STATS: Record<
+   CelebrityFeature,
+   { mu: number; sigma: number; transform: 'identity' | 'log10p1' }
+ > = {
+   /** git 10, permille of commits 00:00-05:59. */
+-  night: { mu: 120, sigma: 120, transform: 'identity' },
++  night: { mu: 133, sigma: 107, transform: 'identity' },
+   /** git 11, burstiness -1000..1000. */
+-  burst: { mu: 300, sigma: 250, transform: 'identity' },
+-  /** git 0 commits, on log10(1 + x): mu ≈ 200 commits, one sigma ≈ ×3.2. */
+-  volume: { mu: 2.3, sigma: 0.5, transform: 'log10p1' },
++  burst: { mu: 295, sigma: 266, transform: 'identity' },
++  /** git 0 commits, on log10(1 + x): mu ≈ 228 commits, one sigma ≈ ×2.8 */
++  volume: { mu: 2.36, sigma: 0.45, transform: 'log10p1' },
+   /** (git 12 + git 13) / git 0. */
+-  iterate: { mu: 0.12, sigma: 0.08, transform: 'identity' },
++  iterate: { mu: 0.12, sigma: 0.073, transform: 'identity' },
+   /** git 9, language entropy in millibits. */
+-  breadth: { mu: 1500, sigma: 700, transform: 'identity' },
++  breadth: { mu: 1471, sigma: 704, transform: 'identity' },
+   /** merged external PRs / max(1, PRs). */
+   collab: { mu: 0.15, sigma: 0.2, transform: 'identity' },
+ }
