@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { initialState, store } from '@/data/store'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
-import { interactiveTimeline } from '@/stories/engine/timeline'
+import { interactiveLengths } from '@/stories/engine/timeline'
 
 import { frames, mountAct3, settle, setupFrames } from '../common/player.test-helper'
 import { verdictStory } from './index'
-import { quote, T32, VERDICT_MAX, verdictAnnounce, verdictsValue } from './model'
+import { quote, T32, T32_TIMING, VERDICT_MAX, verdictAnnounce, verdictsValue } from './model'
+
+/** The story's own phase lengths, not the engine defaults. */
+const lengths = interactiveLengths({ kind: 'interactive', ...verdictStory.interactive })
 
 beforeEach(() => {
   setupFrames()
@@ -36,7 +39,7 @@ function withVerdicts(verdicts: string[], agentName: string | null = 'Claude Cod
 async function mountVerdict(vm: ViewModel = full) {
   const p = await mountAct3([verdictStory], vm)
   expect(p.item()).toBe('agent-verdict')
-  frames(interactiveTimeline.introMs)
+  frames(lengths.introMs)
   await settle()
   return p
 }
@@ -52,8 +55,14 @@ describe('3.2 agent verdict', () => {
     expect(verdictStory.available(fixtureViewModel(role))).toBe(expected)
   })
 
-  it('fits the lead-in inside the interactive intro', () => {
-    expect(T32.hint).toBeLessThan(interactiveTimeline.introMs)
+  it('plays the storyboard lead-in in its own intro', () => {
+    expect(verdictStory.interactive).toEqual(T32_TIMING)
+    expect([T32.answers, T32.listen, T32.from, T32.verdicts, T32.hint]).toEqual([
+      120, 2400, 3000, 3200, 4400,
+    ])
+    expect(T32.hint).toBeLessThan(lengths.introMs)
+    // The answers line is on screen for at least 2s before the listen line replaces it.
+    expect(T32.listen - T32.answers).toBeGreaterThanOrEqual(2000)
   })
 
   it('skips when every verdict is empty after cleaning; keeps what is left', () => {
@@ -98,7 +107,7 @@ describe('3.2 agent verdict', () => {
     fireEvent.click(radios[1]!)
     fireEvent.click(radios[2]!)
     expect(store.getState().selections.verdictIndex).toBe(1)
-    frames(interactiveTimeline.revealMs + 200)
+    frames(lengths.revealMs + 200)
     await settle()
     expect(p.onEnd).toHaveBeenCalledOnce()
   })

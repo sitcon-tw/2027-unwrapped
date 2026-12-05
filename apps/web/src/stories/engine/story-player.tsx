@@ -1,5 +1,6 @@
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type {
+  CardSpec,
   Direction,
   StoryDefinition,
   StoryServices,
@@ -40,7 +41,12 @@ import {
 } from './playlist'
 import { ProgressBar } from './progress-bar'
 import { StoryBoundary } from './story-boundary'
-import { storyShareCard, type StoryShareOptions, useStoryShare } from './story-share'
+import {
+  type LiveShareFrame,
+  storyShareCard,
+  type StoryShareOptions,
+  useStoryShare,
+} from './story-share'
 import { interactiveTimeline } from './timeline'
 import { usePlayerGestures } from './use-player-gestures'
 import { useStoryHistory } from './use-story-history'
@@ -148,6 +154,7 @@ interface PageProps {
   onInteractiveDone: () => void
   advanceNow: () => void
   hold: (on: boolean) => void
+  setShareFrame: (spec: CardSpec<'story'> | null) => void
   onError: (key: string) => void
 }
 
@@ -163,6 +170,7 @@ function PageContent({
   onInteractiveDone,
   advanceNow,
   hold,
+  setShareFrame,
   onError,
 }: PageProps) {
   const spec = useMemo(() => timelineOf(item), [item])
@@ -192,6 +200,7 @@ function PageContent({
             onInteractiveDone={onInteractiveDone}
             advanceNow={advanceNow}
             hold={hold}
+            setShareFrame={setShareFrame}
             services={services}
           />
         </StoryBoundary>
@@ -232,6 +241,8 @@ export function StoryPlayer({
   const [uiHidden, setUiHidden] = useState(false)
   /** Key of the interactive item answered during this visit (cleared on every switch). */
   const [answeredKey, setAnsweredKey] = useState<string | null>(null)
+  /** The current item's live share frame (StoryProps.setShareFrame); cleared on every switch. */
+  const [liveShare, setLiveShare] = useState<LiveShareFrame | null>(null)
   /** Key of the interactive item left unanswered for `breatheAfterMs` during this visit. */
   const [breathingKey, setBreathingKey] = useState<string | null>(null)
   const breathingKeyRef = useRef<string | null>(null)
@@ -314,6 +325,7 @@ export function StoryPlayer({
       shareReadyKeyRef.current = null
       setShareReadyKey(null)
       setAnsweredKey(null)
+      setLiveShare(null)
       breathingKeyRef.current = null
       setBreathingKey(null)
       setDirection(dir)
@@ -324,6 +336,8 @@ export function StoryPlayer({
 
   // ── Clock ────────────────────────────────────────────────────────────────
   const currentKey = useRef<string>('')
+  /** The item advanceNow() already moved on from during this visit. */
+  const advancedKey = useRef<string | null>(null)
   const goRef = useRef(go)
   const [clock] = useState(() => new StoryClock())
   useEffect(() => {
@@ -387,6 +401,7 @@ export function StoryPlayer({
     indexRef.current = index
     targetRef.current = index
     currentKey.current = item.key
+    advancedKey.current = null
     clock.load(timelineOf(item))
 
     // Universe: tween to the scene of this item (an act card shows the first
@@ -503,7 +518,9 @@ export function StoryPlayer({
             [
               item.key,
               () => {
-                if (currentKey.current !== item.key) return
+                // Once per visit: on the last story a second call would end the player twice.
+                if (currentKey.current !== item.key || advancedKey.current === item.key) return
+                advancedKey.current = item.key
                 clock.markInteractiveDone()
                 setAnsweredKey(item.key)
                 void goRef.current(nextIndex(itemsRef.current, at), 1)
@@ -530,6 +547,25 @@ export function StoryPlayer({
         ),
       ),
     [items, setReason],
+  )
+  // Live share frames (StoryProps.setShareFrame): only the item being shown counts. The target,
+  // not currentKey: a story calls this from its effects, which run before the player's own
+  // effect records the new current key.
+  const shareFrameCallbacks = useMemo(
+    () =>
+      new Map(
+        items.map(
+          (item) =>
+            [
+              item.key,
+              (spec: CardSpec<'story'> | null) => {
+                if (itemsRef.current[targetRef.current]?.key !== item.key) return
+                setLiveShare({ key: item.key, spec })
+              },
+            ] as const,
+        ),
+      ),
+    [items],
   )
   // Never leak a held clock past the player.
   useEffect(() => () => clock.resume('story'), [clock])
@@ -607,6 +643,7 @@ export function StoryPlayer({
     item?.kind === 'story' ? item.story : null,
     vm,
     shareOptions,
+    liveShare,
   )
   const shareVisible = share !== null && shareReadyKey === share.key && !uiHidden
 
@@ -706,6 +743,7 @@ export function StoryPlayer({
                 onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
                 advanceNow={advanceCallbacks.get(item.key) ?? noop}
                 hold={holdCallbacks.get(item.key) ?? noop}
+                setShareFrame={shareFrameCallbacks.get(item.key) ?? noop}
                 onError={onStoryError}
               />
             </PresenceInert>
@@ -732,6 +770,7 @@ export function StoryPlayer({
               onInteractiveDone={noop}
               advanceNow={noop}
               hold={noop}
+              setShareFrame={noop}
               onError={markFailed}
             />
           </div>

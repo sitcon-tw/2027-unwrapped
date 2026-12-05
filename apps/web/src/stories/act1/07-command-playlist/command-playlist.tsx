@@ -9,14 +9,22 @@ import { useSceneBeat } from '@/stories/common/use-scene-beat'
 import { progressWindow } from '@/stories/engine/timeline'
 import { duration, ease } from '@/styles/motion'
 
-import { barScale, commandKey, playlistValue, revealAnnounce, rowAt, T17, typoText } from './model'
+import {
+  barScale,
+  commandKey,
+  playlistValue,
+  revealAnnounce,
+  rowAt,
+  T17,
+  T17_SPEC,
+  typoText,
+} from './model'
 import { guessScene, revealScene } from './scene'
 
 const easeEnter = cubicBezier(...ease.enter)
-const SPEC = { kind: 'interactive' } as const
 
 /** Progress at which the playlist starts (after the hold): the universe beat and the read-out. */
-export const REVEAL_AT = progressWindow(SPEC, T17.label, 0, 'reveal')[0]
+export const REVEAL_AT = progressWindow(T17_SPEC, T17.label, 0, 'reveal')[0]
 
 /** The quiz (question and options) leaves after the hold, in the reveal phase. */
 function QuizLayer({ children }: { children: ReactNode }) {

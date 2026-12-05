@@ -248,6 +248,9 @@ pub struct Config {
     pub cors: CorsConfig,
     /// `None` when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are unset; github is then off.
     pub github: Option<GithubConfig>,
+    /// `GITHUB_LOOKUP_TOKEN`: a token with no scopes, used only to read public data for
+    /// `GET /v1/github/users/{login}/snapshot`. `None` turns the lookup off (503).
+    pub github_lookup_token: Option<Secret>,
     /// `https://github.com`; tests point it at a mock server.
     pub github_oauth_base: Url,
     /// `https://api.github.com`; tests point it at a mock server.
@@ -383,6 +386,19 @@ impl Config {
                 None
             }
         };
+
+        let github_lookup_token = get("GITHUB_LOOKUP_TOKEN").and_then(|t| {
+            if t.len() <= 255 && t.bytes().all(|b| b.is_ascii_graphic()) {
+                Some(Secret::new(t))
+            } else {
+                errors.push(
+                    "GITHUB_LOOKUP_TOKEN must be a GitHub token (at most 255 printable ASCII \
+                     characters, no spaces)"
+                        .to_owned(),
+                );
+                None
+            }
+        });
 
         let admin_token_hash = match get("ADMIN_TOKEN_HASH") {
             Some(hex) => match decode_hex32(&hex) {
@@ -552,6 +568,7 @@ impl Config {
             database_url,
             cors,
             github,
+            github_lookup_token,
             github_oauth_base: default_github_oauth_base(),
             github_api_base: default_github_api_base(),
             admin_token_hash,
@@ -581,6 +598,7 @@ impl Config {
                 allow_any: false,
             },
             github: None,
+            github_lookup_token: None,
             github_oauth_base: default_github_oauth_base(),
             github_api_base: default_github_api_base(),
             admin_token_hash: None,
@@ -1030,6 +1048,28 @@ mod tests {
             e.iter().any(|m| m.contains("FEATURES lists github")),
             "{e:?}"
         );
+    }
+
+    #[test]
+    fn github_lookup_token_is_optional_secret_and_validated() {
+        let c = Config::from_lookup(env(PROD)).unwrap();
+        assert!(c.github_lookup_token.is_none());
+        let c = Config::from_lookup(env(&with(&[(
+            "GITHUB_LOOKUP_TOKEN",
+            "github_pat_CANARYLOOKUP",
+        )])))
+        .unwrap();
+        assert_eq!(
+            c.github_lookup_token.as_ref().map(Secret::expose),
+            Some("github_pat_CANARYLOOKUP")
+        );
+        assert!(!format!("{c:?}").contains("CANARYLOOKUP"));
+        let long: &'static str = Box::leak("x".repeat(256).into_boxed_str());
+        for bad in ["has space", "tab\there", long] {
+            let e = errors(&with(&[("GITHUB_LOOKUP_TOKEN", bad)]));
+            assert!(e.iter().any(|m| m.contains("GITHUB_LOOKUP_TOKEN")), "{e:?}");
+            assert!(!e.iter().any(|m| m.contains(bad)), "token echoed: {e:?}");
+        }
     }
 
     #[test]

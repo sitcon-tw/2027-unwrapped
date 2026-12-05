@@ -140,3 +140,61 @@ async fn tokens_and_codes_never_reach_the_logs() {
     let leaked: Vec<&str> = logs.lines().filter(|l| l.contains("CANARY")).collect();
     assert!(leaked.is_empty(), "secrets in logs:\n{}", leaked.join("\n"));
 }
+
+/// The lookup never logs the login or the server token, whatever GitHub answers.
+#[tokio::test(flavor = "current_thread")]
+async fn lookup_logins_and_token_never_reach_the_logs() {
+    let capture = Capture::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(capture.clone())
+        .with_max_level(tracing::Level::TRACE)
+        .with_ansi(false)
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let gh = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/graphql"))
+        .and(wiremock::matchers::body_string_contains("CANARYMISSING"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": {"user": null},
+            "errors": [{"type": "NOT_FOUND", "message": "no CANARYMISSING"}]
+        })))
+        .mount(&gh)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/graphql"))
+        .respond_with(ResponseTemplate::new(500).set_body_string("CANARYUPSTREAMBODY"))
+        .mount(&gh)
+        .await;
+
+    let mut config = unwrapped_api::config::Config::for_tests();
+    config.github_lookup_token = Some(unwrapped_api::config::Secret::new("CANARYLOOKUPTOKEN"));
+    config.github_api_base = gh.uri().parse().unwrap();
+    let router = common::router(config);
+    for uri in [
+        "/v1/github/users/CANARYMISSING/snapshot",
+        "/v1/github/users/CANARYFAILING/snapshot?year=2026",
+        "/v1/github/users/CANARY--BAD/snapshot",
+    ] {
+        send(&router, Request::get(uri).body(Body::empty()).unwrap()).await;
+    }
+
+    drop(_guard);
+    let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+    let _ = std::fs::write(
+        std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("log_masking_lookup.log"),
+        &logs,
+    );
+    assert!(
+        logs.contains("path=/v1/github/users/{login}/snapshot"),
+        "no request spans captured:\n{logs}"
+    );
+    assert!(logs.contains("github lookup failed"), "{logs}");
+    let leaked: Vec<&str> = logs.lines().filter(|l| l.contains("CANARY")).collect();
+    assert!(
+        leaked.is_empty(),
+        "login or token in logs:\n{}",
+        leaked.join("\n")
+    );
+}
