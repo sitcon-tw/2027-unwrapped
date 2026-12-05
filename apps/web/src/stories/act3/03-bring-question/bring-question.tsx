@@ -1,7 +1,7 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
 import { optinCopy } from '@unwrapped/content/copy/optin'
 import type { StoryProps } from '@unwrapped/model'
-import { AnimatePresence, m } from 'motion/react'
+import { AnimatePresence, m, type TargetAndTransition, type Transition } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { trackCta } from '@/analytics'
@@ -9,8 +9,8 @@ import { store, updateSlice } from '@/data/store'
 import { KineticText, Reveal } from '@/motion'
 import { commitParticles, fill, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
-import { stagger, timing, transition } from '@/styles/motion'
-import { Button, buttonVariants, Checkbox, cn, Input } from '@/ui'
+import { progressBar, seconds, stagger, transition } from '@/styles/motion'
+import { Button, buttonVariants, Checkbox, cn, Input, useToast } from '@/ui'
 
 import { usePregenerateCards } from '../common/pregen'
 import { clipGraphemes, graphemeCount } from '../common/text'
@@ -30,12 +30,25 @@ function initialQuestion(draft: string | null): string {
 }
 
 /**
+ * While the question is being sent, the take-cards button breathes like an unanswered story's
+ * progress segment (`progressBar` tokens): it is working, not stuck. Reduced motion: held dim.
+ */
+const SENDING: { animate: TargetAndTransition; transition: Transition } = {
+  animate: { opacity: [progressBar.breatheMax, progressBar.breatheMin, progressBar.breatheMax] },
+  transition: { duration: seconds(progressBar.breathePeriod), repeat: Infinity },
+}
+
+/**
  * 3.3 那麼，就由你帶著問題來吧: write the question you would bring to SITCON; tick the box to put
  * it on the 3/13 wall (B6b; nothing is sent otherwise). Date, venue, the dated CTA (CFP, then
  * tickets) and the way to your cards.
+ *
+ * Nothing is left to reveal once the user has decided, so skip and take-cards go straight to the
+ * credits (`advanceNow`). A ticked question is sent first: the button breathes while it is on
+ * its way, and the sent toast is the app's, so it stays on screen over the credits.
  */
 export function BringQuestion(props: StoryProps) {
-  const { vm, active, services } = props
+  const { vm, active, services, reducedMotion } = props
   const section = vm['bring-your-question']
   const kind = ctaKind(vm)
   const [question, setQuestion] = useState(() =>
@@ -61,14 +74,8 @@ export function BringQuestion(props: StoryProps) {
     universe.setLitRatio(Math.max(0, 1 - typedCount / particles))
   }, [active, universe, particles, typedCount])
 
-  // The sent toast stays `timing.toast`, then leaves.
-  /** The toast's text: `optin.wallSent`, or the server's detail on a 409 (untrusted text). */
-  const [toast, setToast] = useState<string | null>(null)
-  useEffect(() => {
-    if (!active || !toast) return
-    const id = window.setTimeout(() => setToast(null), timing.toast)
-    return () => window.clearTimeout(id)
-  }, [active, toast])
+  // The app's toast outlives this page: it stays `timing.toast` over the credits, then leaves.
+  const toasts = useToast()
 
   if (!section.ok || !kind) return null
 
@@ -94,9 +101,13 @@ export function BringQuestion(props: StoryProps) {
     })
   }
 
+  /** Decided: nothing left to show here, so go straight to the next story. */
+  const advance = () => (props.advanceNow ?? props.onInteractiveDone)()
+
   const finish = () => {
+    if (!active || finished) return
     setStatus({ kind: 'done' })
-    props.onInteractiveDone()
+    advance()
   }
 
   const takeCards = async () => {
@@ -106,10 +117,13 @@ export function BringQuestion(props: StoryProps) {
     const result: SubmitResult = await submitQuestion(question)
     if (result.kind === 'sent' || result.kind === 'duplicate') {
       setStatus({ kind: 'sent' })
-      setToast(
-        result.kind === 'duplicate' && result.detail ? result.detail : optinCopy.wallSent.text,
-      )
-      props.onInteractiveDone()
+      // The toast's text: `optin.wallSent`, or the server's detail on a 409 (untrusted text,
+      // rendered as a text node).
+      toasts.add({
+        title:
+          result.kind === 'duplicate' && result.detail ? result.detail : optinCopy.wallSent.text,
+      })
+      advance()
     } else if (result.kind === 'off') finish()
     else setStatus({ kind: 'failed', detail: result.detail })
   }
@@ -228,32 +242,27 @@ export function BringQuestion(props: StoryProps) {
           </a>
         </Reveal>
         <Reveal at={T33.cards}>
-          <button
+          <m.button
             type="button"
             className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full')}
             disabled={finished || status.kind === 'sending'}
+            aria-busy={status.kind === 'sending'}
             onClick={() => void takeCards()}
+            animate={
+              status.kind !== 'sending'
+                ? { opacity: 1 }
+                : reducedMotion
+                  ? { opacity: progressBar.reducedOpacity }
+                  : SENDING.animate
+            }
+            transition={status.kind === 'sending' && !reducedMotion ? SENDING.transition : transition.ui}
+            data-sending={status.kind === 'sending' || undefined}
           >
             {act3Copy.ctaCards.text}
-          </button>
+          </m.button>
         </Reveal>
       </div>
 
-      <AnimatePresence>
-        {toast ? (
-          <m.p
-            key="sent"
-            role="status"
-            className="absolute inset-x-8 bottom-4/100 rounded-full bg-signal-wash px-5 py-3 text-center text-base font-bold text-cream"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: transition.exitFast }}
-            transition={transition.ui}
-          >
-            {toast}
-          </m.p>
-        ) : null}
-      </AnimatePresence>
     </StoryStage>
   )
 }

@@ -92,16 +92,32 @@ const matched: TwinState = {
 describe('2.6 in the player: an already-joined twin plays through', () => {
   const waiting: TwinState = { status: 'waiting', id: 't1' }
   it.each([
-    ['waiting', waiting],
-    ['matched', matched],
-  ])('%s: no question, the reveal plays and the player moves on', async (_, twin) => {
+    ['waiting', waiting, 5000],
+    ['matched', matched, 7000],
+  ])('%s: no question, plays its storyboard length and the player moves on', async (_, twin, ms) => {
     const { root, onEnd } = await mountTwin(mockServices({ twin }).services)
     // Not left waiting for an answer.
-    frames(500)
+    frames(100)
     expect(root().hasAttribute('data-waiting')).toBe(false)
-    // Intro (≤2s) + reveal (4.4s), then the end.
-    frames(7500)
+    // Storyboard 2.6: B 5s, C 7s (from the first tick, when it answers itself).
+    frames(ms - 400)
     await settle()
+    expect(onEnd).not.toHaveBeenCalled()
+    frames(600)
+    await settle()
+    expect(onEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('declined from the invitation: the player moves on at once, no reveal', async () => {
+    const mock = mockServices()
+    const { container, onEnd } = await mountTwin(mock.services)
+    frames(1500)
+    const decline = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === optinCopy.decline.text,
+    )!
+    fireEvent.click(decline)
+    await settle()
+    expect(mock.declineTwin).toHaveBeenCalledTimes(1)
     expect(onEnd).toHaveBeenCalledTimes(1)
   })
 
@@ -120,7 +136,9 @@ describe('2.6 in the player: an already-joined twin plays through', () => {
       await Promise.resolve()
     })
     expect(mock.joinTwin).toHaveBeenCalledTimes(1)
-    frames(5000)
+    // The mock services keep their twin state, so the page has no B to end early: the whole
+    // 7s reveal plays.
+    frames(7100)
     await settle()
     expect(onEnd).toHaveBeenCalledTimes(1)
   })

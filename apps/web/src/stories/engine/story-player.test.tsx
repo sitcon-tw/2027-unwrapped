@@ -412,6 +412,19 @@ describe('advanceNow (StoryProps.advanceNow)', () => {
     expect(p.item()).toBe('tech-age')
   })
 
+  it('ends the player once when the last story calls it twice', async () => {
+    const p = mount({ list: [advancing('first-answer', 1, { duration: 'interactive' })] })
+    frames(1650 + 2000)
+    await settle()
+    const advance = screen.getByRole('button', { name: 'advance first-answer' })
+    fireEvent.click(advance)
+    fireEvent.click(advance)
+    await settle()
+    frames(500)
+    await settle()
+    expect(p.onClose).toHaveBeenCalledOnce()
+  })
+
   it('does nothing when the story is not the one on screen', async () => {
     const list = [advancing('first-answer', 1), advancing('tech-age', 1), story('time-machine', 1)]
     const p = mount({ list })

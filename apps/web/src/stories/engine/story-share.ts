@@ -56,6 +56,25 @@ export interface StoryShare {
   url: string
 }
 
+/**
+ * A story's live share frame for one visit (`StoryProps.setShareFrame`): it replaces the
+ * definition's `shareFrame(vm)`; `spec: null` means nothing to share.
+ */
+export interface LiveShareFrame {
+  /** Player item key the frame belongs to. */
+  key: string
+  spec: CardSpec<'story'> | null
+}
+
+/** The share frame a visit starts with: `shareFrame(vm)` unless `shareable(vm)` says no. */
+export function initialShareFrame(
+  story: StoryDefinition,
+  vm: ViewModel,
+): (() => CardSpec<'story'>) | null {
+  if (!story.shareFrame || story.shareable?.(vm) === false) return null
+  return () => story.shareFrame!(vm)
+}
+
 export interface StoryShareOptions {
   render?: RenderStoryShare
   idle?: Idle
@@ -64,28 +83,39 @@ export interface StoryShareOptions {
 
 /**
  * The prepared share for the story on screen, or null until its PNG is ready
- * (and always null for a story without `shareFrame`). `story` is null for act
- * cards. Rendering waits for an idle slot and stops when the story changes.
+ * (and always null for a story without `shareFrame`, or whose `shareable(vm)`
+ * is false). `story` is null for act cards. Rendering waits for an idle slot
+ * and stops when the story changes. `live` (the story's `setShareFrame`)
+ * replaces the frame for its item: each new value cancels the pending render
+ * and makes the PNG again (latest wins); a null spec hides the button.
  */
 export function useStoryShare(
   key: string | null,
   story: StoryDefinition | null,
   vm: ViewModel,
   opts: StoryShareOptions = {},
+  live: LiveShareFrame | null = null,
 ): StoryShare | null {
   const [share, setShare] = useState<StoryShare | null>(null)
   const { render = renderStoryShare, idle = defaultIdle, env } = opts
 
+  const override = live !== null && live.key === key ? live : null
   useEffect(() => {
-    if (key === null || !story?.shareFrame) return
-    const frame = story.shareFrame.bind(story)
+    if (key === null || !story) return
+    let frame: (() => CardSpec<'story'>) | null
+    if (override) {
+      const { spec } = override
+      frame = spec ? () => spec : null
+    } else frame = initialShareFrame(story, vm)
+    if (!frame) return
+    const make = frame
     let cancelled = false
     let made: PreparedShare | null = null
     const cancelIdle = idle(() => {
       if (cancelled) return
       void (async () => {
         try {
-          const blob = await render(frame(vm))
+          const blob = await render(make())
           if (cancelled) return
           made = prepareShare(blob, `sitcon-2027-unwrapped-${story.id}.png`, env)
           setShare({ key, id: story.id, prepared: made, url: storyShareUrl(story.id) })
@@ -100,7 +130,7 @@ export function useStoryShare(
       if (made) releaseShare(made)
       setShare(null)
     }
-  }, [key, story, vm, render, idle, env])
+  }, [key, story, vm, render, idle, env, override])
 
   return share !== null && share.key === key ? share : null
 }

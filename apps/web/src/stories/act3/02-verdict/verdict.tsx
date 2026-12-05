@@ -9,6 +9,7 @@ import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { duration, spring, springEase, stagger } from '@/styles/motion'
 
 import { answersText, fromText, quote, T32, verdictsValue } from './model'
+import { verdictShareFrame } from './share'
 
 const settleEase = springEase(spring.calm)
 /** The pick grows a little as it settles: a verdict is not a celebration (no overshoot). */
@@ -120,6 +121,8 @@ export function Verdict(props: StoryProps) {
     }
     setPick({ index: order, dx, dy })
     if (item) updateSlice('selections', { verdictIndex: item.index })
+    // The share frame was made when the page opened; it now carries the pick.
+    props.setShareFrame?.(verdictShareFrame(vm))
     props.onInteractiveDone()
   }
 

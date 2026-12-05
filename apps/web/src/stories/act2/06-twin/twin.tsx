@@ -21,7 +21,9 @@ import {
   twinValue,
   twinView,
   uploadNotes,
+  WAITING_END,
 } from './model'
+import { twinShareFrame } from './share'
 
 /** Stage user space: the stage is always 9:16. */
 const W = 900
@@ -260,8 +262,11 @@ export function UniverseTwin(props: StoryProps) {
   const [answered, setAnswered] = useState(false)
   const done = useRef(false)
   const finish = useRef(() => props.onInteractiveDone())
+  /** Nothing (more) to show: straight on to the next story, no reveal. */
+  const advance = useRef(() => (props.advanceNow ?? props.onInteractiveDone)())
   useEffect(() => {
     finish.current = () => props.onInteractiveDone()
+    advance.current = () => (props.advanceNow ?? props.onInteractiveDone)()
   })
   useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z3, ACT2_DIM.z4])
 
@@ -291,17 +296,56 @@ export function UniverseTwin(props: StoryProps) {
     })
   }, [active, entry, props.progress])
 
+  // Share only once matched (storyboard 2.6: A and B have no share button). A match made during
+  // this visit offers its frame now; the definition's `shareable` covers a visit that starts so.
+  const { setShareFrame } = props
+  const twinState = services.twin
+  useEffect(() => {
+    if (!active) return
+    setShareFrame?.(twinShareFrame(vm, twinState))
+  }, [active, vm, twinState, setShareFrame])
+
+  // B (waiting) shows for 5s of the reveal, not the 7s C needs: end it there, on the clock.
+  const waiting = (entry !== 'invite' || answered) && view === 'waiting'
+  useEffect(() => {
+    if (!active || !waiting) return
+    let ended = false
+    const check = (p: number) => {
+      if (ended || p < WAITING_END) return
+      ended = true
+      advance.current()
+    }
+    check(props.progress.get())
+    return props.progress.on('change', check)
+  }, [active, waiting, props.progress])
+
   if (!t) return null
 
+  /** Answered with nothing to reveal: go straight on. */
+  const moveOn = () => {
+    if (done.current) return
+    done.current = true
+    setAnswered(true)
+    advance.current()
+  }
   const join = (city: string) => {
     if (!canJoin(true, city)) return
+    // Waiting or matched: reveal it. Anything else (a failed join) has nothing to reveal, so
+    // move on at once instead of showing an empty page.
+    const settled = (state: TwinState | null) => {
+      const next = state ? twinView(state) : 'none'
+      if (next === 'waiting' || next === 'matched') complete()
+      else moveOn()
+    }
     void services
       .joinTwin({ vector: t.vector, ageConfirmed: true, city, giftCommand: t.giftCommand })
-      .then(complete, complete)
+      .then(settled, () => settled(null))
   }
+  // Declined: there is nothing to reveal, so go straight on (storyboard 2.6, V1-5).
   const decline = () => {
+    if (done.current) return
     services.declineTwin()
-    complete()
+    moveOn()
   }
 
   const showInvite = entry === 'invite'
