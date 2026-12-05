@@ -12,4 +12,10 @@ export {
   type StoryItem,
 } from './playlist'
 export { PREPARE_TIMEOUT_MS, StoryPlayer, type StoryPlayerProps } from './story-player'
-export { interactiveTimeline, progressWindow, type TimelineSpec, timelineAt } from './timeline'
+export {
+  interactiveLengths,
+  interactiveTimeline,
+  progressWindow,
+  type TimelineSpec,
+  timelineAt,
+} from './timeline'
