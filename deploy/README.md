@@ -6,7 +6,7 @@ the collector, on a pushed `collector-v*` tag.
 | Piece                            | Where                                                                 | Workflow                                                     | Gate                                                                 |
 | -------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
 | Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.org` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                    | environment `web-production` / `web-staging`, required reviewers     |
-| API (`crates/api`)               | SITCON VPS: Docker compose with Caddy, api, Postgres 17               | `api-image.yml` (build, GHCR) then `api-deploy.yml` (manual) | environment `api-production` / `api-staging`, required reviewers     |
+| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik | `api-image.yml` (build, GHCR) then `api-deploy.yml` (manual) | environment `api-production` / `api-staging`                         |
 | Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                               | `collector-release.yml` (tag push)                           | `next`: none; `latest`: environment `npm-latest`, required reviewers |
 
 Other workflows: `ci.yml` (lint, types, unit tests, build, bundle budget, Rust, contract
@@ -37,22 +37,22 @@ Do these once, in order. Names in `code` must match exactly.
 
 2. **Environment secrets and variables** (per environment, never repository-wide secrets):
 
-   | Environment | Secrets                                                  | Variables                                                                                            |
-   | ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-   | `web-*`     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`          | `CF_PAGES_PROJECT`, `CF_PAGES_BRANCH` (`main` for production, e.g. `staging` for staging), `WEB_URL` |
-   | `api-*`     | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` | `VPS_PORT` (default 22), `DEPLOY_DIR` (default `/srv/unwrapped`), `API_PUBLIC_URL`                   |
-   | `npm-*`     | none (trusted publishing)                                | none                                                                                                 |
+   | Environment | Secrets                                         | Variables                                                                                            |
+   | ----------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+   | `web-*`     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CF_PAGES_PROJECT`, `CF_PAGES_BRANCH` (`main` for production, e.g. `staging` for staging), `WEB_URL` |
+   | `api-*`     | `DOKPLOY_API_KEY`                               | `DOKPLOY_URL`, `DOKPLOY_COMPOSE_ID`, `API_PUBLIC_URL`                                                |
+   | `npm-*`     | none (trusted publishing)                       | none                                                                                                 |
 
 3. **Repository variables** (not secret; read by the build job and the purge check):
 
    | Variable                                  | Example                                    | Used by                                             |
    | ----------------------------------------- | ------------------------------------------ | --------------------------------------------------- |
-   | `WEB_PRODUCTION_API_ORIGIN`               | `https://api.unwrapped.sitcon.org`         | web build: CSP and `config.json`                    |
-   | `WEB_STAGING_API_ORIGIN`                  | `https://api-staging.unwrapped.sitcon.org` | same, staging                                       |
+   | `WEB_PRODUCTION_API_ORIGIN`               | `https://api-unwrapped.sitcon.org`         | web build: CSP and `config.json`                    |
+   | `WEB_STAGING_API_ORIGIN`                  | `https://api-unwrapped-staging.sitcon.org` | same, staging                                       |
    | `WEB_BASE_PATH`                           | `/`                                        | web build (only change for a sub-path deploy, §3.4) |
    | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)     | empty                                      | only if SITCON wants analytics (§3.3)               |
    | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL` | optional                                   | `config.json`                                       |
-   | `API_PUBLIC_URL`                          | `https://api.unwrapped.sitcon.org`         | `purge-check.yml`                                   |
+   | `API_PUBLIC_URL`                          | `https://api-unwrapped.sitcon.org`         | `purge-check.yml`                                   |
 
    Any build variable may be given unprefixed (applies to both targets) or with the
    `WEB_PRODUCTION_` / `WEB_STAGING_` prefix (wins for that target).
@@ -77,65 +77,55 @@ is a real finding: rotate it, do not allowlist it.
 
 ---
 
-## 2. API on the VPS {#api}
+## 2. API on Dokploy {#api}
 
-### 2.1 Host
+### 2.1 Dokploy app {#dokploy}
 
-- Linux with Docker Engine and the compose plugin, ports 80 and 443 open (443/udp for HTTP/3).
-- DNS: `A`/`AAAA` for `api.unwrapped.sitcon.org` pointing at the VPS (DNS only, not proxied by
-  a CDN, unless you also do §2.5).
-- A deploy-only user in the `docker` group:
+The API runs as a Dokploy **Compose** app on SITCON's Dokploy
+(`https://sitcon-dokploy-secure.appppple.com`), project `SITCON 2027 Unwrapped`:
 
-  ```sh
-  sudo useradd -m -s /bin/bash -G docker deploy
-  sudo install -d -o deploy -g deploy -m 750 /srv/unwrapped
-  # On your machine: a key used for nothing else
-  ssh-keygen -t ed25519 -N '' -C unwrapped-deploy -f unwrapped-deploy
-  # Put unwrapped-deploy.pub in /home/deploy/.ssh/authorized_keys on the VPS
-  ssh-keyscan -t ed25519 api.unwrapped.sitcon.org   # -> VPS_KNOWN_HOSTS
-  ```
-
-  Secrets: `VPS_HOST` (hostname or IP), `VPS_USER=deploy`, `VPS_SSH_KEY` (contents of
-  `unwrapped-deploy`), `VPS_KNOWN_HOSTS` (the keyscan line). Then delete the local key file.
-
-- The VPS must be able to pull `ghcr.io/sitcon-tw/unwrapped-api`. Make the package public
-  (GitHub → Packages → unwrapped-api → Package settings → Change visibility), or on the VPS run
-  `docker login ghcr.io` once as `deploy` with a fine-grained PAT that has only
-  `read:packages`.
-
-### 2.2 Files
-
-Copy `deploy/api/` to `DEPLOY_DIR`:
-
-```sh
-scp deploy/api/{compose.yaml,Caddyfile,backup.sh,env.example} deploy@<host>:/srv/unwrapped/
-ssh deploy@<host>
-cd /srv/unwrapped && cp env.example .env && chmod 600 .env && mkdir -p backups
-$EDITOR .env           # §2.3
-docker compose up -d   # first start; later runs come from api-deploy.yml
-docker compose ps      # api and db healthy, caddy up
-curl https://api.unwrapped.sitcon.org/v1/meta
-```
+- Source: Git, `https://github.com/sitcon-tw/2027-unwrapped.git`, branch `main`, compose path
+  `./deploy/dokploy/compose.yaml`. Dokploy's Traefik terminates TLS; the stack has no Caddy
+  and publishes no port.
+- Domain: `api-unwrapped.sitcon.org` → service `api`, port `8080`, HTTPS with Let's Encrypt.
+  DNS: `A api-unwrapped` → the Dokploy server's IP, DNS only (not proxied, unless you also do
+  §2.5).
+- Environment tab: `deploy/dokploy/env.example`, filled in (§2.3). Dokploy writes it to `.env`
+  next to the compose file.
+- The image must be pullable without credentials: the GHCR package `unwrapped-api` is public
+  (GitHub → Packages → unwrapped-api → Package settings), or add `ghcr.io` under Dokploy →
+  Registry with a PAT that has only `read:packages`.
+- Deploys: Dokploy → Settings → Profile → API/CLI → generate a key → `DOKPLOY_API_KEY` secret
+  of `api-production`; variables `DOKPLOY_URL` (the Dokploy origin) and `DOKPLOY_COMPOSE_ID`
+  (from the app's URL) on the same environment. Turn Dokploy's auto-deploy on push **off**:
+  only `api-deploy.yml` deploys.
 
 `api-deploy.yml` (inputs: environment, image tag from `api-image.yml`, e.g. `sha-1a2b3c4`)
-rewrites `API_IMAGE` in `.env`, runs `docker compose pull api && docker compose up -d`, waits
-for the container health check, then checks `/v1/health` from outside.
+rewrites `API_IMAGE` in the app's environment through Dokploy's API, redeploys, then checks
+`/v1/health` from outside.
 
 **The image is built only in CI** (`api-image.yml`, amd64 and arm64, with SBOM and
-provenance). Do not build it on the VPS or on a laptop: a container Rust build is not limited
-by `scripts/cargo.sh` and can take the machine down. Verify an image with
+provenance). Do not build it on the server or on a laptop: a container Rust build is not
+limited by `scripts/cargo.sh` and can take the machine down. Verify an image with
 `gh attestation verify oci://ghcr.io/sitcon-tw/unwrapped-api:<tag> -R sitcon-tw/2027-unwrapped`.
+
+### 2.2 Plain VPS (alternative)
+
+`deploy/api/` is the same stack with Caddy in front, for a VPS without Dokploy: copy
+`compose.yaml`, `Caddyfile`, `backup.sh` and `env.example` (as `.env`, mode 600) to a
+directory, fill in `API_DOMAIN` and `ACME_EMAIL` too, and `docker compose up -d`.
+`api-deploy.yml` targets Dokploy; on a plain VPS, change `API_IMAGE` in `.env` and run
+`docker compose pull api && docker compose up -d` by hand.
 
 ### 2.3 Environment variables {#api-environment}
 
-All in `.env` (template: `deploy/api/env.example`). `compose.yaml` sets `APP_ENV=production`,
-`PORT=8080`, `DATABASE_URL` and `TRUSTED_PROXIES` itself.
+All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `compose.yaml` sets
+`APP_ENV=production`, `PORT=8080` and `DATABASE_URL` itself.
 
 | Variable                                                                                                                                                     | Required                | Value                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `API_IMAGE`                                                                                                                                                  | yes                     | `ghcr.io/sitcon-tw/unwrapped-api:<tag>`; managed by `api-deploy.yml`                                                 |
-| `API_DOMAIN`                                                                                                                                                 | yes                     | `api.unwrapped.sitcon.org` (Caddy gets its certificate for it)                                                       |
-| `ACME_EMAIL`                                                                                                                                                 | yes                     | Let's Encrypt contact                                                                                                |
+| `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.5)                                                               |
 | `POSTGRES_USER`, `POSTGRES_DB`                                                                                                                               | no                      | default `unwrapped`                                                                                                  |
 | `POSTGRES_PASSWORD`                                                                                                                                          | yes                     | `openssl rand -hex 32`                                                                                               |
 | `CORS_ALLOWED_ORIGINS`                                                                                                                                       | yes                     | `https://unwrapped.sitcon.org` (exact origins, comma separated, no `*`)                                              |
@@ -145,7 +135,7 @@ All in `.env` (template: `deploy/api/env.example`). `compose.yaml` sets `APP_ENV
 | `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns the lookup off (`githubLookup: false`, 503)                               |
 | `ADMIN_TOKEN_HASH`                                                                                                                                           | while `questions` is on | hex SHA-256 of the moderator token                                                                                   |
 | `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                |
-| `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api.unwrapped.sitcon.org` (https in production)                                                             |
+| `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api-unwrapped.sitcon.org` (https in production)                                                             |
 | `FRONTEND_URL`                                                                                                                                               | yes                     | `https://unwrapped.sitcon.org`                                                                                       |
 | `FEATURES`                                                                                                                                                   | no                      | subset of `cards,twins,groups,questions,github`; empty = all                                                         |
 | `RUST_LOG`                                                                                                                                                   | no                      | `info`                                                                                                               |
@@ -155,7 +145,7 @@ All in `.env` (template: `deploy/api/env.example`). `compose.yaml` sets `APP_ENV
 
 The api refuses to start in production with a wildcard origin, a plain-http URL, a missing
 `TRUSTED_PROXIES` or a missing `ADMIN_TOKEN_HASH` while questions are on; read
-`docker compose logs api` if it restarts.
+the api's logs in Dokploy if it restarts.
 
 Moderator token:
 
@@ -173,20 +163,22 @@ printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1     # -> ADMIN_TOKEN_HASH
 
 ### 2.5 Reverse proxy and `X-Forwarded-For`
 
-Caddy terminates TLS (automatic certificates), proxies to `api:8080`, does not buffer the
-question wall's server-sent events, and strips query strings and auth headers from its access
-log. It sits at the fixed address `172.30.42.10`, which is the api's only `TRUSTED_PROXIES`
-entry: the api reads `X-Forwarded-For` only from Caddy, and Caddy, trusting no upstream,
-writes the real peer address there. Rate limits are per client IP (IPv6 per /64), so this
-chain must be right or the whole venue shares one bucket.
+Dokploy's Traefik terminates TLS and proxies to `api:8080` over `dokploy-network`. Traefik
+trusts no upstream by default, so it replaces any `X-Forwarded-For` a client sends with the
+real peer address. The api reads that header only from peers in `TRUSTED_PROXIES`, which is
+`dokploy-network`'s subnet (`docker network inspect dokploy-network`, or the IP prefix of any
+Dokploy container on it). Rate limits are per client IP (IPv6 per /64), so this chain must be
+right or the whole venue shares one bucket. Other containers on `dokploy-network` could also
+set the header; only SITCON's own apps run there.
+
+Traefik does not buffer `text/event-stream`, so the question wall's stream needs no setting.
+Dokploy's Traefik access log records request paths with query strings; the api keeps OAuth
+codes and tokens out of query strings, so nothing secret lands there.
 
 If you put a CDN or Cloudflare's proxy in front of the API, add its published IP ranges to
-Caddy's `trusted_proxies` (commented in the `Caddyfile`) so Caddy keeps the client address the
-CDN reports. Do not add them to the api's `TRUSTED_PROXIES`.
-
-Any other proxy works if it (1) overwrites, not appends to, `X-Forwarded-For` when the
-request comes from the internet, (2) does not buffer `text/event-stream`, and (3) is the only
-address in `TRUSTED_PROXIES`.
+Traefik's `forwardedHeaders.trustedIPs` on the `websecure` entry point (Dokploy → Traefik File
+System → `traefik.yml`) so Traefik keeps the client address the CDN reports. Do not add them
+to the api's `TRUSTED_PROXIES`.
 
 ### 2.6 CORS examples
 
@@ -205,16 +197,16 @@ CORS_PATTERN_SUFFIXES=unwrapped-staging.sitcon.org
 `https://*.pages.dev` cannot be allowed: anyone can publish under `pages.dev`. Check with:
 
 ```sh
-curl -si -X OPTIONS https://api.unwrapped.sitcon.org/v1/meta \
+curl -si -X OPTIONS https://api-unwrapped.sitcon.org/v1/meta \
   -H 'Origin: https://unwrapped.sitcon.org' -H 'Access-Control-Request-Method: GET' | grep -i access-control
-curl -si -X OPTIONS https://api.unwrapped.sitcon.org/v1/meta \
+curl -si -X OPTIONS https://api-unwrapped.sitcon.org/v1/meta \
   -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -i access-control   # nothing
 ```
 
 ### 2.7 Backups and the purge promise {#backups}
 
 The `backup` service runs `backup.sh` once a day: a `pg_dump` (custom format) into
-`DEPLOY_DIR/backups`, kept `BACKUP_KEEP_DAYS` days. PLAN promises that twins, groups and
+the `backups` volume, kept `BACKUP_KEEP_DAYS` days. PLAN promises that twins, groups and
 questions are gone after 2027-03-13, so one day after `PURGE_AFTER` the script deletes every
 dump taken before that point; only post-purge dumps remain. Copies of the dumps made anywhere
 else (off-site storage) must be deleted by 2027-03-15 as well.
@@ -222,7 +214,8 @@ else (off-site storage) must be deleted by 2027-03-15 as well.
 Restore:
 
 ```sh
-docker compose exec -T db pg_restore --clean --if-exists -U unwrapped -d unwrapped < backups/unwrapped-<stamp>.dump
+# on the Dokploy server, in the app's directory (Dokploy → the app → Deployments shows it)
+docker compose exec -T db pg_restore --clean --if-exists -U unwrapped -d unwrapped < unwrapped-<stamp>.dump
 ```
 
 ### 2.8 Purge {#purge}
@@ -279,8 +272,8 @@ The build output gets, from `deploy/web/prepare.mjs`:
 
 ```json
 {
-  "apiBase": "https://api.unwrapped.sitcon.org",
-  "allowedBackends": ["https://api.unwrapped.sitcon.org"],
+  "apiBase": "https://api-unwrapped.sitcon.org",
+  "allowedBackends": ["https://api-unwrapped.sitcon.org"],
   "gtmId": null,
   "cfpUrl": "https://sitcon.org/2027/cfp/",
   "ticketsUrl": "https://sitcon.org/2027/",
@@ -342,8 +335,7 @@ One OAuth App **per environment**; never share a client secret between them.
    `https://staging.unwrapped.sitcon.org/auth/github`.
    Local development, if needed: a third app with `http://localhost:5173/auth/github`.
 3. Leave _Enable Device Flow_ off. Generate a client secret.
-4. Put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into that environment's `.env` on the
-   VPS. The frontend learns the client id from `/v1/meta`; the secret never leaves the API.
+4. Put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into the app's environment in Dokploy. The frontend learns the client id from `/v1/meta`; the secret never leaves the API.
 5. After 2027-03-13, revoke all user tokens (OAuth App → _Revoke all user tokens_) and delete
    the apps.
 
@@ -356,7 +348,7 @@ one: `GITHUB_LOOKUP_TOKEN`.
 
 The token reads **public data only**. Give it no scopes and no permissions: it then sees exactly
 what an anonymous visitor to github.com sees, and nothing of the account that owns it. It is
-never logged, sent to the browser or stored anywhere but the VPS `.env`.
+never logged, sent to the browser or stored anywhere but the Dokploy environment.
 
 1. Use a dedicated account (for example a SITCON bot account), not a person's: GitHub's GraphQL
    budget (5,000 points an hour) is shared by every token of the account, and the API stops
@@ -368,8 +360,7 @@ never logged, sent to the browser or stored anywhere but the VPS `.env`.
    If GitHub refuses GraphQL calls with that token (the API logs
    `github refused GITHUB_LOOKUP_TOKEN` and answers 503), use **Tokens (classic)** instead with
    **every scope box left unchecked**; a classic token without scopes reads public data only.
-3. Put it into that environment's `.env` on the VPS as `GITHUB_LOOKUP_TOKEN=...` and restart:
-   `docker compose up -d api`. `/v1/meta` then reports `"githubLookup": true`.
+3. Put it into the app's environment in Dokploy as `GITHUB_LOOKUP_TOKEN=...` and redeploy. `/v1/meta` then reports `"githubLookup": true`.
 4. Check the budget at any time:
    `curl -s -H "Authorization: bearer $TOKEN" -d '{"query":"{ rateLimit { limit remaining resetAt } }"}' https://api.github.com/graphql`
 5. Give staging its own token, ideally from a second account: tokens of one account share its
@@ -425,8 +416,8 @@ on the Actions page does the whole check and a dry-run publish, without publishi
 | Where              | What                                                                                                       | Who creates it           |
 | ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
 | GitHub env `web-*` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                                            | Cloudflare account admin |
-| GitHub env `api-*` | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`                                                   | VPS admin                |
-| VPS `.env`         | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | VPS admin                |
+| GitHub env `api-*` | `DOKPLOY_API_KEY`                                                                                          | Dokploy admin            |
+| Dokploy env        | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | Dokploy admin            |
 | npmjs.com          | trusted publisher for `collector-release.yml`                                                              | `@sitcon` npm org owner  |
 | GitHub org         | OAuth Apps (production, staging)                                                                           | sitcon-tw org owner      |
 | Bot GitHub account | lookup tokens with no scopes (§4.1)                                                                        | sitcon-tw org owner      |

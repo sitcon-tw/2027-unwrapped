@@ -1,0 +1,96 @@
+# Production stack for Dokploy: api -> Postgres 17, plus a daily database backup.
+#
+# Dokploy deploys this file as a Compose app from the Git repository (compose path
+# deploy/dokploy/compose.yaml). Dokploy's own Traefik terminates TLS for API_DOMAIN and routes
+# to api:8080 over `dokploy-network`; there is no Caddy and no published port here.
+# The app's Environment tab in Dokploy is written to .env next to this file; template:
+# deploy/dokploy/env.example. api-deploy.yml rewrites API_IMAGE there and redeploys.
+#
+# Nothing here builds the image: it comes from GHCR (api-image.yml).
+
+services:
+  api:
+    image: ${API_IMAGE:?set API_IMAGE in the Dokploy environment}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      PORT: '8080'
+      DATABASE_URL: postgres://${POSTGRES_USER:-unwrapped}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-unwrapped}
+      # Traefik's network. Traefik replaces any client-sent X-Forwarded-For (it trusts no
+      # upstream unless forwardedHeaders.trustedIPs is set), so the api reads the header only
+      # from peers on this network. Set to dokploy-network's subnet: deploy/README.md#dokploy.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?set TRUSTED_PROXIES to the dokploy-network subnet}
+    expose:
+      - '8080'
+    networks:
+      - dokploy-network
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-unwrapped}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-unwrapped}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 256m
+
+  # Daily pg_dump into the `backups` volume. Retention follows the purge promise: see
+  # deploy/api/backup.sh.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-unwrapped}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-unwrapped}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      PURGE_AFTER: ${PURGE_AFTER:-2027-03-13T23:59:59+08:00}
+      TZ: Asia/Taipei
+    volumes:
+      - ../api/backup.sh:/usr/local/bin/backup.sh:ro
+      - backups:/backups
+    networks:
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      [
+        '/bin/bash',
+        '-c',
+        'while true; do /usr/local/bin/backup.sh || echo "backup failed" >&2; sleep 86400; done',
+      ]
+
+networks:
+  dokploy-network:
+    external: true
+  # The database network has no route out.
+  data:
+    internal: true
+
+volumes:
+  db-data:
+  backups:
