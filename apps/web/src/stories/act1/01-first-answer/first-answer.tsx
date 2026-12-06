@@ -21,7 +21,7 @@ function MomentHero({ moment }: { moment: LocalMoment }) {
   return (
     <Reveal at={T11.hero} variant="hero" className="flex origin-left flex-col">
       <span className="text-3xl font-black">{datePartOfDateTime(moment)}</span>
-      <span className="text-7xl font-black text-orbit tabular-nums">
+      <span className="text-7xl font-black text-celestial tabular-nums">
         {pad2(moment.hour)}:
         <CountUp value={moment.minute} at={T11.hero} format={pad2} />
       </span>
@@ -55,7 +55,7 @@ export function FirstAnswer({ vm, progress, active }: StoryProps) {
         }
         z2={
           <Reveal at={T11.hero} variant="hero" className="origin-left">
-            <p className="text-5xl font-black text-orbit">{dateOnlyText(layout.agent)}</p>
+            <p className="text-5xl font-black text-celestial">{dateOnlyText(layout.agent)}</p>
           </Reveal>
         }
       />

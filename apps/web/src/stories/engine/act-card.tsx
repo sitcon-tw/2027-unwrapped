@@ -13,7 +13,7 @@ const TURN_AT = 900
 const actCopy = { 1: act1Copy, 2: act2Copy, 3: act3Copy } as const
 
 const actKeywordClass: Record<CardAct, string> = {
-  1: 'block type-display text-5xl text-orbit',
+  1: 'block type-display text-5xl text-celestial',
   2: 'block type-display text-5xl text-lavender',
   3: 'block type-display text-5xl text-signal',
 }

@@ -25,9 +25,9 @@ export const YEAR_MS = 8000
  */
 /** leading-snug: the line box holds the comma's descender, so nothing below can touch it. */
 const HERO_CLASS = {
-  'text-7xl': 'origin-left text-7xl leading-snug font-black text-orbit',
-  'text-6xl': 'origin-left text-6xl leading-snug font-black text-orbit',
-  'text-5xl': 'origin-left text-5xl leading-snug font-black text-orbit',
+  'text-7xl': 'origin-left text-7xl leading-snug font-black text-celestial',
+  'text-6xl': 'origin-left text-6xl leading-snug font-black text-celestial',
+  'text-5xl': 'origin-left text-5xl leading-snug font-black text-celestial',
 } as const
 
 export function heroSizeClass(commits: number): 'text-7xl' | 'text-6xl' | 'text-5xl' {
