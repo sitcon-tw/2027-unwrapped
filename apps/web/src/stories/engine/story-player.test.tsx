@@ -1,6 +1,6 @@
 import type { StoryDefinition, StoryId, StoryProps, StoryServices } from '@unwrapped/model'
 import type { MotionValue } from 'motion/react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReducedMotionProvider } from '@/app/reduced-motion'
@@ -33,9 +33,11 @@ async function settle() {
   })
 }
 
-/** The hidden next page mounts once a switch has settled (P3): wait that out on the wall clock. */
+/** The hidden next page mounts once a switch has settled (P3): wait until it is there. */
 async function afterSwitchSettles() {
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, SHARE_SETTLE_MS + 30)))
+  await waitFor(() => expect(document.querySelector('[data-preload]')).not.toBeNull(), {
+    timeout: SHARE_SETTLE_MS + 2000,
+  })
   await settle()
 }
 
