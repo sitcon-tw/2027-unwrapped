@@ -44,8 +44,7 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
       }
       repositories(
         first: 100
-        privacy: PUBLIC
-        ownerAffiliations: [OWNER]
+        ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
         orderBy: { field: PUSHED_AT, direction: DESC }
       ) {
         nodes {
@@ -54,7 +53,6 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
       }
       repositoriesContributedTo(
         first: 100
-        privacy: PUBLIC
         includeUserRepositories: false
         contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY]
         orderBy: { field: PUSHED_AT, direction: DESC }
@@ -72,7 +70,7 @@ export function followUpQuery(years: number[]): string {
   const aliases = years
     .map(
       (y) =>
-        `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { contributionCalendar { totalContributions } }`,
+        `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { contributionCalendar { totalContributions } commitContributionsByRepository(maxRepositories: 25) { repository { nameWithOwner primaryLanguage { name } } contributions { totalCount } } }`,
     )
     .join('\n      ')
   return /* GraphQL */ `
@@ -114,8 +112,21 @@ export interface SnapshotResponse {
   }
 }
 
+export interface RepoContributions {
+  repository: { nameWithOwner: string; primaryLanguage: { name: string } | null } | null
+  contributions: { totalCount: number }
+}
+
 export interface FollowUpResponse {
-  viewer: Record<string, { contributionCalendar: { totalContributions: number } } | undefined>
+  viewer: Record<
+    string,
+    | {
+        contributionCalendar: { totalContributions: number }
+        /** Absent in recordings made before story 1.3/1.9 used it. */
+        commitContributionsByRepository?: RepoContributions[]
+      }
+    | undefined
+  >
   external: { issueCount: number }
   externalMerged: { issueCount: number }
 }
@@ -160,6 +171,34 @@ function orderEmails(entries: EmailEntry[] | null, noreply: string): string[] {
   return unique
 }
 
+/** Per-year top repo (time machine) and each language's first year (story 1.3). */
+function repoHistory(
+  followUp: FollowUpResponse,
+  contributionYears: number[],
+  year: number,
+): Pick<GitHubSnapshot, 'yearTopRepos' | 'languageFirstYear'> {
+  const yearTopRepos: NonNullable<GitHubSnapshot['yearTopRepos']> = []
+  const firstYear = new Map<string, number>()
+  for (const y of yearsToQuery(contributionYears, year).sort((a, b) => a - b)) {
+    const repos = followUp.viewer[`y${y}`]?.commitContributionsByRepository
+    if (!repos) continue
+    let best: { nameWithOwner: string; commits: number } | null = null
+    for (const r of repos) {
+      if (!r.repository) continue
+      const commits = r.contributions.totalCount
+      if (commits > 0 && (!best || commits > best.commits))
+        best = { nameWithOwner: r.repository.nameWithOwner, commits }
+      const lang = r.repository.primaryLanguage?.name
+      if (lang && commits > 0 && !firstYear.has(lang)) firstYear.set(lang, y)
+    }
+    if (best) yearTopRepos.push({ year: y, ...best })
+  }
+  return {
+    yearTopRepos,
+    languageFirstYear: [...firstYear].map(([name, y]) => ({ name, year: y })),
+  }
+}
+
 /** Build the snapshot from the three recorded responses. */
 export function toGitHubSnapshot(
   rec: RecordedGitHub,
@@ -182,6 +221,7 @@ export function toGitHubSnapshot(
     }))
     .filter((e): e is { year: number; total: number } => typeof e.total === 'number')
     .sort((a, b) => a.year - b.year)
+  const { yearTopRepos, languageFirstYear } = repoHistory(rec.followUp, contributionYears, year)
   const firstCreated = v.firstRepo.nodes?.[0]?.createdAt
   const repoNames = [
     ...(v.repositories.nodes ?? []),
@@ -203,6 +243,8 @@ export function toGitHubSnapshot(
     externalPullRequests: rec.followUp.external.issueCount,
     mergedExternalPullRequests: rec.followUp.externalMerged.issueCount,
     publicRepos: [...new Set(repoNames)].map((nameWithOwner) => ({ nameWithOwner })),
+    yearTopRepos,
+    languageFirstYear,
     fetchedAt: now.toISOString(),
   }
 }

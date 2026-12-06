@@ -5,8 +5,8 @@ import { animate, m, useMotionValue, useReducedMotion, useTransform } from 'moti
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { canUseGithubLogin } from '@/api/backend'
-import { startGitHubLogin } from '@/auth/github'
-import { useStore } from '@/data/store'
+import { revokeAndForget, startGitHubLogin } from '@/auth/github'
+import { updateSlice, useStore } from '@/data/store'
 import { countUpTransition } from '@/styles/motion'
 import { Button, Field, FieldDescription, Input } from '@/ui'
 
@@ -35,9 +35,9 @@ const STATUS_LINE: Partial<Record<LookupStatus, { text: string; tone: 'quiet' | 
 }
 
 /**
- * F2 (storyboard §F2): your GitHub username. A valid login is looked up after a short pause and
- * confirmed with a card (avatar, name, this year's contributions). No GitHub: a nickname for
- * the cards instead. The login is public, so it is kept for the session.
+ * F2 (storyboard §F2): sign in with GitHub. Back from OAuth, a card confirms who it is (avatar,
+ * name, this year's contributions). Only when this backend cannot do the sign-in does the step
+ * fall back to typing a username for the public lookup. No GitHub: a nickname for the cards.
  */
 export function GithubStep({ onNext }: { onNext: () => void }) {
   const noGithub = useIdentity((s) => s.noGithub)
@@ -73,7 +73,7 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
             submit()
           }}
         >
-          {noGithub ? <NicknameField labelledBy={titleId} /> : <LoginField labelledBy={titleId} />}
+          {noGithub ? <NicknameField labelledBy={titleId} /> : <GithubField labelledBy={titleId} />}
         </form>
       </Enter>
 
@@ -87,6 +87,40 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
           {flowCopy.next.text}
         </Button>
       </StepBar>
+    </div>
+  )
+}
+
+/** Sign in with GitHub when this backend can; else type the login for the public lookup. */
+function GithubField({ labelledBy }: { labelledBy: string }) {
+  const backend = useStore((s) => s.backend)
+  const confirmed = useConfirmed()
+  if (!canUseGithubLogin(backend)) return <LoginField labelledBy={labelledBy} />
+  if (confirmed) return <ConfirmCard snapshot={confirmed} onNotYou={signOut} />
+  return <SignIn />
+}
+
+/** Forget the signed-in account (and its token) so another one can sign in. */
+function signOut() {
+  void revokeAndForget()
+  updateSlice('github', { status: 'idle', snapshot: null })
+  setLogin('')
+}
+
+/** The sign-in button and why it asks for private repos. */
+function SignIn() {
+  const [busy, setBusy] = useState(false)
+  const signIn = () => {
+    setBusy(true)
+    startGitHubLogin({ returnTo: '/start?step=github' }).catch(() => setBusy(false))
+  }
+  return (
+    <div data-legible data-github-signin className="flex flex-col items-start gap-3">
+      <p className="text-sm text-cream-muted">{flowCopy.githubLoginWhy.text}</p>
+      <p className="text-sm text-cream-muted">{flowCopy.githubRepoScope.text}</p>
+      <Button variant="accent" size="lg" onClick={signIn} disabled={busy}>
+        {flowCopy.githubLogin.text}
+      </Button>
     </div>
   )
 }

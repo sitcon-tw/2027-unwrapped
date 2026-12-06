@@ -15,7 +15,9 @@ import { applyReferrerPolicy, scrubSensitiveUrl } from './scrub'
 import { fetchGitHubSnapshot } from './snapshot'
 
 export const GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
-export const GITHUB_SCOPE = 'read:user user:email'
+// `repo` is the only scope that lets GitHub name the user's private repos (stories 1.5, 1.6, 1.9);
+// Unwrapped only ever reads with it.
+export const GITHUB_SCOPE = 'read:user user:email repo'
 /** An unanswered authorization expires after this long. */
 const PENDING_TTL_MS = 10 * 60_000
 

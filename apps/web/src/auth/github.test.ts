@@ -77,7 +77,7 @@ describe('startGitHubLogin', () => {
     expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize')
     const p = url.searchParams
     expect(p.get('client_id')).toBe('Iv1.testclient')
-    expect(p.get('scope')).toBe('read:user user:email')
+    expect(p.get('scope')).toBe('read:user user:email repo')
     expect(p.get('redirect_uri')).toBe(`${location.origin}/auth/github`)
     expect(p.get('code_challenge_method')).toBe('S256')
     expect(p.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)

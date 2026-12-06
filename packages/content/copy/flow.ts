@@ -22,7 +22,7 @@ export const flowCopy = defineCopy({
   step3: { text: '貼回字串', max: 10 },
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
-  githubTitle: { text: '你的 GitHub 帳號是？', max: 14 },
+  githubTitle: { text: '你的 GitHub', max: 14 },
   githubChecking: { text: '查詢中', max: 3 },
   githubNotFound: { text: '找不到這個帳號', max: 7 },
   githubInvalid: { text: 'GitHub 帳號只有英數字和 -', max: 17 },
@@ -30,6 +30,10 @@ export const flowCopy = defineCopy({
   githubNotYou: { text: '不是你？', max: 4 },
   githubUnavailable: { text: '現在查不到 GitHub 資料，可以先繼續', max: 21 },
   githubLoginWhy: { text: '登入 GitHub，故事裡才有你的貢獻', max: 19 },
+  githubRepoScope: {
+    text: 'GitHub 會請你授權私人 repo：故事要用到它們的名字，我們只讀不寫',
+    max: 40,
+  },
   noGithub: { text: '我沒有 GitHub', max: 10 },
   haveGithub: { text: '我有 GitHub', max: 9 },
   nicknameTitle: { text: '卡片上要印什麼名字？', max: 10 },
