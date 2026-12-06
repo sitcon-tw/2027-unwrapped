@@ -94,19 +94,22 @@ describe('2.6 in the player: an already-joined twin plays through', () => {
   it.each([
     ['waiting', waiting, 5000],
     ['matched', matched, 7000],
-  ])('%s: no question, plays its storyboard length and the player moves on', async (_, twin, ms) => {
-    const { root, onEnd } = await mountTwin(mockServices({ twin }).services)
-    // Not left waiting for an answer.
-    frames(100)
-    expect(root().hasAttribute('data-waiting')).toBe(false)
-    // Storyboard 2.6: B 5s, C 7s (from the first tick, when it answers itself).
-    frames(ms - 400)
-    await settle()
-    expect(onEnd).not.toHaveBeenCalled()
-    frames(600)
-    await settle()
-    expect(onEnd).toHaveBeenCalledTimes(1)
-  })
+  ])(
+    '%s: no question, plays its storyboard length and the player moves on',
+    async (_, twin, ms) => {
+      const { root, onEnd } = await mountTwin(mockServices({ twin }).services)
+      // Not left waiting for an answer.
+      frames(100)
+      expect(root().hasAttribute('data-waiting')).toBe(false)
+      // Storyboard 2.6: B 5s, C 7s (from the first tick, when it answers itself).
+      frames(ms - 400)
+      await settle()
+      expect(onEnd).not.toHaveBeenCalled()
+      frames(600)
+      await settle()
+      expect(onEnd).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('declined from the invitation: the player moves on at once, no reveal', async () => {
     const mock = mockServices()

@@ -148,7 +148,11 @@ describe('2.6 universe twin: API (mocked services)', () => {
 
   it('C (matched) never ends early', () => {
     const advanceNow = vi.fn()
-    const twin: TwinState = { status: 'matched', id: 't1', match: { city: 'TXG', giftCommand: 1, similarity: 912 } }
+    const twin: TwinState = {
+      status: 'matched',
+      id: 't1',
+      match: { city: 'TXG', giftCommand: 1, similarity: 912 },
+    }
     const { rerenderWith, progress } = renderStory(UniverseTwin, vm, {
       at: 0.5,
       interactive: true,
@@ -254,7 +258,10 @@ describe('2.6 universe twin: share only once matched', () => {
     })
     rerenderWith({ setShareFrame })
     expect(setShareFrame).toHaveBeenLastCalledWith(null)
-    rerenderWith({ setShareFrame, services: { ...props.services, twin: { status: 'waiting', id: 't1' } } })
+    rerenderWith({
+      setShareFrame,
+      services: { ...props.services, twin: { status: 'waiting', id: 't1' } },
+    })
     expect(setShareFrame).toHaveBeenLastCalledWith(null)
     rerenderWith({ setShareFrame, services: { ...props.services, twin: matched } })
     const frame = setShareFrame.mock.lastCall![0] as { data: { hero: string } }
@@ -263,7 +270,11 @@ describe('2.6 universe twin: share only once matched', () => {
 
   it('offers nothing while pre-mounted (inactive)', () => {
     const setShareFrame = vi.fn()
-    const { rerenderWith } = renderStory(UniverseTwin, vm, { at: 0, active: false, interactive: true })
+    const { rerenderWith } = renderStory(UniverseTwin, vm, {
+      at: 0,
+      active: false,
+      interactive: true,
+    })
     rerenderWith({ setShareFrame, active: false })
     expect(setShareFrame).not.toHaveBeenCalled()
   })

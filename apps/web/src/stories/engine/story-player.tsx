@@ -789,7 +789,7 @@ function PlayerBody({
       aria-modal="true"
       aria-label={flowCopy.playerLabel.text}
       tabIndex={-1}
-      className="fixed inset-0 z-10 flex h-dvh touch-surface flex-col overflow-hidden text-cream text-halo outline-none"
+      className="fixed inset-0 z-10 flex h-dvh touch-surface flex-col overflow-hidden text-cream outline-none text-halo"
       style={{ y: dismissY, scale: dismissScale }}
       data-story-player
       // Every word and control of a story gets a quiet floor; the universe keeps the rest.

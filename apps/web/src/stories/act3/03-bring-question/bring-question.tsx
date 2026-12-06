@@ -255,14 +255,15 @@ export function BringQuestion(props: StoryProps) {
                   ? { opacity: progressBar.reducedOpacity }
                   : SENDING.animate
             }
-            transition={status.kind === 'sending' && !reducedMotion ? SENDING.transition : transition.ui}
+            transition={
+              status.kind === 'sending' && !reducedMotion ? SENDING.transition : transition.ui
+            }
             data-sending={status.kind === 'sending' || undefined}
           >
             {act3Copy.ctaCards.text}
           </m.button>
         </Reveal>
       </div>
-
     </StoryStage>
   )
 }
