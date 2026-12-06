@@ -45,7 +45,7 @@ export const PROMISES: readonly PrivacyPromise[] = [
   {
     title: 'githubTitle',
     body: 'githubBody',
-    points: ['githubDirect', 'githubServer', 'githubPrivate', 'githubLookup'],
+    points: ['githubDirect', 'githubCommits', 'githubServer', 'githubPrivate', 'githubLookup'],
   },
   { title: 'uploadTitle', body: 'uploadBody' },
   { title: 'trackingTitle', points: ['trackingGtm', 'trackingNone', 'trackingCount'] },

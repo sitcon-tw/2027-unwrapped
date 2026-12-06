@@ -37,7 +37,7 @@ export const flowCopy = defineCopy({
   githubUnavailable: { text: '現在查不到 GitHub 資料，可以先繼續', max: 21 },
   githubLoginWhy: { text: '登入 GitHub，故事裡才有你的貢獻', max: 19 },
   githubRepoScope: {
-    text: 'GitHub 會請你授權私人 repo：故事要用到它們的名字，我們只讀不寫',
+    text: 'GitHub 會請你授權私人 repo：要讀你今年的 commit，我們只讀不寫',
     max: 40,
   },
   noGithub: { text: '我沒有 GitHub', max: 10 },

@@ -49,15 +49,22 @@ export const privacyCopy = defineCopy({
   // 5
   githubTitle: { text: 'GitHub 只讀，讀完立刻撤銷', max: 16 },
   githubBody: {
-    text: '登入時會要求 read:user 和 repo 權限，後者讓我們看得到你私人 repo 的名稱。',
-    max: 48,
+    text: '登入時會要求 read:user 和 repo 權限，才讀得到私人 repo 和它們的 commit。',
+    max: 51,
   },
   githubDirect: { text: '資料由你的瀏覽器直接向 GitHub 讀取，讀完立刻撤銷授權', max: 30 },
   githubServer: {
     text: 'SITCON 的伺服器只在交換授權碼時經手權杖，順便確認你的 GitHub 身分給社群卡用，不保存權杖',
     max: 51,
   },
-  githubPrivate: { text: '私人 repo 的名稱只顯示給你自己看，分享圖要不要放由你決定', max: 31 },
+  githubCommits: {
+    text: '瀏覽器會讀今年每個 commit 的時間、增減行數和標題，算成統計數字就丟掉，不保存標題',
+    max: 44,
+  },
+  githubPrivate: {
+    text: '私人 repo 的名稱只顯示給你看，分享圖預設只放公開 repo，勾選才會放私人的',
+    max: 41,
+  },
   githubLookup: {
     text: '改用輸入帳號時，帳號會傳到 SITCON 的伺服器向 GitHub 查公開資料，只在記憶體暫存 10 分鐘',
     max: 53,
