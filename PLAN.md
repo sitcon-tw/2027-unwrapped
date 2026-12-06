@@ -171,7 +171,7 @@ git 與 GitHub 涵蓋 2026 全年。Claude Code 的 transcript [預設只保留 
 
 ## Stories
 
-年度回顧共 21 個 story，分成序幕和三幕，播完大約 3 分鐘。三幕依序對應 VI 的三個關鍵字：EXPLORE（探索）、CONNECT（連結）、QUESTION（提問），主色也跟著換。
+年度回顧共 21 個 story（序幕與第一幕 11 個、第二幕 6 個、第三幕 4 個），分成序幕和三幕，播完大約 3 分鐘。三幕依序對應 VI 的三個關鍵字：EXPLORE（探索）、CONNECT（連結）、QUESTION（提問），主色也跟著換。
 
 每個 story 都能單獨分享，產出一張 9:16 圖和網址；資料不足的 story 自動跳過，不留空白頁。文案裡的數字都是示意。
 
@@ -185,26 +185,26 @@ git 與 GitHub 涵蓋 2026 全年。Claude Code 的 transcript [預設只保留 
 
 | Story | 畫面與文案範例 | 資料 | 對應 Spotify |
 | --- | --- | --- | --- |
-| 第一個答案 | 「2026 年 1 月 2 日 01:13，你寫下今年第一個 commit。」接著：「1 月 5 日，你第一次請 agent 幫忙。」 | git、agent | Intro Track |
-| 一年份的答案 | commit 數、活躍天數、改動行數。彩蛋：「你的第 42 個 commit 在 2 月 3 日 01:42。」 | git、GitHub | Minutes Listened |
-| 你的宇宙組成 | 語言畫成行星，大小依占比：「你的宇宙有 7 顆行星，最大的是 TypeScript（48%）。」寫五種以上語言的人拿到「巴別魚」徽章。 | git | Top Genres |
-| 技術年齡 | 用常用工具和語言的誕生年份加權：「你的技術年齡：1987 年生。凶手是 make 和 vim。」 | shell、git | Listening Age |
-| 你和程式碼的感情狀態 | 六選一：單身（每週開新 repo）、穩定交往、三角戀（兩個 repo 輪流）、遠距離戀愛（五種以上語言）、藕斷絲連（常回去救舊 repo）、一言難盡（force push 與 revert 偏多）。 | git | Sound Status |
-| 三個答案的旅程 | 前三名 repo 各從哪天開始、哪個月最熱、最長連續幾天。私人 repo 只顯示「一個私人 repo」。 | git、GitHub | Top Song Journey |
-| 年度指令歌單 | 先玩小測驗「猜猜你最常打的指令」，再揭曉前 10 名，外加「你打錯 gti 31 次」。 | shell | Top Song Playlist、Top Song Quiz |
-| 你的寫 code 地點 | 八張場景插畫，例如凌晨三點的 24 小時速食店、宿舍上鋪、黑客松會場地板、末班捷運；關聯不夠強就不出現。 | git、agent | Listening Place |
-| 時光機 | 「你的第一個 repo 開在 2019 年，今年是你寫 code 的第 8 年。」配上歷年貢獻的小折線。 | GitHub | Time Machine |
-| 最像你的名人 | 三張名人卡（可能是工程師，也可能是莫札特），附相似度與兩個理由，接到分享卡 A。 | git、GitHub | Top Artist Cards |
+| 第一個答案 | 「你今年第一個問 Agent 的問題是：『幫我寫一個把 commit 時間畫成熱力圖的 script』」→「而你的第一個 commit 在 1 月 2 日 01:13」→「你過了 3 天沒有 Agent 的日子！」（60 天以上加「好一個老工匠！」；agent 紀錄看起來被保留期限截掉時改成「很遺憾的，Claude Code 可能吃掉了你 11/28 之前的紀錄」）→ 第一句話問的是哪個 agent（名字與 icon）。分享卡不放問題原文。 | git、agent | Intro Track |
+| 猜猜哪個月 | 互動：「猜猜你今年哪個月寫最多 code？」四選一，揭曉「是 11 月：寫了 23,736 行」。 | git（沒有時用 GitHub 貢獻） | Top Song Quiz |
+| 你的 2026 | 十二個月的長條圖，下半年是上半年的幾倍；commit 數、活躍天數、改動行數退成一行小字；第 42 個 commit 彩蛋保留。 | git、GitHub | Minutes Listened |
+| 你的語言 | 「你今年寫的 code 有 48% 是 TypeScript」配一句依語言寫的評語（「型別比你的人生還嚴格」），下面是前五名語言的長條；GitHub 歷年 commit 第一次出現的語言列為「今年新學會」；五種以上語言拿「巴別魚」徽章。 | git、GitHub | Top Genres |
+| 技術年齡 | 「你的技術年齡：1987 年生。你寫的 C 和你用的 make 都來自 1970 年代。」 | shell、git | Listening Age |
+| 你花最多心力的專案 | commit 最多的 repo，顯示真名（GitHub OAuth `repo` scope 比對私人 repo）、主要語言、占全年 commit 的比例、碰它的天數與改動行數、從哪天開始、哪個月最熱。感情狀態徽章只留在分享卡 A。 | git、GitHub | Top Song |
+| 三個答案的旅程 | 前三名 repo 各從哪天開始、哪個月最熱、最長連續幾天。GitHub 認得的 repo（含私人）顯示名稱，認不得的才顯示「一個私人 repo」。 | git、GitHub | Top Song Journey |
+| 你最常用的指令 | 先玩小測驗「猜猜你最常打的指令」，再揭曉前 10 名，外加「你打錯 gti 31 次」。 | shell | Top Song Playlist、Top Song Quiz |
+| 時光機 | 「你的第一個 repo 開在 2019 年」配上歷年貢獻的小折線，再列出近六年每一年 commit 最多的 repo。 | GitHub | Time Machine |
+| 最像你的名人 | 三張名人卡（Linus Torvalds、宮崎駿、Taylor Swift 這類和現代生活有感的人，一律用英文名），附相似度與兩個理由，接到分享卡 A。 | git、GitHub | Top Artist Cards |
 
 ### 第二幕　你與你的 Agent 們（CONNECT，Cosmic Lavender）
 
 | Story | 畫面與文案範例 | 資料 | 對應 Spotify |
 | --- | --- | --- | --- |
-| 你的 Agent 陣容 | 用了哪些 agent 與模型、開了幾個 session、打了多少字，並標出資料期間。 | agent | Top Podcasts |
-| 你最常對 Agent 生氣的理由 | 「你最常說的不滿：『我沒叫你改那個』（34%）。凌晨 1 到 3 點，你罵 AI 的機率是白天的 3 倍。最長鬼打牆：連續 11 輪。」 | 語意分析 | 無 |
-| 你和 Agent 們怎麼合作 | 七型分布：外包、監工、結對、學徒、救火、規劃、橡皮鴨。「你 41% 的 session 是監工型。」 | 語意分析 | 無 |
-| Mostly Harmless? | 「你今年讓 agent 看過 23 把疑似密鑰：7 把是你親手貼的，16 把是它自己翻 .env 看到的。」最後一格是輪換金鑰的連結。 | Leak Receipts | Listening Receipts（諧音） |
-| 你的 Agent 人格 | 四字母類型與暱稱，例如 HDMI「高畫質傳輸線」，接到分享卡 B。 | agent、語意分析 | 無 |
+| 你的 Agent 陣容 | 用了哪些 agent 與模型、開了幾個 session、打了多少字（「大約 37 頁 A4」），「它們替你跑了 1,203 次指令、讀了 4,000 次檔案」，並標出資料期間。 | agent | Top Podcasts |
+| 你最常對 Agent 生氣的理由 | 「你最常說的不滿：『我沒叫你改那個』（34%）」，下面是你真的說過的一句（遮罩後原文）。「11/3 02:14，你和它鬼打牆了 11 輪」「罵了 47 次髒話，也說了 312 次謝謝」。 | 語意分析、agent | 無 |
+| 你和 Agent 們怎麼合作 | 七型分布：外包、監工、結對、學徒、救火、規劃、橡皮鴨。「你 41% 的 session 是監工型。」再附最典型的一次：「11/21 22:40，3 小時 42 分・41 則訊息・打斷它 19 次」。 | 語意分析 | 無 |
+| Mostly Harmless? | 「你今年讓 agent 看過 23 把疑似密鑰：7 把是你親手貼的，16 把是它自己翻 .env 看到的。」加上「最危險的一把：AWS key，3 月，你親手貼的」，最後一格是輪換金鑰的連結。 | Leak Receipts | Listening Receipts（諧音） |
+| 你的 Agent 人格 | 四字母類型與暱稱，例如 HDMI「高畫質傳輸線」，每個軸下面附上你自己的數字（「每則平均 182 字，每個 session 5 則」），接到分享卡 B。 | agent、語意分析 | 無 |
 | 你的宇宙雙胞胎 | 匿名配對一位行為相近的人，他送你一個他愛用的指令；只對主動加入的人開放。 | opt-in 向量 | Audio Twin |
 
 ### 第三幕　問題（QUESTION，Signal Pink）
@@ -216,7 +216,7 @@ git 與 GitHub 涵蓋 2026 全年。Claude Code 的 transcript [預設只保留 
 | 那麼，就由你帶著問題來吧 | 寫下一個你想帶來的問題（勾選後會上 3 月 13 日的問題牆）；3 月 13 日、中研院人文社會科學館；按鈕：投稿（1 月 15 日截止）、索票、下載三張卡。 | 無 | 無 |
 | 片尾 | 「So long, and thanks for all the commits.」連點畫面上的 42 共 13 下，跳出 6 × 7 = 42、6 + 7 = 13 的彩蛋。 | 無 | 無 |
 
-任何 story 都不顯示私人 repo 名稱、對話原文，commit message 也只顯示白名單裡的常見字。
+故事裡會出現兩句遮罩過的對話原文（1.1 你問 agent 的第一句話、2.2 一句不滿），每句最多 60 字，密鑰、程式碼、路徑、網址與 email 都換成佔位符；分享卡不放這兩句。私人 repo 名稱只在 GitHub 以 `repo` scope 登入、比對得到時顯示。commit message 仍只統計白名單裡的常見字。（隱私聲明待改）
 
 ## 人格系統
 
