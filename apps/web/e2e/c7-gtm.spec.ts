@@ -20,7 +20,6 @@ const ROUTES = [
   '/auth/github',
   '/settings',
   '/story',
-  '/quiz',
   '/cards',
   '/me',
   '/wall',

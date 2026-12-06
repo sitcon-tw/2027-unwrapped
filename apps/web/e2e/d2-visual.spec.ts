@@ -12,8 +12,8 @@ import { mockLookup } from './helpers/lookup'
  * - every story held at progress 0.5 (`/story?fixture=&story=&freeze=0.5`, the lab harness),
  *   with the page clock installed and never run past settling, so the universe is the same
  *   frame every time;
- * - every share card exported as a PNG through the C6a templates, full fixture and the
- *   quiz edition, 9:16;
+ * - every share card exported as a PNG through the C6a templates, full fixture and GitHub
+ *   only (the own question, then the locked previews), 9:16;
  * - home and each entry step (U1a's quiet mask, U2a's steps) on the same still clock.
  *
  * Baselines live next to this file (d2-visual.spec.ts-snapshots/). After an intended visual
@@ -81,7 +81,7 @@ test('every card exported as PNG', async ({ page }) => {
   test.setTimeout(300_000)
   await page.goto('/cards?fixture=full')
   await page.waitForFunction(() => window.__cardTemplates !== undefined)
-  for (const role of ['full', 'quiz-only'] as const) {
+  for (const role of ['full', 'github-only'] as const) {
     const ids = await page.evaluate((r) => window.__cardTemplates!.cards(r), role)
     expect(ids.length).toBeGreaterThanOrEqual(2)
     for (const id of ids) {

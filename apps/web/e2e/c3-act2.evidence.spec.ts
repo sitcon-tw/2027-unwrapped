@@ -17,7 +17,7 @@ import { labAvailability, saveSharePng } from './helpers/story-lab'
  * - share/<fixture>-<story>-<size>.png  each shareFrame() through the lab template
  * - videos/<fixture>-<story>.webm  one real-time recording per story, full and sparse
  * - videos/twin-<flow>.webm  2.6: join (18+ gate, city) → waiting, decline, matched
- * - videos/no-agent-act2.webm  the whole act under no-agent: CONNECT, 2.0, then act 3
+ * - videos/no-agent-act2.webm  no-agent: act 1 goes straight on to act 3, no act 2 card
  * - videos/full-act2-reduced.webm  act 2 under reduced motion
  */
 const STORIES = [
@@ -28,8 +28,8 @@ const STORIES = [
   'agent-persona',
   'universe-twin',
 ] as const
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
-const STILLS = ['full', 'sparse', 'no-agent'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
+const STILLS = ['full', 'sparse'] as const
 const RECORDED = ['full', 'sparse'] as const
 const FREEZE = [0.1, 0.5, 0.9] as const
 
@@ -76,11 +76,9 @@ test.describe('C3 evidence', () => {
     }
     writeFileSync(join(out, 'available.json'), `${JSON.stringify(table, null, 2)}\n`)
     expect(table.full).toEqual(Object.fromEntries(STORIES.map((id) => [id, true])))
-    expect(Object.values(table['quiz-only']!).some(Boolean)).toBe(false)
-    // No agent: only 2.1's slot (as 2.0).
-    expect(Object.entries(table['no-agent']!).filter(([, v]) => v)).toEqual([
-      ['agent-lineup', true],
-    ])
+    // No agent data: none of act 2.
+    expect(Object.values(table['github-only']!).some(Boolean)).toBe(false)
+    expect(Object.values(table['no-agent']!).some(Boolean)).toBe(false)
   })
 
   for (const role of STILLS) {
@@ -171,24 +169,24 @@ test.describe('C3 evidence', () => {
       await saveVideo(page, 'twin-matched')
     })
 
-    test('no-agent: the whole act is CONNECT, 2.0, then act 3', async ({ page }) => {
+    test('no-agent: act 1 goes straight on to act 3', async ({ page }) => {
       test.setTimeout(240_000)
       mkdirSync(join(out, 'videos'), { recursive: true })
       await page.goto('/story?fixture=no-agent')
       const player = page.locator('[data-story-player]')
       await expect(player).toBeVisible({ timeout: 15_000 })
-      // Fast-forward through act 1 with the next-act key path: arrow until the act 2 card.
-      for (let i = 0; i < 30; i++) {
-        if ((await player.getAttribute('data-item')) === 'act-2') break
+      // Fast-forward through act 1 with the arrow key until the act 3 card; act 2 never shows.
+      const seen: (string | null)[] = []
+      for (let i = 0; i < 40; i++) {
+        const item = await player.getAttribute('data-item')
+        seen.push(item)
+        if (item === 'act-3') break
         await page.keyboard.press('ArrowRight')
         await page.waitForTimeout(150)
       }
-      await expect(player).toHaveAttribute('data-item', 'act-2')
-      await expect(player).toHaveAttribute('data-item', 'agent-lineup', { timeout: 10_000 })
-      // Nothing else of act 2 plays: after 2.0 the player goes straight to act 3.
-      // Timeouts are generous: under recording load the player's clock (capped per
-      // frame) runs about 3x slower than the wall clock, so 5s of 2.0 can take 15s+.
-      await expect(player).toHaveAttribute('data-item', 'act-3', { timeout: 60_000 })
+      await expect(player).toHaveAttribute('data-item', 'act-3')
+      expect(seen).not.toContain('act-2')
+      expect(seen).not.toContain('agent-lineup')
       await page.waitForTimeout(2000)
       await saveVideo(page, 'no-agent-act2')
     })

@@ -21,7 +21,7 @@ import { labAvailability, saveSharePng } from './helpers/story-lab'
  * - available.json  available() per story under all five fixtures
  */
 const STORIES = ['three-whys', 'agent-verdict', 'bring-your-question', 'credits'] as const
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 const RECORDED = ['full', 'sparse'] as const
 const FREEZE = [0.1, 0.5, 0.9] as const
 
@@ -73,7 +73,19 @@ test.describe('C4 evidence', () => {
     }
     writeFileSync(join(out, 'available.json'), `${JSON.stringify(table, null, 2)}\n`)
     expect(table.full).toEqual(Object.fromEntries(STORIES.map((id) => [id, true])))
-    expect(Object.values(table['quiz-only']!).some(Boolean)).toBe(false)
+    // GitHub only (the F3 skip): what the GitHub snapshot feeds, nothing else.
+    const githubOnly = new Set([
+      'prologue-computing',
+      'month-guess',
+      'year-in-answers',
+      'open-source',
+      'time-machine',
+      'bring-your-question',
+      'credits',
+    ])
+    expect(table['github-only']).toEqual(
+      Object.fromEntries(STORIES.map((id) => [id, githubOnly.has(id)])),
+    )
     expect(table['no-agent']).toEqual({
       'three-whys': false,
       'agent-verdict': false,
@@ -120,7 +132,7 @@ test.describe('C4 evidence', () => {
 
     await open(page, 'full', 'bring-your-question')
     await page.waitForTimeout(2400)
-    await shot('3.3-draft-from-quiz')
+    await shot('3.3-draft')
     const input = page.getByLabel('你最想問的問題')
     await input.fill('')
     await page.waitForTimeout(400)

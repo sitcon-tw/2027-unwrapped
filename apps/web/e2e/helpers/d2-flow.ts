@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { flowCopy as c } from '@unwrapped/content/copy/flow'
 
-import { GOLDEN } from './d2-backend'
+import { API, GOLDEN } from './d2-backend'
 import { tapAt } from './gestures'
 
 export const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
@@ -52,25 +52,34 @@ export async function seriousAxe(page: Page, include?: string): Promise<string[]
 }
 
 /**
- * Home -> F2 your GitHub (the mocked lookup confirms octo-cat | a nickname) -> F3 prompt
- * (copied) -> F4 paste -> F5 data. Ends on F5 with the decoded data on screen.
+ * Home -> F2 your GitHub (the mocked lookup confirms octo-cat | is busy, so no GitHub data)
+ * -> F3 prompt (copied) -> F4 paste -> F5 data. Ends on F5 with the decoded data on screen.
  */
 export async function enterData(page: Page, role: Role): Promise<void> {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeVisible()
-  if (role === 'no-agent') await page.getByRole('button', { name: c.homeNoAgent.text }).click()
-  else await page.getByRole('button', { name: c.homeStart.text }).click()
+  await page.getByRole('button', { name: c.homeStart.text }).click()
   await stepIs(page, 'github')
 
   if (role === 'no-github' || role === 'sparse') {
-    await page.getByRole('button', { name: c.noGithub.text }).click()
-    await page.getByRole('textbox', { name: c.nicknameTitle.text }).fill('星際旅人')
+    // Sign-in is required now; these roles have no GitHub data because the lookup was busy.
+    await page.route(`${API}/v1/github/users/**`, (route) =>
+      route.fulfill({
+        status: 503,
+        headers: { 'access-control-allow-origin': '*', 'retry-after': '60' },
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: 'about:blank', title: 'Unavailable', status: 503 }),
+      }),
+    )
+    await page.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+    await expect(page.getByText(c.githubUnavailable.text)).toBeVisible()
   } else {
     await page.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
     await expect(page.locator('[data-confirm-card]')).toBeVisible()
   }
   await page.getByRole('button', { name: c.next.text, exact: true }).click()
   await stepIs(page, 'prompt')
+  if (role === 'no-agent') await page.locator('[data-agent="terminal"]').click()
   await page.getByRole('button', { name: c.promptCopy.text }).click()
   await expect(page.getByText(c.promptCopied.text)).toBeVisible()
   await page.getByRole('button', { name: c.promptDone.text }).click()

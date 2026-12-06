@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
+import { cardsCopy } from '@unwrapped/content/copy/cards'
+import { flowCopy } from '@unwrapped/content/copy/flow'
 
 import { type Backend, mockBackend, recordStorage, storageDump } from './helpers/d2-backend'
 import {
@@ -19,10 +21,10 @@ import { dragBy, pressAt } from './helpers/gestures'
 /*
  * D2: the whole flow (PLAN-impl §5.3) on iPhone 15 and Pixel 7, once per fixture, against a
  * production build with a mocked backend:
- *   your GitHub (the lookup confirms it | a nickname) -> prompt copied -> paste -> F5 -> every
+ *   your GitHub (the lookup confirms it | is busy) -> prompt copied -> paste -> F5 -> every
  *   story (tap, long press, act swipe; Esc is in d2-gestures) -> cards page -> download A, B, C
  *   -> README opt-in upload -> delete from /me.
- * quiz-only runs the quiz instead of the paste and stories.
+ * github-only runs the quiz instead of the paste and stories.
  * Evidence: <worktree>/evidence/D2/flow/<project>/<role>-*.{png,json}.
  */
 
@@ -179,20 +181,23 @@ for (const role of ROLES) {
     })
     writeFileSync(join(dir, `${role}-stories.json`), JSON.stringify({ seen, gestures }, null, 2))
     expect(seen.length).toBeGreaterThan(5)
-    // Every act is played; with agent data, act 2's stories too.
-    for (const act of ['act-1', 'act-2', 'act-3']) expect(seen).toContain(act)
+    // Every act is played, except act 2 without agent data (no card, no stories).
+    const acts = role === 'no-agent' ? ['act-1', 'act-3'] : ['act-1', 'act-2', 'act-3']
+    for (const act of acts) expect(seen).toContain(act)
+    if (role === 'no-agent') expect(seen).not.toContain('act-2')
     if (role === 'full') expect(seen).toContain('agent-lineup')
     // 3.3 is every reader's page, and its question is what card C shows without agent data.
     expect(seen).toContain('bring-your-question')
 
     await expect(page.locator('main[data-route="cards"]')).toBeVisible()
-    // The main cards this fixture has (no-agent and sparse have fewer), C first.
+    // The person's own main cards (no-agent and sparse have fewer), C first. Cards they would
+    // get with an agent follow as locked previews: shown, never downloaded.
     await expect(page.locator('[data-testid^="card-"]').first()).toBeVisible()
     const ids = await page
-      .locator('[data-testid^="card-"]')
+      .locator('[data-testid^="card-"]:not([data-locked])')
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice(5)))
     const main = ['C', 'B', 'A'].filter((id) => ids.includes(id))
-    expect(main.length, ids.join(',')).toBeGreaterThanOrEqual(2)
+    expect(main.length, ids.join(',')).toBeGreaterThanOrEqual(role === 'no-agent' ? 1 : 2)
     for (const id of main) {
       await showCard(page, id)
       await downloadCard(page, id, dir, role)
@@ -202,8 +207,8 @@ for (const role of ROLES) {
       await uploadAndDelete(page, backend)
       await page.screenshot({ path: join(dir, `${role}-3-me-deleted.png`) })
     } else {
-      // The README card is the persona card: without one (no agent data, no quiz) it is not
-      // offered (cards/optin/upload.ts readmeFields).
+      // The README card is the persona card: without one (no agent data) it is not offered
+      // (cards/optin/upload.ts readmeFields).
       await expect(page.getByTestId('readme-optin')).toHaveCount(0)
     }
     expect(backend.events.length).toBeGreaterThan(0)
@@ -211,36 +216,54 @@ for (const role of ROLES) {
   })
 }
 
-test('quiz-only: quiz -> quiz-edition cards -> download B and C', async ({ page }, info) => {
+test('github-only: skip on F3 -> stories without act 2 -> own C, locked previews', async ({
+  page,
+}, info) => {
   test.setTimeout(180_000)
   const dir = evidenceDir('flow', slug(info.project.name))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  const backend = await mockBackend(page)
-  await page.goto('/')
-  const { flowCopy } = await import('@unwrapped/content/copy/flow')
-  await page.getByRole('button', { name: flowCopy.homeQuizOnly.text }).click()
-  await expect(page).toHaveURL(/\/quiz$/)
-  await page.getByRole('button', { name: '開始' }).click()
-  const step = page.locator('[data-step]')
-  for (let n = 1; n <= 12; n++) {
-    await expect(step).toHaveAttribute('data-step', `q${n}`)
-    const first = page.getByRole('radio').first()
-    await expect(first).toBeVisible()
-    await first.click()
-    await expect(step).toHaveAttribute('data-step', n === 12 ? 'q13' : `q${n + 1}`)
-  }
-  await page.getByLabel('你最想問的問題').fill('為什麼答案越多，問題也越多？')
-  await page.getByRole('checkbox').click()
-  await page.getByRole('button', { name: '看結果' }).click()
-  await expect(step).toHaveAttribute('data-step', 'result')
-  expect(backend.questions).toEqual([{ text: '為什麼答案越多，問題也越多？', source: 'quiz' }])
-  await page.getByRole('button', { name: '拿走我的卡' }).click()
+  await mockBackend(page)
+  await page.goto('/start')
+  await page.getByRole('textbox', { name: flowCopy.githubTitle.text }).fill('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await page.getByRole('button', { name: flowCopy.next.text, exact: true }).click()
+  await page.locator('[data-agent="terminal"]').click()
+  await page.getByRole('button', { name: flowCopy.promptSkip.text }).click()
+  await page
+    .locator('[data-sheet="skip"]')
+    .getByRole('button', { name: flowCopy.skipConfirm.text })
+    .click()
+  await expect(page).toHaveURL(/\/story/)
+  await expect(player(page)).toBeVisible({ timeout: 15_000 })
+
+  const seen = await playToCards(page, async (p, item) => {
+    if (/^act-/.test(item)) return
+    if ((await player(p).getAttribute('data-waiting')) === 'true') {
+      const here = p.locator(`[data-page="${item}"]`)
+      const option = here.getByRole('radio').first()
+      const field = here.getByRole('textbox')
+      if ((await option.count()) > 0) await option.click()
+      else if ((await field.count()) > 0) {
+        await field.first().fill('為什麼答案越多，問題也越多？')
+        await field.first().press('Enter')
+      }
+    }
+    await p.keyboard.press('ArrowRight')
+  })
+  expect(seen).toContain('open-source')
+  expect(seen).not.toContain('act-2')
+  expect(seen).toContain('bring-your-question')
+
   await expect(page.locator('main[data-route="cards"]')).toBeVisible()
-  for (const id of ['C', 'B']) {
-    await showCard(page, id)
-    await downloadCard(page, id, dir, 'quiz-only')
-  }
-  await page.screenshot({ path: join(dir, 'quiz-only-cards.png') })
+  await expect(page.locator('[data-testid="card-C"]:not([data-locked])')).toBeVisible()
+  await showCard(page, 'C')
+  await downloadCard(page, 'C', dir, 'github-only')
+  // B, A and the Leak card are samples under a lock: no share, no download.
+  await expect(page.locator('[data-locked]')).toHaveCount(3)
+  await showCard(page, 'B')
+  await expect(page.getByTestId('locked-hint')).toHaveText(cardsCopy.lockedBody.text)
+  await expect(page.getByTestId('download')).toHaveCount(0)
+  await page.screenshot({ path: join(dir, 'github-only-cards.png') })
   expect(errors).toEqual([])
 })

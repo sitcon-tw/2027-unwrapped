@@ -9,8 +9,8 @@ import { GOLDEN, SELF_HOSTED } from './c1-mocks'
 import { mockLookup } from './helpers/lookup'
 
 /*
- * C1 entry flow, on U2a's steps: home -> your GitHub (the mocked lookup confirms octo-cat, or a
- * nickname) -> prompt -> paste -> data -> stories. Also the agent picker by keyboard (from U1b's
+ * C1 entry flow, on U2a's steps: home -> your GitHub (the mocked lookup confirms octo-cat)
+ * -> prompt -> paste -> data -> stories. Also the agent picker by keyboard (from U1b's
  * suite), the OAuth fallback when the lookup is busy, and /settings. Every test is recorded; the
  * iPhone 15 videos are copied to <worktree>/evidence/C1/ (gitignored) as the DoD recordings.
  */
@@ -182,11 +182,12 @@ test('the agent picker by keyboard, and the raw prompt unbroken', async ({ page 
 
 test('no agent', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/')
-  await page.getByRole('button', { name: c.homeNoAgent.text }).click()
+  await page.goto('/start')
   await confirmGithub(page)
-  // 「我沒有 agent」 preselects the terminal, with its one line on screen.
+  // Picking 「沒有 agent」 puts its one line on screen, with the skip just above it.
+  await radio(page, 'terminal').click()
   await expect(radio(page, 'terminal')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('button', { name: c.promptSkip.text })).toBeVisible()
   await expect(page.getByText(c.promptOpenTerminal.text)).toBeVisible()
   const lines = page.locator('[data-prompt] p')
   await expect(lines).toHaveCount(1)
@@ -196,18 +197,6 @@ test('no agent', async ({ page }) => {
   await expectNoTokenBreaks(page)
   await noSeriousAxe(page, 'prompt terminal')
   await finishFromPrompt(page, GOLDEN.noAgent)
-})
-
-test('no GitHub', async ({ page }) => {
-  test.setTimeout(90_000)
-  await page.goto('/start')
-  await stepIs(page, 'github')
-  await page.getByRole('button', { name: c.noGithub.text }).click()
-  await page.getByRole('textbox', { name: c.nicknameTitle.text }).fill('星際旅人')
-  await next(page).click()
-  await stepIs(page, 'prompt')
-  await expect(page.locator('[data-prompt]').first()).not.toContainText('--github')
-  await finishFromPrompt(page, GOLDEN.noGithub)
 })
 
 test('lookup busy: GitHub sign-in survives the round trip', async ({ page }) => {
@@ -229,11 +218,30 @@ test('lookup busy: GitHub sign-in survives the round trip', async ({ page }) => 
   await expect(page.locator('[data-prompt]').first()).toContainText('--github octo-cat')
 })
 
-test('quiz only', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: c.homeQuizOnly.text }).click()
-  await expect(page).toHaveURL(/\/quiz$/)
-  await expect(page.locator('main[data-route="quiz"]')).toBeAttached()
+test('skip: no agent, GitHub only, after a sheet that says what is lost', async ({ page }) => {
+  await page.goto('/start')
+  await confirmGithub(page)
+  const skip = page.getByRole('button', { name: c.promptSkip.text })
+  // The skip only shows once the person says they have no agent.
+  await expect(skip).toHaveCount(0)
+  await radio(page, 'terminal').click()
+  // The command stays: they can still run it.
+  await expect(page.locator('[data-prompt] p')).toHaveCount(1)
+  await skip.click()
+  const sheet = page.locator('[data-sheet="skip"]')
+  await expect(sheet).toBeVisible()
+  await expect(sheet).toContainText(c.skipAdvice.text)
+  // Back is the default: nothing is skipped.
+  await sheet.getByRole('button', { name: c.skipCancel.text }).click()
+  await expect(sheet).toHaveCount(0)
+  await stepIs(page, 'prompt')
+  await skip.click()
+  await page
+    .locator('[data-sheet="skip"]')
+    .getByRole('button', { name: c.skipConfirm.text })
+    .click()
+  await expect(page).toHaveURL(/\/story/)
+  await expect(page.locator('[data-story-player]')).toBeVisible({ timeout: 15_000 })
 })
 
 test('CRC error asks to copy again, then recovers', async ({ page }) => {
@@ -265,7 +273,7 @@ test('dropping sc42.txt decodes it', async ({ page }) => {
   await expect(page.locator('[data-group="git"]')).toBeVisible()
 })
 
-test('GitHub callback failure offers retry and a nickname', async ({ page }) => {
+test('GitHub callback failure offers retry and a way back', async ({ page }) => {
   await page.goto('/auth/github?code=x&state=forged')
   await expect(page.getByRole('status')).toHaveText(c.authFailed.text)
   // The code never stays in the address bar.

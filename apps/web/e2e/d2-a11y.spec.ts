@@ -90,7 +90,6 @@ const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await expect(player(p)).not.toHaveAttribute('data-item', /^act-/)
     },
   },
-  { name: 'quiz', open: (p) => p.goto('/quiz').then(() => undefined) },
   {
     name: 'cards',
     open: async (p) => {

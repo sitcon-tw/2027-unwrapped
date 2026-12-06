@@ -11,7 +11,7 @@ import { CONTRIBUTIONS, type LookupMode, mockLookup } from './helpers/lookup'
 /*
  * U2a username-first flow: home → your GitHub (mocked lookup, confirm card) → prompt (ready at
  * once; copy; options expand and a toggle) → paste → data, on iPhone 15 and Pixel 7. Then the
- * no-GitHub path and the lookup-unavailable paths. Evidence goes to <worktree>/evidence/U2a/
+ * lookup-unavailable paths. Evidence goes to <worktree>/evidence/U2a/
  * (gitignored).
  */
 const out = join(import.meta.dirname, '..', '..', '..', 'evidence', 'U2a')
@@ -149,22 +149,6 @@ test('home → username → confirm → prompt → copy → options → paste', 
   await stepIs(page, 'data')
 })
 
-test('no GitHub: a nickname for the cards, and no login in the command', async ({ page }) => {
-  await mockLookup(page, 'ok')
-  await page.goto('/start')
-  await stepIs(page, 'github')
-  await page.getByRole('button', { name: c.noGithub.text }).click()
-  await expect(page.getByRole('heading', { level: 1, name: c.nicknameTitle.text })).toBeVisible()
-  const nickname = page.locator('[data-nickname]')
-  await expect(nickname).toHaveAccessibleName(c.nicknameTitle.text)
-  await nickname.fill('星際旅人')
-  await expect(page.locator('[data-github-login]')).toHaveCount(0)
-  await page.getByRole('button', { name: c.next.text, exact: true }).click()
-  await stepIs(page, 'prompt')
-  await expect(promptText(page)).not.toContainText('--github')
-  await noSeriousAxe(page, 'prompt no github')
-})
-
 test('lookup unavailable: go on with the login, sign-in offered', async ({ page }) => {
   await mockLookup(page, 'unavailable')
   await page.goto('/start')
@@ -242,10 +226,6 @@ test.describe('evidence', () => {
       await loginField(page).fill('octo-cat')
       await expect(page.locator('[data-confirm-card]')).toBeVisible()
       await shot('1-github-confirmed')
-      await page.getByRole('button', { name: c.noGithub.text }).click()
-      await shot('1-github-nickname')
-      await page.getByRole('button', { name: c.haveGithub.text }).click()
-      await expect(page.locator('[data-confirm-card]')).toBeVisible()
 
       await page.getByRole('button', { name: c.next.text, exact: true }).click()
       await stepIs(page, 'prompt')

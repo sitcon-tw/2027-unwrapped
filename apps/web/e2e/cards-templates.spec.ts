@@ -9,7 +9,7 @@ import type { CardTemplatesHandle, Patch } from '../src/routes/cards/lab/harness
 
 const ROOT = join(import.meta.dirname, '../../..')
 const EVIDENCE = join(ROOT, 'evidence/C6a')
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 const SIZES = ['9x16', '4x5'] as const
 
 declare global {
@@ -138,8 +138,8 @@ test.describe('card templates', () => {
       },
       {
         id: 'C',
-        role: 'quiz-only',
-        name: 'quiz-question-80',
+        role: 'github-only',
+        name: 'github-only-question-80',
         patch: { text: verdict.slice(0, 80) },
       },
       {
@@ -208,7 +208,7 @@ test.describe('card templates', () => {
 test.describe('cards page', () => {
   test.setTimeout(120_000)
 
-  test('flip, switch format, MBTI, share fallbacks', async ({ browser }, info) => {
+  test('flip, switch format, share fallbacks', async ({ browser }, info) => {
     test.skip(info.project.name !== 'iPhone 15', 'recorded on iPhone 15')
     const dir = join(EVIDENCE, 'video-tmp')
     const context = await browser.newContext({
@@ -238,8 +238,6 @@ test.describe('cards page', () => {
       await page.waitForTimeout(900)
     }
     await flip(1)
-    await expect(page.getByTestId('mbti-select')).toBeVisible()
-    await page.getByTestId('mbti-select').selectOption('INFP')
     await expect(page.getByTestId('card-B')).toHaveAttribute('data-ready', 'true', {
       timeout: 30_000,
     })
@@ -280,10 +278,12 @@ test.describe('cards page', () => {
     await expect(page.getByTestId('card-C')).toHaveAttribute('data-ready', 'true', {
       timeout: 60_000,
     })
+    const scrollLeft = () =>
+      page.getByTestId('cards-carousel').evaluate((el) => Math.round(el.scrollLeft))
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByTestId('mbti-select')).toBeVisible()
+    await expect.poll(scrollLeft).toBeGreaterThan(0)
     await page.keyboard.press('ArrowLeft')
-    await expect(page.getByTestId('mbti-select')).toBeHidden()
+    await expect.poll(scrollLeft).toBe(0)
   })
 
   test('without data the page goes home', async ({ page }) => {
@@ -324,8 +324,8 @@ test.describe('fit and contrast', () => {
     const cases: { role: string; id: string; name: string; patch: Patch }[] = [
       { role: 'no-agent', id: 'C', name: 'question-cjk-80', patch: { text: CJK_80 } },
       { role: 'no-agent', id: 'C', name: 'question-mixed-80', patch: { text: MIXED_80 } },
-      { role: 'quiz-only', id: 'C', name: 'quiz-cjk-80', patch: { text: CJK_80 } },
-      { role: 'quiz-only', id: 'C', name: 'quiz-mixed-80', patch: { text: MIXED_80 } },
+      { role: 'github-only', id: 'C', name: 'github-only-cjk-80', patch: { text: CJK_80 } },
+      { role: 'github-only', id: 'C', name: 'github-only-mixed-80', patch: { text: MIXED_80 } },
       { role: 'full', id: 'C', name: 'verdict-cjk-40', patch: { text: CJK_40 } },
       { role: 'full', id: 'C', name: 'verdict-mixed-40', patch: { text: MIXED_40 } },
       {

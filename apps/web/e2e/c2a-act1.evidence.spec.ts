@@ -25,7 +25,7 @@ const STORIES = [
   'universe-composition',
   'tech-age',
 ] as const
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 const RECORDED = ['full', 'sparse'] as const
 const FREEZE = [0.1, 0.5, 0.9] as const
 
@@ -104,7 +104,19 @@ test.describe('C2a evidence', () => {
     }
     writeFileSync(join(out, 'available.json'), `${JSON.stringify(table, null, 2)}\n`)
     expect(table.full).toEqual(Object.fromEntries(STORIES.map((id) => [id, true])))
-    expect(Object.values(table['quiz-only']!).some(Boolean)).toBe(false)
+    // GitHub only (the F3 skip): what the GitHub snapshot feeds, nothing else.
+    const githubOnly = new Set([
+      'prologue-computing',
+      'month-guess',
+      'year-in-answers',
+      'open-source',
+      'time-machine',
+      'bring-your-question',
+      'credits',
+    ])
+    expect(table['github-only']).toEqual(
+      Object.fromEntries(STORIES.map((id) => [id, githubOnly.has(id)])),
+    )
     expect(table.sparse!['tech-age']).toBe(false)
   })
 
