@@ -9,6 +9,12 @@ import type { PxRect, QuietTarget } from './mask'
 export const LEGIBLE_ATTR = 'data-legible'
 /** Marks a content column whose text and controls are all quiet zones, and ornaments avoid. */
 export const SCOPE_ATTR = 'data-legible-scope'
+/**
+ * Like SCOPE_ATTR, every text block and control inside is a quiet zone, but the box is not a
+ * column ornaments must avoid: they keep clear of the text itself and stay everywhere else.
+ * The story player sets it, so the universe stays rich around a story and quiet under its words.
+ */
+export const TEXT_SCOPE_ATTR = 'data-legible-text'
 
 /** Controls: their whole box (fill, border, hit area) needs the quiet background. */
 export const CONTROL_SELECTOR = [
@@ -40,26 +46,40 @@ function strengthOf(el: Element): number {
  * Elements that need a quiet background under `root`: explicit `data-legible` elements, and
  * inside each scope its controls and the elements that hold text directly. An element inside a
  * control is covered by the control's box and is not listed again.
+ *
+ * Inside a full scope, aria-hidden decoration is skipped. Inside a text scope it counts: stories
+ * draw much of their visible text aria-hidden (count-up digits beside an sr-only value, SVG chart
+ * labels), and it needs a quiet floor as much as any other word. Only a subtree that is both
+ * aria-hidden and inert (the player's preloaded next story) is left out there.
  */
 export function collectTargets(root: ParentNode): Element[] {
   const found = new Set<Element>()
+  const textScoped = new Set<Element>()
   root.querySelectorAll(`[${LEGIBLE_ATTR}]`).forEach((el) => found.add(el))
-  const scopes = [...root.querySelectorAll(`[${SCOPE_ATTR}]`)]
-  if (root instanceof Element && root.hasAttribute(SCOPE_ATTR)) scopes.push(root)
+  const scopes = [...root.querySelectorAll(`[${SCOPE_ATTR}], [${TEXT_SCOPE_ATTR}]`)]
+  if (root instanceof Element && (root.hasAttribute(SCOPE_ATTR) || root.hasAttribute(TEXT_SCOPE_ATTR)))
+    scopes.push(root)
   for (const scope of scopes) {
-    scope.querySelectorAll(CONTROL_SELECTOR).forEach((el) => found.add(el))
+    const textOnly = scope.hasAttribute(TEXT_SCOPE_ATTR) && !scope.closest(`[${SCOPE_ATTR}]`)
+    const add = (el: Element) => {
+      found.add(el)
+      if (textOnly) textScoped.add(el)
+    }
+    scope.querySelectorAll(CONTROL_SELECTOR).forEach(add)
     const doc = scope.ownerDocument
     const walker = doc.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.textContent?.trim()) continue
       const parent = node.parentElement
-      if (parent && parent !== scope) found.add(parent)
+      if (parent && parent !== scope) add(parent)
     }
   }
   const controls = [...found].filter((el) => el.matches(CONTROL_SELECTOR))
-  return [...found].filter(
-    (el) => !controls.some((c) => c !== el && c.contains(el)) && !el.closest('[aria-hidden="true"]'),
-  )
+  return [...found].filter((el) => {
+    if (controls.some((c) => c !== el && c.contains(el))) return false
+    if (textScoped.has(el)) return !el.closest('[aria-hidden="true"][inert]')
+    return !el.closest('[aria-hidden="true"]')
+  })
 }
 
 /** The content box of each scope, as a full-height band: ornaments keep out of it. */
@@ -108,7 +128,7 @@ const same = (a: PxRect, b: PxRect) =>
 export type QuietListener = (targets: QuietTarget[], columns: PxRect[]) => void
 
 /** Attributes whose change can move, show or hide a target. */
-const WATCHED = [LEGIBLE_ATTR, SCOPE_ATTR, 'style', 'class', 'hidden', 'open', 'data-open']
+const WATCHED = [LEGIBLE_ATTR, SCOPE_ATTR, TEXT_SCOPE_ATTR, 'style', 'class', 'hidden', 'open', 'data-open']
 
 /**
  * Watches the document for quiet zones. Updates are coalesced to animation frames and only

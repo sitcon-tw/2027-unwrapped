@@ -29,7 +29,9 @@ export interface StoryStageProps {
 
 export function StoryStage({ z1, z2, z3, z4, children, stageRef, centerHero }: StoryStageProps) {
   return (
-    <div ref={stageRef} className="relative h-full w-full" data-stage>
+    // Every word on the stage gets a quiet floor (data-legible-text, universe/legible.ts) and an
+    // ink halo (text-halo): readable over any part of the universe.
+    <div ref={stageRef} className="relative h-full w-full text-halo" data-stage data-legible-text>
       {z1 ? (
         <div
           className="absolute inset-x-8 top-13/100 flex h-11/100 flex-col justify-end text-balance"

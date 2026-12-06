@@ -3,9 +3,10 @@ import { extendTailwindMerge } from 'tailwind-merge'
 
 // tailwind-merge must know the custom utilities in styles/theme.css so it never
 // drops one as a "conflict" (e.g. type-display vs a font-* class).
-const twMerge = extendTailwindMerge<'motion-preset' | 'motion-interaction'>({
+const twMerge = extendTailwindMerge<'motion-preset' | 'motion-interaction' | 'text-halo'>({
   extend: {
     classGroups: {
+      'text-halo': ['text-halo'],
       'motion-preset': [
         'motion-fade',
         'motion-pop',

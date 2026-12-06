@@ -26,8 +26,12 @@ export interface QuietRect extends PxRect {
 
 /** Kept clear around every quiet rect, at full strength (CSS px). */
 export const MASK_PAD = 12
-/** Soft edge beyond the padding, falling to nothing (CSS px; the bar is ≥ 16). */
-export const MASK_FEATHER = 24
+/**
+ * Soft edge beyond the padding, falling to nothing (CSS px; the bar is ≥ 16). Wide, so the
+ * halftone thins out towards a word over several cells, the way the key visual's clouds fade,
+ * instead of ending at a box.
+ */
+export const MASK_FEATHER = 44
 /** CSS px per mask texel (1/8 of the device pixels at DPR 2). */
 export const MASK_TEXEL = 4
 /** Rects closer than this (after padding) may merge into one. */

@@ -58,6 +58,26 @@ describe('collectTargets', () => {
   })
 })
 
+describe('text scope (data-legible-text)', () => {
+  it('quiets its text and controls but adds no column for ornaments to avoid', () => {
+    document.body.innerHTML = `
+      <section data-legible-text id="player">
+        <p id="kicker">Kicker</p>
+        <svg><text id="tick">Jan</text></svg>
+        <button id="close"><span>×</span></button>
+        <span aria-hidden="true" id="digits">1,337</span><span class="sr-only">1337</span>
+        <div aria-hidden="true" inert><p id="preload">next story</p></div>
+      </section>
+    `
+    const ids = collectTargets(document).map((el) => el.id)
+    // Visible text drawn aria-hidden (count-up digits) still needs its quiet floor.
+    expect(ids).toEqual(expect.arrayContaining(['kicker', 'tick', 'close', 'digits']))
+    expect(ids).not.toContain('preload')
+    box(document.getElementById('player')!, 0, 0, 390, 844)
+    expect(columnsOf(document, 844)).toEqual([])
+  })
+})
+
 describe('measureTargets', () => {
   it('skips empty boxes and boxes far off screen', () => {
     page()

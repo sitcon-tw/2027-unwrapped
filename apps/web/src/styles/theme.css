@@ -190,6 +190,22 @@
   line-height: var(--leading-tight);
 }
 
+/*
+ * Story text on the universe: a soft ink glow behind every glyph (inherited, so the stage sets
+ * it once). The quiet mask clears the halftone around words; the halo keeps each stroke on ink
+ * even where a lit mark or an orbit passes close, at any size.
+ */
+@utility text-halo {
+  text-shadow:
+    0 0 2px var(--color-ink),
+    0 0 8px var(--color-ink),
+    0 0 22px color-mix(in oklab, var(--color-ink) 85%, transparent);
+  /* Controls carry their own surface (a filled button's navy-on-pink would smear). */
+  & :where(button, [role='button'], a[href], input, select, textarea) {
+    text-shadow: none;
+  }
+}
+
 /* ── Focus: Celestial Blue ring on keyboard focus only ────────────────── */
 @utility focus-ring {
   outline: 2px solid transparent;

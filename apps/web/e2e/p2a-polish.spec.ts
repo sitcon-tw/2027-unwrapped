@@ -202,19 +202,41 @@ async function contrast(page: Page, runs: Run[]) {
   )
 }
 
+/**
+ * Every story, at a moment most of its text is on screen (the key-visual redesign: every word
+ * keeps its quiet floor and ink halo over the universe, so the bar is the same for all of them).
+ */
 const CONTRAST = [
+  ['full', 'prologue-computing', 0.7],
+  ['full', 'first-answer', 0.9],
+  ['full', 'year-in-answers', 0.9],
+  ['full', 'universe-composition', 0.9],
+  ['full', 'tech-age', 0.9],
+  ['full', 'relationship-status', 0.9],
+  ['full', 'answer-journeys', 0.9],
+  ['full', 'command-playlist', 0.9],
+  ['full', 'coding-place', 0.9],
+  ['full', 'time-machine', 0.9],
+  ['full', 'celebrity-match', 0.9],
   ['no-agent', 'agent-lineup', 0.9],
   ['full', 'agent-lineup', 0.9],
+  ['full', 'anger-reasons', 0.9],
+  ['full', 'collab-styles', 0.9],
+  ['full', 'mostly-harmless', 0.9],
   ['full', 'agent-persona', 0.9],
   ['full', 'universe-twin', 0.5],
+  ['full', 'three-whys', 0.9],
+  ['full', 'agent-verdict', 0.6],
+  ['full', 'bring-your-question', 0.8],
+  ['full', 'credits', 0.8],
 ] as const
 
-test.describe('act 2 text contrast (V1-9)', () => {
+test.describe('story text contrast (V1-9, every story)', () => {
   test.use({ viewport: { width: 393, height: 852 } })
 
-  test('every text run on 2.0, 2.1, 2.5 and 2.6 keeps >= 4.5:1', async ({ page }, info) => {
+  test('every text run of every story keeps >= 4.5:1', async ({ page }, info) => {
     test.skip(info.project.name !== 'Pixel 7', 'measured once, on Chromium')
-    test.setTimeout(120_000)
+    test.setTimeout(600_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const report: unknown[] = []
     const low: string[] = []

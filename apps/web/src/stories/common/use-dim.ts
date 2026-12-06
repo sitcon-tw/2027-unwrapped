@@ -12,7 +12,15 @@ export const ZONE_DIM = {
 } as const satisfies Record<string, DimRect>
 
 /**
- * While the story is active, the universe dims itself under its text (PLAN:
+ * How much of a zone's dim is applied. Every word on the stage already gets a quiet floor of
+ * its own (`data-legible-text` on StoryStage: the mask's legibility channel), which is what
+ * makes it readable. The zone dim is only a soft wash around it now, so the universe between
+ * and beside the words keeps the key visual's light instead of going grey in broad bands.
+ */
+export const ZONE_WASH = 0.35
+
+/**
+ * While the story is active, the universe dims itself softly around its text zones (PLAN:
  * the picture under text dims itself, so no boxes are drawn on top). Cleared
  * when the story stops being active.
  */
@@ -21,7 +29,11 @@ export function useTextDim(active: boolean, rects: readonly DimRect[]): void {
   const key = JSON.stringify(rects)
   useEffect(() => {
     if (!active || !universe) return
-    universe.setDimRects(JSON.parse(key) as DimRect[])
+    const wash = (JSON.parse(key) as DimRect[]).map((r) => ({
+      ...r,
+      strength: (r.strength ?? 1) * ZONE_WASH,
+    }))
+    universe.setDimRects(wash)
     return () => universe.setDimRects([])
   }, [active, universe, key])
 }

@@ -57,14 +57,15 @@ function HourRing({ density, peak }: { density: number[]; peak: (h: number) => b
       })}
       <Fade at={end}>
         {[0, 6, 12, 18].map((h) => {
-          const [x, y] = polar(RING - 52, h / 24)
+          // The ring is drawn about 150 px tall: 88 units of type read at roughly 16 px.
+          const [x, y] = polar(RING - 78, h / 24)
           return (
             <text
               key={h}
               x={x}
-              y={y + 14}
+              y={y + 30}
               textAnchor="middle"
-              className="fill-cream-faint text-4xl tabular-nums"
+              className="fill-cream-muted text-6xl font-bold tabular-nums"
             >
               {h}
             </text>
