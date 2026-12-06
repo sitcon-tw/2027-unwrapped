@@ -17,6 +17,7 @@ name: Web deploy
 #   API_ORIGIN          e.g. https://api-unwrapped.sitcon.party (CSP connect-src, config.json)
 #   ALLOWED_BACKENDS    optional extra origins for /settings
 #   GTM_ID              optional; leave empty to keep analytics off
+#   META_PIXEL          `true` if that GTM container fires the Meta Pixel (CSP hosts)
 #   CFP_URL, TICKETS_URL, CONTACT_EMAIL   optional config.json fields
 # Deploy settings are environment variables and secrets of web-production / web-staging:
 #   CF_PAGES_PROJECT    Cloudflare Pages project name (variable)
@@ -89,6 +90,7 @@ jobs:
             API_ORIGIN: pick('API_ORIGIN'),
             ALLOWED_BACKENDS: pick('ALLOWED_BACKENDS'),
             GTM_ID: pick('GTM_ID'),
+            META_PIXEL: pick('META_PIXEL'),
             CFP_URL: pick('CFP_URL'),
             TICKETS_URL: pick('TICKETS_URL'),
             CONTACT_EMAIL: pick('CONTACT_EMAIL'),
@@ -120,7 +122,7 @@ jobs:
             echo
             echo "- base path: \`$BASE_PATH\`"
             echo "- API origin: \`${API_ORIGIN:-none}\`"
-            echo "- GTM: \`${GTM_ID:-off}\`"
+            echo "- GTM: \`${GTM_ID:-off}\`, Meta Pixel: \`${META_PIXEL:-false}\`"
             echo
             echo '```'
             cat apps/web/dist/_headers

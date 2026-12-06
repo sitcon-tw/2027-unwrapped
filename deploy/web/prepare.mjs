@@ -14,6 +14,9 @@
 //   ALLOWED_BACKENDS  extra API origins users may pick in /settings, comma separated
 //   BASE_PATH         the VITE_BASE_PATH the build used (default /)
 //   GTM_ID            GTM container id; empty keeps analytics off and GTM out of the CSP
+//   META_PIXEL        `true` when the GTM container fires the Meta Pixel template: allows
+//                     connect.facebook.net (script) and www.facebook.com (img, connect). Needs
+//                     GTM_ID. The template's optional jsDelivr/unpkg loader stays blocked.
 //   CFP_URL, TICKETS_URL, CONTACT_EMAIL   config.json fields (defaults in the app)
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -58,6 +61,11 @@ const backends = [...new Set([apiOrigin, ...extraBackends].filter(Boolean))]
 
 const gtmId = env('GTM_ID')
 if (gtmId && !/^GTM-[A-Z0-9]{4,12}$/.test(gtmId)) throw new Error(`GTM_ID looks wrong: ${gtmId}`)
+const metaPixelRaw = env('META_PIXEL').toLowerCase()
+if (!['', 'true', 'false'].includes(metaPixelRaw))
+  throw new Error(`META_PIXEL must be true or false: ${metaPixelRaw}`)
+const metaPixel = metaPixelRaw === 'true'
+if (metaPixel && !gtmId) throw new Error('META_PIXEL needs GTM_ID: the Pixel is fired by GTM')
 
 // --- config.json: read by the app at startup, editable on the host without a rebuild.
 const configPath = join(dist, 'config.json')
@@ -85,6 +93,9 @@ const gtmConnect = gtmId
       'https://*.analytics.google.com',
     ]
   : []
+// Meta Pixel through GTM (opt-in): fbevents.js, and its /tr hits as image or beacon.
+const pixelScript = metaPixel ? ['https://connect.facebook.net'] : []
+const pixelHits = metaPixel ? ['https://www.facebook.com'] : []
 // Inline scripts of the built index.html (the home shell's, P3) run by hash, not 'unsafe-inline':
 // the hash of each, exactly as served. One that cannot be hashed fails the build.
 let inlineScripts
@@ -99,7 +110,7 @@ const csp = [
   "default-src 'self'",
   // Vite's own scripts are external modules; the inline ones are listed by hash. GTM (opt-in)
   // adds its loader host.
-  ["script-src 'self'", ...inlineScripts, ...gtm].join(' '),
+  ["script-src 'self'", ...inlineScripts, ...gtm, ...pixelScript].join(' '),
   // Motion and data-driven layout set style attributes; no external stylesheets.
   "style-src 'self' 'unsafe-inline'",
   // Card export draws GitHub avatars and API-rendered images onto canvas; blob:/data: for exports.
@@ -111,6 +122,7 @@ const csp = [
     'https://avatars.githubusercontent.com',
     ...backends,
     ...gtm,
+    ...pixelHits,
   ].join(' '),
   "font-src 'self' data:",
   [
@@ -120,6 +132,7 @@ const csp = [
     'https://api.github.com',
     'https://avatars.githubusercontent.com',
     ...gtmConnect,
+    ...pixelHits,
   ].join(' '),
   "worker-src 'self' blob:",
   "manifest-src 'self'",

@@ -92,6 +92,27 @@ describe('prepare.mjs: CSP for the inline scripts of index.html', () => {
     )
   })
 
+  it('adds the Meta Pixel hosts only with META_PIXEL=true and GTM', () => {
+    const dir = dist(INDEX_HTML)
+    const result = run(dir, { GTM_ID: 'GTM-ABCD123', META_PIXEL: 'true' })
+    expect(result.status, result.stderr).toBe(0)
+    const csp = directives(dir)
+    expect(csp.get('script-src')).toBe(
+      `script-src 'self' ${sha(HEAD_SCRIPT)} ${sha(FIT_SCRIPT)} https://www.googletagmanager.com https://connect.facebook.net`,
+    )
+    expect(csp.get('img-src')).toContain('https://www.facebook.com')
+    expect(csp.get('connect-src')).toContain('https://www.facebook.com')
+    expect(csp.get('script-src')).not.toMatch(/jsdelivr|unpkg/)
+
+    const plain = dist(INDEX_HTML)
+    expect(run(plain, { GTM_ID: 'GTM-ABCD123' }).status).toBe(0)
+    expect([...directives(plain).values()].join(';')).not.toContain('facebook')
+
+    const noGtm = run(dist(INDEX_HTML), { META_PIXEL: 'true' })
+    expect(noGtm.status).not.toBe(0)
+    expect(noGtm.stderr).toContain('META_PIXEL needs GTM_ID')
+  })
+
   it('adds no hash when there is no inline script', () => {
     const dir = dist('<!doctype html><head><script type="module" src="/a.js"></script></head>')
     expect(run(dir).status).toBe(0)

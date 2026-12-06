@@ -44,14 +44,15 @@ Do these once, in order. Names in `code` must match exactly.
 
 3. **Repository variables** (not secret; read by the build job and the purge check):
 
-   | Variable                                  | Example                                      | Used by                                             |
-   | ----------------------------------------- | -------------------------------------------- | --------------------------------------------------- |
-   | `WEB_PRODUCTION_API_ORIGIN`               | `https://api-unwrapped.sitcon.party`         | web build: CSP and `config.json`                    |
-   | `WEB_STAGING_API_ORIGIN`                  | `https://api-unwrapped-staging.sitcon.party` | same, staging                                       |
-   | `WEB_BASE_PATH`                           | `/`                                          | web build (only change for a sub-path deploy, §3.4) |
-   | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)     | empty                                        | only if SITCON wants analytics (§3.3)               |
-   | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL` | optional                                     | `config.json`                                       |
-   | `API_PUBLIC_URL`                          | `https://api-unwrapped.sitcon.party`         | `purge-check.yml`                                   |
+   | Variable                                      | Example                                      | Used by                                             |
+   | --------------------------------------------- | -------------------------------------------- | --------------------------------------------------- |
+   | `WEB_PRODUCTION_API_ORIGIN`                   | `https://api-unwrapped.sitcon.party`         | web build: CSP and `config.json`                    |
+   | `WEB_STAGING_API_ORIGIN`                      | `https://api-unwrapped-staging.sitcon.party` | same, staging                                       |
+   | `WEB_BASE_PATH`                               | `/`                                          | web build (only change for a sub-path deploy, §3.4) |
+   | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)         | `GTM-M2MGGXVH`                               | analytics (§3.3); empty keeps it off                |
+   | `META_PIXEL` (or `WEB_PRODUCTION_META_PIXEL`) | `true`                                       | CSP hosts for the Pixel the container fires (§3.3)  |
+   | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL`     | optional                                     | `config.json`                                       |
+   | `API_PUBLIC_URL`                              | `https://api-unwrapped.sitcon.party`         | `purge-check.yml`                                   |
 
    Any build variable may be given unprefixed (applies to both targets) or with the
    `WEB_PRODUCTION_` / `WEB_STAGING_` prefix (wins for that target).
@@ -292,19 +293,36 @@ off). Changing the API origin also needs a new `_headers` (CSP): rebuild.
 ### 3.3 GTM and Meta Pixel
 
 Analytics is off unless `gtmId` is set. With it, the app loads GTM only on `/` and `/privacy`,
-turns navigation away from them into full page loads (GTM cannot be unloaded), and sends only
-whitelisted events (`analytics.track`); no year-in-review data ever reaches the data layer.
-For the SITCON web team, in the GTM container used here:
+turns navigation away from them into full page loads (GTM cannot be unloaded), and pushes one
+event, `page_view`, only while the page holds no personal data; no year-in-review data ever
+reaches the data layer.
 
-- **Meta Pixel: turn `autoConfig` off** (`fbq('set', 'autoConfig', false, '<pixel id>')`
-  before `init`). With it on, Pixel scrapes buttons and page metadata on its own.
-- No automatic click, form or scroll triggers, no history-change triggers on other routes.
+Production uses the container **`GTM-M2MGGXVH`** (`unwrapped.sitcon.party`, SITCON's GTM
+account):
+
+| Tag                                       | Type                                              | Fires on                             |
+| ----------------------------------------- | ------------------------------------------------- | ------------------------------------ |
+| GA4 - Google tag (no automatic page_view) | Google tag `G-GVRT4CHSQJ`, `send_page_view=false` | Initialization - All Pages           |
+| GA4 - page_view                           | GA4 event `page_view`                             | App event - page_view (custom event) |
+| Meta Pixel - PageView (autoConfig off)    | Meta Pixel template by meta                       | App event - page_view (custom event) |
+
+Rules for whoever edits it:
+
+- `G-GVRT4CHSQJ` is sitcon.org's stream in the "SITCON - GA4" property, and its enhanced
+  measurement (scrolls, outbound clicks, history page views, ...) applies here too. Better: a
+  dedicated web stream for `https://unwrapped.sitcon.party` with enhanced measurement off
+  (needs GA4 Editor), then swap the ID in both GA4 tags.
+- **Meta Pixel: automatic configuration and history tracking off**, no advanced matching, and
+  the "Meta-enabled Conversions API integration" opt-in **unticked** (the template ticks it by
+  default; it loads a script from jsDelivr/unpkg, which the CSP blocks anyway).
+- No automatic click, form or scroll triggers, no history-change triggers.
 - Custom HTML tags inject inline script, which the CSP blocks (it hashes only the scripts of
-  `index.html`). Use built-in tag templates; if inline tags are unavoidable, add their hashes
-  to `script-src` in `prepare.mjs`.
-- Setting `GTM_ID` adds `https://www.googletagmanager.com` and Google Analytics' hosts to the
-  CSP. A Pixel served through GTM also needs `https://connect.facebook.net` (script) and
-  `https://www.facebook.com` (img, connect): add them in `prepare.mjs` if used.
+  `index.html`). Use built-in or gallery tag templates; if inline tags are unavoidable, add
+  their hashes to `script-src` in `prepare.mjs`.
+- `GTM_ID` adds `https://www.googletagmanager.com` and Google Analytics' hosts to the CSP;
+  `META_PIXEL=true` adds `https://connect.facebook.net` (script) and `https://www.facebook.com`
+  (img, connect). Any other vendor needs its hosts added in `prepare.mjs`.
+- `/privacy` must say that GA4 and the Meta Pixel run on `/` and `/privacy`.
 
 ### 3.4 Alternative: sitcon.org sub-path
 
