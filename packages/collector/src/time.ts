@@ -1,34 +1,7 @@
 // Local-time helpers. Every record carries its own UTC offset (minutes); local calendar
 // fields are computed by shifting the epoch by that offset and reading UTC fields.
 
-export interface LocalTime {
-  year: number
-  /** 1..12 */
-  month: number
-  /** 1..31 */
-  date: number
-  /** 0..23 */
-  hour: number
-  minute: number
-  /** 0 = Monday .. 6 = Sunday */
-  weekday: number
-  /** Days since 1970-01-01 of the local calendar date. */
-  day: number
-}
-
-export function localTime(epoch: number, offset: number): LocalTime {
-  const shifted = epoch + offset * 60
-  const d = new Date(shifted * 1000)
-  return {
-    year: d.getUTCFullYear(),
-    month: d.getUTCMonth() + 1,
-    date: d.getUTCDate(),
-    hour: d.getUTCHours(),
-    minute: d.getUTCMinutes(),
-    weekday: (d.getUTCDay() + 6) % 7,
-    day: Math.floor(shifted / 86400),
-  }
-}
+export { isoWeek, localTime, weekIndex, type LocalTime } from '@unwrapped/codec/node'
 
 /** UTC offset in minutes of this machine's time zone at an instant (honours process.env.TZ). */
 export function machineOffset(epoch: number): number {
@@ -55,24 +28,6 @@ export function toEpoch(value: unknown): number | undefined {
     return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000)
   }
   return undefined
-}
-
-/** ISO week number (1..53) of a local calendar day. */
-export function isoWeek(day: number): { year: number; week: number } {
-  const d = new Date(day * 86400000)
-  const weekday = (d.getUTCDay() + 6) % 7
-  const thursday = new Date(d.getTime() + (3 - weekday) * 86400000)
-  const year = thursday.getUTCFullYear()
-  const jan1 = Date.UTC(year, 0, 1)
-  return { year, week: Math.floor((thursday.getTime() - jan1) / 86400000 / 7) + 1 }
-}
-
-/** Index 0..52 into the weekly array for a day of `year`. Days in a neighbouring ISO year clamp. */
-export function weekIndex(day: number, year: number): number {
-  const w = isoWeek(day)
-  if (w.year < year) return 0
-  if (w.year > year) return 52
-  return Math.min(w.week, 53) - 1
 }
 
 /** Local calendar day as YYYY-MM-DD. */

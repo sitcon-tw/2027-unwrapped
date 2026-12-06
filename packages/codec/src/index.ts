@@ -10,3 +10,15 @@ export * from './core'
 export * from './schema'
 export * from './text'
 export { validatePayloadV1, type Issue } from './validate'
+export {
+  descending,
+  gitFeatures,
+  isoWeek,
+  localTime,
+  longestStreak,
+  permille,
+  weekIndex,
+  type Commit as GitCommit,
+  type LocalTime,
+  type RepoInfo as GitRepoInfo,
+} from './git-features'
