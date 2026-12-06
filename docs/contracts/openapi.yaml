@@ -59,8 +59,6 @@ tags:
     description: Opt-in README card and link preview (B6a).
   - name: twins
     description: Universe twin, 18+ only (B6b).
-  - name: groups
-    description: Community cards (B6b).
   - name: questions
     description: Question wall (B6b).
   - name: admin
@@ -402,107 +400,6 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
-  /v1/groups:
-    post:
-      tags: [groups]
-      operationId: createGroup
-      summary: Create a community group and get a pronounceable code.
-      description: Requires a GitHub identity (identity ticket or GitHub token); at most 3 groups per identity per day.
-      x-rate-limit: { burst: 15, per_second: 0.25 }
-      security:
-        - githubIdentity: []
-        - identityTicket: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GroupCreate' }
-      responses:
-        '201':
-          description: Created.
-          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GroupCreated' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/FeatureOff' }
-        '410': { $ref: '#/components/responses/Gone' }
-        '422': { $ref: '#/components/responses/Unprocessable' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /v1/groups/{code}:
-    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
-    get:
-      tags: [groups]
-      operationId: getGroup
-      summary: Group aggregate. 404 until the group has 10 members (also for unknown codes).
-      x-rate-limit: { burst: 30, per_second: 2 }
-      responses:
-        '200':
-          description: Aggregate.
-          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GroupAggregate' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /v1/groups/{code}/members:
-    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
-    post:
-      tags: [groups]
-      operationId: joinGroup
-      summary: Join (or update membership in) a group.
-      description: Deduplicated by HMAC(github id); joining again replaces the stored values.
-      x-rate-limit: { burst: 15, per_second: 0.25 }
-      security:
-        - githubIdentity: []
-        - identityTicket: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GroupJoin' }
-      responses:
-        '200':
-          description: Membership updated (already a member).
-          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GroupJoined' }
-        '201':
-          description: Joined. `delete_token` lets the user leave without GitHub.
-          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GroupJoined' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '410': { $ref: '#/components/responses/Gone' }
-        '422': { $ref: '#/components/responses/Unprocessable' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /v1/groups/{code}/members/me:
-    parameters: [{ $ref: '#/components/parameters/GroupCode' }]
-    delete:
-      tags: [groups]
-      operationId: leaveGroup
-      summary: Leave a group (GitHub identity or the membership delete token).
-      x-rate-limit: { burst: 10, per_second: 0.5 }
-      security:
-        - githubIdentity: []
-        - identityTicket: []
-        - deleteToken: []
-      responses:
-        '204':
-          description: Left.
-          headers: { x-request-id: { $ref: '#/components/headers/RequestId' } }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
   /v1/questions:
     post:
       tags: [questions]
@@ -627,7 +524,7 @@ paths:
       description: >-
         Increments one counter. The server stores no IP, user agent or identifier: only
         (day, name, card) -> count. GTM is not loaded on pages that show year data.
-        `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id
+        `card` must be a known kind (D3-7): a, b, c, leak, readme; story-<id> with an id
         from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is
         400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`),
         events for new combinations are dropped (still 204). A request whose `Origin` is not on
@@ -785,11 +682,6 @@ components:
       in: path
       required: true
       schema: { $ref: '#/components/schemas/UploadId' }
-    GroupCode:
-      name: code
-      in: path
-      required: true
-      schema: { $ref: '#/components/schemas/GroupCode' }
     Cursor:
       name: cursor
       in: query
@@ -846,7 +738,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
-      description: Unknown id, or hidden (groups under 10 members).
+      description: Unknown id.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -909,7 +801,7 @@ components:
         name: { type: string, enum: [share_click, card_download, landing, cta_click] }
         card:
           type: string
-          description: Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>.
+          description: Card or story-frame kind, e.g. a, b, c, leak, readme, story-<id>.
           pattern: '^[a-z0-9-]{1,40}$'
     Stats:
       type: object
@@ -957,10 +849,6 @@ components:
       type: string
       pattern: '^[A-Za-z0-9_-]{43}$'
       description: 32 random bytes, base64url, returned once.
-    GroupCode:
-      type: string
-      pattern: '^[a-z]+-[a-z]+-[0-9]{2}$'
-      description: Pronounceable code, e.g. "orbit-lavender-42".
     PersonaCode:
       type: string
       pattern: '^[HL][DA][MF][IJ]$'
@@ -979,14 +867,13 @@ components:
     Features:
       type: object
       description: >-
-        Feature flags of this backend. After `purge_after`, twins, groups and questions are
+        Feature flags of this backend. After `purge_after`, twins and questions are
         reported as false (their writes answer 410); cards, github and githubLookup stay as
         configured.
-      required: [cards, twins, groups, questions, github, githubLookup]
+      required: [cards, twins, questions, github, githubLookup]
       properties:
         cards: { type: boolean, description: 'README card, link preview, /s/{id}.' }
         twins: { type: boolean, description: 'Universe twin.' }
-        groups: { type: boolean, description: 'Community cards.' }
         questions: { type: boolean, description: 'Question wall.' }
         github: { type: boolean, description: 'OAuth token exchange and revoke.' }
         githubLookup:
@@ -1006,7 +893,7 @@ components:
         purge_after:
           type: string
           format: date-time
-          description: When twins, groups and questions are purged (default 2027-03-13T23:59:59+08:00).
+          description: When twins and questions are purged (default 2027-03-13T23:59:59+08:00).
         purge_last_run:
           type: [string, 'null']
           format: date-time
@@ -1192,74 +1079,6 @@ components:
           properties:
             id: { $ref: '#/components/schemas/UploadId' }
             delete_token: { $ref: '#/components/schemas/DeleteToken' }
-
-    GroupCreate:
-      type: object
-      required: [name]
-      additionalProperties: false
-      properties:
-        name: { type: string, minLength: 1, maxLength: 40, description: 'Club, school or community name.' }
-    GroupCreated:
-      type: object
-      required: [code, name]
-      properties:
-        code: { $ref: '#/components/schemas/GroupCode' }
-        name: { type: string }
-    GroupJoin:
-      type: object
-      required: [persona, commits, top_question_type]
-      additionalProperties: false
-      properties:
-        persona: { $ref: '#/components/schemas/PersonaCode' }
-        commits: { type: integer, minimum: 0, maximum: 1000000 }
-        top_question_type:
-          oneOf:
-            - $ref: '#/components/schemas/CodeId'
-            - type: 'null'
-          description: codes.json `question` id, null without semantic data.
-    GroupJoined:
-      type: object
-      required: [code, members]
-      properties:
-        code: { $ref: '#/components/schemas/GroupCode' }
-        members:
-          type: integer
-          minimum: 1
-          description: Current member count, shown to the joiner as "{count} / 10". Only members learn it; GET stays 404 under 10.
-        delete_token:
-          $ref: '#/components/schemas/DeleteToken'
-          description: Present on 201 (first join) only.
-    GroupAggregate:
-      type: object
-      description: >-
-        k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3
-        members are merged into `other` (persona) or code 0 (question type, codes.json OTHER),
-        and `commits` is rounded to 2 significant figures.
-      required: [code, name, members, personas, commits, question_types]
-      properties:
-        code: { $ref: '#/components/schemas/GroupCode' }
-        name: { type: string }
-        members: { type: integer, minimum: 10 }
-        personas:
-          type: array
-          items:
-            type: object
-            required: [persona, count]
-            properties:
-              persona:
-                type: string
-                pattern: '^([HL][DA][MF][IJ]|other)$'
-                description: A persona code, or `other` for personas held by fewer than 3 members together.
-              count: { type: integer, minimum: 1 }
-        commits: { type: integer, minimum: 0, description: 'Total commits, rounded to 2 significant figures.' }
-        question_types:
-          type: array
-          items:
-            type: object
-            required: [code, count]
-            properties:
-              code: { $ref: '#/components/schemas/CodeId' }
-              count: { type: integer, minimum: 1 }
 
     QuestionStatus:
       type: string

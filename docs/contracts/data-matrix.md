@@ -131,7 +131,6 @@
 | M-U3 | 寫下的問題、是否上牆 | `sel.question`、`sel.questionToWall` |
 | M-B1 | 後端功能旗標 | store `backend.features`（`/v1/meta`）；story 透過 `svc.features` |
 | M-B2 | 雙胞胎狀態與配對結果（含「已拒絕」） | store `twin.state`；story 透過 `svc.twin`、`svc.joinTwin`、`svc.declineTwin`、`svc.refreshTwin`；後端 `POST/GET /v1/twins` |
-| M-B3 | 群組人數與彙總 | `POST /v1/groups/{code}/members`（`members`）、`GET /v1/groups/{code}` |
 
 ## 2. Stories
 
@@ -229,7 +228,7 @@
 | 「為什麼」比例 | `semantic 4` 的 WHY 次數 / `semantic 7.2` 樣本數 | `agent 15`（whyLex）/ `agent 5` | **兩者皆有**：semantic 優先，詞庫備援；`ThreeWhysVM.why.source` 標明 |
 | 起司的洞數 | min(round(比例 × `agent 5`), 42) | 同左 | derived |
 | 「你確定嗎」次數 | `agent 16`（confirmLex） | 同左 | **只用詞庫**：語意樣本只有約 120 則，給不出全期的絕對次數 |
-| 推翻提議次數 | `agent 17`（overrideLex） | 同左 | **只用詞庫**；`semantic 4` 的 CONFIRM、OVERRIDE 只進問題類型分布（社群卡） |
+| 推翻提議次數 | `agent 17`（overrideLex） | 同左 | **只用詞庫**；`semantic 4` 的 CONFIRM、OVERRIDE 只進問題類型分布 |
 
 ## 3. 卡片
 
@@ -245,7 +244,6 @@
 | | agent、評語 | M-M2、M-X5[M-U2] | `cFrom {agent}` | 沒有評語時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
 | | 行動呼籲、日期、場地、短網址、QR | 固定 + 日期 | `utm_content=card-c` | |
 | README | 類型代碼、名人、評語（可關） | B、A、C 卡 | 上傳 `CardCreate` | 後端沒有 `cards` → 不提供 |
-| 社群卡 | 群組名、人數、類型分布、總 commit、最常問 | M-B3（成員各自上傳 B 卡類型、M-G1、M-X4 第一筆） | `groupKicker {group}`、`groupMembers {count}`、`groupTopQuestion {type}` | 未滿 10 人後端回 404；加入者從加入回應的 `members` 看到 `groupProgress {count}/10` |
 | Leak 小卡 | 類型與數量 | M-L1（只取貼上來源，依類型加總） | `leakCardItem {count}{type}` | 貼上數 0 → 不產生 |
 | story 分享框 | 各 story 的主數字 | 各 story 的 VM | `utm_content=story-<id>` | 跟著 story |
 
@@ -287,7 +285,6 @@
 | `cards.cFrom`、`cards.cardCAlt` | `{agent}{questions}{verdict}` | M-M2、M-A6、M-X5 |
 | `cards.cardAAlt`、`cards.cardBAlt` | `{name}{pct}{code}{nickname}` | `celebrity-match`、`agent-persona` |
 | `cards.leakCardLine`、`cards.leakCardItem` | `{list}{count}{type}` | M-L1 |
-| `cards.groupKicker`、`cards.groupMembers`、`cards.groupTopQuestion`、`optin.groupProgress` | `{group}{count}{type}` | M-B3 |
 | `flow.githubLoggedIn` | `{login}` | M-H1 |
 | `flow.dataRange`、`flow.dataAgent` | `{from}{to}{agent}` | M-M7、M-M2 |
 | `flow.modulesStoryCount` | `{count}` | derived: 依勾選的模組套用本檔的跳過規則（不看門檻）數出可播的 story |
@@ -334,6 +331,6 @@
 | M-H1 … M-H7 | `GitHubSnapshot` 全部欄位（M-H8 退役） | ✓ |
 | M-Q1 … M-Q3 | `QuizResult` | ✓ |
 | M-U1 … M-U3 | `PayloadSlice.nickname`、`SelectionsSlice` | ✓ |
-| M-B1 … M-B3 | `BackendSlice.features`、`TwinSlice`／`StoryServices`、OpenAPI `/v1/twins`、`/v1/groups` | ✓ |
+| M-B1 … M-B2 | `BackendSlice.features`、`TwinSlice`／`StoryServices`、OpenAPI `/v1/twins` | ✓ |
 
 `packages/model/fixtures/cddl-sync.test.ts` 會檢查 CDDL 的 key 和 TS 常數一致。`docs/design/data-needs.md` 的「A0 矩陣」欄逐列對到本檔與契約路徑。

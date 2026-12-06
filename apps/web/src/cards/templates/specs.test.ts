@@ -15,10 +15,9 @@ import type { CardLayout, LayoutNode, LayoutTemplate } from '@/cards/compositor'
 
 import type { CardBData } from './card-b'
 import type { CardCData } from './card-c'
-import { cardGroupTemplate } from './card-group'
 import { SAFE } from './frame'
 import { markIn } from './mark'
-import { campaignUrl, cardEntries, groupCardSpec } from './specs'
+import { campaignUrl, cardEntries } from './specs'
 import { artSlot, storyFrameTemplate } from './story-frame'
 
 const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
@@ -175,39 +174,7 @@ describe('URLs and untrusted text', () => {
   })
 })
 
-describe('group card and story frame', () => {
-  it('group card lays out 16 types without leaving the safe area', () => {
-    const spec = groupCardSpec(
-      {
-        name: 'SITCON',
-        members: 42,
-        types: [
-          'HDMI',
-          'LDMJ',
-          'HAFI',
-          'LAFJ',
-          'HDFJ',
-          'LDFI',
-          'HAMJ',
-          'LAMI',
-          'HDMJ',
-          'LDMI',
-          'HAFJ',
-          'LAFI',
-          'HDFI',
-          'LDFJ',
-          'HAMI',
-          'LAMJ',
-        ],
-        typeCounts: [9, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1],
-        commits: 123456,
-        topQuestion: 'Why',
-      },
-      { seed: 1 },
-    )
-    const layout = (cardGroupTemplate as LayoutTemplate).layout(spec, '9x16', CARD_PIXELS['9x16'])
-    for (const n of tops(layout.nodes)) expect(n.y).toBeLessThan(1920 - SAFE)
-  })
+describe('story frame', () => {
   it('story frame: prologue has no act pill', () => {
     const layout = (storyFrameTemplate as LayoutTemplate).layout(
       {

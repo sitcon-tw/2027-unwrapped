@@ -31,7 +31,6 @@ export function createStore<S extends object>(initial: S): Store<S> {
 export const NO_FEATURES: BackendFeatures = {
   cards: false,
   twins: false,
-  groups: false,
   questions: false,
   github: false,
   githubLookup: false,
@@ -104,7 +103,7 @@ export function declineTwin(): void {
 
 /**
  * Whether there is a year to show: a decoded payload, or the GitHub snapshot alone when the
- * person skipped the collector on F3 (`githubOnly`). Story, cards, groups and the card
+ * person skipped the collector on F3 (`githubOnly`). Story, cards and the card
  * pre-render all ask this, so they agree on when to send someone home.
  */
 export function hasYear(

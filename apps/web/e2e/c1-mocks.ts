@@ -51,7 +51,7 @@ async function reply(route: Route, body: unknown, status = 200) {
 
 const META = {
   version: '1.0.0',
-  features: { cards: true, twins: true, groups: true, questions: true, github: true },
+  features: { cards: true, twins: true, questions: true, github: true },
   github_client_id: 'Iv1.testclient',
   purge_after: '2027-03-13T23:59:59+08:00',
 }

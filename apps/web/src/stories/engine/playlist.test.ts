@@ -135,7 +135,7 @@ describe('navigation', () => {
 describe('services-dependent stories (2.6)', () => {
   const full = fixtureViewModel('full')
   const on: PlaylistServices = {
-    features: { cards: true, twins: true, groups: true, questions: true, github: true },
+    features: { cards: true, twins: true, questions: true, github: true },
     backendStatus: 'online',
     twin: { status: 'not-joined' },
   }

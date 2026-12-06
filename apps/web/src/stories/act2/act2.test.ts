@@ -80,7 +80,7 @@ describe('act 2 availability', () => {
   it('plays all six for the full fixture when twins are on, five when off', () => {
     const vm = fixtureViewModel('full')
     const on = {
-      features: { cards: true, twins: true, groups: true, questions: true, github: true },
+      features: { cards: true, twins: true, questions: true, github: true },
       backendStatus: 'online',
       twin: { status: 'not-joined' },
     } as const

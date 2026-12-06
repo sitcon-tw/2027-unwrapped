@@ -60,7 +60,7 @@ afterEach(() => {
 })
 
 const services: StoryServices = {
-  features: { cards: false, twins: false, groups: false, questions: false, github: false },
+  features: { cards: false, twins: false, questions: false, github: false },
   backendStatus: 'offline',
   twin: { status: 'not-joined' },
   joinTwin: () => Promise.resolve({ status: 'not-joined' }),

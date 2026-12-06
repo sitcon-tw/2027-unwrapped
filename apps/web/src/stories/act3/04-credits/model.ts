@@ -1,13 +1,32 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
 import type { ViewModel } from '@unwrapped/model'
 
-export const CREDITS_MS = 8000
+export const CREDITS_MS = 9500
 
-/** Storyboard 3.4 timeline (ms). The egg runs on its own clock while the story holds. */
+/** Storyboard 3.4 timeline (ms). Step 1: closing quote; Step 2: SITCON 2027 invite. */
 export const T34 = {
-  line: 360,
+  closing: 360,
+  closingBody: 1100,
+  closingExit: 4800,
+  invite: 5300,
   clue: 1200,
 } as const
+
+export interface CreditsClosing {
+  readonly lead: string
+  readonly body: string
+}
+
+export const CREDITS_CLOSINGS: readonly CreditsClosing[] = [
+  { lead: act3Copy.creditsClose1a.text, body: act3Copy.creditsClose1b.text },
+  { lead: act3Copy.creditsClose2a.text, body: act3Copy.creditsClose2b.text },
+  { lead: act3Copy.creditsClose3a.text, body: act3Copy.creditsClose3b.text },
+] as const
+
+export function pickCreditsClosing(random: () => number = Math.random): CreditsClosing {
+  const index = Math.floor(random() * CREDITS_CLOSINGS.length)
+  return CREDITS_CLOSINGS[Math.min(Math.max(index, 0), CREDITS_CLOSINGS.length - 1)]!
+}
 
 /** Taps on the 42 that set off the egg (PLAN: 13). */
 export const EGG_TAPS = 13
@@ -50,5 +69,5 @@ export function resetEggForTests(): void {
 }
 
 export function creditsAnnounce(vm: ViewModel): string {
-  return vm.credits.ok ? act3Copy.credits.text : ''
+  return vm.credits.ok ? act3Copy.creditsInvite.text : ''
 }

@@ -177,22 +177,4 @@ describe('upload and delete', () => {
     expect(store.getState().twin.state).toEqual({ status: 'not-joined' })
     expect(store.getState().uploads.items).toEqual([])
   })
-
-  it('leaves a recorded group with its delete token, and routes a group link to the group', async () => {
-    const CODE = 'orbit-cheese-42'
-    const { calls } = await setup({
-      [`DELETE ${API}/v1/groups/${CODE}/members/me`]: () => new Response(null, { status: 204 }),
-    })
-    recordUpload({ id: CODE, kind: 'group', deleteToken: TOKEN })
-    await expect(deleteRecord(CODE)).resolves.toBe('deleted')
-    expect(store.getState().uploads.items).toEqual([])
-    await expect(deleteUpload(CODE, TOKEN)).resolves.toBe('deleted')
-    const dels = calls.filter((c) => c.method === 'DELETE')
-    expect(dels.map((c) => new URL(c.url).pathname)).toEqual([
-      `/v1/groups/${CODE}/members/me`,
-      `/v1/groups/${CODE}/members/me`,
-    ])
-    expect(dels.every((c) => c.authorization === `Bearer ${TOKEN}`)).toBe(true)
-    expect(allStorage()).not.toContain(TOKEN)
-  })
 })

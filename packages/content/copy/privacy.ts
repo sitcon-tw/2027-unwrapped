@@ -54,7 +54,7 @@ export const privacyCopy = defineCopy({
   },
   githubDirect: { text: '資料由你的瀏覽器直接向 GitHub 讀取，讀完立刻撤銷授權', max: 30 },
   githubServer: {
-    text: 'SITCON 的伺服器只在交換授權碼時經手權杖，順便確認你的 GitHub 身分給社群卡用，不保存權杖',
+    text: 'SITCON 的伺服器只在交換授權碼時經手權杖，順便確認你的 GitHub 身分，不保存權杖',
     max: 51,
   },
   githubCommits: {
@@ -83,15 +83,6 @@ export const privacyCopy = defineCopy({
   twinName: { text: '宇宙雙胞胎（限勾選已滿 18 歲）', max: 17 },
   twinWhat: { text: '32 個行為特徵數值、城市、你最常用的指令', max: 21 },
   twinWho: { text: '配對對象只看到城市、那個指令和相似度', max: 18 },
-  groupName: { text: '社群卡', max: 3 },
-  groupWhat: {
-    text: '群組名稱（建立時）、你的人格類型、commit 數、最常問的問題類型。用 GitHub 確認是你本人，但只存雜湊值，不存帳號',
-    max: 62,
-  },
-  groupWho: {
-    text: '知道群組代碼的人。滿 10 人才顯示彙總，不到 3 人的類別會併進「其他」',
-    max: 37,
-  },
   wallName: { text: '問題牆', max: 3 },
   wallWhat: { text: '你的問題，不含名字', max: 9 },
   wallWho: { text: '審核通過後公開顯示在問題牆', max: 13 },

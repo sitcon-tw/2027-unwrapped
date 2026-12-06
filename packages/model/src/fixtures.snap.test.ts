@@ -132,7 +132,7 @@ describe('decision table', () => {
   })
   it('universe-twin needs the backend feature and no decline', () => {
     const base = {
-      features: { cards: true, twins: true, groups: true, questions: true, github: true },
+      features: { cards: true, twins: true, questions: true, github: true },
       backendStatus: 'online' as const,
     }
     expect(

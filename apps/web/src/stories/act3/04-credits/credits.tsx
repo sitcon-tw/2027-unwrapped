@@ -9,7 +9,16 @@ import { duration, offset, transition } from '@/styles/motion'
 import { cn } from '@/ui'
 
 import { usePregenerateCards } from '../common/pregen'
-import { CREDITS_MS, EGG, EGG_TAPS, type EggStage, eggLines, markEggFound, T34 } from './model'
+import {
+  CREDITS_MS,
+  EGG,
+  EGG_TAPS,
+  type EggStage,
+  eggLines,
+  markEggFound,
+  pickCreditsClosing,
+  T34,
+} from './model'
 import { useMorphSource } from './morph'
 
 /** Twelve spots around the 42: one lights per tap (the 13th sets off the egg). Static classes. */
@@ -40,13 +49,15 @@ function FadeOut({ on, children }: { on: boolean; children: ReactNode }) {
 }
 
 /**
- * 3.4 片尾: So long, and thanks for all the commits. A small 42 rides an orbit; thirteen taps
- * show 6 × 7 = 42, 6 + 7 = 13 and stop on 3 月 13 日. The story holds the player's clock while
- * the egg plays, so it runs on its own timers (only while active), and lets go 3s after the
- * date appears. Ends by morphing into the cards (the route navigates with cardsNavigation()).
+ * 3.4 片尾: Two-step closing — first a randomly chosen SITCON closing quote, then
+ * "還有記得來 SITCON 2027！". A small 42 rides an orbit; thirteen taps show 6 × 7 = 42,
+ * 6 + 7 = 13 and stop on 3 月 13 日. The story holds the player's clock while the egg plays,
+ * so it runs on its own timers (only while active), and lets go 3s after the date appears.
+ * Ends by morphing into the cards (the route navigates with cardsNavigation()).
  */
 export function Credits({ active, hold }: StoryProps) {
   const { reducedMotion } = useStoryTimeline()
+  const [closing] = useState(() => pickCreditsClosing())
   const [taps, setTaps] = useState(0)
   const [stage, setStage] = useState<EggStage | null>(null)
   const holdRef = useRef(hold)
@@ -88,16 +99,40 @@ export function Credits({ active, hold }: StoryProps) {
         z2={
           <div className="grid w-full items-center">
             <m.div
-              className="col-start-1 row-start-1 flex flex-col items-center gap-3 text-center"
+              className="col-start-1 row-start-1 grid w-full items-center"
               animate={{ opacity: started ? 0 : 1 }}
               transition={reducedMotion ? transition.crossfade : transition.exit}
               aria-hidden={started}
             >
-              <p className="text-3xl font-black">
-                <KineticText text={act3Copy.creditsMain.text} granularity="grapheme" at={T34.line} />
-              </p>
-              <Reveal at={T34.line + 400} className="text-sm font-bold text-cream-muted">
-                <p>{act3Copy.credits.text}</p>
+              <div
+                className="col-start-1 row-start-1 flex flex-col items-center gap-4 text-center"
+                data-credits-step="closing"
+              >
+                <Reveal at={T34.closing} exitAt={T34.closingExit}>
+                  <p className="text-2xl leading-snug font-black text-cream">
+                    <KineticText text={closing.lead} granularity="grapheme" at={T34.closing} />
+                  </p>
+                </Reveal>
+                <Reveal
+                  at={T34.closingBody}
+                  exitAt={T34.closingExit}
+                  className="text-base font-bold text-cream-muted"
+                >
+                  <p>{closing.body}</p>
+                </Reveal>
+              </div>
+              <Reveal
+                at={T34.invite}
+                variant="hero"
+                className="col-start-1 row-start-1 flex flex-col items-center text-center"
+              >
+                <p className="text-3xl font-black text-signal" data-credits-step="invite">
+                  <KineticText
+                    text={act3Copy.creditsInvite.text}
+                    granularity="grapheme"
+                    at={T34.invite}
+                  />
+                </p>
               </Reveal>
             </m.div>
             <AnimatePresence mode="wait">

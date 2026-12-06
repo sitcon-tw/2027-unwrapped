@@ -102,7 +102,6 @@ const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'me', open: (p) => p.goto('/me').then(() => undefined) },
   { name: 'wall', open: (p) => p.goto('/wall').then(() => undefined) },
   { name: 'admin', open: (p) => p.goto('/admin/questions').then(() => undefined) },
-  { name: 'groups', open: (p) => p.goto('/groups').then(() => undefined) },
   {
     // The privacy statement is a sheet on home (a dialog on desktop), not a route.
     name: 'privacy',

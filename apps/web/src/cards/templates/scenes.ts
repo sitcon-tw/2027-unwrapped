@@ -9,7 +9,7 @@ import { placeMark } from './mark'
 // (PLAN〈每個人的宇宙都不一樣〉): particles by commits, black hole by questions,
 // orbits by agents.
 
-export type SceneKind = 'A' | 'B' | 'C' | 'LEAK' | 'GROUP'
+export type SceneKind = 'A' | 'B' | 'C' | 'LEAK'
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
@@ -43,7 +43,7 @@ export function cardScene(kind: SceneKind, size: CardSize, input: SceneInputs): 
 }
 
 function composeScene(kind: SceneKind, size: CardSize, input: SceneInputs): UniverseScene {
-  const base = PRESETS[kind === 'LEAK' || kind === 'GROUP' ? 'B' : kind]
+  const base = PRESETS[kind === 'LEAK' ? 'B' : kind]
   const post = size === '4x5'
   const particles = clamp(Math.round(input.commits ?? base.particles), 120, 4000)
   const orbitCount = clamp(input.agents + 2, 2, 5)

@@ -56,7 +56,7 @@ async function roundTrip(opts: { state?: string; purpose?: 'identity' } = {}) {
   const navigate = (u: string) => {
     authorizeUrl = u
   }
-  if (opts.purpose === 'identity') await reauthForIdentity('/groups', navigate)
+  if (opts.purpose === 'identity') await reauthForIdentity('/cards', navigate)
   else await startGitHubLogin({ navigate })
   const state = opts.state ?? new URL(authorizeUrl).searchParams.get('state')!
   history.replaceState(null, '', `/auth/github?code=abc123&state=${encodeURIComponent(state)}`)
@@ -315,7 +315,7 @@ describe('identity login (F-WEB-3)', () => {
     await roundTrip({ purpose: 'identity' })
     await expect(completeGitHubLogin()).resolves.toEqual({
       purpose: 'identity',
-      returnTo: '/groups',
+      returnTo: '/cards',
     })
     expect(store.getState().github.token).toBeNull()
     await vi.waitFor(() =>
@@ -328,7 +328,7 @@ describe('identity login (F-WEB-3)', () => {
     expect(allStorage()).not.toContain(TOKEN)
     expect(allStorage()).not.toContain(TICKET)
 
-    history.replaceState(null, '', '/groups')
+    history.replaceState(null, '', '/cards')
     expect(identityAuthorization()).toBe(`Ticket ${TICKET}`)
   })
 
@@ -364,7 +364,7 @@ describe('identityAuthorization', () => {
     })
 
   it('is the ticket while it has more than a minute left', () => {
-    history.replaceState(null, '', '/groups')
+    history.replaceState(null, '', '/cards')
     const now = Date.now()
     setTicket(now + 61_000)
     expect(identityAuthorization(now)).toBe(`Ticket ${TICKET}`)
@@ -376,7 +376,7 @@ describe('identityAuthorization', () => {
   })
 
   it('throws no-ticket without one', () => {
-    history.replaceState(null, '', '/groups')
+    history.replaceState(null, '', '/cards')
     expect(() => identityAuthorization()).toThrow(expect.objectContaining({ code: 'no-ticket' }))
   })
 
@@ -390,7 +390,7 @@ describe('identityAuthorization', () => {
   it('is refused once GTM is in the document', () => {
     history.replaceState(null, '', '/')
     expect(loadGtm('GTM-ABC1234')).toBe(true)
-    history.replaceState(null, '', '/groups')
+    history.replaceState(null, '', '/cards')
     setTicket(Date.now() + TICKET_TTL_MS)
     expect(() => identityAuthorization()).toThrow(expect.objectContaining({ code: 'gtm-page' }))
     expect(hasIdentityTicket()).toBe(false)

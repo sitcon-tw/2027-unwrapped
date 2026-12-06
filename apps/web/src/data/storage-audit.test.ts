@@ -111,7 +111,7 @@ function routes() {
 async function oauth(kind: 'snapshot' | 'identity') {
   let url = ''
   const navigate = (u: string) => (url = u)
-  if (kind === 'identity') await reauthForIdentity('/groups', navigate)
+  if (kind === 'identity') await reauthForIdentity('/cards', navigate)
   else await startGitHubLogin({ navigate })
   const state = new URL(url).searchParams.get('state')!
   history.replaceState(null, '', `/auth/github?code=abc123&state=${state}`)
@@ -157,7 +157,7 @@ it('no flow leaves a token, payload or upload record in Web Storage', async () =
 
   // Identity re-login and the ticket it leaves in memory.
   await oauth('identity')
-  history.replaceState(null, '', '/groups')
+  history.replaceState(null, '', '/cards')
   expect(identityAuthorization()).toBe(`Ticket ${IDENTITY_TICKET}`)
   expectClean()
 

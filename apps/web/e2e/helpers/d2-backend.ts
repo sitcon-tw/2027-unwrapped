@@ -26,7 +26,7 @@ export interface Backend {
 }
 
 /**
- * Cards, twins, questions, groups and events on top of C1's OAuth and GitHub mocks and the
+ * Cards, twins, questions and events on top of C1's OAuth and GitHub mocks and the
  * username lookup.
  * Call before the first navigation.
  */

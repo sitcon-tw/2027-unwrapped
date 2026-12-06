@@ -7,7 +7,16 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { frames, mountAct3, settle, setupFrames } from '../common/player.test-helper'
 import { creditsStory } from './index'
-import { CREDITS_MS, EGG, EGG_TAPS, isEggFound, resetEggForTests, T34 } from './model'
+import {
+  CREDITS_CLOSINGS,
+  CREDITS_MS,
+  EGG,
+  EGG_TAPS,
+  isEggFound,
+  pickCreditsClosing,
+  resetEggForTests,
+  T34,
+} from './model'
 import { universeCanvas } from './morph'
 
 beforeEach(() => {
@@ -18,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.querySelectorAll('canvas').forEach((c) => c.remove())
   Reflect.deleteProperty(document, 'startViewTransition')
@@ -47,12 +57,26 @@ describe('3.4 credits', () => {
     expect(creditsStory.available(fixtureViewModel(role))).toBe(expected)
   })
 
-  it('ends after 8s and hands over to the cards page (onEnd)', async () => {
+  it('ends after CREDITS_MS and hands over to the cards page (onEnd)', async () => {
     const p = await mountCredits()
-    expect(creditsStory.announce(full)).toBe(act3Copy.credits.text)
+    expect(creditsStory.announce(full)).toBe(act3Copy.creditsInvite.text)
     frames(CREDITS_MS)
     await settle()
     expect(p.onEnd).toHaveBeenCalledOnce()
+  })
+
+  it('picks randomly across all three closing quotes and renders both steps', async () => {
+    expect(pickCreditsClosing(() => 0)).toEqual(CREDITS_CLOSINGS[0])
+    expect(pickCreditsClosing(() => 0.5)).toEqual(CREDITS_CLOSINGS[1])
+    expect(pickCreditsClosing(() => 0.99)).toEqual(CREDITS_CLOSINGS[2])
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    await mountCredits()
+    const closingEl = page().querySelector('[data-credits-step="closing"]')!
+    expect(closingEl.textContent).toContain(CREDITS_CLOSINGS[1]!.lead)
+    expect(closingEl.textContent).toContain(CREDITS_CLOSINGS[1]!.body)
+    const inviteEl = page().querySelector('[data-credits-step="invite"]')!
+    expect(inviteEl.textContent).toContain(act3Copy.creditsInvite.text)
   })
 
   it('lights a spot per tap without a count; 12 taps are not enough', async () => {
@@ -108,9 +132,9 @@ describe('3.4 credits', () => {
     expect(p.onEnd).toHaveBeenCalledOnce()
   })
 
-  it('shares the credits line while the egg is not found', () => {
+  it('shares the credits invite line while the egg is not found', () => {
     expect(isEggFound()).toBe(false)
-    expect(creditsStory.shareFrame!(full).data.hero).toBe(act3Copy.credits.text)
+    expect(creditsStory.shareFrame!(full).data.hero).toBe(act3Copy.creditsInvite.text)
   })
 
   it('shares the egg after it was found', async () => {

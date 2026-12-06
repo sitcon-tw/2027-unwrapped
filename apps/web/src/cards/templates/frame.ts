@@ -109,7 +109,7 @@ const QR_GAP = 22
 /**
  * Footer on every card: date and venue (or the invite) on the left; the URL and hashtag on
  * the right, beside a QR to the card's campaign URL.
- * `short` (A, B, Leak, group, story frames): date · venue and the invite.
+ * `short` (A, B, Leak, story frames): date · venue and the invite.
  * `full` (C): event and the full venue name.
  */
 export function footer(g: Geometry, variant: 'short' | 'full', utmContent: string): LayoutNode[] {

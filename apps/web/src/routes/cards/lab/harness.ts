@@ -20,13 +20,7 @@ import {
   type PillNode,
   renderCard,
 } from '@/cards/compositor'
-import {
-  cardEntries,
-  cardGroupTemplate,
-  type CardGroupData,
-  groupCardSpec,
-  storyFrameTemplate,
-} from '@/cards/templates'
+import { cardEntries, storyFrameTemplate } from '@/cards/templates'
 import { PRESETS } from '@/universe'
 import { takeFitReport } from '@/cards/templates/fit'
 
@@ -45,14 +39,14 @@ export interface CardTemplatesHandle {
     size: CardSize,
     opts?: { debug?: boolean; patch?: Patch },
   ): Promise<string>
-  /** Group card or a story share frame with sample data. */
+  /** The story share frame with sample data. */
   renderExtra(
-    kind: 'group' | 'story',
+    kind: 'story',
     size: CardSize,
     opts?: { debug?: boolean; patch?: Patch },
   ): Promise<string>
   /**
-   * Renders a card (role + id, or role 'extra' + 'group' / 'story') and reports what the
+   * Renders a card (role + id, or role 'extra' + 'story') and reports what the
    * text fit did and the contrast of every outline pill against the rendered pixels.
    */
   inspect(
@@ -93,15 +87,6 @@ async function png(
   const patched = opts.patch ? { ...spec, data: { ...spec.data, ...opts.patch } } : spec
   const canvas = await renderCard(template, patched, size, { debug: opts.debug ?? false })
   return toDataUrl(await canvasToPng(canvas))
-}
-
-const SAMPLE_GROUP: CardGroupData = {
-  name: 'SITCON',
-  members: 42,
-  types: ['HDMI', 'LDMJ', 'HAFI', 'LAFJ', 'HDFJ', 'LDFI', 'HAMJ'],
-  typeCounts: [12, 9, 7, 5, 4, 3, 2],
-  commits: 48213,
-  topQuestion: 'Why',
 }
 
 // ---------------------------------------------------------------------------
@@ -175,9 +160,7 @@ function target(
   size: CardSize,
 ): { template: CardTemplate; spec: CardSpec } {
   if (role === 'extra') {
-    return id === 'group'
-      ? { template: cardGroupTemplate, spec: groupCardSpec(SAMPLE_GROUP, { seed: 42 }, size) }
-      : { template: storyFrameTemplate, spec: sampleStory() }
+    return { template: storyFrameTemplate, spec: sampleStory() }
   }
   const e = cardEntries(fixtureViewModel(role)).find((x) => x.id === id)
   if (!e) throw new Error(`no card ${id} for ${role}`)

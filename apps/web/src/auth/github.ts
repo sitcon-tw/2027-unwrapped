@@ -5,7 +5,7 @@
 // revoke.ts keeps it until the backend confirmed the revoke (retries, pagehide).
 //
 // The backend's exchange also returns an identity ticket: a signed, 2-hour proof of who logged
-// in, which community groups accept instead of a GitHub token. It stays in the store's github
+// in, which the backend accepts instead of a GitHub token. It stays in the store's github
 // slice (memory only) and is sent only from pages where GTM never loads (T1 F-WEB-3). A login
 // made only to prove identity asks for no scope, and its token is revoked right after the
 // exchange; only the ticket is kept.
@@ -28,7 +28,7 @@ export const GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
 // product decision, and Unwrapped only ever reads with it. No `user:email`: nothing uses the
 // user's addresses (the prompt's --emails are typed by the user).
 export const GITHUB_SCOPE = 'read:user repo'
-// The identity login (joining a group) asks for no scope at all: GitHub then grants read access
+// The identity login asks for no scope at all: GitHub then grants read access
 // to public information only, which is enough for the backend to read the user id. GitHub would
 // reuse scopes from an earlier grant, but every token is revoked with its grant right after use.
 export const IDENTITY_SCOPE = ''
@@ -168,7 +168,7 @@ export async function startGitHubLogin(options: StartOptions = {}): Promise<void
 }
 
 /**
- * Log in again only to prove who the user is (join or create a community group), when there is
+ * Log in again only to prove who the user is (for the backend's identity-gated calls), when there is
  * no usable identity ticket. No scope is asked for. After the callback only the ticket is kept;
  * use it through identityAuthorization on the `returnTo` page, which must be a page where GTM
  * never loads (anything but /).

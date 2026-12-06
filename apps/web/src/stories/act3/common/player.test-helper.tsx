@@ -56,7 +56,7 @@ export function services(over: Partial<StoryServices['features']> = {}): StorySe
     features: {
       cards: false,
       twins: false,
-      groups: false,
+
       questions: false,
       github: false,
       ...over,

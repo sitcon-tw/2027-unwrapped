@@ -1,13 +1,7 @@
 import { cardsCopy } from '@unwrapped/content/copy/cards'
 import type { CardSize, ViewModel } from '@unwrapped/model'
 import { Link } from '@tanstack/react-router'
-import {
-  m,
-  type MotionValue,
-  useMotionValue,
-  useScroll,
-  useTransform,
-} from 'motion/react'
+import { m, type MotionValue, useMotionValue, useScroll, useTransform } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { track } from '@/analytics'
@@ -325,12 +319,6 @@ export function CardsPage({ vm }: CardsPageProps) {
       <ReadmeOptIn vm={vm} card={current?.id} />
 
       <m.nav {...enter(1000, reduced)} className="flex gap-6 text-sm">
-        <Link
-          to="/groups"
-          className="min-h-11 content-center text-cream-muted underline focus-ring"
-        >
-          {cardsCopy.toGroups.text}
-        </Link>
         <Link
           to="/story"
           // Inside the tap: iOS only lets a gesture start the stories' music.

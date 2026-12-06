@@ -17,7 +17,6 @@ import type { CardBData } from './card-b'
 import { cardBTemplate } from './card-b'
 import type { CardCData } from './card-c'
 import { cardCTemplate } from './card-c'
-import type { CardGroupData } from './card-group'
 import type { CardLeakData } from './card-leak'
 import { cardLeakTemplate } from './card-leak'
 import { toData } from './data'
@@ -199,7 +198,6 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
     const f = axisFraction(a)
     values.push(high ? 1 - f : f)
   }
-
 
   let lineup: string | null = null
   if (b.primaryAgent) {
@@ -412,27 +410,6 @@ export function cardLeakData(l: Ok<CardsVM['LEAK']>): CardLeakData {
     itemCosts: [],
     harmless: true,
     alt: safeLine,
-  }
-}
-
-// ------------------------------------------------------------------ Group
-
-/** For C7: a group card spec from the group API's numbers. */
-export function groupCardSpec(
-  data: CardGroupData,
-  scene: Pick<SceneInputs, 'seed'> & Partial<SceneInputs>,
-  size: CardSize = '9x16',
-): CardSpec<'GROUP'> {
-  return {
-    kind: 'GROUP',
-    scene: cardScene('GROUP', size, {
-      seed: scene.seed,
-      commits: scene.commits ?? data.commits,
-      questions: null,
-      agents: scene.agents ?? 2,
-    }),
-    data: toData(data),
-    utmContent: 'card-group',
   }
 }
 

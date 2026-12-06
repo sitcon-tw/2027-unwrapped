@@ -39,7 +39,7 @@ Paste the string on `/start`, or drop `sc42.txt` onto the paste box. A nonce mis
 
 ### 3. With the backend
 
-The backend powers the Cosmic Twin, groups, the question wall, the README card and share links.
+The backend powers the Cosmic Twin, the question wall, the README card and share links.
 
 ```sh
 pnpm dev:api                     # loads .env (or .env.example), starts Postgres, serves http://localhost:8080
@@ -48,7 +48,7 @@ DB_PORT=55432 pnpm dev:api       # if port 5432 is taken
 
 - The site uses `http://localhost:8080` (`apps/web/public/config.json`).
 - Question wall: `/wall` is the projector view. `/admin/questions` is moderation; the dev token is `dev-admin-token`.
-- GitHub login (GitHub data, `/groups`):
+- GitHub login (GitHub data):
   1. Create a GitHub OAuth App with the callback `http://localhost:5173/auth/github`.
   2. Copy `.env.example` to `.env`.
   3. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`.

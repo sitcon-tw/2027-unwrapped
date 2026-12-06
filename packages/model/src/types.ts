@@ -702,7 +702,7 @@ export interface ViewModel {
 // ===========================================================================
 // Cards
 
-export type CardKind = 'A' | 'B' | 'C' | 'README' | 'GROUP' | 'LEAK'
+export type CardKind = 'A' | 'B' | 'C' | 'README' | 'LEAK'
 export type CardSize = '9x16' | '4x5'
 
 export interface CardsVM {
@@ -1069,7 +1069,7 @@ export interface PayloadSlice {
 
 /**
  * Signed proof of the GitHub identity from `POST /v1/github/token`, sent as
- * `Authorization: Ticket <value>` to join or create a community group without a second login.
+ * `Authorization: Ticket <value>` to create or delete a card without a second login.
  * Memory only, never Web Storage; lost on reload.
  */
 export interface IdentityTicket {
@@ -1104,7 +1104,6 @@ export interface SelectionsSlice {
 export interface BackendFeatures {
   cards: boolean
   twins: boolean
-  groups: boolean
   questions: boolean
   github: boolean
   /** Username lookup (`GET /v1/github/users/{login}/snapshot`); absent means off. */
@@ -1124,7 +1123,7 @@ export interface BackendSlice {
   githubClientId: string | null
 }
 
-export type UploadKind = 'card' | 'twin' | 'group' | 'question'
+export type UploadKind = 'card' | 'twin' | 'question'
 export interface UploadRecord {
   id: string
   kind: UploadKind

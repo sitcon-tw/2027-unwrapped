@@ -23,7 +23,6 @@ import {
 const KIND_LABEL: Record<UploadKind, string> = {
   card: optinCopy.kindReadme.text,
   twin: optinCopy.kindTwin.text,
-  group: optinCopy.kindGroup.text,
   question: optinCopy.kindWall.text,
 }
 

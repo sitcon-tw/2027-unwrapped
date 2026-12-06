@@ -239,3 +239,10 @@
 - **做法**：瀏覽器讀今年有 commit 的 repo（`commitContributionsByRepository`，上限 100），再讀各 repo 預設分支上自己寫的 commit（時間含時區、增減行數、標題、parent 數），丟進跟 collector 同一份 `gitFeatures`（移到 `@unwrapped/codec`；字詞比對移到 `@unwrapped/content`），得到同樣形狀的 git 模組 `GitHubSnapshot.git`。`buildViewModel` 有它就整個換掉 payload 的 git 模組。只留統計數字，標題比對完就丟。
 - **跟本機的差異**：只看預設分支，squash merge 會失去原本的 commit 時間；沒有逐檔行數，語言依 repo 的 byte 比例分配，單一 commit 超過 5,000 行就不算行數（代替 lock 檔與 vendored 規則）。上限每個 repo 10 頁、總共 6,000 個 commit。
 - **私人 repo**：畫面上照實顯示名稱，不標私人。分享圖預設只放公開 repo：1.5 換成最常 commit 的公開 repo（數字跟著換）、1.6 換成前三名公開 repo、1.9 換成那一年最多 commit 的公開 repo；沒有可換的才寫「一個私人 repo」。勾選「分享圖包含私人 repo」才放私人的。本機 git 對不上名稱的改寫「你的某個 repo」。隱私聲明加上瀏覽器會讀 commit 的說明。
+
+## 2026-12-07 使用者決定：移除揪團（社群卡）
+
+- **決定**：不再做揪團，整個功能拿掉：後端 `groups` 模組與 `/v1/groups` 四個端點、`features.groups`、web 的 `/groups` 路由與社群卡模板、相關文案與隱私聲明那一列。
+- **資料庫**：舊的 `groups` migration 不改，另加一個 migration 把 `group_members`、`groups` 兩張表 drop 掉。
+- **保留**：GitHub 身分 ticket 還在，後端的 cards 建立與刪除仍可用 `Authorization: Ticket`。web 端的身分登入流程（`reauthForIdentity`）現在沒有呼叫端，之後用不到可以一併拿掉。
+- **舊文件**：`docs/impl/tasks`、`docs/security`、`docs/verification` 是當時的紀錄，不回頭改。

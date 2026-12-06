@@ -1,7 +1,7 @@
 import { defineCopy } from '../src/define-copy'
 
 /**
- * 需要使用者勾選才會上傳的功能，以及 /me、/groups、/wall、/admin。隱私權聲明在 privacy.ts。
+ * 需要使用者勾選才會上傳的功能，以及 /me、/wall、/admin。隱私權聲明在 privacy.ts。
  * 每個上傳點都先寫「會上傳什麼、留到何時」，再給按鈕。畫面見 docs/design/storyboard.md §O。
  */
 export const optinCopy = defineCopy({
@@ -34,26 +34,11 @@ export const optinCopy = defineCopy({
   deleteLinkLabel: { text: '刪除連結', max: 4 },
   deleteLinkHint: { text: '只顯示這一次，請自己存好', max: 12 },
 
-  // 社群卡 /groups
-  groupsTitle: { text: '社群卡', max: 3 },
-  groupsWhy: { text: '滿 10 人，就有你們的集體宇宙', max: 16 },
-  groupCreate: { text: '建立群組', max: 4 },
-  groupNameLabel: { text: '社團、學校或社群名稱', max: 10 },
-  groupCodeLabel: { text: '群組代碼', max: 4 },
-  groupJoin: { text: '加入', max: 2 },
-  groupNeedLogin: { text: '需要 GitHub 登入，用來避免重複加入', max: 21 },
-  groupFields: { text: '類型、commit 數、問題類型', max: 16 },
-  groupShareCode: { text: '分享代碼', max: 4 },
-  groupProgress: { text: '{count} / 10', max: 12 },
-  groupNotFound: { text: '找不到這個代碼', max: 7 },
-  groupFailed: { text: '沒有成功，再試一次', max: 9 },
-
   // /me 我的上傳
   meTitle: { text: '我的上傳', max: 4 },
   meEmpty: { text: '這次沒有上傳任何東西', max: 10 },
   kindReadme: { text: 'README 卡與連結預覽', max: 13 },
   kindTwin: { text: '宇宙雙胞胎', max: 5 },
-  kindGroup: { text: '社群卡', max: 3 },
   kindWall: { text: '問題牆', max: 3 },
   meDelete: { text: '刪除', max: 2 },
   meDeleteConfirm: { text: '刪掉就找不回來了', max: 8 },

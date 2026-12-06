@@ -63,7 +63,7 @@ function useLabServices(flag: string | null): StoryServices {
       features: {
         cards: true,
         twins: twinFlag !== 'off',
-        groups: true,
+
         questions: true,
         github: true,
       },
@@ -77,7 +77,7 @@ function useLabServices(flag: string | null): StoryServices {
 }
 
 const offlineServices: StoryServices = {
-  features: { cards: false, twins: false, groups: false, questions: false, github: false },
+  features: { cards: false, twins: false, questions: false, github: false },
   backendStatus: 'offline',
   twin: { status: 'not-joined' },
   joinTwin: () => Promise.resolve({ status: 'error', problem: 'lab' }),

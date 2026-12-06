@@ -12,7 +12,7 @@ export function mockServices(over: Partial<StoryServices> = {}) {
   const declineTwin = vi.fn()
   const refreshTwin = vi.fn(() => Promise.resolve({ status: 'waiting', id: 't1' } as const))
   const services: StoryServices = {
-    features: { cards: true, twins: true, groups: true, questions: true, github: true },
+    features: { cards: true, twins: true, questions: true, github: true },
     backendStatus: 'online',
     twin: { status: 'not-joined' },
     joinTwin,

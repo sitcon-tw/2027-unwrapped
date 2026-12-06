@@ -27,7 +27,7 @@ const META = {
   features: {
     cards: true,
     twins: true,
-    groups: true,
+
     questions: true,
     github: true,
     githubLookup: true,

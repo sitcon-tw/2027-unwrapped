@@ -27,7 +27,6 @@ const NON_GTM = [
   '/story',
   '/cards',
   '/me',
-  '/groups/orbit-lavender-42',
   '/wall',
   '/start',
   '/auth/github',

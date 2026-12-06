@@ -5,9 +5,9 @@ import { preloadStoryText, storyFrame } from '@/stories/common'
 
 import { creditsScene } from '../common/scene'
 import { Credits } from './credits'
-import { CREDITS_MS, creditsAnnounce, eggLines, isEggFound } from './model'
+import { CREDITS_CLOSINGS, CREDITS_MS, creditsAnnounce, eggLines, isEggFound } from './model'
 
-/** The credits line; once the egg was found, the date and the two sums instead. */
+/** The credits invite line; once the egg was found, the date and the two sums instead. */
 function shareFrame(vm: ViewModel) {
   const scene = creditsScene(vm)
   if (isEggFound()) {
@@ -17,7 +17,7 @@ function shareFrame(vm: ViewModel) {
       support: [...eggLines('multiply'), ...eggLines('add')],
     })
   }
-  return storyFrame('credits', 3, scene, { kicker: null, hero: act3Copy.credits.text })
+  return storyFrame('credits', 3, scene, { kicker: null, hero: act3Copy.creditsInvite.text })
 }
 
 export const creditsStory: StoryDefinition = {
@@ -28,7 +28,8 @@ export const creditsStory: StoryDefinition = {
   scene: creditsScene,
   prepare: () =>
     preloadStoryText([
-      act3Copy.credits.text,
+      ...CREDITS_CLOSINGS.flatMap((c) => [c.lead, c.body]),
+      act3Copy.creditsInvite.text,
       act3Copy.creditsClue.text,
       ...eggLines('multiply'),
       ...eggLines('add'),

@@ -3,7 +3,6 @@ import { createRouter } from '@tanstack/react-router'
 import { adminRoute } from '../routes/admin/route'
 import { authRoute } from '../routes/auth/route'
 import { cardsRoute } from '../routes/cards/route'
-import { groupsRoute } from '../routes/groups/route'
 import { indexRoute } from '../routes/index/route'
 import { LAB_ENABLED, labRouteTree } from '../routes/lab/route'
 import { meRoute } from '../routes/me/route'
@@ -24,7 +23,6 @@ const routeTree = rootRoute.addChildren([
   meRoute,
   wallRoute,
   adminRoute,
-  groupsRoute,
   ...(LAB_ENABLED ? [labRouteTree] : []),
 ])
 

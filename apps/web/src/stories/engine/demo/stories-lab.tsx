@@ -8,7 +8,7 @@ import { StoryPlayer } from '../story-player'
 import { demoStories, demoViewModel } from './demo-stories'
 
 const offlineServices: StoryServices = {
-  features: { cards: false, twins: false, groups: false, questions: false, github: false },
+  features: { cards: false, twins: false, questions: false, github: false },
   backendStatus: 'offline',
   twin: { status: 'not-joined' },
   joinTwin: () => Promise.resolve({ status: 'error', problem: 'lab' }),

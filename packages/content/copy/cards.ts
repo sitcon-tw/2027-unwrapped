@@ -1,7 +1,7 @@
 import { defineCopy } from '../src/define-copy'
 
 /**
- * 分享卡（A、B、C、Leak 小卡、社群卡、README 卡、story 分享框）與卡片頁。
+ * 分享卡（A、B、C、Leak 小卡、README 卡、story 分享框）與卡片頁。
  * 版面依 CONCEPT.jpg，元素理由見 docs/design/storyboard.md §K。
  * 名人理由句、16 型暱稱、評語標題分別沿用 act1、act2、act3 的 key，不在這裡重複。
  */
@@ -24,7 +24,6 @@ export const cardsCopy = defineCopy({
   tagC: { text: 'AI 眼中的我', max: 8 },
   tagQuestion: { text: '我的問題', max: 4 },
   tagLeak: { text: '金鑰安全收據', max: 10 },
-  tagGroup: { text: '社群', max: 2 },
   quizEdition: { text: '問卷版', max: 3 },
 
   // A 寫扣體質卡（Bento 數據風）
@@ -122,12 +121,6 @@ export const cardsCopy = defineCopy({
   frameAct1: { text: '今年我寫下的那些', max: 10 },
   frameAct2: { text: '我與我的 Agent 們', max: 14 },
 
-  // 社群卡
-  groupKicker: { text: '{group} 的宇宙', max: 20 },
-  groupMembers: { text: '{count} 人', max: 9 },
-  groupCommits: { text: '總 commit', max: 8 },
-  groupTopQuestion: { text: '最常問：{type}', max: 10 },
-
   // README 卡（495×195 SVG，伺服器產生）
   readmeEvent: { text: 'SITCON 2027 · 3.13', max: 18 },
 
@@ -140,7 +133,6 @@ export const cardsCopy = defineCopy({
   formatStory: { text: '9:16', max: 4 },
   formatPost: { text: '4:5', max: 3 },
   replay: { text: '再看一次', max: 4 },
-  toGroups: { text: '揪社團一起做社群卡', max: 9 },
   savedHint: { text: '長按圖片存起來', max: 7 },
   cardAAlt: { text: '2026 寫扣體質卡：{commits} commits，主力語言 {lang}', max: 44 },
   cardBAlt: { text: 'Agent 人格卡：{code} {nickname}', max: 27 },

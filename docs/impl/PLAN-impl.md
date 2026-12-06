@@ -188,7 +188,7 @@
 - **時機**：
   - PNG 在最後一張 story 播完後的 idle 時段預先產生。
   - 按下分享時，在 click handler 裡同步呼叫 `navigator.share({files})`。不支援就改成下載，或讓使用者長按存圖。
-- **卡片種類**：A、B、C 三張主卡依 CONCEPT.jpg 製作，另外還有 Leak 小卡、社群卡，以及每個 story 的分享框。
+- **卡片種類**：A、B、C 三張主卡依 CONCEPT.jpg 製作，另外還有 Leak 小卡，以及每個 story 的分享框。
 - **導向**：每個 story 的分享網址都只是首頁加 `utm_content=story-<id>`，網址裡不帶任何個人資料。
 - **行動呼籲**：1/15 23:59 之前導向投稿，之後導向索票。
 - **伺服器產圖**：OG（1200×630）與 README 卡（495×195）由伺服器自己的模板產生，裡面的 CJK 用完整的 Noto Sans TC 轉成路徑。README SVG 的 `Cache-Control` 設短一點，因為 GitHub camo 會快取。
@@ -201,7 +201,7 @@
 | --- | --- |
 | 基本（A3） | `health`、`meta`（版本、功能旗標、`github_client_id`）、`github/token`、`github/revoke` |
 | 分享卡（B6a） | `cards` 的建立與刪除、`readme.svg`、`og.png`、`/s/:id`（帶 OG meta 的 HTML，轉址並附 UTM） |
-| 社群功能（B6b） | 宇宙雙胞胎（勾選 18+、城市、cosine 配對、送一個字典內的指令）；社群卡（需要 GitHub 登入才能加入，依 HMAC(github id) 去重，未滿 10 人回 404）；問題牆（送出、審核、SSE、admin token）；purge（2027-03-13 23:59 台北時間） |
+| 社群功能（B6b） | 宇宙雙胞胎（勾選 18+、城市、cosine 配對、送一個字典內的指令）；問題牆（送出、審核、SSE、admin token）；purge（2027-03-13 23:59 台北時間） |
 
 - 刪除用的 token 只回傳一次，伺服器只存雜湊。
 - `github/token` 換到 token 後原樣交給前端，伺服器不儲存、不寫 log。
@@ -314,7 +314,7 @@ sitcon.org 上的任何腳本（包括 GTM、Pixel 的 tag）都能讀取同源�
 | B4 | collector 核心：git、shell、agent adapter、finalize、剪貼簿、ASCII 星系 | `packages/collector`（不含 semantic 與 leaks） | A1、A4a | fixture 家目錄 e2e；canary 洩漏測試；本機實跑的輸出 |
 | B5 | 語意任務與 Leak Receipts | `packages/collector/src/{semantic,leaks}` | B4 | 標籤驗證；canary；gitleaks 規則轉換報告 |
 | B6a | 伺服器產圖：cards、OG、README SVG、`/s/:id` | `crates/api/src/cards` | A3 | 快照測試；快取與 CORP 標頭 |
-| B6b | 雙胞胎、社群卡、問題牆（含 SSE 與審核）、purge | `crates/api/src/{twins,groups,questions,purge}` | A3 | `sqlx::test`；去重；門檻；SSE；purge |
+| B6b | 雙胞胎、問題牆（含 SSE 與審核）、purge | `crates/api/src/{twins,questions,purge}` | A3 | `sqlx::test`；去重；門檻；SSE；purge |
 | B7 | 卡片合成器（§2.4） | `apps/web/src/cards/compositor` | A2、B1 | 和 CONCEPT.jpg 並排比對；iOS 的字距與字重 fallback |
 | B8 | 前端資料層：API client（從 openapi 產生）、選擇後端、OAuth PKCE、GitHub GraphQL 轉成 `GitHubSnapshot`、revoke、全域 store、analytics 包裝 | `apps/web/src/{data,api,auth}` | A0、A3 | mock 測試；不在白名單的後端被擋；網址清理測試 |
 | E1 | 素材：8 張地點插畫、起司、徽章，KV halftone 風格（SVG 或 shader） | `apps/web/src/assets/illustrations` | A5 | 和 VI 並排比對 → 併入 G4 |
@@ -325,9 +325,9 @@ sitcon.org 上的任何腳本（包括 GTM、Pixel 的 tag）都能讀取同源�
 | C3 | 第二幕：陣容、生氣理由、合作型態、Mostly Harmless、Agent 人格（選填 MBTI、和問卷結果對照）、宇宙雙胞胎 | `stories/act2` | 同上，加 B6b | 同上；沒有 agent 時只留單頁 |
 | C4 | 第三幕與片尾：三個為什麼（起司）、評語三選一、寫下問題並勾選上牆、日期切換的行動呼籲、下載三張卡、連點 42 十三下 | `stories/act3` | 同上，加 B6b、C6a | 同上 |
 | C5 | 13 題問卷：「42 題」玩笑、選項隨機、問卷版的 B 與 C 卡、第 13 題可上牆 | `routes/quiz` | A2、B2、B3、B7、B6b、C6a、**G1** | 計分測試；錄影 |
-| C6a | 卡片模板：A、B、C、Leak 小卡、社群卡、story 分享框；9:16 與 4:5；UTM；QR code | `cards/templates` | B7、B3、**G1**；A 卡需 **G2** | 匯出圖和 CONCEPT.jpg 比對 |
+| C6a | 卡片模板：A、B、C、Leak 小卡、story 分享框；9:16 與 4:5；UTM；QR code | `cards/templates` | B7、B3、**G1**；A 卡需 **G2** | 匯出圖和 CONCEPT.jpg 比對 |
 | C6b | README 卡與連結預覽的勾選上傳、「我的上傳」頁與刪除 | `routes/me`、`cards/optin` | B6a、C6a、B8 | E2E：上傳 → 刪除 |
-| C7 | 問題牆投影頁 `/wall`、審核 UI、社群頁、隱私頁、GTM 路由規則 | `routes/{wall,admin,groups,privacy}` | B6b、C1、B7 | 投影錄影；GTM 只送白名單事件的測試 |
+| C7 | 問題牆投影頁 `/wall`、審核 UI、隱私頁、GTM 路由規則 | `routes/{wall,admin,privacy}` | B6b、C1、B7 | 投影錄影；GTM 只送白名單事件的測試 |
 | D1 | 校準：工具，加上志願者試玩（beta 先用 tarball；發布 npm `next` 要先確認） | `tools/calibrate` | B3、B4、B5 | 四軸門檻、μ/σ、配對分布報告 → **G3** |
 | D2 | E2E、效能、a11y、視覺回歸 | `apps/web/e2e` | C1–C7 | 行動版測試全綠；Lighthouse 預算 |
 | D3 | 安全與隱私總審（獨立 worker） | 只出報告 | C1–C7、B5、B6b | 威脅清單逐項關閉 |

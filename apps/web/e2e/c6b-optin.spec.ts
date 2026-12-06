@@ -25,7 +25,7 @@ const CORS = {
 
 const META = {
   version: '1.0.0',
-  features: { cards: true, twins: true, groups: true, questions: true, github: false },
+  features: { cards: true, twins: true, questions: true, github: false },
   github_client_id: null,
   purge_after: '2027-03-13T23:59:59+08:00',
 }

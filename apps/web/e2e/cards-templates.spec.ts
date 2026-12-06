@@ -68,7 +68,7 @@ test.describe('card templates', () => {
       JSON.stringify(manifest, null, 2),
     )
     for (const size of SIZES) {
-      for (const kind of ['group', 'story'] as const) {
+      for (const kind of ['story'] as const) {
         const url = await page.evaluate(([k, s]) => window.__cardTemplates!.renderExtra(k, s), [
           kind,
           size,
@@ -160,17 +160,6 @@ test.describe('card templates', () => {
         )
         expectSize(save(`stress-${project}`, `${c.id}-${c.name}-${size}.png`, url), size)
       }
-    const group = await page.evaluate(() =>
-      window.__cardTemplates!.renderExtra('group', '9x16', {
-        debug: true,
-        patch: {
-          name: 'Super Long Community Name 超長的社群名稱一路寫到底',
-          members: 123456,
-          commits: 987654321,
-        },
-      }),
-    )
-    save(`stress-${project}`, 'group-long-name-9x16.png', group)
   })
 
   test('side by side with CONCEPT.jpg', async ({ page }, info) => {
@@ -368,7 +357,7 @@ test.describe('fit and contrast', () => {
       const ids = await page.evaluate((r) => window.__cardTemplates!.cards(r), role)
       for (const id of ids) targets.push([role, id])
     }
-    targets.push(['extra', 'group'], ['extra', 'story'])
+    targets.push(['extra', 'story'])
     for (const [role, id] of targets)
       for (const size of SIZES) {
         const r = await page.evaluate(

@@ -257,86 +257,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/groups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Create a community group and get a pronounceable code.
-     * @description Requires a GitHub identity (identity ticket or GitHub token); at most 3 groups per identity per day.
-     */
-    post: operations['createGroup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/groups/{code}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    /** Group aggregate. 404 until the group has 10 members (also for unknown codes). */
-    get: operations['getGroup']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/groups/{code}/members': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Join (or update membership in) a group.
-     * @description Deduplicated by HMAC(github id); joining again replaces the stored values.
-     */
-    post: operations['joinGroup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/groups/{code}/members/me': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** Leave a group (GitHub identity or the membership delete token). */
-    delete: operations['leaveGroup']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/v1/questions': {
     parameters: {
       query?: never
@@ -449,7 +369,7 @@ export interface paths {
     put?: never
     /**
      * First-party anonymous counter for share clicks and card downloads (replaces GTM on data pages).
-     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data. `card` must be a known kind (D3-7): a, b, c, leak, group, readme; story-<id> with an id from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is 400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`), events for new combinations are dropped (still 204). A request whose `Origin` is not on the CORS allowlist is 403.
+     * @description Increments one counter. The server stores no IP, user agent or identifier: only (day, name, card) -> count. GTM is not loaded on pages that show year data. `card` must be a known kind (D3-7): a, b, c, leak, readme; story-<id> with an id from the story list; direct; card-<kind> (a kind above); cfp; tickets. Anything else is 400. Once a day holds 2000 distinct (name, card) counters (`EVENTS_MAX_ROWS_PER_DAY`), events for new combinations are dropped (still 204). A request whose `Origin` is not on the CORS allowlist is 403.
      */
     post: operations['postEvent']
     delete?: never
@@ -559,7 +479,7 @@ export interface components {
     EventIn: {
       /** @enum {string} */
       name: 'share_click' | 'card_download' | 'landing' | 'cta_click'
-      /** @description Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>. */
+      /** @description Card or story-frame kind, e.g. a, b, c, leak, readme, story-<id>. */
       card?: string
     }
     Stats: {
@@ -595,8 +515,6 @@ export interface components {
     UploadId: string
     /** @description 32 random bytes, base64url, returned once. */
     DeleteToken: string
-    /** @description Pronounceable code, e.g. "orbit-lavender-42". */
-    GroupCode: string
     PersonaCode: string
     /** @description Id from packages/codec/dict (section noted on the field). */
     CodeId: number
@@ -604,14 +522,12 @@ export interface components {
       /** @enum {string} */
       status: 'ok'
     }
-    /** @description Feature flags of this backend. After `purge_after`, twins, groups and questions are reported as false (their writes answer 410); cards, github and githubLookup stay as configured. */
+    /** @description Feature flags of this backend. After `purge_after`, twins and questions are reported as false (their writes answer 410); cards, github and githubLookup stay as configured. */
     Features: {
       /** @description README card, link preview, /s/{id}. */
       cards: boolean
       /** @description Universe twin. */
       twins: boolean
-      /** @description Community cards. */
-      groups: boolean
       /** @description Question wall. */
       questions: boolean
       /** @description OAuth token exchange and revoke. */
@@ -627,7 +543,7 @@ export interface components {
       github_client_id: string | null
       /**
        * Format: date-time
-       * @description When twins, groups and questions are purged (default 2027-03-13T23:59:59+08:00).
+       * @description When twins and questions are purged (default 2027-03-13T23:59:59+08:00).
        */
       purge_after: string
       /** Format: date-time */
@@ -769,44 +685,6 @@ export interface components {
       id: components['schemas']['UploadId']
       delete_token: components['schemas']['DeleteToken']
     }
-    GroupCreate: {
-      /** @description Club, school or community name. */
-      name: string
-    }
-    GroupCreated: {
-      code: components['schemas']['GroupCode']
-      name: string
-    }
-    GroupJoin: {
-      persona: components['schemas']['PersonaCode']
-      commits: number
-      /** @description codes.json `question` id, null without semantic data. */
-      top_question_type: components['schemas']['CodeId'] | null
-    }
-    GroupJoined: {
-      code: components['schemas']['GroupCode']
-      /** @description Current member count, shown to the joiner as "{count} / 10". Only members learn it; GET stays 404 under 10. */
-      members: number
-      /** @description Present on 201 (first join) only. */
-      delete_token?: components['schemas']['DeleteToken']
-    }
-    /** @description k-anonymous aggregate (D3-10): persona and question-type buckets with fewer than 3 members are merged into `other` (persona) or code 0 (question type, codes.json OTHER), and `commits` is rounded to 2 significant figures. */
-    GroupAggregate: {
-      code: components['schemas']['GroupCode']
-      name: string
-      members: number
-      personas: {
-        /** @description A persona code, or `other` for personas held by fewer than 3 members together. */
-        persona: string
-        count: number
-      }[]
-      /** @description Total commits, rounded to 2 significant figures. */
-      commits: number
-      question_types: {
-        code: components['schemas']['CodeId']
-        count: number
-      }[]
-    }
     /** @enum {string} */
     QuestionStatus: 'pending' | 'approved' | 'rejected'
     QuestionSubmit: {
@@ -892,7 +770,7 @@ export interface components {
         'application/problem+json': components['schemas']['Problem']
       }
     }
-    /** @description Unknown id, or hidden (groups under 10 members). */
+    /** @description Unknown id. */
     NotFound: {
       headers: {
         [name: string]: unknown
@@ -987,7 +865,6 @@ export interface components {
   }
   parameters: {
     UploadId: components['schemas']['UploadId']
-    GroupCode: components['schemas']['GroupCode']
     Cursor: string
     Limit: number
   }
@@ -1379,129 +1256,6 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Deleted. */
-      204: {
-        headers: {
-          'x-request-id': components['headers']['RequestId']
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      404: components['responses']['NotFound']
-      429: components['responses']['TooManyRequests']
-    }
-  }
-  createGroup: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['GroupCreate']
-      }
-    }
-    responses: {
-      /** @description Created. */
-      201: {
-        headers: {
-          'x-request-id': components['headers']['RequestId']
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['GroupCreated']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      404: components['responses']['FeatureOff']
-      410: components['responses']['Gone']
-      422: components['responses']['Unprocessable']
-      429: components['responses']['TooManyRequests']
-    }
-  }
-  getGroup: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Aggregate. */
-      200: {
-        headers: {
-          'x-request-id': components['headers']['RequestId']
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['GroupAggregate']
-        }
-      }
-      404: components['responses']['NotFound']
-      429: components['responses']['TooManyRequests']
-    }
-  }
-  joinGroup: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['GroupJoin']
-      }
-    }
-    responses: {
-      /** @description Membership updated (already a member). */
-      200: {
-        headers: {
-          'x-request-id': components['headers']['RequestId']
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['GroupJoined']
-        }
-      }
-      /** @description Joined. `delete_token` lets the user leave without GitHub. */
-      201: {
-        headers: {
-          'x-request-id': components['headers']['RequestId']
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['GroupJoined']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      404: components['responses']['NotFound']
-      410: components['responses']['Gone']
-      422: components['responses']['Unprocessable']
-      429: components['responses']['TooManyRequests']
-    }
-  }
-  leaveGroup: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        code: components['parameters']['GroupCode']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Left. */
       204: {
         headers: {
           'x-request-id': components['headers']['RequestId']

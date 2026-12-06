@@ -47,9 +47,14 @@ export const act3Copy = defineCopy({
   ctaTicket: { text: '去索票', max: 4 },
   ctaCards: { text: '領取我的年度卡片', max: 10 },
 
-  // 3.4 片尾
-  creditsMain: { text: '謝謝你這一年寫下的每個 commit。', max: 22 },
-  credits: { text: 'So long, and thanks for all the commits.', max: 40 },
+  // 3.4 片尾（步驟一：三組結語隨機顯示；步驟二：邀請來 SITCON 2027）
+  creditsClose1a: { text: '一個人對著螢幕寫 code，有時候挺孤單的。', max: 24 },
+  creditsClose1b: { text: '但別忘了，還有一群跟你一樣的人在這裡。', max: 20 },
+  creditsClose2a: { text: '2026 的坑都踩完了，辛苦啦。', max: 18 },
+  creditsClose2b: { text: '不管是自己硬幹，還是跟 Agent 吵了一整年，你都走得很棒。', max: 32 },
+  creditsClose3a: { text: '今年你拿了很多答案，也看見更多還沒解開的洞。', max: 22 },
+  creditsClose3b: { text: '謝謝你一直沒有停止好奇，也沒有停止動手。', max: 20 },
+  creditsInvite: { text: '還有記得來 SITCON 2027！', max: 20 },
   creditsClue: { text: '42', max: 2 },
   eggMultiply: { text: '6 × 7 = 42', max: 10 },
   eggMultiplyNote: { text: 'SITCON 六個字 × 學生計算機年會七個字', max: 23 },

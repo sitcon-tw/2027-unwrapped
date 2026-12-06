@@ -19,7 +19,6 @@ const NON_GTM = [
   '/me',
   '/story',
   '/cards',
-  '/groups',
   '/wall',
   '/quiz',
   '/start',

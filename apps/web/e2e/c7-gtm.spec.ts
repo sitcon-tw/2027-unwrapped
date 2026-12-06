@@ -24,7 +24,6 @@ const ROUTES = [
   '/me',
   '/wall',
   '/admin/questions',
-  '/groups',
 ] as const
 const GTM_PATHS = new Set(['/'])
 const EVENT_NAMES = new Set(['landing', 'share_click', 'card_download', 'cta_click'])

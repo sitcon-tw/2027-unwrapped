@@ -46,7 +46,7 @@ export function isGtmRoute(pathname: string = globalThis.location.pathname): boo
   return GTM_ROUTES.has(appPath(pathname))
 }
 
-const CARDS = new Set<string>(['A', 'B', 'C', 'README', 'GROUP', 'LEAK'] satisfies CardKind[])
+const CARDS = new Set<string>(['A', 'B', 'C', 'README', 'LEAK'] satisfies CardKind[])
 const STORY_CARDS = new Set<string>(STORY_IDS.map((id) => `story-${id}`))
 const CTAS = new Set<string>(['cfp', 'tickets'] satisfies CtaKind[])
 /** EventIn.card in the contract. */
@@ -105,7 +105,7 @@ export function track(event: AnalyticsEvent): boolean {
 
 /** utm_content of `search` as a counter card: lower-cased, `[a-z0-9-]{1,40}`, else `direct`. */
 /** Card kinds the server counts as `card-<kind>` landings (crates/api events `CARD_KINDS`). */
-const LANDING_CARD_KINDS: readonly string[] = ['a', 'b', 'c', 'leak', 'group', 'readme']
+const LANDING_CARD_KINDS: readonly string[] = ['a', 'b', 'c', 'leak', 'readme']
 
 /**
  * The landing `card` value for an arriving URL: `card-<kind>` or `story-<id>` when the link

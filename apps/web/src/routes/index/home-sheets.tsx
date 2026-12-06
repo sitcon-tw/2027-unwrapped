@@ -51,7 +51,6 @@ const UPLOAD_PROMISE = 5
 export const UPLOADS = [
   ['readmeName', 'readmeWhat', 'readmeWho', 'readmeKeep'],
   ['twinName', 'twinWhat', 'twinWho', 'keepEvent'],
-  ['groupName', 'groupWhat', 'groupWho', 'keepEvent'],
   ['wallName', 'wallWhat', 'wallWho', 'keepEvent'],
 ] as const satisfies readonly (readonly [Key, Key, Key, Key])[]
 

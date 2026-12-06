@@ -1,6 +1,6 @@
 # Card templates (C6a)
 
-A, B, C, Leak, the group card and the story share frame, in 9:16 (1080×1920) and 4:5 (1080×1350), drawn by the compositor (`../compositor`). `specs.ts` turns the ViewModel into plain card data; templates only lay out.
+A, B, C, Leak and the story share frame, in 9:16 (1080×1920) and 4:5 (1080×1350), drawn by the compositor (`../compositor`). `specs.ts` turns the ViewModel into plain card data; templates only lay out.
 
 ## User text is never cut
 
