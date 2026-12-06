@@ -1,3 +1,4 @@
+import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type {
   CardSpec,
@@ -915,25 +916,35 @@ function PlayerBody({
           breathing={breathing}
           reducedMotion={reducedMotion}
         />
-        <div className="flex justify-end">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={userPaused ? flowCopy.play.text : flowCopy.pause.text}
-            onClick={togglePause}
-            data-player-pause
+        {/* The key visual's card header (CONCEPT.jpg): the brand line, wide and quiet. */}
+        <div className="flex items-center justify-between">
+          <p
+            className="ps-2 type-display text-xs text-cream-muted"
+            aria-hidden="true"
+            data-chrome-brand
           >
-            <PauseGlyph paused={userPaused} />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={flowCopy.close.text}
-            onClick={requestClose}
-            data-player-close
-          >
-            <CloseIcon />
-          </Button>
+            {cardsCopy.brand.text}
+          </p>
+          <div className="flex">
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={userPaused ? flowCopy.play.text : flowCopy.pause.text}
+              onClick={togglePause}
+              data-player-pause
+            >
+              <PauseGlyph paused={userPaused} />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={flowCopy.close.text}
+              onClick={requestClose}
+              data-player-close
+            >
+              <CloseIcon />
+            </Button>
+          </div>
         </div>
       </m.div>
 
