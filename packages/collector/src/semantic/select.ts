@@ -2,8 +2,17 @@
 // sample, session skeletons. Inputs are in-memory typed messages and sessions from the agent
 // module; outputs are still raw text, masked later in tasks.ts.
 
+import agentsDict from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
+
 import type { AgentSession } from '../agents/types'
-import { isQuestion } from '../agents/lexicon'
+import {
+  isConfirm,
+  isOverride,
+  isQuestion,
+  isShortCorrection,
+  isSwear,
+  isThanks,
+} from '../agents/lexicon'
 import type { HumanMessageRef } from '../modules/types'
 import { localTime } from '../time'
 
@@ -82,6 +91,25 @@ export function selectQuestions(
     n,
     rng,
   )
+}
+
+/**
+ * Sample messages for the verdict task: mix up to 8 frustrated/emotional messages with general
+ * ones so the agent hears both the owner's everyday style and their breaking points.
+ */
+export function selectVerdictSamples(
+  msgs: readonly HumanMessageRef[],
+  rng: Rng,
+  n: number = TARGET.verdictSamples,
+): HumanMessageRef[] {
+  const spicy = selectAnger(msgs, rng, Math.min(8, Math.floor(n / 3)))
+  const seen = new Set(spicy)
+  const rest = pick(
+    msgs.filter((m) => !seen.has(m)),
+    Math.max(0, n - spicy.length),
+    rng,
+  )
+  return shuffle([...spicy, ...rest], rng)
 }
 
 // --------------------------------------------------------------------------------- sessions
@@ -194,7 +222,17 @@ export interface Summary {
   lateNightShare: number
   medianMessageLength: number
   topTools: string[]
+  thanksCount: number
+  swearCount: number
+  confirmCount: number
+  overrideCount: number
+  longestLoop: number
+  agentsUsed: { name: string; share: number }[]
 }
+
+const AGENT_NAMES = new Map(
+  (agentsDict.entries as readonly { id: number; name: string }[]).map((e) => [e.id, e.name]),
+)
 
 const median = (xs: number[]): number => {
   if (xs.length === 0) return 0
@@ -209,19 +247,47 @@ export function summarize(
   year: number,
 ): Summary {
   const hours = new Array<number>(24).fill(0)
-  for (const m of msgs) hours[localTime(m.at, m.offset).hour]!++
+  const byAgent = new Map<number, number>()
+  let thanksCount = 0
+  let swearCount = 0
+  let confirmCount = 0
+  for (const m of msgs) {
+    hours[localTime(m.at, m.offset).hour]!++
+    byAgent.set(m.agent, (byAgent.get(m.agent) ?? 0) + 1)
+    if (isThanks(m.text)) thanksCount++
+    if (isSwear(m.text)) swearCount++
+    if (isConfirm(m.text)) confirmCount++
+  }
   const inYear = sessions.filter((s) =>
     s.events.some((e) => e.kind === 'human' && localTime(e.at, e.offset).year === year),
   )
   const tools = new Map<string, number>()
   let interrupts = 0
-  for (const s of inYear)
+  let overrideCount = 0
+  let longestLoop = 0
+  for (const s of inYear) {
+    let seenHuman = false
+    let loop = 0
     for (const e of s.events) {
       if (e.kind === 'interrupt') interrupts++
       if (e.kind === 'tool') tools.set(toolKind(e.name), (tools.get(toolKind(e.name)) ?? 0) + 1)
+      if (e.kind === 'human' && localTime(e.at, e.offset).year === year) {
+        if (seenHuman && isOverride(e.text)) overrideCount++
+        seenHuman = true
+        if (isShortCorrection(e.text)) {
+          loop++
+          if (loop > longestLoop) longestLoop = loop
+        } else loop = 0
+      }
     }
+  }
   const late = hours.slice(0, 5).reduce((a, b) => a + b, 0)
   const pct = (a: number, b: number) => (b === 0 ? 0 : Math.round((a / b) * 100))
+  const agentsUsed = [...byAgent.entries()]
+    .filter(([id]) => id !== 0)
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, 4)
+    .map(([id, n]) => ({ name: AGENT_NAMES.get(id) ?? `agent#${id}`, share: pct(n, msgs.length) }))
   return {
     messages: msgs.length,
     questionShare: pct(msgs.filter((m) => isQuestion(m.text)).length, msgs.length),
@@ -243,5 +309,11 @@ export function summarize(
       .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
       .slice(0, 5)
       .map(([k, n]) => `${k}×${n}`),
+    thanksCount,
+    swearCount,
+    confirmCount,
+    overrideCount,
+    longestLoop,
+    agentsUsed,
   }
 }

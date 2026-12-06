@@ -46,6 +46,16 @@ const FEELING =
 /** Thanks / please / haha / crying / ! / swearing. */
 export const hasFeeling = (text: string): boolean => FEELING.test(text)
 
+const THANKS =
+  /(謝謝|谢谢|感謝|感谢|謝啦|謝了|多謝|辛苦了|\bthanks?\b|\bthx\b|\bty\b|\bappreciate)/i
+/** Message thanks the agent. */
+export const isThanks = (text: string): boolean => THANKS.test(text)
+
+const SWEAR =
+  /(幹(?!嘛|麻|什麼|啥|部)|靠北|靠杯|媽的|他媽|白癡|白痴|智障|垃圾(?!回收|桶)|廢物|\bwtf\b|\bfuck|\bshit\b|\bdamn\b|\bstupid\b|\bidiot)/i
+/** Message swears at the agent. */
+export const isSwear = (text: string): boolean => SWEAR.test(text)
+
 const CODE = /`|^\s{4}\S|[{};]\s*$/m
 const PATH =
   /(^|[\s("'])(~|\.{1,2})?\/[\w.@-]+\/|[A-Za-z]:\\[\w.-]|\b[\w-]+\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|json|ya?ml|toml|md|sh|css|html|vue|svelte|sql|lua|dart|zig)\b/

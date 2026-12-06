@@ -20,6 +20,8 @@ import {
   isOverride,
   isQuestion,
   isShortCorrection,
+  isSwear,
+  isThanks,
   isWhy,
 } from './lexicon'
 import type { AgentSourceData } from './types'
@@ -38,11 +40,6 @@ interface Moment {
 
 /** Turns a raw message into the masked one-line quote, or undefined (see semantic/mask.ts). */
 export type Quoter = (text: string) => string | undefined
-
-const THANKS =
-  /(謝謝|谢谢|感謝|感谢|謝啦|謝了|多謝|辛苦了|\bthanks?\b|\bthx\b|\bty\b|\bappreciate)/i
-const SWEAR =
-  /(幹(?!嘛|麻|什麼|啥|部)|靠北|靠杯|媽的|他媽|白癡|白痴|智障|垃圾(?!回收|桶)|廢物|\bwtf\b|\bfuck|\bshit\b|\bdamn\b|\bstupid\b|\bidiot)/i
 
 export interface AgentAggregate {
   module: AgentModule | null
@@ -144,8 +141,8 @@ export function aggregateAgents(
         if (seenHuman && isOverride(text)) overrideLex++
         if (isDetailed(text)) detailed++
         if (hasFeeling(text)) feeling++
-        if (THANKS.test(text)) thanks++
-        if (SWEAR.test(text)) swears++
+        if (isThanks(text)) thanks++
+        if (isSwear(text)) swears++
         if (firstHuman && isNumberedSpec(text)) specFirst++
         firstHuman = false
         seenHuman = true

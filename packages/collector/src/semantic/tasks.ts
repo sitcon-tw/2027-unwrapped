@@ -20,6 +20,7 @@ import {
   selectAnger,
   selectQuestions,
   selectSessions,
+  selectVerdictSamples,
   shuffle,
   summarize,
   TARGET,
@@ -250,7 +251,7 @@ export function buildTasks(input: BuildInput): Built | undefined {
     })
     files.verdict = verdictTask(
       summarize(msgs, input.sessions, input.year),
-      pick(msgs, TARGET.verdictSamples, rng).map((m) => mask(m.text)),
+      selectVerdictSamples(msgs, rng).map((m) => mask(m.text)),
       sentences,
       profiles,
       labelsFile('verdict'),
