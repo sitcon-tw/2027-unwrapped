@@ -129,3 +129,17 @@ export function maskMessage(raw: string, repos?: RegExp): string {
   )
   return truncate(tidy(t))
 }
+
+/** Graphemes of a quote that enters the payload (codec LIMITS.quoteGraphemes). */
+export const QUOTE_GRAPHEMES = 60
+
+/**
+ * Mask one message for display in a story (agent firstText, semantic angerQuote): the same
+ * masking as task items, on one line, cut to QUOTE_GRAPHEMES. Undefined when nothing readable
+ * is left (empty, or only placeholders).
+ */
+export function quoteMessage(raw: string, repos?: RegExp): string | undefined {
+  const masked = maskMessage(raw, repos).replace(/\s+/g, ' ').trim()
+  if (!masked.replace(/⟦(code|log|secret|path)⟧/g, '').trim()) return undefined
+  return truncate(masked, QUOTE_GRAPHEMES)
+}

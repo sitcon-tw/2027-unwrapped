@@ -185,60 +185,72 @@ const meta = map({
   9: int(0, 86400),
 })
 
-const git = map({
-  0: uint,
-  1: int(0, 366),
-  2: uint,
-  3: uint,
-  4: hourWeek,
-  5: stamp,
-  6: nullable(stamp),
-  7: all(array(tuple(dict('language'), permille), 0, 12), sortedDesc(1)),
-  8: uint,
-  9: uint,
-  10: permille,
-  11: int(-1000, 1000),
-  12: uint,
-  13: uint,
-  15: all(array(tuple(offset, uint), 0, 8), sortedDesc(1)),
-  16: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint, 5: uint, 6: uint }),
-  17: array(uint, 53, 53),
-  18: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint }),
-  19: all(array(tuple(int(0, 2 ** 48 - 1), uint, month, uint, uint, uint), 0, 3), sortedDesc(5)),
-  20: uint,
-  21: array(uint, 48, 48),
-})
-
-const agent = map({
-  0: all(array(tuple(dict('agent'), uint, uint, uint), 1), sortedDesc(2)),
-  1: all(array(tuple(dict('model'), uint), 0, 8), sortedDesc(1)),
-  2: uint,
-  3: uint,
-  4: uint,
-  5: uint,
-  6: uint,
-  7: hourWeek,
-  8: stamp,
-  9: nullable(stamp),
-  10: uint,
-  11: uint,
-  12: uint,
-  13: all(array(tuple(dict('tool'), uint), 0, 12), sortedDesc(1)),
-  14: map({
+const git = map(
+  {
     0: uint,
-    1: uint,
-    2: permille,
-    3: permille,
-    4: permille,
-    5: permille,
-    6: permille,
-    7: permille,
-  }),
-  15: uint,
-  16: uint,
-  17: uint,
-  18: uint,
-})
+    1: int(0, 366),
+    2: uint,
+    3: uint,
+    4: hourWeek,
+    5: stamp,
+    6: nullable(stamp),
+    7: all(array(tuple(dict('language'), permille), 0, 12), sortedDesc(1)),
+    8: uint,
+    9: uint,
+    10: permille,
+    11: int(-1000, 1000),
+    12: uint,
+    13: uint,
+    15: all(array(tuple(offset, uint), 0, 8), sortedDesc(1)),
+    16: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint, 5: uint, 6: uint }),
+    17: array(uint, 53, 53),
+    18: map({ 0: uint, 1: uint, 2: uint, 3: permille, 4: uint }),
+    19: all(array(tuple(int(0, 2 ** 48 - 1), uint, month, uint, uint, uint), 0, 3), sortedDesc(5)),
+    20: uint,
+    21: array(uint, 48, 48),
+    22: array(uint, 12, 12),
+    23: array(tuple(uint, uint, dict('language')), 0, 3),
+  },
+  [22, 23],
+)
+
+const agent = map(
+  {
+    0: all(array(tuple(dict('agent'), uint, uint, uint), 1), sortedDesc(2)),
+    1: all(array(tuple(dict('model'), uint), 0, 8), sortedDesc(1)),
+    2: uint,
+    3: uint,
+    4: uint,
+    5: uint,
+    6: uint,
+    7: hourWeek,
+    8: stamp,
+    9: nullable(stamp),
+    10: uint,
+    11: uint,
+    12: uint,
+    13: all(array(tuple(dict('tool'), uint), 0, 12), sortedDesc(1)),
+    14: map({
+      0: uint,
+      1: uint,
+      2: permille,
+      3: permille,
+      4: permille,
+      5: permille,
+      6: permille,
+      7: permille,
+    }),
+    15: uint,
+    16: uint,
+    17: uint,
+    18: uint,
+    19: text(1, 300),
+    20: dict('agent'),
+    21: stamp,
+    22: tuple(uint, uint),
+  },
+  [19, 20, 21, 22],
+)
 
 /** `[typed, intended, count]`: typed must be a vocabulary typo of exactly the intended command. */
 const typoCount: Check = (v, p, out) => {
@@ -259,17 +271,22 @@ const shell = map({
   7: uint,
 })
 
-const semantic = map({
-  0: codeCount('anger'),
-  1: array(uint, 24, 24),
-  2: array(tuple(dict('anger'), array(uint, 6, 6))),
-  3: codeCount('collab'),
-  4: codeCount('question'),
-  5: array(text(1, 200), 0, 3),
-  6: tuple(permille, permille),
-  7: tuple(uint, uint, uint),
-  8: int(800, 1000),
-})
+const semantic = map(
+  {
+    0: codeCount('anger'),
+    1: array(uint, 24, 24),
+    2: array(tuple(dict('anger'), array(uint, 6, 6))),
+    3: codeCount('collab'),
+    4: codeCount('question'),
+    5: array(text(1, 200), 0, 3),
+    6: tuple(permille, permille),
+    7: tuple(uint, uint, uint),
+    8: int(800, 1000),
+    9: tuple(dict('anger'), text(1, 300)),
+    10: array(tuple(dict('collab'), stamp, uint, uint, uint), 0, 7),
+  },
+  [9, 10],
+)
 
 const leaks = map({
   0: array(tuple(dict('leakType'), dict('leakSource'), month, dict('leakLevel'), uint), 0, 64),
@@ -287,6 +304,12 @@ const payloadShape = map(
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
 const graphemes = (s: string): number =>
   [...new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' }).segment(s)].length
+
+/** A quoted message: <= 60 graphemes and nothing that looks like a URL or an email. */
+function quoteRule(v: string, path: string, out: Issue[]): void {
+  if (graphemes(v) > 60) fail(out, path, 'quote longer than 60 graphemes')
+  if (/https?:|www\.|[\w.+-]@[\w-]+\./.test(v)) fail(out, path, 'quote contains a URL or email')
+}
 
 function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void {
   const metaObj = p['0'] ?? {}
@@ -341,6 +364,19 @@ function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void
     if (commits >= 42 !== (g['6'] !== null))
       fail(out, '/1/6', 'commit42 must be null iff commits < 42')
     if ((g['1'] as number) > commits) fail(out, '/1/1', 'activeDays > commits')
+    const months = g['22'] as number[] | undefined
+    if (months && sum(months) !== (g['2'] as number) + (g['3'] as number))
+      fail(out, '/1/22', 'monthLines must sum to linesAdded + linesDeleted')
+    const stats = g['23'] as number[][] | undefined
+    if (stats) {
+      const top = g['19'] as number[][]
+      if (stats.length !== top.length) fail(out, '/1/23', 'topRepoStats must match topRepos')
+      for (const [i, r] of stats.entries()) {
+        const days = r[1] ?? 0
+        if (days < 1 || days > (top[i]?.[5] ?? 0))
+          fail(out, `/1/23/${i}/1`, 'repo active days must be 1..commits')
+      }
+    }
   }
 
   const a = p['2']
@@ -357,6 +393,15 @@ function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void
     if ((a['18'] as number) > messages) fail(out, '/2/18', 'transcriptMessages > messages')
     if ((a['5'] as number) > (a['18'] as number))
       fail(out, '/2/5', 'questions > transcriptMessages')
+    if (typeof a['19'] === 'string') quoteRule(a['19'], '/2/19', out)
+    const firstAgent = a['20']
+    if (firstAgent !== undefined && !usage.some((u) => u[0] === firstAgent))
+      fail(out, '/2/20', 'firstAgent must be one of the agents in usage')
+    if (a['21'] !== undefined && (a['12'] as number) === 0)
+      fail(out, '/2/21', 'loopAt present but longestLoop is 0')
+    const warmth = a['22'] as number[] | undefined
+    if (warmth && Math.max(...warmth) > (a['18'] as number))
+      fail(out, '/2/22', 'warmth counts exceed transcriptMessages')
   }
 
   const x = p['4']
@@ -382,6 +427,16 @@ function crossField(p: Record<string, Record<string, Json>>, out: Issue[]): void
         fail(out, `/4/5/${i}`, 'verdict contains a URL, email or path')
     }
     if (metaObj['1'] === 0) fail(out, '/0/1', 'semantic present but meta.agent is none')
+    const quote = x['9'] as [number, string] | undefined
+    if (quote) {
+      quoteRule(quote[1], '/4/9/1', out)
+      if (quote[0] === 0 || !(x['0'] as number[][]).some((c) => c[0] === quote[0]))
+        fail(out, '/4/9/0', 'angerQuote reason must be a labelled non-OTHER reason')
+    }
+    for (const [i, e] of ((x['10'] as number[][] | undefined) ?? []).entries()) {
+      if (!(x['3'] as number[][]).some((c) => c[0] === e[0]))
+        fail(out, `/4/10/${i}/0`, 'collabExamples style must be a labelled style')
+    }
   }
 
   const l = p['5']

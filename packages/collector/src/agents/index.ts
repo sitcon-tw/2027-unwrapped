@@ -1,3 +1,5 @@
+import { basename } from 'node:path'
+
 import { AgentKey, type AgentModule } from '@unwrapped/codec/node'
 
 import { agentName, agentSource, modelName, SOURCE } from '../dicts'
@@ -8,6 +10,7 @@ import {
   type ModuleResult,
 } from '../modules/types'
 import { dayString, localTime } from '../time'
+import { quoteMessage, repoMatcher } from '../semantic/mask'
 import { aggregateAgents, type AgentInput } from './aggregate'
 import { aider } from './aider'
 import { amp } from './amp'
@@ -104,7 +107,9 @@ export const agentModule: ModuleAdapter<AgentModule> = {
         ctx.warn('other', `${agentName(a.agent)} logs could not be read`)
       }
     }
-    const agg = aggregateAgents(inputs, ctx.year)
+    // git runs after this module, so repo names come from the transcripts' working directories.
+    const repos = repoMatcher([...ctx.agentCwds].map((d) => basename(d)).filter(Boolean))
+    const agg = aggregateAgents(inputs, ctx.year, (t) => quoteMessage(t, repos))
     const range = new RangeTracker()
     for (const [agent, days] of agg.transcriptDays) {
       const src = agentSource(agent)

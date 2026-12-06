@@ -83,7 +83,7 @@ describe('fixtures', () => {
     expect(p['0']!['2']).toBeGreaterThanOrEqual(10_000_000) // nonce has >= 8 digits
   })
 
-  it('repo hashes in full match the public repo and hide the private one', async () => {
+  it('repo hashes in full match public and private repos (OAuth repo scope)', async () => {
     const p = load('full', 'payload.json') as P
     const nonce = p['0']!['2'] as number
     const top = p['1']!['19'] as number[][]
@@ -92,8 +92,8 @@ describe('fixtures', () => {
     for (const r of gh.publicRepos)
       publicHashes.set(await repoHash(nonce, r.nameWithOwner), r.nameWithOwner)
     expect(publicHashes.get(top[0]![0]!)).toBe('nat1an/unwrapped-demo')
-    expect(publicHashes.has(top[1]![0]!)).toBe(false)
-    expect(publicHashes.has(top[2]![0]!)).toBe(false) // contributed-to org repo not in publicRepos -> private
+    expect(publicHashes.get(top[1]![0]!)).toBe('nat1an/sitcon-2027-site')
+    expect(publicHashes.get(top[2]![0]!)).toBe('nat1an/thesis-notes')
   })
 })
 

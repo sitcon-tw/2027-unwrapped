@@ -344,6 +344,10 @@ export function synthUser(
 ): { archetype: string; payload: Obj; github: GithubFields | null } {
   const p = structuredClone(base)
   dropModule(p, 4)
+  // Story-only fields (month lines, top-repo stats, quotes, warmth) feed no calibrated number;
+  // the redraws below would leave them out of step with the scaled counts.
+  for (const k of ['22', '23']) delete p['1']?.[k]
+  for (const k of ['19', '20', '21', '22']) delete p['2']?.[k]
   const a = pick(uniform)
   const z = zs(gauss)
   redrawGit(p['1']!, a, z)

@@ -56,10 +56,12 @@ describe('golden vectors', () => {
   // payload. The A0 `full` fixture measures 1,840 (CBOR 1,725 B -> deflate 1,369 B): the schema
   // grew (half hours, weekly, streak start, collect time) and the fixture's 168-cell histograms
   // carry multi-byte counts. That is +41.5%, outside the ±15% band; reported to the coordinator.
-  // This guards against regressions instead: full stays under a quarter of the 8,000 limit.
+  // This guards against regressions instead. The story rework (month lines, top-repo stats and
+  // two masked quotes of up to 60 graphemes each) took full from 1,830 to 2,192; it stays under
+  // 30% of the 8,000 limit.
   it('full stays within its size budget', () => {
     const v = JSON.parse(readFileSync(join(VECTORS, 'full.json'), 'utf8')) as Vector
-    expect(v.length).toBe(1830)
-    expect(v.length).toBeLessThanOrEqual(2000)
+    expect(v.length).toBe(2192)
+    expect(v.length).toBeLessThanOrEqual(2400)
   })
 })

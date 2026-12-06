@@ -6,6 +6,7 @@ import {
   GitSessionKey,
   type GitModule,
   type RepoJourney,
+  type RepoStats,
   type Stamp,
 } from '@unwrapped/codec/node'
 
@@ -128,6 +129,7 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
   const days = new Set<number>()
   const tz = new Map<number, number>()
   const langLines = new Map<number, number>()
+  const monthLines = new Array<number>(12).fill(0)
   let added = 0
   let deleted = 0
   let lateNight = 0
@@ -148,6 +150,7 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
     prevOffset = c.offset
     added += c.added
     deleted += c.deleted
+    monthLines[t.month - 1]! += c.added + c.deleted
     for (const [lang, [a, d]] of c.langs) langLines.set(lang, (langLines.get(lang) ?? 0) + a + d)
     if (t.hour < 6) lateNight++
     if (t.weekday >= 5) weekend++
@@ -259,6 +262,18 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
     const [streak, streakStart] = longestStreak(list.map((c) => lt(c).day))
     return [repos[r]?.hash ?? 0, lt(list[0]!).day, hottest, streak, streakStart, n] as const
   })
+  const topRepoStats: RepoStats[] = ranked.slice(0, 3).map(([r]) => {
+    const list = perRepo.get(r)!
+    const langs = new Map<number, number>()
+    let lines = 0
+    for (const c of list) {
+      lines += c.added + c.deleted
+      for (const [lang, [a, d]] of c.langs)
+        if (lang !== 0) langs.set(lang, (langs.get(lang) ?? 0) + a + d)
+    }
+    const main = descending(langs).find(([, n]) => n > 0)?.[0] ?? 0
+    return [lines, new Set(list.map((c) => lt(c).day)).size, main] as const
+  })
 
   return {
     [GitKey.commits]: sorted.length,
@@ -296,5 +311,7 @@ export function gitFeatures(commits: Commit[], repos: RepoInfo[], year: number):
     [GitKey.topRepos]: topRepos,
     [GitKey.tzChanges]: tzChanges,
     [GitKey.halfHours]: halfHours,
+    [GitKey.monthLines]: monthLines,
+    [GitKey.topRepoStats]: topRepoStats,
   }
 }

@@ -172,6 +172,8 @@ export const GitKey = {
   topRepos: 19,
   tzChanges: 20,
   halfHours: 21,
+  monthLines: 22,
+  topRepoStats: 23,
 } as const
 
 /** `[language, permille of changed lines]`. */
@@ -214,6 +216,9 @@ export const GitReposKey = {
   alternation: 3,
   switches: 4,
 } as const
+
+/** `[changedLines, activeDays, mainLanguage]` of one top repo ("你花最多心力的專案"). */
+export type RepoStats = readonly [lines: Uint, activeDays: Uint, language: LanguageId]
 
 /** Repo-level counters for relationship-status. */
 export interface GitRepos {
@@ -290,6 +295,10 @@ export interface GitModule {
   [GitKey.tzChanges]: Uint
   /** Commits per local half hour (00:00, 00:30, ... 23:30), all weekdays, 48 entries. */
   [GitKey.halfHours]: readonly Uint[]
+  /** Changed lines (added + deleted, same filter as linesAdded) per local month, 12 entries. Optional. */
+  [GitKey.monthLines]?: readonly Uint[]
+  /** One entry per `topRepos` row, same order. Optional. */
+  [GitKey.topRepoStats]?: readonly RepoStats[]
 }
 
 // ---------------------------------------------------------------------------
@@ -315,6 +324,10 @@ export const AgentKey = {
   confirmLex: 16,
   overrideLex: 17,
   transcriptMessages: 18,
+  firstText: 19,
+  firstAgent: 20,
+  loopAt: 21,
+  warmth: 22,
 } as const
 
 /** Per agent: `[agent, sessions, humanMessages, replies]`. */
@@ -394,6 +407,17 @@ export interface AgentModule {
   [AgentKey.overrideLex]: Uint
   /** Human messages inside the transcript window (denominator for chars/questions/lexicons). */
   [AgentKey.transcriptMessages]: Uint
+  /**
+   * The first message itself, masked (secrets, code, paths, URLs replaced) and cut to
+   * LIMITS.quoteGraphemes. Optional; absent when the text is unknown. Untrusted text.
+   */
+  [AgentKey.firstText]?: string
+  /** Agent that received the first message. Optional. */
+  [AgentKey.firstAgent]?: AgentId
+  /** When the longest run of short corrections started. Optional; absent when longestLoop is 0. */
+  [AgentKey.loopAt]?: Stamp
+  /** `[thanks, swears]`: transcript messages with a thanks/please word, and with a swear word. Optional. */
+  [AgentKey.warmth]?: readonly [thanks: Uint, swears: Uint]
 }
 
 // ---------------------------------------------------------------------------
@@ -456,6 +480,8 @@ export const SemanticKey = {
   axes: 6,
   samples: 7,
   canary: 8,
+  angerQuote: 9,
+  collabExamples: 10,
 } as const
 
 /** `[code, count]` for any codes.json section. */
@@ -464,6 +490,17 @@ export type CodeCount = readonly [code: Uint, count: Uint]
 export type AngerCross = readonly [reason: AngerCode, buckets: readonly Uint[]]
 /** Sample sizes: `[angerItems, sessionItems, questionItems]`. */
 export type SampleSizes = readonly [anger: Uint, sessions: Uint, questions: Uint]
+/**
+ * A typical session of one collaboration style:
+ * `[style, start, minutes, humanMessages, interrupts]`.
+ */
+export type CollabExample = readonly [
+  style: CollabCode,
+  start: Stamp,
+  minutes: Uint,
+  messages: Uint,
+  interrupts: Uint,
+]
 /** Agent judgement for two axes: `[feeling, judging]`. */
 export type SemanticAxes = readonly [feeling: Permille, judging: Permille]
 
@@ -489,6 +526,13 @@ export interface SemanticModule {
   [SemanticKey.samples]: SampleSizes
   /** Canary accuracy (>= 800 or finalize refuses). */
   [SemanticKey.canary]: Permille
+  /**
+   * `[reason, text]`: one masked message the agent labelled with the top reason, cut to
+   * LIMITS.quoteGraphemes. Optional. Untrusted text.
+   */
+  [SemanticKey.angerQuote]?: readonly [reason: AngerCode, text: string]
+  /** One example session per labelled style, ordered like `collab`. Optional. */
+  [SemanticKey.collabExamples]?: readonly CollabExample[]
 }
 
 // ---------------------------------------------------------------------------
@@ -531,6 +575,10 @@ export const LIMITS = {
   verdictGraphemes: 40,
   /** UTF-8 byte cap per verdict (40 graphemes of up to 4 bytes, plus combining marks). */
   verdictBytes: 200,
+  /** Graphemes of a quoted message (agent firstText, semantic angerQuote). */
+  quoteGraphemes: 60,
+  /** UTF-8 byte cap per quoted message. */
+  quoteBytes: 300,
   languages: 12,
   tzOffsets: 8,
   topRepos: 3,

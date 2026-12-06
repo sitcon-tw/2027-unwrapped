@@ -56,7 +56,8 @@ describe('Claude Code adapter', () => {
   })
 
   it('never surfaces forbidden fields or subagent prompts', () => {
-    const all = JSON.stringify(claude)
+    // history.jsonl prompts are read on purpose (story 1.1 quotes the first one, masked).
+    const all = JSON.stringify(claude.sessions)
     for (const c of ['CANARY_FORBIDDEN', 'CANARY_SUBAGENT_PROMPT']) expect(all).not.toContain(c)
   })
 

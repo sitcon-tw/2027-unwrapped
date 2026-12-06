@@ -33,7 +33,16 @@ interface Moment {
   at: number
   offset: number
   agent: number
+  text?: string
 }
+
+/** Turns a raw message into the masked one-line quote, or undefined (see semantic/mask.ts). */
+export type Quoter = (text: string) => string | undefined
+
+const THANKS =
+  /(謝謝|谢谢|感謝|感谢|謝啦|謝了|多謝|辛苦了|\bthanks?\b|\bthx\b|\bty\b|\bappreciate)/i
+const SWEAR =
+  /(幹(?!嘛|麻|什麼|啥|部)|靠北|靠杯|媽的|他媽|白癡|白痴|智障|垃圾(?!回收|桶)|廢物|\bwtf\b|\bfuck|\bshit\b|\bdamn\b|\bstupid\b|\bidiot)/i
 
 export interface AgentAggregate {
   module: AgentModule | null
@@ -46,7 +55,11 @@ export interface AgentAggregate {
  * Merge the per-agent data for one year. The full-year message list is the transcripts plus,
  * for days without any transcript prompt from that agent, its history timestamps.
  */
-export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggregate {
+export function aggregateAgents(
+  inputs: AgentInput[],
+  year: number,
+  quote: Quoter = () => undefined,
+): AgentAggregate {
   const inYear = (at: number, offset: number) => localTime(at, offset).year === year
 
   const fullYear: Moment[] = []
@@ -71,6 +84,9 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
   let whyLex = 0
   let confirmLex = 0
   let overrideLex = 0
+  let thanks = 0
+  let swears = 0
+  let loopAt: Stamp | undefined
 
   const use = (agent: number) => {
     let u = usage.get(agent)
@@ -95,6 +111,7 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
       if (s.plan) planSessions++
 
       let loop = 0
+      let loopStart: Stamp | undefined
       let seenHuman = false
       let firstHuman = true
       for (const e of s.events) {
@@ -114,7 +131,7 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
         const day = localTime(e.at, e.offset).day
         daysWithTranscript.add(day)
         dayList.push(day)
-        fullYear.push({ at: e.at, offset: e.offset, agent })
+        fullYear.push({ at: e.at, offset: e.offset, agent, text: e.text })
         u.messages++
         transcriptMessages++
         const text = e.text
@@ -127,23 +144,29 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
         if (seenHuman && isOverride(text)) overrideLex++
         if (isDetailed(text)) detailed++
         if (hasFeeling(text)) feeling++
+        if (THANKS.test(text)) thanks++
+        if (SWEAR.test(text)) swears++
         if (firstHuman && isNumberedSpec(text)) specFirst++
         firstHuman = false
         seenHuman = true
         if (isShortCorrection(text, len)) {
           shortFollowups++
           loop++
-          longestLoop = Math.max(longestLoop, loop)
+          if (loop === 1) loopStart = [e.at, e.offset]
+          if (loop > longestLoop) {
+            longestLoop = loop
+            loopAt = loopStart
+          }
         } else loop = 0
       }
     }
     if (dayList.length) transcriptDays.set(agent, dayList)
-    for (const [at, offset] of data.history) {
+    for (const [at, offset, text] of data.history) {
       if (!inYear(at, offset)) continue
       const day = localTime(at, offset).day
       historyDays.push(day)
       if (daysWithTranscript.has(day)) continue
-      fullYear.push({ at, offset, agent })
+      fullYear.push({ at, offset, agent, text })
       use(agent).messages++
     }
   }
@@ -157,6 +180,16 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
     hourWeek[t.weekday * 24 + t.hour]!++
   }
   const stamp = (m: Moment): Stamp => [m.at, m.offset]
+  const first = fullYear[0]!
+  // The first message with readable text on the first message's day stands in for it, so a
+  // leading slash command or pasted log does not hide the question.
+  const firstDay = localTime(first.at, first.offset).day
+  let firstText: string | undefined
+  for (const m of fullYear) {
+    if (localTime(m.at, m.offset).day !== firstDay) break
+    firstText = m.text === undefined ? undefined : quote(m.text)
+    if (firstText) break
+  }
 
   const usageList: AgentUsage[] = [...usage.entries()]
     .filter(([, u]) => u.messages + u.sessions + u.replies > 0)
@@ -196,6 +229,10 @@ export function aggregateAgents(inputs: AgentInput[], year: number): AgentAggreg
     [AgentKey.confirmLex]: confirmLex,
     [AgentKey.overrideLex]: overrideLex,
     [AgentKey.transcriptMessages]: transcriptMessages,
+    ...(firstText === undefined ? {} : { [AgentKey.firstText]: firstText }),
+    [AgentKey.firstAgent]: first.agent,
+    ...(loopAt === undefined ? {} : { [AgentKey.loopAt]: loopAt }),
+    [AgentKey.warmth]: [thanks, swears] as const,
   }
   return { module, transcriptDays, historyDays }
 }

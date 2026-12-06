@@ -88,7 +88,10 @@ git = {
   19: [0*3 repo-journey],    ; top 3 repos by commits, descending. row M-G19
   20: uint,                  ; times the UTC offset changed between consecutive commits. row M-G20
   21: [48*48 uint],          ; commits per local half hour 00:00..23:30, all weekdays. row M-G21
+  ? 22: [12*12 uint],        ; changed lines (added + deleted) per local month; sums to 2 + 3. row M-G22 (1.2 month guess)
+  ? 23: [0*3 repo-stats],    ; one per repo-journey, same order. row M-G23 (1.5 "你花最多心力的專案")
 }
+repo-stats = [lines: uint, active-days: uint, language: language-id]
 language-share = [language: language-id, share: permille]
 offset-count   = [offset: offset, commits: uint]
 git-sessions = {
@@ -133,7 +136,12 @@ agent = {
   16: uint,                  ; "are you sure" lexicon hits ("你確定嗎" count). row M-A17
   17: uint,                  ; overrides of the agent's proposal. row M-A18
   18: uint,                  ; human messages in the transcript window (denominator). row M-A19
+  ? 19: quote,               ; the first message itself, masked. row M-A20 (1.1)
+  ? 20: agent-id,            ; agent that got the first message. row M-A21 (1.1)
+  ? 21: stamp,               ; start of the longest correction run; only when 12 > 0. row M-A22 (2.2)
+  ? 22: [thanks: uint, swears: uint], ; transcript messages with thanks / with swearing. row M-A23 (2.2)
 }
+quote = tstr .size (1..300)   ; <= 60 graphemes, masked (secret, code, path, URL placeholders). Untrusted.
 agent-usage = [agent: agent-id, sessions: uint, messages: uint, replies: uint]
 model-usage = [model: model-id, replies: uint]
 tool-usage  = [tool: tool-id, calls: uint]
@@ -179,7 +187,10 @@ semantic = {
   6: [feeling: permille, judging: permille], ; agent's read of F and J axes. row M-X6
   7: [anger: uint, sessions: uint, questions: uint], ; sample sizes. row M-X7
   8: permille,               ; canary accuracy (finalize requires >= 800). row M-X8
+  ? 9: [reason: anger-code, text: quote], ; one masked message labelled with the top reason. row M-X9 (2.2)
+  ? 10: [0*7 collab-example], ; a typical session per labelled style, ordered like 3. row M-X10 (2.3)
 }
+collab-example = [style: collab-code, start: stamp, minutes: uint, messages: uint, interrupts: uint]
 code-count  = [code: uint, count: uint]
 anger-cross = [reason: anger-code, buckets: [6*6 uint]]
 verdict     = tstr .size (1..200)   ; <= 40 graphemes; no URL, path, email, repo name, secret. Untrusted.

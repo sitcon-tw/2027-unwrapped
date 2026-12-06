@@ -1,12 +1,18 @@
 // finalize for the semantic module: check the labels against the key, score the canaries,
 // check the verdicts, and compute semantic key 0..8.
 
-import { SemanticKey, type CodeCount, type SemanticModule } from '@unwrapped/codec/node'
+import {
+  SemanticKey,
+  type CodeCount,
+  type CollabExample,
+  type SemanticModule,
+} from '@unwrapped/codec/node'
 import codes from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
 
 import { scan } from '../leaks/rules'
 import { axisPermille, type Axis } from './axes'
 import { graphemeList } from './mask'
+import { angerScore } from './select'
 import { LABEL_TASKS, TASK_SECTION, taskCodes, type LabelTask, type SemanticKeyFile } from './tasks'
 
 /** Minimum canary accuracy in permille. */
@@ -159,6 +165,30 @@ export function verdictIssue(index: number, p: VerdictProblem, labelsFile: strin
   )
 }
 
+/**
+ * The quote for story 2.2: among real items labelled with the top non-OTHER reason, the one that
+ * looks most heated (angerScore), shorter first on ties. Quotes with a secret are never used.
+ */
+function pickAngerQuote(
+  anger: CodeCount[],
+  items: { id: string; code: number }[],
+  key: SemanticKeyFile,
+): readonly [number, string] | undefined {
+  const top = anger.find(([code]) => code !== 0)?.[0]
+  if (top === undefined) return undefined
+  const quotes = items
+    .filter((r) => r.code === top)
+    .map((r) => key.anger[r.id]?.quote)
+    .filter((q): q is string => q !== undefined && !q.includes('⟦secret⟧') && scan(q).length === 0)
+    .sort(
+      (a, b) =>
+        angerScore(b) - angerScore(a) ||
+        graphemeList(a).length - graphemeList(b).length ||
+        (a < b ? -1 : 1),
+    )
+  return quotes[0] === undefined ? undefined : ([top, quotes[0]] as const)
+}
+
 function counts(entries: Iterable<number>): CodeCount[] {
   const m = new Map<number, number>()
   for (const e of entries) m.set(e, (m.get(e) ?? 0) + 1)
@@ -275,18 +305,31 @@ export function validateLabels(input: ValidateInput): ValidateResult {
     row[Math.floor(h / 4)]!++
     cross.set(r.code, row)
   }
+  const collab = counts(real.sessions.map((r) => r.code))
+  const angerQuote = pickAngerQuote(anger, real.anger, key)
+  const collabExamples: CollabExample[] = []
+  for (const [code] of collab) {
+    const best = real.sessions
+      .filter((r) => r.code === code)
+      .map((r) => key.sessions[r.id]?.session)
+      .filter((m): m is [number, number, number, number, number] => m !== undefined)
+      .sort((a, b) => b[3] - a[3] || b[2] - a[2] || a[0] - b[0])[0]
+    if (best) collabExamples.push([code, [best[0], best[1]], best[2], best[3], best[4]] as const)
+  }
   const data: SemanticModule = {
     [SemanticKey.anger]: anger,
     [SemanticKey.angerHours]: hours,
     [SemanticKey.angerCross]: [...cross.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([code, b]) => [code, b] as const),
-    [SemanticKey.collab]: counts(real.sessions.map((r) => r.code)),
+    [SemanticKey.collab]: collab,
     [SemanticKey.questions]: counts(real.questions.map((r) => r.code)),
     [SemanticKey.verdicts]: verdicts,
     [SemanticKey.axes]: axes,
     [SemanticKey.samples]: [real.anger.length, real.sessions.length, real.questions.length],
     [SemanticKey.canary]: canary,
+    ...(angerQuote ? { [SemanticKey.angerQuote]: angerQuote } : {}),
+    ...(collabExamples.length ? { [SemanticKey.collabExamples]: collabExamples } : {}),
   }
   return { ok: true, data, canary }
 }

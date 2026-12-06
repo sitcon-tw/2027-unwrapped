@@ -14,7 +14,7 @@ import type { HumanMessageRef } from '../modules/types'
 import { localTime } from '../time'
 import { AXIS_CODES, axisOf } from './axes'
 import canaries from './canaries.generated.json' with { type: 'json' }
-import { maskMessage, repoMatcher, truncate } from './mask'
+import { maskMessage, quoteMessage, repoMatcher, truncate } from './mask'
 import {
   pick,
   selectAnger,
@@ -74,6 +74,10 @@ export interface ItemKey {
   canary?: string
   /** Local hour (0..23) of a real anger item. */
   hour?: number
+  /** Masked one-line quote of a real anger item (semantic angerQuote candidate). */
+  quote?: string
+  /** Real session item: `[at, offset, minutes, humanMessages, interrupts]` (collabExamples). */
+  session?: [number, number, number, number, number]
 }
 
 export interface SemanticKeyFile {
@@ -177,7 +181,8 @@ export function buildTasks(input: BuildInput): Built | undefined {
     for (const m of selectAnger(msgs, rng)) {
       const id = newId(used)
       items.push({ id, text: mask(m.text) })
-      key.anger[id] = { hour: localTime(m.at, m.offset).hour }
+      const quote = quoteMessage(m.text, repos)
+      key.anger[id] = { hour: localTime(m.at, m.offset).hour, ...(quote ? { quote } : {}) }
     }
     key.samples[0] = items.length
     for (const c of pick(canaries.anger, CANARY_COUNT.anger, rng)) {
@@ -214,7 +219,7 @@ export function buildTasks(input: BuildInput): Built | undefined {
         firstMessage: mask(s.first),
         samples: s.samples.map(mask),
       })
-      key.sessions[id] = {}
+      key.sessions[id] = { session: s.meta }
     }
     key.samples[1] = items.length
     for (const c of pick(canaries.sessions, CANARY_COUNT.sessions, rng)) {

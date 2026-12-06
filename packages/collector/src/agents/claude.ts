@@ -179,7 +179,18 @@ async function list(dir: string): Promise<{ name: string; dir: boolean; file: bo
   }
 }
 
-/** history.jsonl timestamps, read with a pattern so the prompt text is never parsed. */
+/** The prompt (`display`) of one history.jsonl line; slash commands and blanks are dropped. */
+function historyText(line: string): string | undefined {
+  try {
+    const v = (JSON.parse(line) as { display?: unknown }).display
+    if (typeof v !== 'string' || !v.trim() || v.trimStart().startsWith('/')) return undefined
+    return v
+  } catch {
+    return undefined
+  }
+}
+
+/** history.jsonl timestamps. */
 const HISTORY_TS = /(?<!\\)"timestamp"\s*:\s*(\d{10,13})/
 
 export function claudeRoot(ctx: CollectContext): string {
@@ -219,13 +230,13 @@ export const claudeCode: AgentAdapter = {
       ctx.warn('claude-code', 'transcripts could not be read')
     }
 
-    const history: [number, number][] = []
+    const history: [number, number, string?][] = []
     try {
       for await (const line of lines(join(root, 'history.jsonl'))) {
         const m = HISTORY_TS.exec(line)
         if (!m?.[1]) continue
         const at = toEpoch(Number(m[1]))
-        if (at !== undefined) history.push([at, machineOffset(at)])
+        if (at !== undefined) history.push([at, machineOffset(at), historyText(line)])
       }
     } catch {
       ctx.warn('claude-history', 'history could not be read')

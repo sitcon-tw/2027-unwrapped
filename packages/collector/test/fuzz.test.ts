@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest'
 import { runCollect } from '../src/collect'
 import { runFinalize } from '../src/finalize'
 import { runFakeAgent } from '../src/semantic/fake-agent'
-import { freeTextViolations } from './payload-text'
+import { freeTextViolations, withoutQuotes } from './payload-text'
 
 const ITERATIONS = Number(process.env.SC42_FUZZ_N ?? 6)
 
@@ -326,6 +326,9 @@ export function makeFuzzHome(seed: number): { home: string; email: string; canar
   return { home, email, canaries }
 }
 
+/** Canary kinds that are plain words the user typed to an agent. */
+const TYPED_KINDS = new Set(['msg-word', 'codex-msg'])
+
 describe('D3-style fuzz homes', () => {
   it(`no canary and no free text in ${ITERATIONS} random homes`, async () => {
     const leaks: string[] = []
@@ -359,10 +362,16 @@ describe('D3-style fuzz homes', () => {
       const haystacks = [JSON.stringify(d.payload), readFileSync(res.file, 'utf8'), res.framed].map(
         (h) => h.toLowerCase(),
       )
+      // Plain words typed in messages may show up in the two masked quotes, nowhere else.
+      const typedHaystacks = [
+        JSON.stringify(withoutQuotes(d.payload)).toLowerCase(),
+        ...haystacks.slice(1),
+      ]
       for (const c of fx.canaries) {
         if (c.kind === 'custom-cmd') customCommandsSeen++
         const v = c.value.toLowerCase()
-        if (haystacks.some((h) => h.includes(v))) leaks.push(`seed ${seed} ${c.kind}: ${c.value}`)
+        const where = TYPED_KINDS.has(c.kind) ? typedHaystacks : haystacks
+        if (where.some((h) => h.includes(v))) leaks.push(`seed ${seed} ${c.kind}: ${c.value}`)
       }
     }
     expect(customCommandsSeen).toBe(ITERATIONS)

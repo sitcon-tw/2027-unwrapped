@@ -71,8 +71,86 @@
     },
     {
       "nameWithOwner": "nat1an/aoc-2026"
+    },
+    {
+      "nameWithOwner": "nat1an/sitcon-2027-site"
+    },
+    {
+      "nameWithOwner": "nat1an/thesis-notes"
     }
   ],
   "fetchedAt": "2026-12-05T13:05:00Z",
-  "totalContributions": 1602
+  "totalContributions": 1602,
+  "yearTopRepos": [
+    {
+      "year": 2019,
+      "nameWithOwner": "nat1an/hello-world",
+      "commits": 23
+    },
+    {
+      "year": 2020,
+      "nameWithOwner": "nat1an/discord-bot",
+      "commits": 141
+    },
+    {
+      "year": 2021,
+      "nameWithOwner": "nat1an/hackmd-to-slides",
+      "commits": 230
+    },
+    {
+      "year": 2022,
+      "nameWithOwner": "nat1an/dotfiles",
+      "commits": 318
+    },
+    {
+      "year": 2023,
+      "nameWithOwner": "nat1an/aoc-2023",
+      "commits": 402
+    },
+    {
+      "year": 2024,
+      "nameWithOwner": "nat1an/thesis-notes",
+      "commits": 515
+    },
+    {
+      "year": 2025,
+      "nameWithOwner": "nat1an/sitcon-2026-site",
+      "commits": 690
+    },
+    {
+      "year": 2026,
+      "nameWithOwner": "nat1an/unwrapped-demo",
+      "commits": 512
+    }
+  ],
+  "languageFirstYear": [
+    {
+      "name": "Python",
+      "year": 2019
+    },
+    {
+      "name": "JavaScript",
+      "year": 2020
+    },
+    {
+      "name": "TypeScript",
+      "year": 2021
+    },
+    {
+      "name": "Shell",
+      "year": 2022
+    },
+    {
+      "name": "Go",
+      "year": 2024
+    },
+    {
+      "name": "Rust",
+      "year": 2026
+    },
+    {
+      "name": "Zig",
+      "year": 2026
+    }
+  ]
 }

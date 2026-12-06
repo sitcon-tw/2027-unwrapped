@@ -123,6 +123,8 @@ export interface SessionSample {
   skeleton: Skeleton
   first: string
   samples: string[]
+  /** `[at, offset, minutes, humanMessages, interrupts]` of the session in the year. */
+  meta: [number, number, number, number, number]
 }
 
 export function skeleton(s: AgentSession): Skeleton {
@@ -165,7 +167,17 @@ export function selectSessions(
   )
   return pick(eligible, n, rng).map((s) => {
     const texts = s.events.flatMap((e) => (e.kind === 'human' && e.text ? [e.text] : []))
-    return { skeleton: skeleton(s), first: texts[0] ?? '', samples: spread(texts.slice(1), 5) }
+    const sk = skeleton(s)
+    const timed = s.events.filter((e) => localTime(e.at, e.offset).year === year)
+    const start = timed[0] ?? s.events[0]!
+    const end = timed[timed.length - 1] ?? start
+    const minutes = Math.max(0, Math.round((end.at - start.at) / 60))
+    return {
+      skeleton: sk,
+      first: texts[0] ?? '',
+      samples: spread(texts.slice(1), 5),
+      meta: [start.at, start.offset, minutes, sk.turns, sk.interrupts],
+    }
   })
 }
 

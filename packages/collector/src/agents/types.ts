@@ -30,10 +30,10 @@ export interface AgentSession {
 export interface AgentSourceData {
   sessions: AgentSession[]
   /**
-   * Extra human-message timestamps outside the transcripts (Claude Code history.jsonl), each
-   * `[epoch, offset]`. Only timestamps: the prompt text is never read.
+   * Extra human messages outside the transcripts (Claude Code history.jsonl), each
+   * `[epoch, offset, text?]`. The text only ever leaves as the masked first message of the year.
    */
-  history: [number, number][]
+  history: [number, number, string?][]
 }
 
 export interface AgentAdapter {
