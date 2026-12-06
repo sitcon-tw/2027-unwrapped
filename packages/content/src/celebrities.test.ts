@@ -163,8 +163,8 @@ describe('celebrity schema checker', () => {
   type Mutable = { celebrities: Record<string, Record<string, Json>>[] }
   const errorsAfter = (mutate: (c: Record<string, Record<string, Json>>) => void): string[] => {
     const copy = structuredClone(data) as unknown as Mutable
-    const darwin = copy.celebrities.find((c) => (c.id as unknown) === 'charles-darwin')!
-    mutate(darwin)
+    const target = copy.celebrities.find((c) => (c.id as unknown) === 'andrej-karpathy')!
+    mutate(target)
     return validate(copy, rootSchema)
   }
 
