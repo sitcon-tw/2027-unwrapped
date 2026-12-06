@@ -63,6 +63,7 @@ jobs:
       DOKPLOY_COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
       API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL }}
       DRY_RUN: ${{ inputs.dry_run }}
+      EVENT: ${{ github.event_name }}
       HAS_SECRETS: ${{ secrets.DOKPLOY_API_KEY != '' && vars.DOKPLOY_URL != '' && vars.DOKPLOY_COMPOSE_ID != '' }}
     steps:
       - name: Validate input
@@ -86,6 +87,11 @@ jobs:
         if: env.DRY_RUN == 'true' || env.HAS_SECRETS != 'true'
         run: |
           if [ "$HAS_SECRETS" != true ]; then
+            if [ "$EVENT" != workflow_dispatch ]; then
+              # Called from api-image.yml: a silent dry run would look like a deploy.
+              echo "::error::DOKPLOY_API_KEY, DOKPLOY_URL or DOKPLOY_COMPOSE_ID is not set in this environment."
+              exit 1
+            fi
             echo "::notice::DOKPLOY_API_KEY, DOKPLOY_URL or DOKPLOY_COMPOSE_ID is not set in this environment: dry run only."
           fi
           echo "Would set API_IMAGE=$IMAGE on compose ${DOKPLOY_COMPOSE_ID:-?} at ${DOKPLOY_URL:-?} and redeploy"

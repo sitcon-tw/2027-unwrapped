@@ -193,3 +193,5 @@ jobs:
     with:
       environment: api-production
       image_tag: ${{ needs.merge.outputs.sha_tag }}
+    # A called workflow only sees the environment's secrets when the caller passes secrets on.
+    secrets: inherit
