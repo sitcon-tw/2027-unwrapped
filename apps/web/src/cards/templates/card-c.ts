@@ -155,7 +155,7 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
 
     nodes.push(
       { type: 'divider', x: MX, y: g.footY - 34, width: INNER },
-      ...footer(g, 'full', spec.utmContent),
+      ...footer(g, 'short', spec.utmContent),
     )
     scrims.push(footerScrim(g))
     return { scrims, nodes }
