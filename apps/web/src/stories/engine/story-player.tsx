@@ -14,6 +14,7 @@ import {
   motionValue,
   useIsPresent,
   useMotionValue,
+  usePresence,
 } from 'motion/react'
 import {
   type ReactNode,
@@ -146,8 +147,32 @@ function PresenceInert({ children }: { children: ReactNode }) {
   return (
     <div className="absolute inset-0" inert={!present}>
       {children}
+      <RemoveWhenSettled />
     </div>
   )
+}
+
+/**
+ * A page that has left (exit done: invisible and inert) is unmounted once the switch has settled,
+ * in an idle slot (P3): unmounting a story the moment its exit ends was a long task in the
+ * middle of the switch.
+ */
+function RemoveWhenSettled() {
+  const [present, safeToRemove] = usePresence()
+  useEffect(() => {
+    if (present) return
+    let idle: number | null = null
+    const timer = window.setTimeout(() => {
+      if (typeof requestIdleCallback === 'function')
+        idle = requestIdleCallback(() => safeToRemove(), { timeout: 1000 })
+      else safeToRemove()
+    }, SHARE_SETTLE_MS)
+    return () => {
+      window.clearTimeout(timer)
+      if (idle !== null) cancelIdleCallback(idle)
+    }
+  }, [present, safeToRemove])
+  return null
 }
 
 interface PageProps {

@@ -39,19 +39,29 @@ export function storyShareUrl(id: StoryId, base: string = frontendBase()): strin
 }
 
 /** Renders a story share frame to a PNG (the 9:16 story size). */
-export type RenderStoryShare = (spec: CardSpec<'story'>) => Promise<Blob>
+export type RenderStoryShare = (
+  spec: CardSpec<'story'>,
+  opts?: { signal?: AbortSignal },
+) => Promise<Blob>
 
-/** One idle slot (or the next task where requestIdleCallback is missing). */
-function nextIdle(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof requestIdleCallback === 'function')
-      requestIdleCallback(() => resolve(), { timeout: 1000 })
-    else setTimeout(resolve, 1)
+/**
+ * One idle slot (or the next task where requestIdleCallback is missing). Rejects once `signal`
+ * has aborted: a story that is gone stops its card between steps, so a late step never runs in
+ * the next switch.
+ */
+function nextIdle(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const go = () => (signal?.aborted ? reject(new Error('share render cancelled')) : resolve())
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 1000 })
+    else setTimeout(go, 1)
   })
 }
 
-export const renderStoryShare: RenderStoryShare = (spec) =>
-  getCard({ template: storyFrameTemplate, spec, size: '9x16' }, { yieldBetween: nextIdle })
+export const renderStoryShare: RenderStoryShare = (spec, opts) =>
+  getCard(
+    { template: storyFrameTemplate, spec, size: '9x16' },
+    { yieldBetween: () => nextIdle(opts?.signal) },
+  )
 
 type Idle = (cb: () => void) => () => void
 
@@ -134,22 +144,25 @@ export function useStoryShare(
     if (!frame) return
     const make = frame
     let cancelled = false
+    const abort = new AbortController()
     let made: PreparedShare | null = null
     const cancelIdle = idle(() => {
       if (cancelled) return
       void (async () => {
         try {
-          const blob = await render(make())
+          const blob = await render(make(), { signal: abort.signal })
           if (cancelled) return
           made = prepareShare(blob, `sitcon-2027-unwrapped-${story.id}.png`, env)
           setShare({ key, id: story.id, prepared: made, url: storyShareUrl(story.id) })
         } catch (error) {
-          console.error(`[story-player] share frame failed for "${story.id}"`, error)
+          if (!cancelled)
+            console.error(`[story-player] share frame failed for "${story.id}"`, error)
         }
       })()
     })
     return () => {
       cancelled = true
+      abort.abort()
       cancelIdle()
       if (made) releaseShare(made)
       setShare(null)

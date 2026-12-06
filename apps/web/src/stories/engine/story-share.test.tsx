@@ -16,6 +16,9 @@ import { demoViewModel } from './demo/demo-vm'
 import { StoryPlayer } from './story-player'
 import { type StoryShareOptions, storyShareCard, storyShareUrl } from './story-share'
 
+/** The render gets the visit's abort signal (P3: a story that is gone stops its card). */
+const SIGNAL = { signal: expect.any(AbortSignal) as AbortSignal }
+
 const track = vi.hoisted(() => vi.fn(() => true))
 vi.mock('@/analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/analytics')>()),
@@ -128,9 +131,9 @@ function setup(opts: { ua: string; share?: boolean; list?: StoryDefinition[] }) 
       ...(opts.share ? { share, canShare: () => true } : {}),
     },
   }
-  const renderPng = vi.fn<(spec: CardSpec<'story'>) => Promise<Blob>>(() =>
-    Promise.resolve(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })),
-  )
+  const renderPng = vi.fn<
+    (spec: CardSpec<'story'>, opts?: { signal?: AbortSignal }) => Promise<Blob>
+  >(() => Promise.resolve(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })))
   const idle = (cb: () => void) => {
     cb()
     return () => {}
@@ -176,7 +179,18 @@ describe('StoryPlayer share button', () => {
     expect(p.renderPng).not.toHaveBeenCalled()
     await toFirstStory()
     expect(p.renderPng).toHaveBeenCalledTimes(1)
-    expect(p.renderPng).toHaveBeenCalledWith(FRAME)
+    expect(p.renderPng).toHaveBeenCalledWith(FRAME, SIGNAL)
+  })
+
+  it('stops the card of a story that is gone (P3: no late step in the next switch)', async () => {
+    const p = setup({ ua: ANDROID, share: true })
+    await toFirstStory()
+    const { signal } = p.renderPng.mock.calls[0]![1]!
+    expect(signal!.aborted).toBe(false)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await settle()
+    expect(p.root().getAttribute('data-item')).toBe('tech-age')
+    expect(signal!.aborted).toBe(true)
   })
 
   it('fades in at 70% progress, only on stories with a share frame', async () => {
@@ -275,7 +289,11 @@ describe('StoryPlayer share button', () => {
   })
 
   describe('shareable(vm) and live frames (setShareFrame)', () => {
-    const LIVE = { kind: 'story', scene: {}, data: { hero: 'live' } } as unknown as CardSpec<'story'>
+    const LIVE = {
+      kind: 'story',
+      scene: {},
+      data: { hero: 'live' },
+    } as unknown as CardSpec<'story'>
 
     /** A story whose own buttons set or clear its live share frame. */
     function liveStory(shareable: boolean): StoryDefinition {
@@ -306,14 +324,18 @@ describe('StoryPlayer share button', () => {
     })
 
     it('not shareable at first, then a live frame: the PNG is made and the button shows', async () => {
-      const p = setup({ ua: ANDROID, share: true, list: [liveStory(false), story('tech-age', false)] })
+      const p = setup({
+        ua: ANDROID,
+        share: true,
+        list: [liveStory(false), story('tech-age', false)],
+      })
       await toFirstStory()
       frames(4300)
       await settle()
       expect(p.button()).toBeNull()
       click('[data-set-live]')
       await settle()
-      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(LIVE)
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(LIVE, SIGNAL)
       expect(p.button()).not.toBeNull()
       fireEvent.click(p.button()!)
       expect(p.share).toHaveBeenCalledTimes(1)
@@ -324,19 +346,23 @@ describe('StoryPlayer share button', () => {
       await toFirstStory()
       frames(4300)
       await settle()
-      expect(p.renderPng).toHaveBeenLastCalledWith(FRAME)
+      expect(p.renderPng).toHaveBeenLastCalledWith(FRAME, SIGNAL)
       expect(p.button()).not.toBeNull()
       click('[data-clear-live]')
       await settle()
       expect(p.button()).toBeNull()
       click('[data-set-live]')
       await settle()
-      expect(p.renderPng).toHaveBeenLastCalledWith(LIVE)
+      expect(p.renderPng).toHaveBeenLastCalledWith(LIVE, SIGNAL)
       expect(p.button()).not.toBeNull()
     })
 
     it('a live frame lasts one visit: coming back starts from shareFrame(vm) again', async () => {
-      const p = setup({ ua: ANDROID, share: true, list: [liveStory(true), story('tech-age', false)] })
+      const p = setup({
+        ua: ANDROID,
+        share: true,
+        list: [liveStory(true), story('tech-age', false)],
+      })
       await toFirstStory()
       click('[data-clear-live]')
       await settle()
@@ -348,7 +374,7 @@ describe('StoryPlayer share button', () => {
       frames(500)
       await settle()
       expect(p.root().getAttribute('data-item')).toBe('first-answer')
-      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(FRAME)
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(FRAME, SIGNAL)
     })
   })
 })
