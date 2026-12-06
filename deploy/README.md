@@ -412,6 +412,9 @@ exists anywhere, and each version gets a provenance statement.
    - Workflow filename: `collector-release.yml`
    - Environment: leave empty (the workflow uses `npm-next` and `npm-latest`; GitHub's
      environment protection is the gate).
+   - Allowed actions: tick **Allow npm publish** (only `npm stage publish` is allowed by
+     default, and the workflow publishes directly: without it npm answers `E403 OIDC
+permission denied`). Leave `npm dist-tag` off; `npm publish --tag` sets the tag.
 3. Same page: **Publishing access → Require two-factor authentication and disallow tokens**,
    so only the trusted publisher can publish.
 4. Revoke any old automation tokens for the package.
@@ -419,7 +422,10 @@ exists anywhere, and each version gets a provenance statement.
 ### 5.2 Releasing
 
 1. Bump `version` in `packages/collector/package.json` on `main` (e.g. `1.0.0-beta.1`).
-2. `git tag collector-v1.0.0-beta.1 && git push origin collector-v1.0.0-beta.1`.
+2. `git tag -a collector-v1.0.0-beta.1 -m '@sitcon/unwrapped 1.0.0-beta.1' && git push origin collector-v1.0.0-beta.1`.
+   `package.json` must keep `repository.url` pointing at this repository, or npm rejects the
+   provenance (`E422`). After the publish, npm runs an automated review: the version shows as
+   _Validating_ on npmjs.com and is not installable until it finishes.
 3. The workflow fails unless the tag equals the package version. It typechecks, runs the
    collector's and its bundled packages' full tests, builds, smoke-tests `--version`, checks
    the `npm pack --dry-run` file list (`package.json`, `dist/cli.js`, `dist/rubrics/*`, README,
