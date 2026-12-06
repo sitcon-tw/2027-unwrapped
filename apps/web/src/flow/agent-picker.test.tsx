@@ -33,6 +33,11 @@ describe('AgentPicker', () => {
       flowCopy.agentGemini.text,
       flowCopy.agentCursor.text,
       flowCopy.agentCopilot.text,
+      flowCopy.agentAntigravity.text,
+      flowCopy.agentWindsurf.text,
+      flowCopy.agentOpencode.text,
+      flowCopy.agentKiro.text,
+      flowCopy.agentCline.text,
       flowCopy.agentOther.text,
       flowCopy.agentTerminal.text,
     ]) {

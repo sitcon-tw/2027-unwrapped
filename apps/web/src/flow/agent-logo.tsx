@@ -4,9 +4,12 @@
 import {
   type AgentMark,
   claudeCodeMark,
+  clineMark,
   copilotMark,
   cursorMark,
   geminiMark,
+  opencodeMark,
+  windsurfMark,
 } from '@/assets/agents/marks'
 
 import type { AgentId } from './agents'
@@ -38,7 +41,15 @@ export function AgentLogo({ agent, ...props }: IconProps & { agent: AgentId }) {
       return <Mark mark={cursorMark} {...props} />
     case 'copilot':
       return <Mark mark={copilotMark} {...props} />
+    case 'windsurf':
+      return <Mark mark={windsurfMark} {...props} />
+    case 'opencode':
+      return <Mark mark={opencodeMark} {...props} />
+    case 'cline':
+      return <Mark mark={clineMark} {...props} />
     case 'codex':
+    case 'antigravity':
+    case 'kiro':
       return <AgentGlyphIcon {...props} />
     case 'other':
       return <ChatIcon {...props} />

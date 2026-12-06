@@ -56,6 +56,11 @@ const HINT: Record<AgentId | 'none', string> = {
   gemini: flowCopy.hintGemini.text,
   cursor: flowCopy.hintCursor.text,
   copilot: flowCopy.hintCopilot.text,
+  antigravity: flowCopy.hintAntigravity.text,
+  windsurf: flowCopy.hintWindsurf.text,
+  opencode: flowCopy.hintOpencode.text,
+  kiro: flowCopy.hintKiro.text,
+  cline: flowCopy.hintCline.text,
   other: flowCopy.hintOther.text,
   terminal: flowCopy.hintTerminal.text,
 }

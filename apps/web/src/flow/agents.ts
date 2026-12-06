@@ -14,6 +14,11 @@ export const AGENTS = [
   'gemini',
   'cursor',
   'copilot',
+  'antigravity',
+  'windsurf',
+  'opencode',
+  'kiro',
+  'cline',
   'other',
   'terminal',
 ] as const

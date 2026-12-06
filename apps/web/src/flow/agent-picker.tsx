@@ -19,6 +19,11 @@ export const AGENT_NAME: Record<AgentId, string> = {
   gemini: flowCopy.agentGemini.text,
   cursor: flowCopy.agentCursor.text,
   copilot: flowCopy.agentCopilot.text,
+  antigravity: flowCopy.agentAntigravity.text,
+  windsurf: flowCopy.agentWindsurf.text,
+  opencode: flowCopy.agentOpencode.text,
+  kiro: flowCopy.agentKiro.text,
+  cline: flowCopy.agentCline.text,
   other: flowCopy.agentOther.text,
   terminal: flowCopy.agentTerminal.text,
 }
