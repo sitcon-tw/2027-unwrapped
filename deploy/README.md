@@ -414,7 +414,7 @@ exists anywhere, and each version gets a provenance statement.
      environment protection is the gate).
    - Allowed actions: tick **Allow npm publish** (only `npm stage publish` is allowed by
      default, and the workflow publishes directly: without it npm answers `E403 OIDC
-permission denied`). Leave `npm dist-tag` off; `npm publish --tag` sets the tag.
+permission denied`). Tick **Allow npm dist-tag** too: while `latest` is still the `0.0.0-*` name placeholder, the workflow points it at each prerelease so a plain `npx @sitcon/unwrapped` works; the first stable release then takes `latest` as usual.
 3. Same page: **Publishing access → Require two-factor authentication and disallow tokens**,
    so only the trusted publisher can publish.
 4. Revoke any old automation tokens for the package.

@@ -137,7 +137,7 @@ jobs:
     # Only a pushed collector-v* tag ever publishes.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/collector-v')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: ${{ needs.verify.outputs.environment }}
       url: https://www.npmjs.com/package/@sitcon/unwrapped/v/${{ needs.verify.outputs.version }}
@@ -161,3 +161,28 @@ jobs:
           TARBALL: ${{ needs.verify.outputs.tarball }}
           DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
         run: npm publish "./$TARBALL" --provenance --access public --tag "$DIST_TAG"
+      # The name was reserved with a 0.0.0-* placeholder, which npm made `latest`, so a plain
+      # `npx @sitcon/unwrapped` installs nothing. Until the first stable release takes `latest`,
+      # point it at each prerelease; once `latest` is a real version this step does nothing.
+      # Needs "Allow npm dist-tag" on the trusted publisher (deploy/README.md#npm).
+      - name: Move latest off the placeholder
+        if: needs.verify.outputs.dist_tag == 'next'
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          pkg=@sitcon/unwrapped
+          latest=$(npm view "$pkg" dist-tags.latest --prefer-online 2>/dev/null || true)
+          case "$latest" in
+            0.0.0-*) ;;
+            *)
+              echo "latest is ${latest:-unset}; leaving it."
+              exit 0
+              ;;
+          esac
+          # npm reviews a new version before it can be installed or tagged.
+          for _ in $(seq 1 60); do
+            npm view "$pkg@$VERSION" version --prefer-online >/dev/null 2>&1 && break
+            sleep 10
+          done
+          npm dist-tag add "$pkg@$VERSION" latest
+          npm view "$pkg" dist-tags --prefer-online
