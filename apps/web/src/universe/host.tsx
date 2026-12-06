@@ -132,6 +132,19 @@ export function useUniverse(): UniverseHandle {
   return { ready, ...handle }
 }
 
+/** Run `fn` in an idle slot (soon: at most UNIVERSE_START_MS later), or a task where unsupported. */
+function afterFirstCommit(fn: () => void): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(fn, { timeout: UNIVERSE_START_MS })
+    return () => cancelIdleCallback(id)
+  }
+  const id = setTimeout(fn, 0)
+  return () => clearTimeout(id)
+}
+
+/** Longest the universe waits for an idle slot after the first commit. */
+const UNIVERSE_START_MS = 500
+
 /**
  * The full-viewport canvas behind all route content. Mount exactly once, in the root route.
  * The renderer is created on first mount and kept until the page unloads.
@@ -145,24 +158,31 @@ export function UniverseHost() {
     const canvas = ref.current
     if (!canvas || renderer) return
     canvasEl = canvas
-    const first = pendingScene ?? lastScene
-    pendingScene = null
-    try {
-      renderer = createUniverseRenderer(canvas, { scene: first, reducedMotion: reduced.current })
-    } catch (error) {
-      // No universe is a degraded page, not a broken one.
-      console.error('[universe] unavailable', error)
-      renderer = null
-      return
+    const start = () => {
+      if (renderer || canvasEl !== canvas) return
+      const first = pendingScene ?? lastScene
+      pendingScene = null
+      try {
+        renderer = createUniverseRenderer(canvas, { scene: first, reducedMotion: reduced.current })
+      } catch (error) {
+        // No universe is a degraded page, not a broken one.
+        console.error('[universe] unavailable', error)
+        renderer = null
+        return
+      }
+      // Tests and audits read which path is drawing (webgl2, or the canvas2d fallback).
+      canvas.dataset.universeMode = renderer.stats.mode
+      const target = renderer
+      registry = new LegibleRegistry((targets, columns) => target.setQuietZones(targets, columns))
+      registry.start()
+      emit()
     }
-    // Tests and audits read which path is drawing (webgl2, or the canvas2d fallback).
-    canvas.dataset.universeMode = renderer.stats.mode
-    const target = renderer
-    registry = new LegibleRegistry((targets, columns) => target.setQuietZones(targets, columns))
-    registry.start()
-    emit()
+    // WebGL setup (context, shader compile) is its own task after the page's first commit (P3):
+    // in the commit it made the first page's frame a long task.
+    const cancelStart = afterFirstCommit(start)
     // Kept for the app lifetime: the root route never unmounts outside tests/HMR.
     return () => {
+      cancelStart()
       registry?.stop()
       registry = null
       renderer?.dispose()
