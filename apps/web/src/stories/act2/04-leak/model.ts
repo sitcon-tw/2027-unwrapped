@@ -90,3 +90,16 @@ export function leakAnnounce(vm: ViewModel): string {
   const example = exampleLine(l)
   return spoken(head, stampText(l), example)
 }
+
+/** "最危險的一把：AWS key，3 月，你親手貼的"; null without findings. */
+export function worstText(l: MostlyHarmlessVM): string | null {
+  const w = l.worst
+  if (!w) return null
+  const source =
+    w.source === 'pasted'
+      ? act2Copy.leakPasted.text
+      : w.source === 'agentRead'
+        ? act2Copy.leakRead.text
+        : act2Copy.leakShell.text
+  return fill(act2Copy.leakWorst.text, { type: leakTypeLabel(w.type), month: w.month, source })
+}

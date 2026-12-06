@@ -1,4 +1,4 @@
-import { act2Copy } from '@unwrapped/content/copy/act2'
+import { act2Copy, toolVerbs } from '@unwrapped/content/copy/act2'
 import type { AgentLineupVM, ViewModel } from '@unwrapped/model'
 
 import { countUpEnds } from '@/motion'
@@ -90,4 +90,27 @@ export function lineupAnnounce(vm: ViewModel): string {
     agents: list.format(l.agents.map((a) => a.name)),
     sessions: formatNumber(l.sessions),
   })
+}
+
+/** Characters per A4 page for "大約 N 頁 A4". */
+export const LINEUP_PAGE_CHARS = 500
+
+/** "大約 N 頁 A4"; null below one page. */
+export function pagesText(l: AgentLineupVM): string | null {
+  const pages = Math.round(l.charsTyped / LINEUP_PAGE_CHARS)
+  return pages >= 1 ? fill(act2Copy.lineupPages.text, { pages: formatNumber(pages) }) : null
+}
+
+/** "它們替你跑了 1,203 次指令、讀了 4,000 次檔案"; null without known tools. */
+export function didText(l: AgentLineupVM): string | null {
+  const verbs: Readonly<Record<string, { text: string }>> = toolVerbs
+  const things = l.tools
+    .flatMap((t) => {
+      const verb = verbs[t.key]
+      return verb && t.calls > 0 ? [fill(verb.text, { count: formatNumber(t.calls) })] : []
+    })
+    .slice(0, 2)
+  return things.length
+    ? fill(act2Copy.lineupDid.text, { things: things.join(act2Copy.lineupThingsJoin.text) })
+    : null
 }

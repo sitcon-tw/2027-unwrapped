@@ -103,3 +103,13 @@ describe('2.5 agent persona: self-reported MBTI and quiz comparison', () => {
     expect(personaLit(0, true)).toBe(1)
   })
 })
+
+describe('2.5 your own numbers', () => {
+  it('backs each axis with the number behind it', async () => {
+    const { evidenceText, personaValue } = await import('./model')
+    const p = personaValue(fixtureViewModel('full'))!
+    expect(evidenceText(p, 'energy')).toMatch(/^每則平均 \d+ 字，每個 session \d+ 則$/)
+    expect(evidenceText(p, 'process')).toContain('plan mode')
+    expect(evidenceText({ ...p, evidence: null }, 'tone')).toBeNull()
+  })
+})

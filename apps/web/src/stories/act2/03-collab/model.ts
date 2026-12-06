@@ -2,7 +2,7 @@ import { act2Copy } from '@unwrapped/content/copy/act2'
 import type { CollabCode, CollabStylesVM, ViewModel } from '@unwrapped/model'
 
 import { collabText } from '@/cards/templates/labels'
-import { fill, percent } from '@/stories/common'
+import { fill, formatNumber, momentVars, percent } from '@/stories/common'
 
 import { spoken } from '../common'
 
@@ -85,4 +85,30 @@ export function collabAnnounce(vm: ViewModel): string {
     fill(act2Copy.collabAnnounce.text, { pct: percent(c.top.share), type: collabText(c.top.code) }),
     typeLine(c.top.code),
   )
+}
+
+/** "3 小時 42 分" / "18 分鐘". */
+export function durationText(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  return hours > 0
+    ? fill(act2Copy.durationHours.text, { hours, minutes: minutes % 60 })
+    : fill(act2Copy.durationMinutes.text, { minutes })
+}
+
+/** The typical session of the top style, as two lines; null when the string has none. */
+export function exampleLines(c: CollabStylesVM): [string, string] | null {
+  const e = c.example
+  if (!e) return null
+  const vars = {
+    duration: durationText(e.minutes),
+    messages: formatNumber(e.messages),
+    interrupts: formatNumber(e.interrupts),
+  }
+  return [
+    fill(act2Copy.collabExample.text, momentVars(e.start)),
+    fill(
+      e.interrupts > 0 ? act2Copy.collabExampleStats.text : act2Copy.collabExampleCalm.text,
+      vars,
+    ),
+  ]
 }

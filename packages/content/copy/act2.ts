@@ -19,6 +19,10 @@ export const act2Copy = defineCopy({
   lineupRange: { text: '資料期間 {from}–{to}', max: 16 },
   lineup42: { text: '第 42 則訊息：{month}/{day} {time}', max: 29 },
   lineupAnnounce: { text: '{agents}，共 {sessions} 個 session', max: 49 },
+  // 一頁 A4 以 LINEUP_PAGE_CHARS（web 端常數，500 字）計
+  lineupPages: { text: '大約 {pages} 頁 A4', max: 19 },
+  lineupDid: { text: '它們替你{things}', max: 16 },
+  lineupThingsJoin: { text: '、', max: 1 },
 
   // 2.2 你最常對 Agent 生氣的理由（理由代碼 → copy key 見 data/anger-copy.json，定義見 data/rubrics/anger.md）
   angerLabel: { text: '你最常說的不滿', max: 7 },
@@ -36,6 +40,11 @@ export const act2Copy = defineCopy({
   angerTooSlow: { text: '太慢了', max: 3 },
   angerPeak: { text: '{from} 到 {to} 點，機率是白天的 {ratio} 倍', max: 32 },
   angerLoop: { text: '最長鬼打牆：連續 {rounds} 輪', max: 19 },
+  angerLoopAt: { text: '{month}/{day} {time}，你和它鬼打牆了 {rounds} 輪', max: 43 },
+  angerYouSaid: { text: '你真的說過：', max: 6 },
+  angerSaidQuote: { text: '「{text}」', max: 12 },
+  angerWarmth: { text: '但你也說了 {thanks} 次謝謝', max: 22 },
+  angerWarmthSwear: { text: '罵了 {swears} 次髒話，也說了 {thanks} 次謝謝', max: 36 },
 
   // 2.3 你和 Agent 們怎麼合作
   collabLabel: { text: '你和 Agent 們怎麼合作', max: 14 },
@@ -55,12 +64,18 @@ export const act2Copy = defineCopy({
   collabRubberDuck: { text: '橡皮鴨', max: 3 },
   collabRubberDuckLine: { text: '講著講著自己就懂了', max: 9 },
   collabAnnounce: { text: '{pct}% 的 session 是{type}型', max: 25 },
+  collabExample: { text: '最典型的一次：{month}/{day} {time}', max: 31 },
+  collabExampleStats: { text: '{duration}・{messages} 則訊息・打斷它 {interrupts} 次', max: 48 },
+  collabExampleCalm: { text: '{duration}・{messages} 則訊息', max: 29 },
+  durationHours: { text: '{hours} 小時 {minutes} 分', max: 26 },
+  durationMinutes: { text: '{minutes} 分鐘', max: 16 },
 
   // 2.4 Mostly Harmless?
   leakLabel: { text: 'Mostly Harmless?', max: 16 },
   leakTotalUnit: { text: '把疑似密鑰讓 agent 看過', max: 15 },
   leakPasted: { text: '你親手貼的', max: 5 },
   leakRead: { text: '它自己翻到的', max: 6 },
+  leakShell: { text: '在 shell 裡', max: 10 },
   leakLevelHarmless: { text: 'Mostly Harmless', max: 15 },
   leakLevelCareful: { text: '留意一下', max: 4 },
   leakLevelDanger: { text: '危險', max: 2 },
@@ -68,6 +83,7 @@ export const act2Copy = defineCopy({
   leakExampleOnly: { text: '安全，但我們看見了你的努力', max: 13 },
   leakZero: { text: '一把都沒有', max: 5 },
   leakRotateLink: { text: '怎麼輪換金鑰', max: 6 },
+  leakWorst: { text: '最危險的一把：{type}，{month} 月，{source}', max: 36 },
   leakAnnounce: { text: '{total} 把疑似密鑰：{pasted} 把你貼的，{read} 把它翻到的', max: 40 },
 
   // 2.5 你的 Agent 人格
@@ -83,6 +99,13 @@ export const act2Copy = defineCopy({
   personaVsQuiz: { text: '你以為是 {quizCode}，資料說是 {code}', max: 27 },
   personaSame: { text: '四個字母全對', max: 6 },
   personaMbti: { text: '真人是 {mbti}', max: 10 },
+  evidenceEnergy: { text: '每則平均 {chars} 字，每個 session {messages} 則', max: 42 },
+  evidenceDetail: { text: '{pct}% 的訊息帶 code、路徑或錯誤訊息', max: 28 },
+  evidenceTone: { text: '{pct}% 的訊息有謝謝、哈哈或驚嘆號', max: 24 },
+  evidenceProcess: {
+    text: '打斷它的比例 {interrupt}%，{plan}% 的 session 先開 plan mode',
+    max: 54,
+  },
 
   typeHDMIName: { text: '高畫質傳輸線', max: 6 },
   typeHDMILine: { text: '需求用 4K 畫質一路串流給 agent', max: 20 },
@@ -121,4 +144,22 @@ export const act2Copy = defineCopy({
   twinLabel: { text: '你的宇宙雙胞胎', max: 7 },
   twinFrom: { text: '在{city}', max: 9 },
   twinGift: { text: '送你一個指令', max: 6 },
+})
+
+/**
+ * 2.1「它們替你…」：key 是 packages/codec/dict/tools.json 的 `key`，{count} 已格式化。
+ * 不在表裡的工具不列。
+ */
+export const toolVerbs = defineCopy({
+  bash: { text: '跑了 {count} 次指令', max: 14 },
+  read: { text: '讀了 {count} 次檔案', max: 14 },
+  edit: { text: '改了 {count} 次 code', max: 16 },
+  write: { text: '寫了 {count} 個新檔案', max: 15 },
+  'apply-patch': { text: '上了 {count} 次 patch', max: 17 },
+  glob: { text: '翻了 {count} 次目錄', max: 14 },
+  grep: { text: '搜了 {count} 次 code', max: 16 },
+  'web-fetch': { text: '上網讀了 {count} 個網頁', max: 16 },
+  'web-search': { text: '幫你 Google 了 {count} 次', max: 20 },
+  task: { text: '派出 {count} 個小幫手', max: 15 },
+  todo: { text: '列了 {count} 次待辦', max: 14 },
 })

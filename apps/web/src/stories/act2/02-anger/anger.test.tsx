@@ -8,7 +8,17 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { renderStory } from '../test-utils'
 import { AngerReasons } from './anger'
 import { angerReasonsStory } from './index'
-import { angerValue, hourDensity, inPeak, loopText, peakText, quoteText, topReason } from './model'
+import {
+  angerValue,
+  hourDensity,
+  inPeak,
+  loopText,
+  peakText,
+  quoteText,
+  saidText,
+  topReason,
+  warmthText,
+} from './model'
 
 afterEach(cleanup)
 
@@ -56,9 +66,29 @@ describe('2.2 anger reasons', () => {
     expect(container.querySelector('[data-zone="z3"]')).toBeNull()
   })
 
-  it('shows the longest loop only from 4 rounds', () => {
-    expect(loopText(full())).toBe(act2Copy.angerLoop.text.replace('{rounds}', '11'))
+  it('shows the longest loop only from 4 rounds, with when it happened', () => {
+    expect(loopText(full())).toBe(
+      act2Copy.angerLoopAt.text
+        .replace('{month}', '11')
+        .replace('{day}', '3')
+        .replace('{time}', '02:14')
+        .replace('{rounds}', '11'),
+    )
+    expect(loopText({ ...full(), loopAt: null })).toBe(
+      act2Copy.angerLoop.text.replace('{rounds}', '11'),
+    )
     expect(loopText({ ...full(), longestLoop: null })).toBeNull()
+  })
+
+  it('quotes what you actually said, and the thanks next to the swears', () => {
+    expect(saidText(full())).toBe('「我只叫你改 README，你為什麼把整個 package.json 都重排了？？」')
+    expect(saidText({ ...full(), quote: null })).toBeNull()
+    expect(warmthText(full())).toBe(
+      act2Copy.angerWarmthSwear.text.replace('{swears}', '47').replace('{thanks}', '312'),
+    )
+    expect(warmthText({ ...full(), warmth: { thanks: 5, swears: 0 } })).toBe(
+      act2Copy.angerWarmth.text.replace('{thanks}', '5'),
+    )
   })
 
   it('announces label, reason, share and the peak; shares quote and peak', () => {

@@ -18,6 +18,7 @@ import {
   stampText,
   T24,
   typeRows,
+  worstText,
 } from './model'
 
 /** One receipt line: label, dotted leader, right-aligned number. */
@@ -44,6 +45,7 @@ export function MostlyHarmless({ vm, active }: StoryProps) {
   const rows = typeRows(l)
   const example = exampleLine(l)
   const exampleAt = times.types + rows.length * stagger.line
+  const worst = worstText(l)
 
   return (
     <StoryStage
@@ -129,6 +131,11 @@ export function MostlyHarmless({ vm, active }: StoryProps) {
       }
       z4={
         <div className="flex flex-col border-t border-dashed border-cream-line">
+          {worst ? (
+            <Reveal at={exampleAt} className="pt-1 text-sm font-bold">
+              <p data-leak-worst>{worst}</p>
+            </Reveal>
+          ) : null}
           {example ? (
             <Reveal at={exampleAt} className="text-xs text-cream-muted">
               <p>{example}</p>

@@ -15,6 +15,7 @@ import {
   axisFraction,
   codeTimes,
   compareLine,
+  evidenceText,
   isHigh,
   mbtiText,
   PERSONA_MS,
@@ -50,7 +51,7 @@ function End({ text, chosen }: { text: string; chosen: boolean }) {
 const TRACK = 1000
 
 /** One axis: both ends, and a dot sliding from the middle to where you sit. */
-function Axis({ axis, at }: { axis: AxisVM; at: number }) {
+function Axis({ axis, at, evidence }: { axis: AxisVM; at: number; evidence: string | null }) {
   const { reducedMotion } = useStoryTimeline()
   const t = useLocalProgress(at, reducedMotion ? duration.crossfade : duration.enterHero)
   const target = axisFraction(axis) * TRACK
@@ -78,6 +79,11 @@ function Axis({ axis, at }: { axis: AxisVM; at: number }) {
         />
         <m.circle cx={0} cy={0} r={12} className="fill-lavender" style={{ x, opacity }} />
       </svg>
+      {evidence ? (
+        <Reveal at={at + 300} className="text-xs text-cream-muted tabular-nums">
+          <p data-axis-evidence>{evidence}</p>
+        </Reveal>
+      ) : null}
     </div>
   )
 }
@@ -147,7 +153,12 @@ export function AgentPersona({ vm, progress, active, reducedMotion }: StoryProps
       z3={
         <div className="flex flex-col gap-1">
           {axes.map((a, i) => (
-            <Axis key={a.axis} axis={a} at={T25.axes + i * stagger.item} />
+            <Axis
+              key={a.axis}
+              axis={a}
+              at={T25.axes + i * stagger.item}
+              evidence={evidenceText(p, a.axis)}
+            />
           ))}
         </div>
       }

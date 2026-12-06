@@ -50,3 +50,15 @@ describe('2.3 collaboration styles', () => {
     expect(text).toContain(act2Copy.collabSuperviseLine.text)
   })
 })
+
+describe('2.3 typical session', () => {
+  it('describes one session of the top style', async () => {
+    const { collabValue, exampleLines } = await import('./model')
+    const c = collabValue(fixtureViewModel('full'))!
+    expect(exampleLines(c)).toEqual([
+      '最典型的一次：11/21 22:40',
+      '3 小時 42 分・41 則訊息・打斷它 19 次',
+    ])
+    expect(exampleLines({ ...c, example: null })).toBeNull()
+  })
+})

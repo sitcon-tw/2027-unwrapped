@@ -100,3 +100,26 @@ export function personaAnnounce(vm: ViewModel): string {
     mbtiText(p),
   )
 }
+
+/** Your own number behind one axis ("每則平均 182 字…"); null for the quiz version. */
+export function evidenceText(p: AgentPersonaVM, axis: AxisKey): string | null {
+  const e = p.evidence
+  if (!e) return null
+  const pct = (permille: number) => Math.round(permille / 10)
+  switch (axis) {
+    case 'energy':
+      return fill(act2Copy.evidenceEnergy.text, {
+        chars: e.charsPerMessage,
+        messages: Math.round(e.messagesPerSession / 10),
+      })
+    case 'detail':
+      return fill(act2Copy.evidenceDetail.text, { pct: pct(e.detailed) })
+    case 'tone':
+      return fill(act2Copy.evidenceTone.text, { pct: pct(e.feeling) })
+    case 'process':
+      return fill(act2Copy.evidenceProcess.text, {
+        interrupt: pct(e.interruptRate),
+        plan: pct(e.planRate),
+      })
+  }
+}

@@ -8,6 +8,7 @@ import { stagger } from '@/styles/motion'
 
 import { ACT2_DIM, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
 import {
+  didText,
   isSolo,
   lineup42Text,
   lineupRangeText,
@@ -15,6 +16,7 @@ import {
   lineupValue,
   MAX_DOTS,
   orbitAgents,
+  pagesText,
   T21,
   topModels,
 } from './model'
@@ -91,6 +93,8 @@ function Lineup({ vm, active }: StoryProps) {
   const models = topModels(l)
   const range = lineupRangeText(l)
   const clue = lineup42Text(vm)
+  const pages = pagesText(l)
+  const did = didText(l)
   const orbitAt = (i: number) => T21.orbits + i * stagger.item * 4
 
   return (
@@ -127,12 +131,18 @@ function Lineup({ vm, active }: StoryProps) {
               </span>
             ))}
           </Stagger>
-          <Reveal at={times.words} className="flex items-baseline gap-2">
+          <Reveal at={times.words} className="flex flex-wrap items-baseline gap-x-2">
             <CountUp value={l.charsTyped} at={times.words} className="text-2xl font-black" />
             <span className="text-sm font-bold text-cream-muted">
               {act2Copy.lineupWordsUnit.text}
             </span>
+            {pages ? <span className="text-sm font-bold text-lavender">{pages}</span> : null}
           </Reveal>
+          {did ? (
+            <Reveal at={times.words + stagger.item * 3} className="text-sm font-bold">
+              <p data-lineup-did>{did}</p>
+            </Reveal>
+          ) : null}
         </div>
       }
       z4={

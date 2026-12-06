@@ -15,8 +15,10 @@ import {
   peakText,
   QUOTE_END,
   quoteText,
+  saidText,
   T22,
   topReason,
+  warmthText,
 } from './model'
 import { angerScene, angerTopDown } from './scene'
 
@@ -95,6 +97,8 @@ export function AngerReasons({ vm, progress, active }: StoryProps) {
   const pct = countUpEnds(top.pct, pctAt)
   const peak = peakText(a)
   const loop = loopText(a)
+  const said = saidText(a)
+  const warmth = warmthText(a)
 
   return (
     <StoryStage
@@ -110,6 +114,14 @@ export function AngerReasons({ vm, progress, active }: StoryProps) {
               {quoteText(a)}
             </Headline>
           </Reveal>
+          {said ? (
+            <Reveal at={T22.quote + 900} className="flex flex-col">
+              <span className="text-sm text-cream-muted">{act2Copy.angerYouSaid.text}</span>
+              <blockquote className="text-base font-bold" data-anger-said>
+                {said}
+              </blockquote>
+            </Reveal>
+          ) : null}
           <p className="flex items-baseline justify-end gap-1 font-black">
             <Reveal inline at={pctAt} variant="hero" className="origin-right text-5xl">
               <CountUp value={top.pct} at={pctAt} />
@@ -136,10 +148,19 @@ export function AngerReasons({ vm, progress, active }: StoryProps) {
         ) : null
       }
       z4={
-        loop ? (
-          <Reveal at={T22.loop} className="text-sm text-cream-muted">
-            <p>{loop}</p>
-          </Reveal>
+        loop || warmth ? (
+          <div className="flex flex-col gap-0.5 text-sm">
+            {loop ? (
+              <Reveal at={T22.loop} className="text-cream-muted tabular-nums">
+                <p>{loop}</p>
+              </Reveal>
+            ) : null}
+            {warmth ? (
+              <Reveal at={T22.loop + 900} className="font-bold">
+                <p data-anger-warmth>{warmth}</p>
+              </Reveal>
+            ) : null}
+          </div>
         ) : null
       }
     />

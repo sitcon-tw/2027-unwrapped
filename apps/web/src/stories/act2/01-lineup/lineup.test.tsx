@@ -50,3 +50,13 @@ describe('2.1 agent lineup / 2.0 solo', () => {
     expect(text).toContain('227')
   })
 })
+
+describe('2.1 what the agents did', () => {
+  it('turns typed characters into pages and names the top tools', async () => {
+    const { didText, lineupValue, pagesText } = await import('./model')
+    const l = lineupValue(fixtureViewModel('full'))!
+    expect(pagesText(l)).toMatch(/^大約 [\d,]+ 頁 A4$/)
+    expect(pagesText({ ...l, charsTyped: 100 })).toBeNull()
+    expect(didText({ ...l, tools: [] })).toBeNull()
+  })
+})

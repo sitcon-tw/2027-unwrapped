@@ -2,7 +2,7 @@ import { act2Copy } from '@unwrapped/content/copy/act2'
 import type { AngerReasonsVM, ViewModel } from '@unwrapped/model'
 
 import { angerText } from '@/cards/templates/labels'
-import { fill, percent } from '@/stories/common'
+import { fill, formatNumber, momentVars, percent } from '@/stories/common'
 import { duration } from '@/styles/motion'
 
 import { spoken } from '../common'
@@ -60,7 +60,25 @@ export function peakText(a: AngerReasonsVM): string | null {
 }
 
 export function loopText(a: AngerReasonsVM): string | null {
-  return a.longestLoop === null ? null : fill(act2Copy.angerLoop.text, { rounds: a.longestLoop })
+  if (a.longestLoop === null) return null
+  return a.loopAt
+    ? fill(act2Copy.angerLoopAt.text, { ...momentVars(a.loopAt), rounds: a.longestLoop })
+    : fill(act2Copy.angerLoop.text, { rounds: a.longestLoop })
+}
+
+/** 「the message you actually sent」 for the top reason; null when the string has none. */
+export function saidText(a: AngerReasonsVM): string | null {
+  return a.quote ? fill(act2Copy.angerSaidQuote.text, { text: a.quote.text }) : null
+}
+
+/** The other side of you: thanks (and swears, when there were any). */
+export function warmthText(a: AngerReasonsVM): string | null {
+  const w = a.warmth
+  if (!w || w.thanks === 0) return null
+  const thanks = formatNumber(w.thanks)
+  return w.swears > 0
+    ? fill(act2Copy.angerWarmthSwear.text, { swears: formatNumber(w.swears), thanks })
+    : fill(act2Copy.angerWarmth.text, { thanks })
 }
 
 /** Angry messages per hour 0..23 from the six 4-hour buckets, as 0..1 of the busiest. */

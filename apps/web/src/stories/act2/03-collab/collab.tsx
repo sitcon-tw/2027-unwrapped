@@ -9,7 +9,15 @@ import { stagger } from '@/styles/motion'
 import { collabText } from '@/cards/templates/labels'
 
 import { arcPath, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
-import { collabArcs, collabValue, legendTurns, T23, typeLine, typeName } from './model'
+import {
+  collabArcs,
+  collabValue,
+  exampleLines,
+  legendTurns,
+  T23,
+  typeLine,
+  typeName,
+} from './model'
 
 const R = 220
 const LABEL_R = 290
@@ -28,6 +36,7 @@ export function CollabStyles({ vm, active }: StoryProps) {
   const arcs = collabArcs(c)
   const others = arcs.filter((a) => !a.top)
   const turns = legendTurns(others)
+  const example = exampleLines(c)
 
   return (
     <StoryStage
@@ -56,6 +65,12 @@ export function CollabStyles({ vm, active }: StoryProps) {
           <Reveal at={lineAt} className="text-lg font-bold text-cream-muted">
             <p>{typeLine(c.top.code)}</p>
           </Reveal>
+          {example ? (
+            <Reveal at={lineAt + 1200} className="mt-2 flex flex-col text-sm" data-collab-example>
+              <span className="font-bold">{example[0]}</span>
+              <span className="text-cream-muted tabular-nums">{example[1]}</span>
+            </Reveal>
+          ) : null}
         </div>
       }
     >
