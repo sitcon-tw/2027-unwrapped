@@ -10,7 +10,7 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 import { useEffect, useRef } from 'react'
 
 import { AGENTS, type AgentId, isAgentId } from './agents'
-import { AgentLogo } from './flow-icons'
+import { AgentLogo } from './agent-logo'
 
 /** The name each tile shows (and its accessible name). */
 export const AGENT_NAME: Record<AgentId, string> = {

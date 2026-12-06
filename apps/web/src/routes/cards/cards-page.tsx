@@ -195,6 +195,9 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
 
       <div
         ref={trackRef}
+        // A scrollable region must be reachable by keyboard (axe scrollable-region-focusable).
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
         aria-roledescription="carousel"
         data-testid="cards-carousel"
         className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain focus-ring"

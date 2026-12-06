@@ -3,6 +3,8 @@ import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { advance, freezeClock } from './helpers/clock'
+
 /*
  * P1 engine polish, on /lab/stories (engine demo stories):
  * - the per-story share button: fades in at 70% of a story with a share frame, shares the
@@ -16,6 +18,14 @@ const out = join(import.meta.dirname, '..', '..', '..', 'evidence', 'P1')
 
 const player = (page: Page) => page.locator('[data-story-player]')
 const slug = (name: string) => name.toLowerCase().replace(/\s+/g, '-')
+const itemIs = async (page: Page, item: string) =>
+  (await player(page).count()) > 0 && (await player(page).getAttribute('data-item')) === item
+
+/** Move the page clock in 100 ms steps until `done`, for at most `maxMs` of story time. */
+async function advanceUntil(page: Page, done: () => Promise<boolean>, maxMs = 15_000) {
+  for (let t = 0; t < maxMs && !(await done()); t += 100) await advance(page, 100)
+  expect(await done()).toBe(true)
+}
 
 declare global {
   interface Window {
@@ -34,7 +44,8 @@ test.describe('per-story share', () => {
     page,
   }, info) => {
     test.skip(info.project.name !== 'iPhone 15', 'iPhone profile only')
-    test.setTimeout(60_000)
+    // Each page-clock step renders a frame on SwiftShader; WebKit takes ~250 ms a step.
+    test.setTimeout(180_000)
     await page.addInitScript(() => {
       const state: Window['__p1'] = { shares: [], closeShare: null, log: [] }
       window.__p1 = state
@@ -65,11 +76,15 @@ test.describe('per-story share', () => {
       }).observe(document, { subtree: true, childList: true, attributes: true })
     })
 
+    // Story time on the page clock (D2): the log's performance.now() is that clock too, so the
+    // 70% check holds however slow the machine is.
+    await freezeClock(page)
     await page.goto('/lab/stories?open=1')
-    await expect(player(page)).toHaveAttribute('data-item', 'year-in-answers', { timeout: 5000 })
+    await advanceUntil(page, () => itemIs(page, 'year-in-answers'))
     const share = page.locator('[data-player-share]')
     await expect(share).toHaveCount(0)
-    await expect(share).toBeVisible({ timeout: 8000 })
+    await advanceUntil(page, async () => (await share.count()) > 0)
+    await expect(share).toBeVisible()
 
     // The demo story runs 7s: 70% is 4.9s after it started.
     const log = await page.evaluate(() => window.__p1.log)
@@ -96,15 +111,14 @@ test.describe('per-story share', () => {
 
     // Paused while the sheet is open: past the story's end, it is still on screen.
     await expect(player(page)).toHaveAttribute('data-paused', 'true')
-    await page.waitForTimeout(3000)
+    await advance(page, 3000)
     await expect(player(page)).toHaveAttribute('data-item', 'year-in-answers')
 
     // Sheet closed: playback resumes and moves on.
     await page.evaluate(() => window.__p1.closeShare?.())
+    await advance(page, 100)
     await expect(player(page)).not.toHaveAttribute('data-paused', 'true')
-    await expect(player(page)).toHaveAttribute('data-item', 'universe-composition', {
-      timeout: 5000,
-    })
+    await advanceUntil(page, () => itemIs(page, 'universe-composition'), 5000)
     if (evidence) {
       await page.waitForTimeout(1000)
       const video = page.video()
@@ -120,7 +134,8 @@ test.describe('Latin KineticText', () => {
   test('breaks "So long, and thanks for all the commits." only between words', async ({ page }) => {
     const sentence = 'So long, and thanks for all the commits.'
     await page.goto('/lab/stories?open=1')
-    await expect(player(page)).toHaveAttribute('data-item', 'year-in-answers', { timeout: 5000 })
+    // The act card moves on by itself, on the wall clock here: give a loaded machine time.
+    await expect(player(page)).toHaveAttribute('data-item', 'year-in-answers', { timeout: 20_000 })
     await page.keyboard.press('ArrowRight')
     await expect(player(page)).toHaveAttribute('data-item', 'universe-composition')
     const latin = page.locator('[data-page="universe-composition"] [data-kinetic-latin]')
@@ -128,7 +143,10 @@ test.describe('Latin KineticText', () => {
     await page.keyboard.press('Space') // pause: the layout is what matters, not the motion
 
     const lines = await latin.evaluate((el) => {
-      const units = Array.from(el.querySelectorAll<HTMLElement>('[aria-hidden="true"] span span'))
+      // Units sit in word groups (P2b): aria-hidden > line > [data-kinetic-group] > unit.
+      const units = Array.from(
+        el.querySelectorAll<HTMLElement>('[aria-hidden="true"] [data-kinetic-group] > span'),
+      )
       const rows = new Map<number, string>()
       for (const u of units) {
         const top = Math.round(u.offsetTop)

@@ -10,7 +10,9 @@ import { expect, type Page, test } from '@playwright/test'
  * - 2.0, 2.1, 2.5, 2.6: every text run keeps >= 4.5:1 against the pixels its glyphs cover.
  *   The frame is captured twice, text shown and text made transparent; glyph pixels are the
  *   ones that change, and the text colour (alpha blended) is compared with the hidden frame
- *   there. Measured under reduced motion so the universe holds still between the two shots.
+ *   there; a changed pixel counts for a run only if it is a blend of that run's colour over the
+ *   frame (D2: a hero letter's tall box reached into the cream line below and judged its glyphs
+ *   in lavender). Measured under reduced motion so the universe holds still between the shots.
  *   The 42 clue (storyboard §E #2, 40% opacity by design) is reported but not asserted.
  * - Stills at p50 and p90 of the touched stories, and home at the three widths.
  * Evidence: <worktree>/evidence/P2a/.
@@ -173,10 +175,22 @@ async function contrast(page: Page, runs: Run[]) {
             Math.abs(vis[i + 1]! - bg[i + 1]!) +
             Math.abs(vis[i + 2]! - bg[i + 2]!)
           if (diff < 90) continue
-          glyphs++
           const px = [bg[i]!, bg[i + 1]!, bg[i + 2]!]
           const al = r.color[3]
           const fg = [0, 1, 2].map((j) => al * r.color[j]! + (1 - al) * px[j]!)
+          // A run's box can reach into the next line (a tall inline-block hero letter over
+          // the name below, D2): count only pixels this run's colour explains, an
+          // antialiased blend of fg over bg, not another run's glyphs in another colour.
+          const d = [0, 1, 2].map((j) => fg[j]! - px[j]!)
+          const v = [vis[i]! - px[0]!, vis[i + 1]! - px[1]!, vis[i + 2]! - px[2]!]
+          const dd = d[0]! * d[0]! + d[1]! * d[1]! + d[2]! * d[2]!
+          const t =
+            dd > 0
+              ? Math.min(1, Math.max(0, (d[0]! * v[0]! + d[1]! * v[1]! + d[2]! * v[2]!) / dd))
+              : 0
+          const off = Math.hypot(v[0]! - t * d[0]!, v[1]! - t * d[1]!, v[2]! - t * d[2]!)
+          if (off > 48) continue
+          glyphs++
           const lf = lum(fg)
           const lb = lum(px)
           worst = Math.min(worst, (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05))

@@ -15,7 +15,8 @@ import {
 
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
-import { AgentLogo, ClipboardIcon, HourglassIcon, LockIcon } from './flow-icons'
+import { AgentLogo } from './agent-logo'
+import { ClipboardIcon, HourglassIcon, LockIcon } from './flow-icons'
 import { FlowSteps, StepBar } from './flow-steps'
 import { commandLogin, useConfirmed, useIdentity } from './identity'
 import { effectiveSelection, storyCount } from './modules'

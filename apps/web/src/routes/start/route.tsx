@@ -1,16 +1,9 @@
-import { createRoute, useNavigate } from '@tanstack/react-router'
-import { AnimatePresence, m } from 'motion/react'
-import { useEffect } from 'react'
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
-import { useStore } from '@/data/store'
-import { enterFlow } from '@/flow/agents'
-import { DataStep } from '@/flow/data-step'
-import { GithubStep } from '@/flow/github-step'
-import { PasteStep } from '@/flow/paste-step'
-import { PromptStep } from '@/flow/prompt-step'
-import { ensureNonce, setNoAgent } from '@/flow/state'
-import { FlowFrame } from '@/flow/ui'
+import { preloadToastViewport } from '@/ui/toast'
+
+const loadView = () => import('./view')
 
 export const START_STEPS = ['github', 'prompt', 'paste', 'data'] as const
 export type StartStep = (typeof START_STEPS)[number]
@@ -29,57 +22,42 @@ function validateSearch(raw: Record<string, unknown>): StartSearch {
   return out
 }
 
-/** F2–F5 in one route, so the steps hand over inside one AnimatePresence. */
-function StartPage() {
-  const search: StartSearch = startRoute.useSearch()
-  const navigate = useNavigate()
-  const hasPayload = useStore((s) => s.payload.payload !== null)
-
-  const noAgent = search.mode === 'no-agent'
-  useEffect(() => {
-    setNoAgent(noAgent)
-    // 「我沒有 agent」 preselects the terminal on F3; the normal entry keeps the session's pick.
-    enterFlow(noAgent)
-  }, [noAgent])
-
-  let step: StartStep = search.step ?? 'github'
-  // The data view needs a decoded string; without one, the paste step.
-  if (step === 'data' && !hasPayload) step = 'paste'
-
-  const go = (next: StartStep) =>
-    void navigate({
-      to: '/start',
-      search: { ...(noAgent ? { mode: 'no-agent' } : {}), step: next },
-    })
-
-  return (
-    <FlowFrame route="start">
-      <AnimatePresence mode="popLayout">
-        <m.div key={step} className="flex flex-1 flex-col" data-step={step}>
-          {step === 'github' && (
-            <GithubStep
-              onNext={() => {
-                ensureNonce()
-                go('prompt')
-              }}
-            />
-          )}
-          {step === 'prompt' && (
-            <PromptStep onBack={() => go('github')} onDone={() => go('paste')} />
-          )}
-          {step === 'paste' && (
-            <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />
-          )}
-          {step === 'data' && <DataStep />}
-        </m.div>
-      </AnimatePresence>
-    </FlowFrame>
-  )
-}
-
+// F2–F5 are their own chunk (with the codec and the model): the home page ships only this
+// route object, then fetches the chunk while idle so Start never waits on the network (D2).
 export const startRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/start',
   validateSearch,
-  component: StartPage,
+  component: lazyRouteComponent(loadView, 'StartPage'),
 })
+
+/** After this long past `load` the home page has painted; fetch Start then (D2: LCP). */
+const PRELOAD_AFTER_LOAD_MS = 3000
+
+if (typeof window !== 'undefined') {
+  let started = false
+  const preload = () => {
+    if (started) return
+    started = true
+    void loadView().catch(() => undefined)
+    void preloadToastViewport().catch(() => undefined)
+  }
+  // The first touch or key is intent: fetch at once. Otherwise wait until the home page has
+  // painted and gone idle, so on a slow network these chunks never compete with its first paint.
+  for (const type of ['pointerdown', 'keydown'] as const) {
+    window.addEventListener(type, preload, { once: true, passive: true, capture: true })
+  }
+  window.addEventListener(
+    'load',
+    () => {
+      window.setTimeout(() => {
+        // Safari before 18.4 has no requestIdleCallback.
+        const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
+          .requestIdleCallback
+        if (idle) idle.call(window, preload)
+        else preload()
+      }, PRELOAD_AFTER_LOAD_MS)
+    },
+    { once: true },
+  )
+}

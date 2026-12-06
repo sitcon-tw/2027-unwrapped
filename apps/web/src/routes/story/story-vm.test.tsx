@@ -7,7 +7,7 @@ import { initialState, store, updateSlice } from '@/data/store'
 import { StoryPlayer } from '@/stories/engine/story-player'
 
 import { FIXTURES } from './lab/fixtures'
-import { useStoryViewModel } from './route'
+import { useStoryViewModel } from './view'
 
 let now = 0
 let queue: FrameRequestCallback[] = []

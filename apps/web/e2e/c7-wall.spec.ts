@@ -90,8 +90,9 @@ test('only the questions and the SITCON mark are on screen; retract and resync a
   await expect(page.locator('b')).toHaveCount(0)
   // After the reconnect the wall is rebuilt from the approved list: 3 appears, 2 stays.
   await expect.poll(() => streams, { timeout: 10_000 }).toBeGreaterThanOrEqual(2)
-  await expect(page.getByText(QUESTIONS[3]!)).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText(QUESTIONS[2]!)).toBeVisible()
+  // A question can briefly be in two places while it moves between hero and orbit.
+  await expect(page.getByText(QUESTIONS[3]!).first()).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(QUESTIONS[2]!).first()).toBeVisible()
   await expect(page.getByText(QUESTIONS[1]!)).toHaveCount(0)
 
   // No other text: every text node is a question or the mark.

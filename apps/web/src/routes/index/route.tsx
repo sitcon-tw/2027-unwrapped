@@ -5,7 +5,6 @@ import { useMemo } from 'react'
 import { rootRoute } from '@/app/root-route'
 import { FlowSteps } from '@/flow/flow-steps'
 import { homeScene } from '@/flow/scenes'
-import { setNoAgent } from '@/flow/state'
 import { Enter, FlowFrame, useFlowScene, usePageExit } from '@/flow/ui'
 import { Button } from '@/ui'
 
@@ -19,10 +18,9 @@ function HomePage() {
   const { visible, leave, Presence } = usePageExit()
 
   const start = (noAgent: boolean) =>
-    leave(() => {
-      setNoAgent(noAgent)
-      void navigate({ to: '/start', search: noAgent ? { mode: 'no-agent' } : {} })
-    })
+    // /start applies the mode from the URL; importing the flow state here would put the prompt
+    // builder and the lookup client in the home page's bundle (D2: home JS budget).
+    leave(() => void navigate({ to: '/start', search: noAgent ? { mode: 'no-agent' } : {} }))
 
   return (
     <FlowFrame route="index">
