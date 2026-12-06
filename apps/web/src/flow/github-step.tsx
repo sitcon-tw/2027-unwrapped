@@ -10,7 +10,6 @@ import { useStore } from '@/data/store'
 import { countUpTransition } from '@/styles/motion'
 import { Button, Field, FieldDescription, Input } from '@/ui'
 
-import { Details } from './details'
 import { FlowSteps, StepBar } from './flow-steps'
 import {
   canContinue,
@@ -151,9 +150,6 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
 
       {confirmed && <ConfirmCard snapshot={confirmed} onNotYou={editLogin} />}
       {(status === 'unavailable' || status === 'off') && <OAuthFallback status={status} />}
-      {status !== 'off' && (
-        <Details reads={flowCopy.githubReads.text} sends={flowCopy.githubSends.text} />
-      )}
     </div>
   )
 }

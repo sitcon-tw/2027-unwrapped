@@ -80,9 +80,6 @@ test('home → username → confirm → prompt → copy → options → paste', 
   await expect(card).toContainText('@octo-cat')
   await expect(card).toContainText(CONTRIBUTIONS)
   await expect(card.locator('img')).toBeVisible()
-  // The plain statement of where the username goes.
-  await page.getByRole('button', { name: c.moduleDetails.text }).click()
-  await expect(page.getByText(c.githubSends.text)).toBeVisible()
   await noSeriousAxe(page, 'github confirmed')
 
   // 不是你？ empties the field for another try.
@@ -187,8 +184,6 @@ test('lookup switched off: sign-in is the way to GitHub data', async ({ page }) 
   await page.goto('/start')
   await loginField(page).fill('octo-cat')
   await expect(page.getByText(c.githubLoginWhy.text)).toBeVisible()
-  // No lookup, so nothing says the username is sent anywhere.
-  await expect(page.getByRole('button', { name: c.moduleDetails.text })).toHaveCount(0)
   await page.getByRole('button', { name: c.next.text, exact: true }).click()
   await stepIs(page, 'prompt')
   await expect(promptText(page)).toContainText('--github octo-cat')
@@ -245,8 +240,6 @@ test.describe('evidence', () => {
       await loginField(page).fill('octo-cat')
       await expect(page.locator('[data-confirm-card]')).toBeVisible()
       await shot('1-github-confirmed')
-      await page.getByRole('button', { name: c.moduleDetails.text }).click()
-      await shot('1-github-details-open')
       await page.getByRole('button', { name: c.noGithub.text }).click()
       await shot('1-github-nickname')
       await page.getByRole('button', { name: c.haveGithub.text }).click()

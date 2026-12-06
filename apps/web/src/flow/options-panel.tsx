@@ -1,5 +1,5 @@
-// F3's options: one quiet secondary button that opens the module switches (each with its payoff
-// and 會讀什麼？) and the extra commit addresses. Everything is on by default, so most people
+// F3's options: one quiet secondary button that opens the module switches (each with what it
+// reads) and the extra commit addresses. Everything is on by default, so most people
 // never open it; the prompt above follows every change live.
 
 import { Collapsible as CollapsiblePrimitive } from '@base-ui/react/collapsible'
@@ -18,7 +18,6 @@ import {
   Switch,
 } from '@/ui'
 
-import { Details } from './details'
 import { DisclosureToggle } from './disclosure-toggle'
 import { effectiveSelection, type ModuleSelection, SWITCHED_MODULES } from './modules'
 import { isPlainEmail } from './prompt'
@@ -28,33 +27,22 @@ type FlowKey = keyof typeof flowCopy
 
 type SwitchedModule = (typeof SWITCHED_MODULES)[number]
 
-const COPY: Record<
-  SwitchedModule,
-  { name: FlowKey; gives: FlowKey; reads: FlowKey; sends: FlowKey }
-> = {
+const COPY: Record<SwitchedModule, { name: FlowKey; reads: FlowKey }> = {
   git: {
     name: 'moduleGit',
-    gives: 'moduleGitGives',
     reads: 'moduleGitReads',
-    sends: 'moduleGitSends',
   },
   agent: {
     name: 'moduleAgent',
-    gives: 'moduleAgentGives',
     reads: 'moduleAgentReads',
-    sends: 'moduleAgentSends',
   },
   shell: {
     name: 'moduleShell',
-    gives: 'moduleShellGives',
     reads: 'moduleShellReads',
-    sends: 'moduleShellSends',
   },
   semantic: {
     name: 'moduleSemantic',
-    gives: 'moduleSemanticGives',
     reads: 'moduleSemanticReads',
-    sends: 'moduleSemanticSends',
   },
 }
 
@@ -103,7 +91,7 @@ export function OptionsPanel({
   )
 }
 
-/** One module: its name and switch, what it gives you, its extras, and what it reads. */
+/** One module: its name and switch, what it reads, and its extras. */
 function ModuleRow({
   id,
   on,
@@ -129,11 +117,10 @@ function ModuleRow({
           />
         </FieldRow>
         <FieldDescription>
-          {disabled ? flowCopy.moduleSemanticNeedsAgent.text : flowCopy[copy.gives].text}
+          {disabled ? flowCopy.moduleSemanticNeedsAgent.text : flowCopy[copy.reads].text}
         </FieldDescription>
       </Field>
       {id === 'git' && on && <ExtraEmails />}
-      <Details reads={flowCopy[copy.reads].text} sends={flowCopy[copy.sends].text} />
     </div>
   )
 }

@@ -23,11 +23,6 @@ export const flowCopy = defineCopy({
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub 帳號是？', max: 14 },
-  githubReads: { text: '讀：公開的貢獻日曆、PR、review、repo', max: 24 },
-  githubSends: {
-    text: '送：帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存',
-    max: 44,
-  },
   githubChecking: { text: '查詢中', max: 3 },
   githubNotFound: { text: '找不到這個帳號', max: 7 },
   githubInvalid: { text: 'GitHub 帳號只有英數字和 -', max: 17 },
@@ -41,24 +36,18 @@ export const flowCopy = defineCopy({
 
   // F3 調整要讀的資料（收合在 prompt 下方）
   modulesIntro: { text: '指令會跟著你的選擇即時更新', max: 13 },
-  moduleDetails: { text: '會讀什麼？', max: 5 },
   moduleGit: { text: '你電腦裡的 commit', max: 12 },
-  moduleGitGives: { text: '寫 code 的時段、語言、最像你的名人', max: 20 },
-  moduleGitReads: { text: '讀：你的 commit 時間、改動量、副檔名', max: 22 },
-  moduleGitSends: { text: '送：時段直方圖與統計，不含程式碼', max: 16 },
+  moduleGitReads: { text: '會讀你每次 commit 的時間、改了多少行，和改了哪些類型的檔案', max: 33 },
   moduleAgent: { text: '和 AI agent 的對話', max: 14 },
-  moduleAgentGives: { text: '你的 agent 陣容和 agent 人格', max: 21 },
   moduleAgentReads: { text: '會讀你和 Claude Code、Codex 等 agent 的對話紀錄', max: 36 },
-  moduleAgentSends: { text: '送：次數、字數、時段，不含原文', max: 15 },
   moduleShell: { text: '終端機指令', max: 5 },
-  moduleShellGives: { text: '你的年度指令歌單', max: 8 },
-  moduleShellReads: { text: '讀：zsh、bash、fish 的 history', max: 25 },
-  moduleShellSends: { text: '送：前 20 名指令名稱，參數全丟', max: 17 },
+  moduleShellReads: { text: '會讀你在 zsh、bash、fish 裡下過的指令紀錄', max: 27 },
   moduleSemantic: { text: '讓 agent 讀懂你的提問', max: 14 },
-  moduleSemanticGives: { text: '你最常為什麼生氣，和 agent 給你的評語', max: 22 },
   moduleSemanticNeedsAgent: { text: '要有 agent 才能判讀', max: 13 },
-  moduleSemanticReads: { text: '讀：抽樣、遮罩後的訊息，由你的 agent 判讀', max: 24 },
-  moduleSemanticSends: { text: '送：分類代碼與 3 句評語', max: 13 },
+  moduleSemanticReads: {
+    text: '會挑一些你問 agent 的話，遮掉敏感內容後交給你的 agent 判讀',
+    max: 36,
+  },
   moduleLeaks: { text: '密鑰外洩收據', max: 6 },
   githubLogin: { text: '用 GitHub 登入', max: 11 },
   nicknameHint: { text: '沒有 GitHub 也能玩，可以留空', max: 18 },
