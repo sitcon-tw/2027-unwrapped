@@ -24,7 +24,7 @@ export type Command =
   | { kind: 'clean'; all: boolean }
   | { kind: 'error'; message: string }
 
-export const USAGE = `SITCON 2027 Unwrapped：你的 2026 程式人年度回顧
+export const USAGE = `SITCON 2027 Unwrapped — 2026 程式人年度回顧 CLI
 
 用法：
   unwrapped collect --modules git,agent,shell,semantic,leaks --nonce 42130613
@@ -34,13 +34,15 @@ export const USAGE = `SITCON 2027 Unwrapped：你的 2026 程式人年度回顧
   unwrapped clean [--all]
   unwrapped --help | --version
 
-collect   在你的電腦上讀 git、agent 對話和 shell 紀錄，只留下彙總後的數字。
-          你的 commit 靠 git config 的 email、GitHub noreply 地址（--github）和
-          --emails 認出來；這些地址都不會寫進結果。
-finalize  檢查結果、寫進 ~/.sitcon-unwrapped/sc42.txt、複製到剪貼簿，最後一行印出字串。
-clean     刪掉暫存檔（state.json、tasks/、labels/）；加 --all 連 sc42.txt 一起刪。
+指令：
+  collect   掃描本機的 git、agent 對話與 shell 紀錄，僅保留彙總統計。
+            透過 git config、GitHub noreply（--github）與 --emails 比對 commit 作者，
+            email 不會寫入輸出結果。
+  finalize  驗證資料、寫入 ~/.sitcon-unwrapped/sc42.txt、複製到剪貼簿，並於最後一行輸出字串。
+  clean     清除暫存檔（state.json、tasks/、labels/）；加上 --all 一併刪除 sc42.txt。
 
---agent   給 agent 跑的時候用：不畫動畫和圖，只印 agent 需要的純文字。
+選項：
+  --agent   供 agent 呼叫用：關閉動畫與 ASCII 圖，只輸出純文字。
 `
 
 const list = (v: string | undefined): string[] =>

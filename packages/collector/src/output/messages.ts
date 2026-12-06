@@ -57,20 +57,20 @@ export function collectHeader(paint: Painter): string[] {
   return [
     '',
     `  ${paint('signalPink', '✦')} ${paint('starlightCream', 'SITCON 2027 Unwrapped')}`,
-    `    ${paint('cosmicLavender', '正在整理你的 2026。全部在這台電腦上跑，原始資料不會被上傳。')}`,
+    `    ${paint('cosmicLavender', '掃描本機 2026 紀錄中。所有計算皆在本機執行，原始資料不會上傳。')}`,
     '',
   ]
 }
 
 /** Lines after the progress rows. */
 export function collectLinesHuman(r: CollectOutcome, paint: Painter): string[] {
-  const lines = ['', `  ${paint('starlightCream', `收集完成，花了 ${r.seconds} 秒。`)}`]
+  const lines = ['', `  ${paint('starlightCream', `收集完成（${r.seconds}s）`)}`]
   if (tasksWritten(r))
     lines.push(
-      `  ${paint('cosmicLavender', '判讀任務放在 ~/.sitcon-unwrapped/tasks/，交給你的 agent 判讀完再 finalize。')}`,
+      `  ${paint('cosmicLavender', '語意分析任務已寫入 ~/.sitcon-unwrapped/tasks/，請先交由 agent 完成判讀再執行 finalize。')}`,
     )
   lines.push(
-    `  ${paint('cosmicLavender', '下一步是')} ${paint('celestialBlue', 'finalize')}${paint('cosmicLavender', '：把結果打包成一串字，順便清掉暫存檔。')}`,
+    `  ${paint('cosmicLavender', '下一步：執行')} ${paint('celestialBlue', 'finalize')} ${paint('cosmicLavender', '打包結果並清除暫存檔。')}`,
     '',
   )
   return lines
@@ -113,17 +113,17 @@ function receipts(r: Finalized): Receipt[] {
   const out: Receipt[] = []
   for (const { module } of r.preview) {
     if (module === 'git')
-      out.push({ module, where: '本機的 git repo', span: span((s) => s === SOURCE.git) })
+      out.push({ module, where: '本機 git repo', span: span((s) => s === SOURCE.git) })
     if (module === 'agent') {
       const names = [...new Set(ranges.filter(([s]) => isAgent(s)).flatMap(([s]) => agentsOf(s)))]
       out.push({ module, where: names.join('、') || 'agent 對話紀錄', span: span(isAgent) })
     }
     if (module === 'shell') {
       const names = ranges.filter(([s]) => isShell(s)).map(([s]) => SOURCE_SHELL[s]!)
-      out.push({ module, where: `${names.join('、') || 'shell'} 的指令紀錄`, span: span(isShell) })
+      out.push({ module, where: `${names.join('、') || 'shell'} 指令紀錄`, span: span(isShell) })
     }
-    if (module === 'semantic') out.push({ module, where: '你的 agent 判讀完了' })
-    if (module === 'leaks') out.push({ module, where: 'agent 對話與 shell 紀錄，掃描完成' })
+    if (module === 'semantic') out.push({ module, where: '已完成 agent 判讀' })
+    if (module === 'leaks') out.push({ module, where: 'agent 對話與 shell 紀錄' })
   }
   return out
 }
@@ -133,7 +133,7 @@ const RECEIPT_TITLE: Record<ModuleName, string> = {
   agent: 'agent',
   shell: 'shell',
   semantic: '語意分析',
-  leaks: 'Leak Receipts',
+  leaks: '敏感資訊檢查',
 }
 
 function worstLeak(r: Finalized): WorstLeak | undefined {
@@ -149,8 +149,8 @@ function worstLeak(r: Finalized): WorstLeak | undefined {
 }
 
 const LEAK_WHERE_HUMAN: Record<number, string> = {
-  [LEAK_SOURCE.PASTED]: '你貼給 agent 的訊息',
-  [LEAK_SOURCE.AGENT_READ]: 'agent 讀到的工具輸出',
+  [LEAK_SOURCE.PASTED]: '你傳給 agent 的訊息',
+  [LEAK_SOURCE.AGENT_READ]: 'agent 讀取的工具輸出',
   [LEAK_SOURCE.SHELL]: 'shell 指令紀錄',
 }
 
@@ -165,14 +165,14 @@ const month = (w: WorstLeak) => `${w.year}-${String(w.month).padStart(2, '0')}`
 /** The line under the banner. */
 export function bannerCaption(paint: Painter): string {
   return centre(
-    `${paint('starlightCream', 'Unwrapped')} ${paint('orbitBlue', '·')} ${paint('cosmicLavender', '你的 2026，打包好了')}`,
+    `${paint('starlightCream', 'Unwrapped')} ${paint('orbitBlue', '·')} ${paint('cosmicLavender', '2026 結果已打包')}`,
     BANNER_WIDTH,
   )
 }
 
 /** Everything `finalize` prints after the banner, ending with the string itself. */
 export function finalizeLinesHuman(r: Finalized, paint: Painter): string[] {
-  const lines: string[] = ['', `  ${paint('starlightCream', '這次讀了這些地方')}`]
+  const lines: string[] = ['', `  ${paint('starlightCream', '資料來源')}`]
   for (const x of receipts(r)) {
     // Dates first: they are fixed width, so the free-text column lines up.
     const span = padDisplay(x.span ? `${dayString(x.span[0])} → ${dayString(x.span[1])}` : '', 26)
@@ -180,22 +180,22 @@ export function finalizeLinesHuman(r: Finalized, paint: Painter): string[] {
       `   ${paint('celestialBlue', '✓')}  ${paint('cosmicLavender', padDisplay(RECEIPT_TITLE[x.module], 15))}${paint('orbitBlue', span)}${x.where}`,
     )
   }
-  lines.push('', `  ${paint('signalPink', '數字和故事都還封著，貼到網站上再一起拆開。')}`)
+  lines.push('', `  ${paint('signalPink', '詳細統計已編碼，貼回網站即可查看完整回顧。')}`)
 
   const w = worstLeak(r)
   if (w)
     lines.push(
       '',
-      `  ${paint('signalPink', '!')} ${paint('starlightCream', `有一把 ${leakTypeLabel(w.type)}（${w.masked}）出現在${LEAK_WHERE_HUMAN[w.source]}裡（${month(w)}）。`)}`,
-      `    ${paint('cosmicLavender', '如果它還有效，建議現在就去撤換。這行只印在這裡，不會進字串。')}`,
+      `  ${paint('signalPink', '!')} ${paint('starlightCream', `在${LEAK_WHERE_HUMAN[w.source]}發現疑似 ${leakTypeLabel(w.type)}（${w.masked}，${month(w)}）。`)}`,
+      `    ${paint('cosmicLavender', '若仍在使用中，建議儘快撤換；此提醒僅顯示於終端機，不會寫入結果字串。')}`,
     )
 
   lines.push(
     '',
     r.copiedWith
-      ? `  ${paint('celestialBlue', '✓')}  字串已經複製到剪貼簿，也存在 ${paint('celestialBlue', r.file)}`
-      : `  ${paint('orbitBlue', '–')}  這台電腦沒辦法自動複製；字串存在 ${paint('celestialBlue', r.file)}，也印在最下面`,
-    `  ${paint('signalPink', '→')}  回到 ${paint('starlightCream', WEBSITE)} 貼上，開始看你的 2026`,
+      ? `  ${paint('celestialBlue', '✓')}  字串已複製到剪貼簿，同時儲存於 ${paint('celestialBlue', r.file)}`
+      : `  ${paint('orbitBlue', '–')}  無法自動複製到剪貼簿；字串已儲存於 ${paint('celestialBlue', r.file)}，並輸出於下方`,
+    `  ${paint('signalPink', '→')}  前往 ${paint('starlightCream', WEBSITE)} 貼上字串以查看結果`,
     '',
     r.framed,
   )
@@ -222,6 +222,12 @@ export function finalizeLinesAgent(r: Finalized): string[] {
   return lines
 }
 
+const HUMAN_ISSUES: Record<string, string> = {
+  'no collected data found; run `collect` first': '找不到收集資料，請先執行 collect',
+  'the string is too long': '結果字串超過長度上限',
+  'could not write the output file': '無法寫入輸出檔案',
+}
+
 export function finalizeFailedLines(issues: string[], agent: boolean): string[] {
   if (agent)
     return [
@@ -229,17 +235,22 @@ export function finalizeFailedLines(issues: string[], agent: boolean): string[] 
       ...issues.map((i) => `  - ${i}`),
       'fix the labels and run finalize again; collect does not need to run again.',
     ]
-  return ['', '  finalize 停下來了：', ...issues.map((i) => `   - ${i}`), '']
+  return [
+    '',
+    '  finalize 失敗：',
+    ...issues.map((i) => `   - ${HUMAN_ISSUES[i] ?? i}`),
+    '',
+  ]
 }
 
 export function warningLine(w: string, agent: boolean): string {
-  return agent ? `warning: ${w}` : `  注意：${w}`
+  return agent ? `warning: ${w}` : `  警告：${w}`
 }
 
 // ---------------------------------------------------------------- clean
 
 export function cleanLines(r: CleanResult): string[] {
-  const lines = [r.removed.length ? `刪掉了：${r.removed.join('、')}` : '沒有要刪的東西']
-  if (r.keptString) lines.push('sc42.txt 留著（加 --all 也一起刪）')
+  const lines = [r.removed.length ? `已刪除：${r.removed.join('、')}` : '沒有可清除的暫存檔']
+  if (r.keptString) lines.push('已保留 sc42.txt（加上 --all 可一併刪除）')
   return lines
 }

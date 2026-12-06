@@ -9,18 +9,18 @@ import { padDisplay } from './text'
 
 /** What each module is doing, in words a person reads while waiting. */
 export const MODULE_TASK: Record<ModuleName, string> = {
-  agent: '讀 agent 對話紀錄',
-  git: '翻 git 紀錄',
-  shell: '數 shell 指令',
-  leaks: '掃描外洩的密鑰',
-  semantic: '準備給 agent 的判讀任務',
+  agent: '掃描 agent 對話',
+  git: '掃描 git 紀錄',
+  shell: '掃描 shell 紀錄',
+  leaks: '檢查敏感資訊',
+  semantic: '產生語意分析任務',
 }
 
 const STATUS_TEXT: Record<ModuleStatus, string> = {
-  data: '找到了',
-  empty: '這台電腦上沒有',
-  failed: '讀不了，先跳過',
-  unavailable: '這一版還沒有',
+  data: '完成',
+  empty: '無資料',
+  failed: '失敗，已略過',
+  unavailable: '未支援',
 }
 
 const MOON = ['◐', '◓', '◑', '◒']
@@ -56,9 +56,9 @@ export function progressView(
     r.startedAt === undefined ? '' : `${(((r.endedAt ?? now()) - r.startedAt) / 1000).toFixed(1)}s`
 
   const rowLine = (r: Row): string => {
-    const label = padDisplay(MODULE_TASK[r.module], 26)
+    const label = padDisplay(MODULE_TASK[r.module], 20)
     if (r.state === 'waiting')
-      return `   ${paint('orbitBlue', '·')}  ${paint('cosmicLavender', label)}${paint('orbitBlue', '等一下')}`
+      return `   ${paint('orbitBlue', '·')}  ${paint('cosmicLavender', label)}${paint('orbitBlue', '等待中')}`
     if (r.state === 'running') {
       const dots = Array.from({ length: 5 }, (_, i) => {
         const d = (frame - i + 50) % 6
@@ -72,8 +72,8 @@ export function progressView(
     }
     const ok = r.state === 'data'
     const mark = ok ? paint('celestialBlue', '✓') : paint('orbitBlue', '–')
-    const text = r.module === 'semantic' && ok ? '任務檔備好了' : STATUS_TEXT[r.state]
-    return `   ${mark}  ${paint('cosmicLavender', label)}${paint(ok ? 'celestialBlue' : 'orbitBlue', padDisplay(text, 16))}${paint('orbitBlue', seconds(r))}`
+    const text = r.module === 'semantic' && ok ? '已產生' : STATUS_TEXT[r.state]
+    return `   ${mark}  ${paint('cosmicLavender', label)}${paint(ok ? 'celestialBlue' : 'orbitBlue', padDisplay(text, 14))}${paint('orbitBlue', seconds(r))}`
   }
 
   const barLine = (): string => {
