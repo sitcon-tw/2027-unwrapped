@@ -49,7 +49,6 @@ test('home → username → confirm → prompt → copy → options → paste', 
   const home = page.locator('[data-flow-steps="home"]')
   await expect(home.getByRole('listitem')).toHaveCount(3)
   await expect(home).toContainText(c.step1.text)
-  await expect(home).toContainText(c.step2Note.text)
   await page.getByRole('button', { name: c.homeStart.text }).click()
 
   // F2: one question, one field.
@@ -187,7 +186,6 @@ test('lookup switched off: sign-in is the way to GitHub data', async ({ page }) 
   await mockLookup(page, 'off')
   await page.goto('/start')
   await loginField(page).fill('octo-cat')
-  await expect(page.getByText(c.githubHintLocal.text)).toBeVisible()
   await expect(page.getByText(c.githubLoginWhy.text)).toBeVisible()
   // No lookup, so nothing says the username is sent anywhere.
   await expect(page.getByRole('button', { name: c.moduleDetails.text })).toHaveCount(0)
@@ -259,15 +257,12 @@ test.describe('evidence', () => {
       // Prompt first: the copy button is whole in the first screen, clear of the action bar.
       await settle(page)
       const copyBox = await page.locator('[data-copy]').boundingBox()
-      const barTop = await page.locator('[data-action-bar] [data-story-count]').boundingBox()
+      const body = page.locator('[data-action-bar-body]')
+      const barTop = await body.boundingBox()
       expect(copyBox && barTop && copyBox.y >= 0).toBeTruthy()
       expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(barTop!.y)
-      // The bar's words sit on solid ink, the aside on its own line above the buttons.
-      const body = page.locator('[data-action-bar-body]')
+      // The bar's buttons sit on solid ink.
       await expect(body).toHaveCSS('background-color', 'rgb(6, 9, 18)')
-      const asideBox = await body.locator('[data-action-bar-aside]').boundingBox()
-      const buttonsBox = await body.getByRole('button', { name: c.back.text }).boundingBox()
-      expect(asideBox!.y + asideBox!.height).toBeLessThanOrEqual(buttonsBox!.y)
       await shot('2-prompt-collapsed')
       await shot('2-prompt-collapsed-viewport', false)
       await page.locator('[data-copy]').click()

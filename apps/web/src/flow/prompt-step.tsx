@@ -16,12 +16,11 @@ import {
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
 import { AgentLogo } from './agent-logo'
-import { ClipboardIcon, HourglassIcon, LockIcon } from './flow-icons'
+import { ClipboardIcon, HourglassIcon } from './flow-icons'
 import { FlowSteps, StepBar } from './flow-steps'
 import { commandLogin, useConfirmed, useIdentity } from './identity'
-import { effectiveSelection, storyCount } from './modules'
 import { OptionsPanel } from './options-panel'
-import { buildPrompt, buildPromptLines, COLLECTOR_NAME, lineSegments } from './prompt'
+import { buildPrompt, buildPromptLines, lineSegments } from './prompt'
 import { promptScene } from './scenes'
 import { ensureNonce, markCopied, useFlow } from './state'
 import { Enter, useFlowScene } from './ui'
@@ -96,12 +95,6 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
     [agent, modules, nonce, github, extras],
   )
   const lines = useMemo(() => buildPromptLines(input), [input])
-  const stories = storyCount(
-    effectiveSelection(modules, {
-      github: confirmed !== null,
-      semanticUnavailable: agent === 'terminal',
-    }),
-  )
   const text = useMemo(() => buildPrompt(input), [input])
   const copied = copiedText === text
 
@@ -152,14 +145,7 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
 
       <div className="flex-1" />
 
-      <StepBar
-        at={480}
-        aside={
-          <p role="status" aria-live="polite" data-story-count>
-            {fill(flowCopy.modulesStoryCount.text, 'count', String(stories))}
-          </p>
-        }
-      >
+      <StepBar at={480}>
         <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>
@@ -215,10 +201,6 @@ function AgentSteps({
       </ol>
 
       <div data-legible className="flex flex-col gap-1">
-        <p className="flex items-start gap-2 text-sm text-pretty text-cream-muted">
-          <LockIcon className="mt-0.5 size-4 shrink-0 text-celestial" />
-          <span>{fill(flowCopy.promptSummary.text, 'tool', COLLECTOR_NAME)}</span>
-        </p>
         {!terminal && (
           <Collapsible>
             <CollapsibleTrigger data-show-prompt>{flowCopy.promptShow.text}</CollapsibleTrigger>

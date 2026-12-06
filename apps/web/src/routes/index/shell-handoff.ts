@@ -17,7 +17,7 @@ export const SHELL_ID = 'home-shell'
 
 /** When the page's last enter lands, from its mount (ms). The wordmark is the hero. */
 export const HOME_ENTERS_END_MS = Math.max(
-  ...HOME_ENTERS.map((at, i) => at + (i === 1 ? duration.enterHero : duration.enter)),
+  ...HOME_ENTERS.map((at, i) => at + (i === 0 ? duration.enterHero : duration.enter)),
 )
 
 /** A frame of slack: Motion commits an enter's last value on the frame after it ends. */

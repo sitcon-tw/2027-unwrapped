@@ -7,26 +7,22 @@ import { defineCopy } from '../src/define-copy'
  */
 export const flowCopy = defineCopy({
   // F1 首頁
-  homeKicker: { text: 'SITCON 2027 · 2026 程式人年度回顧', max: 26 },
   homeTitle: { text: 'Unwrapped', max: 9 },
   homeSubtitle: { text: '生命、宇宙及萬事萬物的終極答案', max: 15 },
   homeStart: { text: '拆開我的 2026', max: 9 },
   homeDuration: { text: '約 3 分鐘', max: 6 },
   homeNoAgent: { text: '我沒有 agent', max: 9 },
   homeQuizOnly: { text: '只玩心理測驗', max: 6 },
-  homePrivacy: { text: '原始資料不離開你的電腦', max: 11 },
+  homePrivacy: { text: '隱私權聲明', max: 11 },
 
   // F1–F4 三步驟：首頁的說明條與 F2–F4 的步驟指示，共用同一組標籤
   stepsLabel: { text: '三個步驟', max: 4 },
   step1: { text: '你的 GitHub', max: 10 },
   step2: { text: '貼給你的 agent', max: 10 },
   step3: { text: '貼回字串', max: 10 },
-  step2Note: { text: '在你電腦上跑', max: 6 },
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub 帳號是？', max: 14 },
-  githubHint: { text: '只讀公開資料，不用登入', max: 11 },
-  githubHintLocal: { text: '只在你的電腦上用來認出你的 commit', max: 20 },
   githubReads: { text: '讀：公開的貢獻日曆、PR、review、repo', max: 24 },
   githubSends: {
     text: '送：帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存',
@@ -45,7 +41,6 @@ export const flowCopy = defineCopy({
 
   // F3 調整要讀的資料（收合在 prompt 下方）
   modulesIntro: { text: '指令會跟著你的選擇即時更新', max: 13 },
-  modulesStoryCount: { text: '{count} 個 story', max: 15 },
   moduleDetails: { text: '會讀什麼？', max: 5 },
   moduleGit: { text: '你電腦裡的 commit', max: 12 },
   moduleGitGives: { text: '寫 code 的時段、語言、最像你的名人', max: 20 },
@@ -104,7 +99,6 @@ export const flowCopy = defineCopy({
   hintCopilot: { text: '切到 Agent 模式，執行指令時按 Allow', max: 24 },
   hintOther: { text: '它要能在你的電腦上執行終端機指令', max: 16 },
   hintTerminal: { text: '需要 Node.js 20 以上', max: 16 },
-  promptSummary: { text: '在你的電腦上跑 {tool}，什麼都不上傳', max: 32 },
   promptShow: { text: '看看指令內容', max: 6 },
   promptIntro: { text: '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。', max: 38 },
   promptRun: { text: '{step}. 執行：{command}', max: 22 },

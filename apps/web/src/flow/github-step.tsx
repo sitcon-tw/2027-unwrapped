@@ -137,9 +137,6 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
             className="min-h-12 w-full min-w-0 rounded-md border border-hairline bg-surface py-2 pr-4 pl-9 text-base text-cream focus-ring motion-state placeholder:text-cream-faint hover:border-cream-muted focus-visible:border-celestial data-invalid:border-signal"
           />
         </div>
-        <FieldDescription>
-          {status === 'off' ? flowCopy.githubHintLocal.text : flowCopy.githubHint.text}
-        </FieldDescription>
       </Field>
 
       <p

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 
 import { CheckIcon, cn } from '@/ui'
 
-import { AtIcon, GiftIcon, LaptopIcon, LockIcon } from './flow-icons'
+import { AtIcon, GiftIcon, LaptopIcon } from './flow-icons'
 import { ActionBar, Enter } from './ui'
 
 type Step = 1 | 2 | 3
@@ -91,22 +91,11 @@ export function FlowSteps({
                 {variant !== 'compact' && <span className="tabular-nums">{`${n}. `}</span>}
                 {label}
               </span>
-              {variant === 'home' && n === 2 && <PrivacyNote />}
             </span>
           </li>
         )
       })}
     </ol>
-  )
-}
-
-/** Home only: the privacy promise sits on ②, where the worry arises. */
-function PrivacyNote() {
-  return (
-    <span className="flex items-start justify-center gap-1 font-medium text-celestial">
-      <LockIcon className="mt-0.5 size-3.5 shrink-0" />
-      {flowCopy.step2Note.text}
-    </span>
   )
 }
 
