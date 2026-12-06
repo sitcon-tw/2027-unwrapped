@@ -3,7 +3,7 @@ import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/m
 
 import { preloadStoryText, storyFrame } from '@/stories/common'
 
-import { totalsText, trendText, year42Text, yearAnnounce, yearValue } from './model'
+import { totalsText, trendText, yearAnnounce, yearValue } from './model'
 import { yearScene } from './scene'
 import { YearOfAnswers, YEAR_MS } from './year-of-answers'
 
@@ -16,8 +16,6 @@ function shareFrame(vm: ViewModel) {
     kicker: act1Copy.curveLabel.text,
     hero: trend ?? totalsText(y),
     support: trend ? [totalsText(y)] : [],
-    // Kept on the card: whoever sees it asks "what is 42?".
-    clue: year42Text(y),
   })
 }
 
@@ -33,7 +31,6 @@ export const yearOfAnswersStory: StoryDefinition = {
       act1Copy.curveLabel.text,
       y ? trendText(y) : null,
       y ? totalsText(y) : null,
-      y ? year42Text(y) : null,
     ])
   },
   Component: YearOfAnswers,

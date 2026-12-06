@@ -58,6 +58,9 @@ export function Prologue({ vm, progress, active, reducedMotion }: StoryProps) {
     <StoryStage
       z2={
         <div className="flex flex-col gap-5">
+          <Reveal at={P0.bar} className="text-lg font-bold text-cream-muted">
+            <p>{act1Copy.etaLead.text}</p>
+          </Reveal>
           <Reveal at={P0.bar} variant="hero" className="w-7/10">
             <div className="h-3 overflow-hidden rounded-full bg-cream-line" data-eta-bar>
               <m.div className="h-full origin-left bg-cream" style={{ scaleX: fill }} />

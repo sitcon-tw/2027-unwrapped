@@ -108,7 +108,7 @@ describe('2.5 your own numbers', () => {
   it('backs each axis with the number behind it', async () => {
     const { evidenceText, personaValue } = await import('./model')
     const p = personaValue(fixtureViewModel('full'))!
-    expect(evidenceText(p, 'energy')).toMatch(/^每則平均 \d+ 字，每個 session \d+ 則$/)
+    expect(evidenceText(p, 'energy')).toMatch(/^每則平均 \d+ 字，每次對話 \d+ 則$/)
     expect(evidenceText(p, 'process')).toContain('plan mode')
     expect(evidenceText({ ...p, evidence: null }, 'tone')).toBeNull()
   })

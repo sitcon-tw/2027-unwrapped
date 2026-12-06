@@ -6,7 +6,6 @@ import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
 import { AgentLineup } from './lineup'
 import {
   isSolo,
-  lineup42Text,
   lineupAnnounce,
   lineupAvailable,
   lineupDuration,
@@ -54,11 +53,11 @@ export const agentLineupStory: StoryDefinition = {
       act2Copy.soloTitle.text,
       act2Copy.lineupLabel.text,
       act2Copy.lineupSessionsUnit.text,
+      act2Copy.lineupModelsLabel.text,
       act2Copy.lineupWordsUnit.text,
       l ? lineupRangeText(l) : null,
       l ? topModels(l).join('') : null,
       l ? l.agents.map((a) => a.name).join('') : null,
-      lineup42Text(vm),
     ])
   },
   Component: AgentLineup,

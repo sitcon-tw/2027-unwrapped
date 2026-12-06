@@ -4,7 +4,14 @@ import { cubicBezier, m, useTransform } from 'motion/react'
 import { type ReactNode, useState } from 'react'
 
 import { GuessThenReveal, Reveal, useEnterExit, useLocalProgress, useStoryTimeline } from '@/motion'
-import { formatNumber, StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
+import {
+  fill,
+  formatNumber,
+  StoryStage,
+  useProgressEffect,
+  useTextDim,
+  ZONE_DIM,
+} from '@/stories/common'
 import { useSceneBeat } from '@/stories/common/use-scene-beat'
 import { progressWindow } from '@/stories/engine/timeline'
 import { duration, ease } from '@/styles/motion'
@@ -72,7 +79,9 @@ function Row({ c, rank, top, rows }: { c: CommandVM; rank: number; top: CommandV
           }
           style={{ scaleX }}
         />
-        <span className="sr-only">{formatNumber(c.count)}</span>
+        <span className="shrink-0 text-right text-xs font-bold text-cream-muted tabular-nums">
+          {fill(act1Copy.cmdCount.text, { count: formatNumber(c.count) })}
+        </span>
       </span>
     </m.li>
   )

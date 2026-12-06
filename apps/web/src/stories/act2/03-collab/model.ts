@@ -40,6 +40,7 @@ const GAP = 0.012
 
 export interface CollabArc {
   code: CollabCode
+  share: number
   from: number
   to: number
   top: boolean
@@ -54,6 +55,7 @@ export function collabArcs(c: CollabStylesVM): CollabArc[] {
     const len = d.share / total
     arcs.push({
       code: d.code,
+      share: d.share,
       from: at + GAP / 2,
       to: Math.max(at + GAP / 2 + 0.002, at + len - GAP / 2),
       top: d.code === c.top.code,

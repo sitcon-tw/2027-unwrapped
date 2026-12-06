@@ -97,7 +97,14 @@ export function TimeMachine({ vm, active }: StoryProps) {
               <YearCount year={t.firstRepoYear} />
             </Reveal>
           </p>
-          {t.byYear.length >= 2 ? <Sparkline byYear={t.byYear} /> : null}
+          {t.byYear.length >= 2 ? (
+            <div className="flex flex-col gap-1">
+              <Reveal at={T19.line} className="text-xs font-bold text-cream-muted">
+                <p>{act1Copy.timeMachineSparkLabel.text}</p>
+              </Reveal>
+              <Sparkline byYear={t.byYear} />
+            </div>
+          ) : null}
         </div>
       }
       z3={

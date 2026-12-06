@@ -87,14 +87,19 @@ export function Credits({ active, hold }: StoryProps) {
         centerHero
         z2={
           <div className="grid w-full items-center">
-            <m.p
-              className="col-start-1 row-start-1 text-center text-3xl font-black"
+            <m.div
+              className="col-start-1 row-start-1 flex flex-col items-center gap-3 text-center"
               animate={{ opacity: started ? 0 : 1 }}
               transition={reducedMotion ? transition.crossfade : transition.exit}
               aria-hidden={started}
             >
-              <KineticText text={act3Copy.credits.text} granularity="grapheme" at={T34.line} />
-            </m.p>
+              <p className="text-3xl font-black">
+                <KineticText text={act3Copy.creditsMain.text} granularity="grapheme" at={T34.line} />
+              </p>
+              <Reveal at={T34.line + 400} className="text-sm font-bold text-cream-muted">
+                <p>{act3Copy.credits.text}</p>
+              </Reveal>
+            </m.div>
             <AnimatePresence mode="wait">
               {stage ? (
                 <m.div

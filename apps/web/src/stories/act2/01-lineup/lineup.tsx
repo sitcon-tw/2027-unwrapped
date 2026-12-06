@@ -10,7 +10,6 @@ import { ACT2_DIM, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '
 import {
   didText,
   isSolo,
-  lineup42Text,
   lineupRangeText,
   lineupTimes,
   lineupValue,
@@ -92,7 +91,6 @@ function Lineup({ vm, active }: StoryProps) {
   const times = lineupTimes(l)
   const models = topModels(l)
   const range = lineupRangeText(l)
-  const clue = lineup42Text(vm)
   const pages = pagesText(l)
   const did = didText(l)
   const orbitAt = (i: number) => T21.orbits + i * stagger.item * 4
@@ -121,16 +119,23 @@ function Lineup({ vm, active }: StoryProps) {
               {act2Copy.lineupSessionsUnit.text}
             </Reveal>
           </p>
-          <Stagger at={times.models} className="flex flex-wrap gap-1.5" inline>
-            {models.map((name) => (
-              <span
-                key={name}
-                className="inline-block rounded-full border border-lavender px-2 py-0.5 text-xs font-bold whitespace-nowrap"
-              >
-                {name}
-              </span>
-            ))}
-          </Stagger>
+          {models.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              <Reveal at={times.models} className="text-xs font-bold text-cream-muted">
+                <span>{act2Copy.lineupModelsLabel.text}</span>
+              </Reveal>
+              <Stagger at={times.models} className="flex flex-wrap gap-1.5" inline>
+                {models.map((name) => (
+                  <span
+                    key={name}
+                    className="inline-block rounded-full border border-lavender px-2 py-0.5 text-xs font-bold whitespace-nowrap"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </Stagger>
+            </div>
+          ) : null}
           <Reveal at={times.words} className="flex flex-wrap items-baseline gap-x-2">
             <CountUp value={l.charsTyped} at={times.words} className="text-2xl font-black" />
             <span className="text-sm font-bold text-cream-muted">
@@ -146,20 +151,11 @@ function Lineup({ vm, active }: StoryProps) {
         </div>
       }
       z4={
-        range || clue ? (
+        range ? (
           <div className="flex flex-col gap-0.5 text-sm">
-            {range ? (
-              <Reveal at={T21.range} className="text-cream-muted tabular-nums">
-                <p>{range}</p>
-              </Reveal>
-            ) : null}
-            {clue ? (
-              <span className="opacity-40">
-                <Reveal at={T21.clue} className="tabular-nums">
-                  <p>{clue}</p>
-                </Reveal>
-              </span>
-            ) : null}
+            <Reveal at={T21.range} className="text-cream-muted tabular-nums">
+              <p>{range}</p>
+            </Reveal>
           </div>
         ) : null
       }

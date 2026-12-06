@@ -1,7 +1,6 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import type { PlanetVM, StoryProps } from '@unwrapped/model'
 import { cubicBezier, m, useTransform } from 'motion/react'
-import { useEffect, useState } from 'react'
 
 import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import { fill, percent, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
@@ -11,7 +10,6 @@ import {
   compositionValue,
   heroText,
   languageText,
-  loadBabelFish,
   newLanguagesText,
   quipText,
   rowAt,
@@ -56,8 +54,8 @@ function Row({ p, i }: { p: PlanetVM; i: number }) {
   )
 }
 
-/** The badge settles on spring.calm (no overshoot), from scale.heroFrom. */
-function BabelFish({ svg, count }: { svg: string | null; count: number }) {
+/** The polyglot badge settles on spring.calm (no overshoot), from scale.heroFrom. */
+function PolyglotBadge({ count }: { count: number }) {
   const { reducedMotion } = useStoryTimeline()
   const t = useLocalProgress(T13.badge, reducedMotion ? duration.crossfade : duration.enterHero)
   const opacity = useTransform(t, (v) => (reducedMotion ? v : Math.min(1, calm(v))))
@@ -66,15 +64,11 @@ function BabelFish({ svg, count }: { svg: string | null; count: number }) {
   )
   return (
     <m.div className="flex items-center gap-2" style={{ opacity, scale: s }}>
-      {svg ? (
-        <div
-          className="size-10 *:size-full"
-          // Generated, trusted asset (tools/halftone): decorative, aria-hidden inside.
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
-      ) : null}
-      <span className="text-sm font-bold text-celestial">
-        {`${act1Copy.babelFish.text}・${fill(act1Copy.babelFishWhy.text, { count })}`}
+      <span className="inline-block rounded-full border border-celestial px-2.5 py-0.5 text-xs font-black text-celestial">
+        {act1Copy.babelFish.text}
+      </span>
+      <span className="text-sm font-bold text-cream-muted">
+        {fill(act1Copy.babelFishWhy.text, { count })}
       </span>
     </m.div>
   )
@@ -84,17 +78,6 @@ function BabelFish({ svg, count }: { svg: string | null; count: number }) {
 export function UniverseComposition({ vm, active }: StoryProps) {
   const c = compositionValue(vm)
   useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
-  const [svg, setSvg] = useState<string | null>(null)
-  useEffect(() => {
-    if (!c?.babelFish) return
-    let live = true
-    loadBabelFish()
-      .then((markup) => live && setSvg(markup))
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [c?.babelFish])
 
   if (!c) return null
   const top = c.planets[0]!
@@ -132,7 +115,7 @@ export function UniverseComposition({ vm, active }: StoryProps) {
       }
       z4={
         fresh || c.babelFish ? (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             {fresh ? (
               <Reveal at={T13.fresh}>
                 <p className="text-base font-black text-celestial" data-new-languages>
@@ -140,7 +123,7 @@ export function UniverseComposition({ vm, active }: StoryProps) {
                 </p>
               </Reveal>
             ) : null}
-            {c.babelFish ? <BabelFish svg={svg} count={c.languageCount} /> : null}
+            {c.babelFish ? <PolyglotBadge count={c.languageCount} /> : null}
           </div>
         ) : null
       }

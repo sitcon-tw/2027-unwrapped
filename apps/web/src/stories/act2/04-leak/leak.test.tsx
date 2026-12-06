@@ -104,7 +104,7 @@ describe('2.4 the worst one', () => {
   it('names the most dangerous group', async () => {
     const { leakValue, worstText } = await import('./model')
     const l = leakValue(fixtureViewModel('full'))!
-    expect(worstText(l)).toMatch(/^最危險的一把：/)
+    expect(worstText(l)).toMatch(/^最要注意的一把：/)
     expect(worstText({ ...l, worst: null })).toBeNull()
   })
 })

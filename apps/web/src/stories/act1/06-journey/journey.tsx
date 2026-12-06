@@ -149,9 +149,14 @@ export function Journey({ vm, active }: StoryProps) {
   return (
     <StoryStage
       z1={
-        <Reveal at={T16.label} className="text-lg font-bold text-cream-muted">
-          <h2>{act1Copy.journeyLabel.text}</h2>
-        </Reveal>
+        <div className="flex flex-col gap-1">
+          <Reveal at={T16.label} className="text-lg font-bold text-cream-muted">
+            <h2>{act1Copy.journeyLabel.text}</h2>
+          </Reveal>
+          <Reveal at={T16.label + 120} className="text-xs font-bold text-cream-faint">
+            <p>{act1Copy.journeyLegend.text}</p>
+          </Reveal>
+        </div>
       }
       z2={
         <svg

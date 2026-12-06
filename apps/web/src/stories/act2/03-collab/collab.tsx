@@ -95,7 +95,7 @@ export function CollabStyles({ vm, active }: StoryProps) {
                 textAnchor={x > 20 ? 'start' : x < -20 ? 'end' : 'middle'}
                 className="fill-cream-muted text-4xl font-bold"
               >
-                {collabText(a.code)}
+                {`${collabText(a.code)} ${percent(a.share)}%`}
               </text>
             </Fade>
           )

@@ -26,12 +26,24 @@ export function ThreeWhys({ vm, active }: StoryProps) {
     <StoryStage
       centerHero
       z1={
-        <Reveal at={T31.questions} className="flex items-baseline gap-2 font-black">
-          <CountUp value={w.questions} at={T31.questions} className="text-4xl" />
-          <span className="text-xl">{act3Copy.whyQuestionsUnit.text}</span>
-        </Reveal>
+        <div className="flex flex-col gap-0.5">
+          <Reveal at={T31.questions} className="text-sm font-bold text-cream-muted">
+            <p>{act3Copy.whyLead.text}</p>
+          </Reveal>
+          <Reveal at={T31.questions} className="flex items-baseline gap-2 font-black">
+            <CountUp value={w.questions} at={T31.questions} className="text-4xl" />
+            <span className="text-xl">{act3Copy.whyQuestionsUnit.text}</span>
+          </Reveal>
+        </div>
       }
-      z2={<Cheese holes={holeCount(w)} />}
+      z2={
+        <div className="flex flex-col items-center gap-2">
+          <Cheese holes={holeCount(w)} />
+          <Reveal at={T31.questions + 300} className="text-center text-xs font-bold text-cream-muted">
+            <p>{act3Copy.whyCheeseHint.text}</p>
+          </Reveal>
+        </div>
+      }
       z3={
         <div className="grid">
           {list.map((b, i) => (

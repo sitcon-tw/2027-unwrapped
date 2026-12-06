@@ -8,7 +8,6 @@ import {
   compositionValue,
   heroText,
   languageText,
-  loadBabelFish,
   newLanguagesText,
   quipText,
   rows,
@@ -41,17 +40,14 @@ export const universeStory: StoryDefinition = {
   prepare: async (vm) => {
     const c = compositionValue(vm)
     const top = c?.planets[0]
-    await Promise.all([
-      preloadStoryText([
-        act1Copy.langLead.text,
-        act1Copy.babelFish.text,
-        top ? heroText(top) : null,
-        top ? languageText(top) : null,
-        top ? quipText(top) : null,
-        c ? newLanguagesText(c) : null,
-        ...(c ? rows(c).map((p) => p.name) : []),
-      ]),
-      c?.babelFish ? loadBabelFish().catch(() => {}) : null,
+    await preloadStoryText([
+      act1Copy.langLead.text,
+      act1Copy.babelFish.text,
+      top ? heroText(top) : null,
+      top ? languageText(top) : null,
+      top ? quipText(top) : null,
+      c ? newLanguagesText(c) : null,
+      ...(c ? rows(c).map((p) => p.name) : []),
     ])
   },
   Component: UniverseComposition,

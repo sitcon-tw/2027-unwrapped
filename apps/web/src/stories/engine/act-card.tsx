@@ -66,7 +66,16 @@ export function ActCard({ act }: { act: CardAct }) {
         <p className="mt-10 text-lg font-bold text-cream-muted">
           <KineticText text={actTurnText()} at={TURN_AT} exitAt={exitAt} />
         </p>
-      ) : null}
+      ) : (
+        <Reveal
+          at={timeline.title[0] + 180}
+          length={span(timeline.title)}
+          exitAt={exitAt}
+          className="mt-4 text-base font-bold text-cream-muted"
+        >
+          <p>{act === 1 ? act1Copy.actSubtitle.text : act2Copy.actSubtitle.text}</p>
+        </Reveal>
+      )}
     </div>
   )
 }

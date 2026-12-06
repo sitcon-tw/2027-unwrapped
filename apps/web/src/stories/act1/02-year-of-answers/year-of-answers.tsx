@@ -6,7 +6,7 @@ import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { duration, ease } from '@/styles/motion'
 
-import { barAt, barScale, T12, totalsText, trendText, year42Text, yearValue } from './model'
+import { barAt, barScale, T12, totalsText, trendText, yearValue } from './model'
 
 export const YEAR_MS = 8000
 
@@ -46,17 +46,28 @@ function Bar({ curve, i }: { curve: MonthGuessVM; i: number }) {
 /** 1.2b 你的一年: the twelve months as bars, the shape of the year, then the quiet totals. */
 export function YearOfAnswers({ vm, active }: StoryProps) {
   const y = yearValue(vm)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3])
   if (!y) return null
   const curve = y.curve
   const trend = trendText(y)
-  const clue = year42Text(y)
+  const unitLabel = curve
+    ? curve.unit === 'lines'
+      ? act1Copy.curveUnitLines.text
+      : act1Copy.curveUnitContrib.text
+    : null
   return (
     <StoryStage
       z1={
-        <Reveal at={T12.label} className="text-2xl font-black">
-          <h2>{act1Copy.curveLabel.text}</h2>
-        </Reveal>
+        <div className="flex flex-col gap-1">
+          <Reveal at={T12.label} className="text-2xl font-black">
+            <h2>{act1Copy.curveLabel.text}</h2>
+          </Reveal>
+          {unitLabel ? (
+            <Reveal at={T12.label + 120} className="text-sm font-bold text-cream-muted">
+              <p>{unitLabel}</p>
+            </Reveal>
+          ) : null}
+        </div>
       }
       z2={
         curve ? (
@@ -80,15 +91,6 @@ export function YearOfAnswers({ vm, active }: StoryProps) {
             </p>
           </Reveal>
         </div>
-      }
-      z4={
-        clue ? (
-          <span className="opacity-40">
-            <Reveal at={T12.clue} className="text-sm tabular-nums">
-              <p>{clue}</p>
-            </Reveal>
-          </span>
-        ) : null
       }
     />
   )

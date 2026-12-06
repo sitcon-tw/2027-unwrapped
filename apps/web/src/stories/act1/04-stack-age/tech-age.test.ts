@@ -35,8 +35,8 @@ describe('1.4 tech age', () => {
     const text = stackAgeStory.announce(vm)
     expect(text).toContain(`2006${act1Copy.techAgeUnit.text}`)
     // A language you write and a command you use, from different decades: each with its year.
-    expect(text).toContain('你寫的 Python 來自 1991 年')
-    expect(text).toContain('你用的 make 來自 1976 年')
+    expect(text).toContain('你寫的 Python（1991）')
+    expect(text).toContain('你用的 make（1976）')
     const frame = stackAgeStory.shareFrame!(vm)
     expect(frame.data.hero).toBe('2006')
     expect(techAgeValue(vm)?.culprits).toHaveLength(2)

@@ -122,12 +122,15 @@ export function AngerReasons({ vm, progress, active }: StoryProps) {
               </blockquote>
             </Reveal>
           ) : null}
-          <p className="flex items-baseline justify-end gap-1 font-black">
+          <p className="flex flex-wrap items-baseline justify-end gap-x-1.5 font-black">
             <Reveal inline at={pctAt} variant="hero" className="origin-right text-5xl">
               <CountUp value={top.pct} at={pctAt} />
             </Reveal>
             <Reveal inline at={pct.label} className="text-2xl">
               %
+            </Reveal>
+            <Reveal inline at={pct.label} className="text-sm font-bold text-cream-muted">
+              {act2Copy.pctAngerUnit.text}
             </Reveal>
           </p>
         </div>

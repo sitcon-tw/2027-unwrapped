@@ -37,11 +37,11 @@ describe('2.3 collaboration styles', () => {
       expect(turns[i]! - turns[i - 1]!).toBeGreaterThanOrEqual(LABEL_GAP - 1e-9)
   })
 
-  it('labels the other six arcs by name, without percentages', () => {
+  it('labels the other six arcs by name and percentage', () => {
     const { container } = renderStory(CollabStyles, fixtureViewModel('full'))
     const labels = [...container.querySelectorAll('svg text')].map((t) => t.textContent)
     expect(labels).toHaveLength(6)
-    expect(labels.some((t) => t?.includes('%'))).toBe(false)
+    expect(labels.every((t) => t?.includes('%'))).toBe(true)
   })
 
   it('announces share and type, then the one-liner', () => {
@@ -56,8 +56,8 @@ describe('2.3 typical session', () => {
     const { collabValue, exampleLines } = await import('./model')
     const c = collabValue(fixtureViewModel('full'))!
     expect(exampleLines(c)).toEqual([
-      '最典型的一次：11/21 22:40',
-      '3 小時 42 分・41 則訊息・打斷它 19 次',
+      '最經典的一次：11/21 22:40',
+      '3 小時 42 分・41 則訊息・中途打斷 19 次',
     ])
     expect(exampleLines({ ...c, example: null })).toBeNull()
   })
