@@ -15,7 +15,15 @@ import {
   useIsPresent,
   useMotionValue,
 } from 'motion/react'
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 
 import { track } from '@/analytics'
@@ -43,6 +51,7 @@ import { ProgressBar } from './progress-bar'
 import { StoryBoundary } from './story-boundary'
 import {
   type LiveShareFrame,
+  SHARE_SETTLE_MS,
   storyShareCard,
   type StoryShareOptions,
   useStoryShare,
@@ -213,8 +222,18 @@ function PageContent({
  * The stories player (PLAN-impl §2.3-3). Owns the clock, navigation,
  * gestures, keyboard, history entry, focus and announcements. Stories get a
  * `progress` MotionValue and render; they never keep time themselves.
+ *
+ * Mounts one step after its route (P3): the router commits /story in one synchronous render,
+ * and the player inside it would make that F5 -> P0 frame a long task. As a transition React
+ * renders it in slices of a few ms instead.
  */
-export function StoryPlayer({
+export function StoryPlayer(props: StoryPlayerProps) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => startTransition(() => setMounted(true)), [])
+  return mounted ? <PlayerBody {...props} /> : null
+}
+
+function PlayerBody({
   stories,
   vm,
   services,
@@ -319,17 +338,21 @@ export function StoryPlayer({
         await p
       }
       if (token !== navToken.current) return
-      // A story's own hold never outlives it.
-      releaseStoryHold.current()
-      releaseShare.current()
-      shareReadyKeyRef.current = null
-      setShareReadyKey(null)
-      setAnsweredKey(null)
-      setLiveShare(null)
-      breathingKeyRef.current = null
-      setBreathingKey(null)
-      setDirection(dir)
-      setIndex(to)
+      // A transition (P3): React renders the incoming page in slices of a few ms instead of one
+      // long task, so the outgoing page keeps its frames until the new one commits.
+      startTransition(() => {
+        // A story's own hold never outlives it.
+        releaseStoryHold.current()
+        releaseShare.current()
+        shareReadyKeyRef.current = null
+        setShareReadyKey(null)
+        setAnsweredKey(null)
+        setLiveShare(null)
+        breathingKeyRef.current = null
+        setBreathingKey(null)
+        setDirection(dir)
+        setIndex(to)
+      })
     },
     [end, vm],
   )
@@ -394,10 +417,16 @@ export function StoryPlayer({
     goRef.current = go
   }, [items, progressValues, go])
 
+  // The player opens in two commits (P3): first itself (the frame, chrome, focus), then, as a
+  // transition React renders in slices, the first page. One commit of both was a long task in
+  // the middle of F5 -> P0. The clock starts with the page, so no story time passes unseen.
+  const [opened, setOpened] = useState(false)
+  useEffect(() => startTransition(() => setOpened(true)), [])
+
   // Load the item whenever the index commits.
   useEffect(() => {
     const item = items[index]
-    if (!item) return
+    if (!item || !opened) return
     indexRef.current = index
     targetRef.current = index
     currentKey.current = item.key
@@ -429,10 +458,31 @@ export function StoryPlayer({
     if (nextItem?.kind === 'story' && !prepared.current.has(nextItem.key)) {
       prepared.current.set(nextItem.key, prepareWithin(nextItem.story, vm))
     }
-  }, [index, items, vm, universe, reducedMotion, clock])
+  }, [index, items, vm, universe, reducedMotion, clock, opened])
+
+  // The hidden next page mounts once this switch has settled (P3): mounting it with the switch
+  // would double the work of the switch's frame. It only warms the next story up, so a second
+  // later is early enough.
+  const [settledKey, setSettledKey] = useState<string | null>(null)
+  useEffect(() => {
+    const key = items[index]?.key
+    if (!key) return
+    let idle: number | null = null
+    const timer = window.setTimeout(() => {
+      const settle = () => startTransition(() => setSettledKey(key))
+      if (typeof requestIdleCallback === 'function')
+        idle = requestIdleCallback(settle, { timeout: 1000 })
+      else settle()
+    }, SHARE_SETTLE_MS)
+    return () => {
+      window.clearTimeout(timer)
+      if (idle !== null) cancelIdleCallback(idle)
+    }
+  }, [index, items])
 
   // rAF loop: the only source of story time.
   useEffect(() => {
+    if (!opened) return
     let raf = 0
     const loop = (ts: number) => {
       clock.tick(ts)
@@ -440,7 +490,7 @@ export function StoryPlayer({
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [clock])
+  }, [clock, opened])
 
   // Background tabs pause; coming back resumes without a jump.
   useEffect(() => {
@@ -573,8 +623,10 @@ export function StoryPlayer({
   const onStoryError = useCallback(
     (key: string) => {
       markFailed(key)
-      if (key !== currentKey.current) return
       const list = itemsRef.current
+      // The page being switched to counts too: it throws on mount, before the effect that makes
+      // it current runs (it used to fail earlier, hidden, as the pre-mounted next page).
+      if (key !== currentKey.current && key !== list[targetRef.current]?.key) return
       const at = list.findIndex((item) => item.key === key)
       void go(direction === 1 ? nextIndex(list, at) : prevIndex(list, at), direction)
     },
@@ -673,7 +725,8 @@ export function StoryPlayer({
   const breathing = waiting && breathingKey === item.key
   const announcement = useMemo(() => announcementFor(item, vm), [item, vm])
   const nextItemIndex = nextIndex(items, index)
-  const preload = nextItemIndex === null ? undefined : items[nextItemIndex]
+  const preload =
+    nextItemIndex === null || settledKey !== item?.key ? undefined : items[nextItemIndex]
   const currentSegment =
     item?.kind === 'story' ? item.segment : (sceneSource(items, index)?.segment ?? segments.length)
 
@@ -719,36 +772,40 @@ export function StoryPlayer({
         className="relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe"
         style={{ x: swipeX }}
       >
-        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
-          <m.div
-            key={item.key}
-            className="absolute inset-0 will-change-transform"
-            custom={direction}
-            variants={pageVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            data-page={item.key}
-          >
-            <PresenceInert>
-              <PageContent
-                item={item}
-                vm={vm}
-                services={services}
-                progress={valueFor(progressValues, item.key)}
-                paused={paused}
-                active
-                direction={direction}
-                reducedMotion={reducedMotion}
-                onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
-                advanceNow={advanceCallbacks.get(item.key) ?? noop}
-                hold={holdCallbacks.get(item.key) ?? noop}
-                setShareFrame={shareFrameCallbacks.get(item.key) ?? noop}
-                onError={onStoryError}
-              />
-            </PresenceInert>
-          </m.div>
-        </AnimatePresence>
+        {/* Both pages are absolute and fill the frame, so the leaving one needs no popLayout
+            (P3: its measurement forced a layout inside the switch's task). */}
+        {opened ? (
+          <AnimatePresence custom={direction} initial={false}>
+            <m.div
+              key={item.key}
+              className="absolute inset-0 will-change-transform"
+              custom={direction}
+              variants={pageVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              data-page={item.key}
+            >
+              <PresenceInert>
+                <PageContent
+                  item={item}
+                  vm={vm}
+                  services={services}
+                  progress={valueFor(progressValues, item.key)}
+                  paused={paused}
+                  active
+                  direction={direction}
+                  reducedMotion={reducedMotion}
+                  onInteractiveDone={doneCallbacks.get(item.key) ?? noop}
+                  advanceNow={advanceCallbacks.get(item.key) ?? noop}
+                  hold={holdCallbacks.get(item.key) ?? noop}
+                  setShareFrame={shareFrameCallbacks.get(item.key) ?? noop}
+                  onError={onStoryError}
+                />
+              </PresenceInert>
+            </m.div>
+          </AnimatePresence>
+        ) : null}
 
         {preload?.kind === 'story' && !failedKeys.has(preload.key) ? (
           <div

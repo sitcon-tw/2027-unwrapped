@@ -7,6 +7,7 @@ import { ReducedMotionProvider } from '@/app/reduced-motion'
 
 import { demoViewModel } from './demo/demo-vm'
 import { StoryPlayer } from './story-player'
+import { SHARE_SETTLE_MS } from './story-share'
 
 // ── Deterministic frames: rAF callbacks run only when the test says so ─────
 let now = 0
@@ -30,6 +31,12 @@ async function settle() {
     await Promise.resolve()
     await Promise.resolve()
   })
+}
+
+/** The hidden next page mounts once a switch has settled (P3): wait that out on the wall clock. */
+async function afterSwitchSettles() {
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, SHARE_SETTLE_MS + 30)))
+  await settle()
 }
 
 beforeEach(() => {
@@ -234,6 +241,9 @@ describe('StoryPlayer', () => {
     const activeOf = (selector: string) =>
       doc.querySelector(`${selector} [data-active]`)?.getAttribute('data-active') ?? null
 
+    // Not during the switch (P3): the next page mounts once it has settled.
+    expect(doc.querySelector('[data-preload]')).toBeNull()
+    await afterSwitchSettles()
     // On the act card, the first story is mounted invisibly but is not active.
     expect(doc.querySelector('[data-preload="first-answer"]')).not.toBeNull()
     expect(activeOf('[data-preload="first-answer"]')).toBe('false')
@@ -241,6 +251,8 @@ describe('StoryPlayer', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     await settle()
     expect(activeOf('[data-page="first-answer"]')).toBe('true')
+    expect(doc.querySelector('[data-preload]')).toBeNull()
+    await afterSwitchSettles()
     // The story after it is now the pre-mounted one, still inactive.
     expect(activeOf('[data-preload="tech-age"]')).toBe('false')
 
@@ -326,6 +338,7 @@ describe('StoryPlayer', () => {
 
     it('ignores holds from a story that is not current', async () => {
       const p = await onFirst()
+      await afterSwitchSettles()
       // The pre-mounted next story's button is inert in the DOM; call it anyway.
       const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
       expect(pre.textContent).toBe('hold tech-age')
@@ -431,6 +444,7 @@ describe('advanceNow (StoryProps.advanceNow)', () => {
     frames(1650)
     await settle()
     expect(p.item()).toBe('first-answer')
+    await afterSwitchSettles()
     // The pre-mounted next story is inert in the DOM; call it anyway.
     const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
     expect(pre.textContent).toBe('advance tech-age')
