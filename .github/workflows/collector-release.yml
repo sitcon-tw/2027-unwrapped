@@ -1,22 +1,49 @@
 name: Collector release
 
-# Publishes @sitcon/unwrapped (packages/collector) to npm when a tag collector-v<version> is
-# pushed. npm trusted publishing (OIDC): no npm token anywhere, provenance attached.
+# Publishes @sitcon/unwrapped (packages/collector) to npm. npm trusted publishing (OIDC): no
+# npm token anywhere, provenance attached. Two ways in:
 #
-#   collector-v1.2.0-beta.1  (version has a "-")  -> dist-tag next,   environment npm-next
-#   collector-v1.2.0                              -> dist-tag latest, environment npm-latest
+#   Run workflow (on main)  pick a bump (or type a version); the run checks everything, then
+#                           commits the version to main, tags collector-v<version> and
+#                           publishes. Nothing is pushed unless every check passed.
+#                           Tick "dry run" to check and `npm publish --dry-run` only.
+#   push tag collector-v*   the old way: the tag must equal package.json's version.
 #
-# npm-latest must have required reviewers, so a stable release waits for manual approval;
-# prereleases go out to `next` on their own. Ship a stable version to `next` first by tagging
-# a prerelease of it (e.g. 1.2.0-rc.1), then tag 1.2.0 for `latest`.
+#   1.2.0-beta.1  (version has a "-")  -> dist-tag next,   environment npm-next
+#   1.2.0                              -> dist-tag latest, environment npm-latest
+#   Run workflow's dist_tag input can override this (e.g. a beta straight to latest).
 #
-# workflow_dispatch runs every check and `npm publish --dry-run`, never a real publish.
+# Give npm-latest required reviewers if a stable release should wait for manual approval.
+# Ship a stable version to `next` first as a prerelease of it (e.g. 1.2.0-rc.1).
 # Setup (npmjs.com trusted publisher, environments): deploy/README.md#npm.
 
 on:
   push:
     tags: ['collector-v*']
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump (prerelease: 1.0.0-beta.1 -> 1.0.0-beta.2; patch from a prerelease: 1.0.0-beta.2 -> 1.0.0)'
+        type: choice
+        default: prerelease
+        options: [prerelease, patch, minor, major, prepatch, preminor, premajor]
+      preid:
+        description: 'Prerelease id for the pre* bumps (beta, rc, ...)'
+        type: string
+        default: beta
+      version:
+        description: 'Exact version instead of a bump (e.g. 1.0.0-rc.1). Leave empty to use the bump.'
+        type: string
+        default: ''
+      dist_tag:
+        description: 'npm dist-tag (auto: prerelease -> next, stable -> latest; latest: a prerelease too, so plain npx gets it)'
+        type: choice
+        default: auto
+        options: [auto, latest, next]
+      dry_run:
+        description: 'Dry run: check and npm publish --dry-run, push and publish nothing'
+        type: boolean
+        default: false
 
 concurrency:
   group: collector-release-${{ github.ref }}
@@ -39,6 +66,7 @@ jobs:
       dist_tag: ${{ steps.version.outputs.dist_tag }}
       environment: ${{ steps.version.outputs.environment }}
       tarball: ${{ steps.pack.outputs.tarball }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,36 +76,81 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - name: Tag version must equal package.json version
+      - name: Resolve the version
         id: version
         env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          BUMP: ${{ inputs.bump }}
+          PREID: ${{ inputs.preid }}
+          EXACT: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          DIST_TAG: ${{ inputs.dist_tag }}
         run: |
-          pkg_version=$(node -p "require('./$PKG_DIR/package.json').version")
-          if [ "$REF_TYPE" = "tag" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            # Bump package.json in the working tree; the release job commits the same change.
+            if [ -n "$EXACT" ]; then
+              target="${EXACT#v}"
+            else
+              target="$BUMP"
+            fi
+            (cd "$PKG_DIR" && npm version "$target" --preid "${PREID:-beta}" \
+              --no-git-tag-version --allow-same-version --workspaces=false > /dev/null)
+            pkg_version=$(node -p "require('./$PKG_DIR/package.json').version")
+            if [ "$DRY_RUN" = "true" ]; then
+              release=false
+              echo "::notice::Dry run of version $pkg_version."
+            else
+              if [ "$REF" != "refs/heads/main" ]; then
+                echo "::error::Releases run from main only (this run is on $REF_NAME). Tick dry run to check another branch."
+                exit 1
+              fi
+              release=true
+            fi
+          elif [ "$REF_TYPE" = "tag" ]; then
+            pkg_version=$(node -p "require('./$PKG_DIR/package.json').version")
             tag_version="${REF_NAME#collector-v}"
             if [ "$tag_version" != "$pkg_version" ]; then
               echo "::error::Tag $REF_NAME says $tag_version but $PKG_DIR/package.json says $pkg_version."
               exit 1
             fi
+            release=true
           else
-            echo "::notice::Not a tag push: dry run of version $pkg_version."
+            echo "::error::Unexpected trigger $EVENT on $REF."
+            exit 1
           fi
           if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$pkg_version"; then
             echo "::error::$pkg_version is not a plain semver version."
             exit 1
           fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/collector-v$pkg_version" > /dev/null; then
+              echo "::error::Tag collector-v$pkg_version already exists. Pick another bump or version."
+              exit 1
+            fi
+            if npm view "@sitcon/unwrapped@$pkg_version" version 2>/dev/null | grep -q .; then
+              echo "::error::@sitcon/unwrapped@$pkg_version is already on npm."
+              exit 1
+            fi
+          fi
           case "$pkg_version" in
-            *-*) dist_tag=next;   environment=npm-next ;;
-            *)   dist_tag=latest; environment=npm-latest ;;
+            *-*) dist_tag=next ;;
+            *)   dist_tag=latest ;;
           esac
+          # Run workflow may pick the dist-tag; `auto` (and a tag push) keeps the rule above.
+          if [ "$EVENT" = "workflow_dispatch" ] && [ -n "$DIST_TAG" ] && [ "$DIST_TAG" != "auto" ]; then
+            dist_tag="$DIST_TAG"
+          fi
+          environment="npm-$dist_tag"
           {
             echo "version=$pkg_version"
             echo "dist_tag=$dist_tag"
             echo "environment=$environment"
+            echo "release=$release"
           } >> "$GITHUB_OUTPUT"
-          echo "Version $pkg_version -> dist-tag $dist_tag (environment $environment)"
+          echo "Version $pkg_version -> dist-tag $dist_tag (environment $environment), release: $release"
       - run: pnpm install --frozen-lockfile
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -131,11 +204,46 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  tag:
+    name: Commit and tag ${{ needs.verify.outputs.version }}
+    needs: verify
+    # Run workflow (not a dry run): put the checked version on main and tag it. A pushed tag
+    # already exists, so tag pushes skip this. Pushes made with GITHUB_TOKEN start no
+    # workflows, so the new tag does not start a second release run.
+    if: github.event_name == 'workflow_dispatch' && needs.verify.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Commit the version, tag it, push both
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          (cd "$PKG_DIR" && npm version "$VERSION" --no-git-tag-version --allow-same-version \
+            --workspaces=false > /dev/null)
+          if ! git diff --quiet; then
+            git commit -am "chore(collector): release $VERSION"
+          fi
+          git tag -a "collector-v$VERSION" -m "@sitcon/unwrapped $VERSION"
+          # Atomic: if main moved since this run started, neither the commit nor the tag lands.
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/collector-v$VERSION"
+
   publish:
     name: Publish to npm (${{ needs.verify.outputs.dist_tag }})
-    needs: verify
-    # Only a pushed collector-v* tag ever publishes.
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/collector-v')
+    needs: [verify, tag]
+    # A pushed collector-v* tag, or Run workflow once the tag job has pushed the tag.
+    if: >-
+      !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.release == 'true'
+      && (needs.tag.result == 'success'
+          || (needs.tag.result == 'skipped' && github.event_name == 'push'
+              && startsWith(github.ref, 'refs/tags/collector-v')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:

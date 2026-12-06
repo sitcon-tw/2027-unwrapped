@@ -32,8 +32,9 @@ Do these once, in order. Names in `code` must match exactly.
 
    For `web-production` and `npm-latest`: tick **Required reviewers** (at
    least one person besides whoever triggers the run) and, under **Deployment branches and
-   tags**, allow only `main` (web) or tags `collector-v*` (npm). For `npm-next` allow tags
-   `collector-v*` only. Staging environments may skip reviewers.
+   tags**, allow only `main` (web) or branch `main` and tags `collector-v*` (npm). For
+   `npm-next` allow the same: branch `main` (the _Run workflow_ release runs on `main`) and
+   tags `collector-v*`. Staging environments may skip reviewers.
 
 2. **Environment secrets and variables** (per environment, never repository-wide secrets):
 
@@ -421,22 +422,40 @@ permission denied`). Tick **Allow npm dist-tag** too: while `latest` is still th
 
 ### 5.2 Releasing
 
-1. Bump `version` in `packages/collector/package.json` on `main` (e.g. `1.0.0-beta.1`).
-2. `git tag -a collector-v1.0.0-beta.1 -m '@sitcon/unwrapped 1.0.0-beta.1' && git push origin collector-v1.0.0-beta.1`.
-   `package.json` must keep `repository.url` pointing at this repository, or npm rejects the
-   provenance (`E422`). After the publish, npm runs an automated review: the version shows as
-   _Validating_ on npmjs.com and is not installable until it finishes.
-3. The workflow fails unless the tag equals the package version. It typechecks, runs the
-   collector's and its bundled packages' full tests, builds, smoke-tests `--version`, checks
-   the `npm pack --dry-run` file list (`package.json`, `dist/cli.js`, `dist/rubrics/*`, README,
-   LICENSE only), packs with pnpm and `npm publish --dry-run`s, then publishes:
-   - a version with `-` (prerelease) goes to dist-tag **`next`** right away (`npm-next`);
-   - a plain version goes to **`latest`** after a reviewer approves the `npm-latest` run.
-4. Check: `npm view @sitcon/unwrapped dist-tags`, and the provenance badge on npmjs.com.
+GitHub → **Actions → Collector release → Run workflow**, on `main`:
 
-Release a stable version through `next` first: tag `1.0.0-rc.1`, try it with
-`npx @sitcon/unwrapped@next`, then bump to `1.0.0` and tag that for `latest`. _Run workflow_
-on the Actions page does the whole check and a dry-run publish, without publishing.
+- **bump**: `prerelease` (`1.0.0-beta.1` → `1.0.0-beta.2`), `patch` (from a prerelease:
+  `1.0.0-beta.2` → `1.0.0`; otherwise `1.0.0` → `1.0.1`), `minor`, `major`, or `prepatch`,
+  `preminor`, `premajor` (a new `-<preid>.0`).
+- **preid**: the id for the `pre*` bumps (`beta`, `rc`, ...).
+- **version**: an exact version instead of the bump, e.g. `1.0.0-rc.1`.
+- **dist tag**: `auto` (prerelease → `next`, stable → `latest`), or force `latest` / `next`.
+  Pick `latest` for a beta that plain `npx @sitcon/unwrapped` should install.
+- **dry run**: check everything and `npm publish --dry-run`; push and publish nothing.
+
+The run works out the version and fails if `collector-v<version>` or that npm version
+already exists. It then typechecks, runs the collector's and its bundled packages' full
+tests, builds, smoke-tests `--version`, checks the `npm pack --dry-run` file list
+(`package.json`, `dist/cli.js`, `dist/rubrics/*`, README, LICENSE only), packs with pnpm and
+`npm publish --dry-run`s. Only when all of that passes does it commit
+`chore(collector): release <version>` to `main`, tag `collector-v<version>`, push both
+atomically (if `main` moved during the run, nothing is pushed: run it again), and publish:
+
+- with dist tag `auto`, a version with `-` (prerelease) goes to dist-tag **`next`** (`npm-next`);
+- a plain version goes to **`latest`** (`npm-latest`; waits for approval if that environment
+  has required reviewers).
+
+`package.json` must keep `repository.url` pointing at this repository, or npm rejects the
+provenance (`E422`). After the publish, npm runs an automated review: the version shows as
+_Validating_ on npmjs.com and is not installable until it finishes. Check with
+`npm view @sitcon/unwrapped dist-tags`, and the provenance badge on npmjs.com.
+
+Pushing a tag by hand still works: bump `version` in `packages/collector/package.json` on
+`main`, then `git tag -a collector-v<version> -m '@sitcon/unwrapped <version>'` and push the
+tag. The run fails unless the tag equals the package version.
+
+Release a stable version through `next` first: release `1.0.0-rc.1` (version field), try it
+with `npx @sitcon/unwrapped@next`, then run again with bump `patch` for `1.0.0`.
 
 ---
 
