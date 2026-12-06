@@ -1,7 +1,6 @@
 //! Scheduled purge of event data (B6b).
 //!
-//! Every hour, once `PURGE_AFTER` (default 2027-03-13T23:59:59+08:00) has passed, twins, groups,
-//! group members and questions are deleted. Cards are kept until their owner deletes them.
+//! Every hour, once `PURGE_AFTER` (default 2027-03-13T23:59:59+08:00) has passed, twins and questions are deleted. Cards are kept until their owner deletes them.
 //! Each pass that runs after the deadline is recorded in `purge_runs`; `/v1/meta` reports the
 //! latest finished one as `purge_last_run`.
 
@@ -28,8 +27,6 @@ pub enum PurgeError {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PurgeCounts {
     pub twins: u64,
-    pub groups: u64,
-    pub group_members: u64,
     pub questions: u64,
 }
 
@@ -58,15 +55,6 @@ pub async fn run_at(
         .execute(&mut *tx)
         .await?
         .rows_affected();
-    // Members first so their count is reported (the foreign key would cascade anyway).
-    let group_members = sqlx::query("delete from group_members")
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-    let groups = sqlx::query("delete from groups")
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
     let questions = sqlx::query("delete from questions")
         .execute(&mut *tx)
         .await?
@@ -78,21 +66,17 @@ pub async fn run_at(
     tx.commit().await?;
     let counts = PurgeCounts {
         twins,
-        groups,
-        group_members,
         questions,
     };
     tracing::info!(
         twins,
-        groups,
-        group_members,
         questions,
         "purge: deleted event data"
     );
     Ok(PurgeOutcome::Purged(counts))
 }
 
-/// 410 Gone once `purge_after` has passed: twins, groups and questions stop storing new data,
+/// 410 Gone once `purge_after` has passed: twins and questions stop storing new data,
 /// so nothing arrives between the deadline and the next hourly purge (D3-11).
 pub fn ensure_before_purge(
     config: &crate::config::Config,

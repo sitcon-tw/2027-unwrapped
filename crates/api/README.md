@@ -46,7 +46,6 @@ Limits sized for conference NAT (hundreds of people behind one address at the ve
 | `POST /v1/questions` | 30 | 0.5 | Attendees post questions from the venue Wi-Fi on 3/13. Spam is held back by the checks below, not by the IP. |
 | `POST /v1/cards` | 30 | 0.5 | Same venue NAT as questions: hundreds of attendees make their README card from one address. |
 | `POST /v1/twins` | 15 | 0.25 | Same venue NAT. |
-| `POST /v1/groups`, `POST /v1/groups/{code}/members` | 15 | 0.25 | Same venue NAT. Creating is also capped at 3 groups per GitHub identity per day. |
 
 Every other operation uses the numbers in the contract's `x-rate-limit`.
 
@@ -55,9 +54,9 @@ Every other operation uses the numbers in the contract's `x-rate-limit`.
 After a successful `POST /v1/github/token` the server reads the user once (`GET /user` with the
 new token) and adds `identity_ticket` and `identity_ticket_expires_at` to GitHub's response. The
 ticket is `base64url(payload).base64url(signature)`: version 1, the 32-byte identity HMAC (what
-groups and cards store), and the expiry (2 hours); signed with HMAC-SHA256 under a key derived
+cards store), and the expiry (2 hours); signed with HMAC-SHA256 under a key derived
 from `HMAC_SECRET` with its own label (`github::ticket`). `Authorization: Ticket <ticket>` is
-accepted wherever `Authorization: GitHub <token>` is (groups create, join and leave; cards bind
+accepted wherever `Authorization: GitHub <token>` is (cards bind
 and delete) and is checked without calling GitHub. When `/user` fails, the token response comes
 back without a ticket. Tickets are never stored or logged; rotating `HMAC_SECRET` voids them.
 
@@ -108,8 +107,7 @@ Snapshots live in `src/cards/tests/snapshots/`; refresh with `UPDATE_SNAPSHOTS=1
   NFKC, default-ignorable code points removed (soft hyphen, ZWSP, ZWNJ, ZWJ, word joiner,
   bidi marks), `。`, `｡`, `[.]` and `(.)` read as `.`, whitespace collapsed. The stored and
   shown text is the submission minus control characters (turned into spaces) and bidi
-  controls. Card verdicts and group names go through the same checks; group names also
-  allow only letters, digits, single spaces and simple punctuation (1-40 characters).
+  controls. Card verdicts go through the same checks.
 
 The `detail` texts are meant to be shown to the user as is.
 
@@ -190,7 +188,7 @@ stored. `GET /v1/admin/stats` returns the rows and needs the admin token.
 
 Abuse limits (D3-7):
 
-- `card` must be a known kind: a, b, c, leak, group, readme; `story-<id>` with an id from
+- `card` must be a known kind: a, b, c, leak, readme; `story-<id>` with an id from
   `packages/model` `STORY_IDS` (a test keeps the Rust copy equal); direct; `card-<kind>`;
   cfp; tickets. Anything else is 400, so a link sender cannot mint a counter per recipient.
 - At most `EVENTS_MAX_ROWS_PER_DAY` (default 2000) distinct (name, card) rows per day; events
@@ -200,20 +198,12 @@ Abuse limits (D3-7):
   the CORS allowlist is 403. No `Origin` passes.
 - The counts can still be inflated from many networks; treat them as indicative, not KPIs.
 
-## Community groups (D3-10)
-
-`GET /v1/groups/{code}` stays 404 below 10 members. Above it, persona and question-type
-buckets with fewer than 3 members are merged into `other` (persona) or code 0 (question
-type), and the commit total is rounded to 2 significant figures, so nine accounts one person
-controls cannot read the tenth member's row back out of the aggregate.
-
 ## After the event: purge, backups and WAL (D3-11)
 
 - After `PURGE_AFTER` (2027-03-13T23:59:59+08:00) the endpoints that store event data
-  answer 410 `gone`: `POST /v1/twins`, `POST /v1/groups`, `POST /v1/groups/{code}/members`
-  and `POST /v1/questions`. Nothing new arrives between the deadline and the next hourly
-  purge, which deletes twins, groups, members and questions. Cards and event counts are kept.
-- From the same moment `/v1/meta` reports `twins`, `groups` and `questions` as `false`, so
+  answer 410 `gone`: `POST /v1/twins` and `POST /v1/questions`. Nothing new arrives between the deadline and the next hourly
+  purge, which deletes twins and questions. Cards and event counts are kept.
+- From the same moment `/v1/meta` reports `twins` and `questions` as `false`, so
   the web hides those features instead of meeting 410s. `cards` and `github` are unchanged.
 - The promise "deleted after 3/13" has to hold for copies too. For D4's deploy docs: keep
   database backups and PITR/WAL archives for at most 7 days, so the last copy holding event

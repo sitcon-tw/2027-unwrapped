@@ -92,7 +92,7 @@ All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `comp
 | `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                  |
 | `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api-unwrapped.sitcon.party` (https in production)                                                             |
 | `FRONTEND_URL`                                                                                                                                               | yes                     | `https://unwrapped.sitcon.party`                                                                                       |
-| `FEATURES`                                                                                                                                                   | no                      | subset of `cards,twins,groups,questions,github`; empty = all                                                           |
+| `FEATURES`                                                                                                                                                   | no                      | subset of `cards,twins,questions,github`; empty = all                                                           |
 | `RUST_LOG`                                                                                                                                                   | no                      | `info`                                                                                                                 |
 | `QUESTIONS_PENDING_MAX`, `QUESTIONS_PENDING_PER_SOURCE`, `SSE_MAX_STREAMS`, `SSE_MAX_STREAMS_PER_SOURCE`, `SSE_MAX_LIFETIME_SECS`, `EVENTS_MAX_ROWS_PER_DAY` | no                      | defaults in `crates/api/README.md`                                                                                     |
 | `BACKUP_KEEP_DAYS`                                                                                                                                           | no                      | 7                                                                                                                      |
@@ -160,7 +160,7 @@ curl -si -X OPTIONS https://api-unwrapped.sitcon.party/v1/meta \
 ### 2.6 Backups and the purge promise {#backups}
 
 The `backup` service runs `backup.sh` once a day: a `pg_dump` (custom format) into
-the `backups` volume, kept `BACKUP_KEEP_DAYS` days. PLAN promises that twins, groups and
+the `backups` volume, kept `BACKUP_KEEP_DAYS` days. PLAN promises that twins and
 questions are gone after 2027-03-13, so one day after `PURGE_AFTER` the script deletes every
 dump taken before that point; only post-purge dumps remain. Copies of the dumps made anywhere
 else (off-site storage) must be deleted by 2027-03-15 as well.
@@ -174,7 +174,7 @@ docker compose exec -T db pg_restore --clean --if-exists -U unwrapped -d unwrapp
 
 ### 2.7 Purge {#purge}
 
-The api deletes twins, groups and questions hourly once `PURGE_AFTER` has passed and reports
+The api deletes twins and questions hourly once `PURGE_AFTER` has passed and reports
 the last run as `purge_last_run` in `/v1/meta`. After 2027-03-13, check that it is fresh:
 `curl -s https://api-unwrapped.sitcon.party/v1/meta | jq .purge_last_run`.
 
@@ -231,7 +231,7 @@ The build output gets, from `deploy/web/prepare.mjs`:
 }
 ```
 
-`apiBase: null` runs the site without a backend (cards, twins, groups, wall and sign-in turn
+`apiBase: null` runs the site without a backend (cards, twins, wall and sign-in turn
 off). Changing the API origin also needs a new `_headers` (CSP): rebuild.
 
 ### 3.3 GTM and Meta Pixel

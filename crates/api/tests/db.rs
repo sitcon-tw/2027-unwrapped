@@ -81,8 +81,6 @@ async fn migrations_apply_and_health_is_200() {
     .unwrap();
     for t in [
         "cards",
-        "group_members",
-        "groups",
         "purge_runs",
         "questions",
         "twins",
@@ -128,10 +126,6 @@ async fn migrations_apply_and_health_is_200() {
         (
             "insert into twins (id, vector, city, gift_command, delete_token_hash) values ('abcdefghij', '{1,2}', 'TPE', 1, decode(repeat('00', 32), 'hex'))",
             "vector length",
-        ),
-        (
-            "insert into groups (code, name, creator_hmac) values ('Bad Code', 'n', decode(repeat('00', 32), 'hex'))",
-            "group code",
         ),
         (
             "insert into cards (id, card_kind, persona, delete_token_hash) values ('abcdefghij', 'readme', 'XXXX', decode(repeat('00', 32), 'hex'))",

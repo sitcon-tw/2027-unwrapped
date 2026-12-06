@@ -4,7 +4,7 @@ use time::macros::datetime;
 
 use super::*;
 use crate::config::DEFAULT_PURGE_AFTER;
-use crate::twins::test_support::{call, config, github, github_users, router};
+use crate::twins::test_support::{call, config, github_users, router};
 
 async fn count(db: &PgPool, table: &str) -> i64 {
     sqlx::query_scalar(sqlx::AssertSqlSafe(format!("select count(*) from {table}")))
@@ -24,24 +24,6 @@ async fn fill(pool: &PgPool) {
         "/v1/twins",
         None,
         Some(&json!({ "vector": v, "age_confirmed": true, "city": "TPE", "gift_command": 1 })),
-    )
-    .await;
-    assert_eq!(r.status, StatusCode::CREATED);
-    let r = call(
-        &app,
-        "POST",
-        "/v1/groups",
-        Some(&github(1)),
-        Some(&json!({ "name": "SITCON" })),
-    )
-    .await;
-    let code = r.json["code"].as_str().unwrap().to_owned();
-    let r = call(
-        &app,
-        "POST",
-        &format!("/v1/groups/{code}/members"),
-        Some(&github(1)),
-        Some(&json!({ "persona": "HDMI", "commits": 1, "top_question_type": null })),
     )
     .await;
     assert_eq!(r.status, StatusCode::CREATED);
@@ -77,7 +59,7 @@ async fn nothing_happens_before_the_deadline(pool: PgPool) {
             PurgeOutcome::NotYet
         );
     }
-    for table in ["twins", "groups", "group_members", "cards"] {
+    for table in ["twins", "cards"] {
         assert_eq!(count(&pool, table).await, 1, "{table}");
     }
     assert_eq!(count(&pool, "questions").await, 2);
@@ -94,12 +76,10 @@ async fn purges_event_data_after_the_deadline_and_keeps_cards(pool: PgPool) {
         outcome,
         PurgeOutcome::Purged(PurgeCounts {
             twins: 1,
-            groups: 1,
-            group_members: 1,
             questions: 2,
         })
     );
-    for table in ["twins", "groups", "group_members", "questions"] {
+    for table in ["twins", "questions"] {
         assert_eq!(count(&pool, table).await, 0, "{table}");
     }
     assert_eq!(
@@ -144,43 +124,24 @@ async fn d3_11_after_the_deadline_nothing_new_is_stored(pool: PgPool) {
     let mut c = config(Some(&gh));
     c.purge_after = OffsetDateTime::now_utc() - time::Duration::minutes(1);
     let app = router(&pool, c);
-    // A group from before the deadline, so joining it is a real write attempt.
-    sqlx::query("insert into groups (code, name, creator_hmac) values ('orbit-blue-01', 'G', $1)")
-        .bind(vec![0u8; 32])
-        .execute(&pool)
-        .await
-        .unwrap();
     let v: Vec<i16> = vec![1; 32];
-    for (uri, auth, body) in [
+    for (uri, body) in [
         (
             "/v1/twins",
-            None,
             json!({ "vector": v, "age_confirmed": true, "city": "TPE", "gift_command": 1 }),
-        ),
-        ("/v1/groups", Some(github(1)), json!({ "name": "SITCON" })),
-        (
-            "/v1/groups/orbit-blue-01/members",
-            Some(github(1)),
-            json!({ "persona": "HDMI", "commits": 1, "top_question_type": null }),
         ),
         (
             "/v1/questions",
-            None,
             json!({ "text": "還能問嗎？", "source": "story" }),
         ),
     ] {
-        let r = call(&app, "POST", uri, auth.as_deref(), Some(&body)).await;
+        let r = call(&app, "POST", uri, None, Some(&body)).await;
         assert_eq!(r.status, StatusCode::GONE, "{uri}");
         assert_eq!(r.json["type"], "https://unwrapped.sitcon.org/problems/gone");
     }
-    for table in ["twins", "group_members", "questions"] {
+    for table in ["twins", "questions"] {
         assert_eq!(count(&pool, table).await, 0, "{table}");
     }
-    assert_eq!(
-        count(&pool, "groups").await,
-        1,
-        "only the pre-deadline group"
-    );
 
     // Before the deadline the same requests are stored as usual.
     let app = router(&pool, config(Some(&gh)));
@@ -208,8 +169,8 @@ async fn meta_turns_event_features_off_after_the_deadline(pool: PgPool) {
     assert_eq!(r.status, StatusCode::OK);
     let f = &r.json["features"];
     assert_eq!(
-        (&f["twins"], &f["groups"], &f["questions"]),
-        (&json!(false), &json!(false), &json!(false))
+        (&f["twins"], &f["questions"]),
+        (&json!(false), &json!(false))
     );
     assert_eq!(
         f["cards"], true,

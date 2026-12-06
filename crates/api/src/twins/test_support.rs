@@ -1,4 +1,4 @@
-//! Helpers shared by the B6b `sqlx::test` suites (twins, groups, questions, purge).
+//! Helpers shared by the B6b `sqlx::test` suites (twins, questions, purge).
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicU32, Ordering};

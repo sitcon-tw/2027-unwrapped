@@ -10,7 +10,6 @@ pub mod core;
 pub mod error;
 pub mod events;
 pub mod github;
-pub mod groups;
 pub mod middleware;
 pub mod purge;
 pub mod questions;
@@ -63,7 +62,6 @@ pub fn app(state: AppState) -> (Router, OpenApi) {
         .merge(github::router(&state))
         .merge(cards::router(&state, &cards_runtime))
         .merge(twins::router(&state))
-        .merge(groups::router(&state))
         .merge(questions::router(&state))
         .merge(events::router(&state));
 

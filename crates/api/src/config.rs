@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 use time::macros::datetime;
 
-/// When twins, groups and questions are purged: 2027-03-13 23:59:59 Asia/Taipei.
+/// When twins and questions are purged: 2027-03-13 23:59:59 Asia/Taipei.
 pub const DEFAULT_PURGE_AFTER: OffsetDateTime = datetime!(2027-03-13 23:59:59 +08:00);
 
 /// Minimum length of `HMAC_SECRET` in bytes.
@@ -50,7 +50,6 @@ impl fmt::Debug for Secret {
 pub struct Features {
     pub cards: bool,
     pub twins: bool,
-    pub groups: bool,
     pub questions: bool,
     pub github: bool,
 }
@@ -59,14 +58,12 @@ impl Features {
     pub const ALL: Self = Self {
         cards: true,
         twins: true,
-        groups: true,
         questions: true,
         github: true,
     };
     pub const NONE: Self = Self {
         cards: false,
         twins: false,
-        groups: false,
         questions: false,
         github: false,
     };
@@ -484,11 +481,10 @@ impl Config {
                     match name {
                         "cards" => f.cards = true,
                         "twins" => f.twins = true,
-                        "groups" => f.groups = true,
                         "questions" => f.questions = true,
                         "github" => f.github = true,
                         other => errors.push(format!(
-                            "FEATURES has unknown feature {other:?} (cards, twins, groups, questions, github)"
+                            "FEATURES has unknown feature {other:?} (cards, twins, questions, github)"
                         )),
                     }
                 }

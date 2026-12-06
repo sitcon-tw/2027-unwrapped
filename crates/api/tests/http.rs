@@ -51,7 +51,7 @@ async fn meta_reports_features_and_public_config() {
     assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(
         m["features"],
-        serde_json::json!({"cards": true, "twins": true, "groups": true, "questions": true, "github": false, "githubLookup": false})
+        serde_json::json!({"cards": true, "twins": true, "questions": true, "github": false, "githubLookup": false})
     );
     assert!(m["github_client_id"].is_null());
     assert_eq!(m["purge_after"], "2027-03-13T23:59:59+08:00");

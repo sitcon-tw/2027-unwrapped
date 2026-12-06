@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Daily Postgres backup for the unwrapped stack (run by the `backup` service in compose.yaml).
 #
-# Retention follows PLAN's purge promise: twins, groups and questions are deleted after
+# Retention follows PLAN's purge promise: twins and questions are deleted after
 # PURGE_AFTER (2027-03-13T23:59:59+08:00), so no backup taken before that moment may outlive
 # it. Once PURGE_AFTER + 1 day has passed (the api's hourly purge has run by then), every dump
 # older than PURGE_AFTER + 1 day is deleted. Other dumps are kept BACKUP_KEEP_DAYS days.

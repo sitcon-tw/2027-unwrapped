@@ -266,14 +266,12 @@ fn d3_7_only_known_cards() {
         "b",
         "c",
         "leak",
-        "group",
         "readme",
         "direct",
         "cfp",
         "tickets",
         "card-a",
         "card-readme",
-        "card-group",
         "story-credits",
         "story-year-in-answers",
     ] {
@@ -352,7 +350,7 @@ async fn d3_7_distinct_rows_per_day_are_capped(pool: PgPool) {
     let mut c = config(None);
     c.events_max_rows_per_day = 3;
     let app = router(&pool, c);
-    for card in ["a", "b", "c", "leak", "group"] {
+    for card in ["a", "b", "c", "leak"] {
         let r = call(
             &app,
             "POST",

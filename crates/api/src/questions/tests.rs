@@ -870,7 +870,7 @@ async fn venue_nat_gets_room_for_many_attendees(pool: PgPool) {
     .await;
     limited_after(&s, SUBMIT_BURST);
     assert!(s[..30].iter().all(|c| *c == StatusCode::CREATED));
-    // Twins and groups: 15 each (unauthenticated group calls are cheap 401s but still count).
+    // Twins: 15.
     let v: Vec<i16> = vec![1; 32];
     let s = statuses_from_venue(&app, crate::twins::JOIN_BURST + 2, |_| {
         request(
@@ -882,21 +882,9 @@ async fn venue_nat_gets_room_for_many_attendees(pool: PgPool) {
     })
     .await;
     limited_after(&s, crate::twins::JOIN_BURST);
-    for uri in ["/v1/groups", "/v1/groups/orbit-blue-01/members"] {
-        let s = statuses_from_venue(&app, crate::groups::POST_BURST + 2, |_| {
-            request("POST", uri, None, Some(&json!({ "name": "x" })))
-        })
-        .await;
-        limited_after(&s, crate::groups::POST_BURST);
-    }
     assert_eq!(
-        (
-            SUBMIT_BURST,
-            SUBMIT_PERIOD,
-            crate::twins::JOIN_BURST,
-            crate::groups::POST_BURST
-        ),
-        (30, Duration::from_secs(2), 15, 15)
+        (SUBMIT_BURST, SUBMIT_PERIOD, crate::twins::JOIN_BURST),
+        (30, Duration::from_secs(2), 15)
     );
 }
 

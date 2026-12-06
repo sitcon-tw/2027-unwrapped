@@ -389,7 +389,7 @@ fn upstream_error(what: &str, error: &reqwest::Error) -> ApiError {
 // ---------------------------------------------------------------------------------------------
 // Identity
 
-/// HMAC-SHA256(HMAC_SECRET, decimal GitHub user id). What groups and deletion store instead of
+/// HMAC-SHA256(HMAC_SECRET, decimal GitHub user id). What cards and deletion store instead of
 /// the GitHub id.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct IdentityHmac(pub [u8; 32]);

@@ -50,7 +50,7 @@ impl EventName {
 pub struct EventIn {
     #[schema(inline)]
     pub name: EventName,
-    /// Card or story-frame kind, e.g. a, b, c, leak, group, readme, story-<id>.
+    /// Card or story-frame kind, e.g. a, b, c, leak, readme, story-<id>.
     #[schema(nullable = false, pattern = "^[a-z0-9-]{1,40}$")]
     #[serde(default, deserialize_with = "present_string")]
     pub card: Option<String>,
@@ -103,7 +103,7 @@ pub const STORY_IDS: &[&str] = &[
 ];
 
 /// Card kinds, as cards and as `card-<kind>` landing values.
-const CARD_KINDS: &[&str] = &["a", "b", "c", "leak", "group", "readme"];
+const CARD_KINDS: &[&str] = &["a", "b", "c", "leak", "readme"];
 
 /// A known `card` value (D3-7): a card kind, `story-<id>` with a known story, `direct`,
 /// `card-<kind>`, `cfp` or `tickets`. Anything else would let a link sender mint a counter

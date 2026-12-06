@@ -1,11 +1,11 @@
 //! Identity tickets: a short-lived, signed proof of a GitHub identity.
 //!
-//! `POST /v1/github/token` mints one after a successful exchange, so the web can join or create a
-//! community group with `Authorization: Ticket <ticket>` instead of a second GitHub login.
+//! `POST /v1/github/token` mints one after a successful exchange, so the web can create or delete a
+//! card with `Authorization: Ticket <ticket>` instead of a second GitHub login.
 //!
 //! Format: `base64url(payload) "." base64url(signature)`, both without padding (99 characters).
-//! - payload, 41 bytes: version `1`, the 32-byte identity HMAC (the value groups and cards store
-//!   as `creator_hmac`, `member_hmac` and `owner_hmac`), expiry as big-endian u64 Unix seconds.
+//! - payload, 41 bytes: version `1`, the 32-byte identity HMAC (the value cards store
+//!   as `owner_hmac`), expiry as big-endian u64 Unix seconds.
 //! - signature: HMAC-SHA256 over the payload bytes, keyed with
 //!   HMAC-SHA256(`HMAC_SECRET`, [`KEY_LABEL`]). The label keeps ticket signatures apart from
 //!   identity HMACs, which use `HMAC_SECRET` directly.

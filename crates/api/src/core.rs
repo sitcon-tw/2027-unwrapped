@@ -56,7 +56,7 @@ async fn health(State(state): State<AppState>) -> Result<Json<Health>, ApiError>
     }
 }
 
-/// Feature flags; a disabled feature answers 404 `feature-off`. twins, groups and questions
+/// Feature flags; a disabled feature answers 404 `feature-off`. twins and questions
 /// turn off after `purge_after`.
 #[derive(Debug, Serialize, ToSchema, PartialEq, Eq)]
 pub struct Features {
@@ -64,8 +64,6 @@ pub struct Features {
     pub cards: bool,
     /// Universe twin.
     pub twins: bool,
-    /// Community cards.
-    pub groups: bool,
     /// Question wall.
     pub questions: bool,
     /// OAuth token exchange and revoke.
@@ -84,7 +82,7 @@ pub struct Meta {
     /// OAuth App client id for this environment; null when github is off.
     #[schema(required = true)]
     pub github_client_id: Option<String>,
-    /// When twins, groups and questions are purged (default 2027-03-13T23:59:59+08:00).
+    /// When twins and questions are purged (default 2027-03-13T23:59:59+08:00).
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub purge_after: OffsetDateTime,
@@ -93,7 +91,7 @@ pub struct Meta {
     pub purge_last_run: Option<OffsetDateTime>,
 }
 
-/// The features `/v1/meta` reports at `now`. After `PURGE_AFTER` twins, groups and questions
+/// The features `/v1/meta` reports at `now`. After `PURGE_AFTER` twins and questions
 /// are off: their writes answer 410 and their data is purged, so the web hides them (D3-11).
 /// Cards, GitHub and the GitHub lookup stay as configured.
 pub fn features_at(config: &crate::config::Config, now: OffsetDateTime) -> Features {
@@ -102,7 +100,6 @@ pub fn features_at(config: &crate::config::Config, now: OffsetDateTime) -> Featu
     Features {
         cards: f.cards,
         twins: f.twins && open,
-        groups: f.groups && open,
         questions: f.questions && open,
         github: f.github,
         github_lookup: config.github_lookup_token.is_some(),
@@ -175,7 +172,6 @@ mod tests {
         let on = Features {
             cards: true,
             twins: true,
-            groups: true,
             questions: true,
             github: false,
             github_lookup: false,
@@ -183,13 +179,12 @@ mod tests {
         // Before and exactly at the deadline (2027-03-13 23:59:59 Taipei): as configured.
         assert_eq!(features_at(&c, datetime!(2027-03-13 10:00 +08:00)), on);
         assert_eq!(features_at(&c, DEFAULT_PURGE_AFTER), on);
-        // One second later: twins, groups and questions off, cards and github unchanged.
+        // One second later: twins and questions off, cards and github unchanged.
         let after = features_at(&c, DEFAULT_PURGE_AFTER + time::Duration::seconds(1));
         assert_eq!(
             after,
             Features {
                 twins: false,
-                groups: false,
                 questions: false,
                 ..on
             }
