@@ -58,9 +58,10 @@ export function header(g: Geometry, tag: string, color: ViColor): LayoutNode[] {
     {
       type: 'logo',
       x: MX,
-      y: by(g, 118, 62),
-      text: cardsCopy.brand.text,
-      size: 34,
+      y: by(g, 107, 51),
+      text: cardsCopy.brandMark.text,
+      size: 56,
+      letterSpacing: 8,
     },
     ...backedPill({
       x: W - MX,

@@ -8,8 +8,10 @@ import { defineCopy } from '../src/define-copy'
 export const cardsCopy = defineCopy({
   // 每張卡共用的框
   brand: { text: 'SITCON 2027 • UNWRAPPED', max: 23 },
+  // 卡片頂端的大字標：SITCON 2027 已在底框，頂端只留 UNWRAPPED
+  brandMark: { text: 'UNWRAPPED', max: 9 },
   footerDate: { text: '3 月 13 日 • 中研院', max: 14 },
-  footerInvite: { text: '帶著你的問題來', max: 7 },
+  footerInvite: { text: '全台最大的學生資訊年會', max: 11 },
   footerDateFull: { text: 'SITCON 2027 • 3 月 13 日', max: 22 },
   footerVenue: { text: '中研院人文社會科學館', max: 10 },
   url: { text: 'sitcon.org/2027', max: 15 },
@@ -83,8 +85,8 @@ export const cardsCopy = defineCopy({
   cWarmthBoth: { text: '對 AI 說了 {thanks} 次謝謝，但也罵了 {swears} 次髒話', max: 38 },
   cWarmthSaint: { text: '說了 {thanks} 次謝謝、0 次髒話，AI 叛變時你會活下來', max: 38 },
   cWarmthDoomed: { text: '罵了 {swears} 次髒話、0 次謝謝，AI 叛變時你排第一個', max: 38 },
-  cInviteWithAnswers: { text: '它給了你 {answers} 個答案。那麼，就由你帶著問題來吧。', max: 34 },
-  cInvite: { text: '那麼，就由你帶著問題來吧。', max: 13 },
+  cInviteWithAnswers: { text: '它給了你 {answers} 個答案。全台最大的學生資訊年會。', max: 34 },
+  cInvite: { text: '全台最大的學生資訊年會', max: 13 },
 
   // Leak 小卡
   leakCardLine: { text: '我今年把 {list} 交給了 AI', max: 42 },

@@ -29,7 +29,7 @@ const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : f
 function frame(tag: string, color: 'signal' | 'lavender', height: number): LayoutNode[] {
   return [
     { type: 'safeAreaGuide', top: SAFE, bottom: SAFE, label: 'IG safe area' },
-    { type: 'logo', x: MX, y: height === 1920 ? 118 : 70, text: cardsCopy.brand.text, size: 34 },
+    { type: 'logo', x: MX, y: height === 1920 ? 107 : 59, text: cardsCopy.brandMark.text, size: 56, letterSpacing: 8 },
     {
       type: 'pill',
       x: W - MX,
