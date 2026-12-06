@@ -9,6 +9,7 @@ import {
 
 import { renderUniverseOffscreen, type DimRect, MAX_DIM_RECTS } from '@/universe'
 
+import { encodePng } from './encode'
 import { prepareFonts, type FontPlan } from './fonts'
 import { type CardLayout, drawLayout, drawScrims, type DrawEnv, layoutText } from './nodes'
 
@@ -155,13 +156,9 @@ export async function renderCard<K extends Kind>(
   return canvas
 }
 
+/** The card as a PNG, encoded off the main thread where the browser allows (encode.ts). */
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('compositor: toBlob returned null'))),
-      'image/png',
-    )
-  })
+  return encodePng(canvas)
 }
 
 /** Universe + template -> PNG (B7). Matches `ComposeCard` in @unwrapped/model. */
