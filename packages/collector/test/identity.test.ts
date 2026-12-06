@@ -224,7 +224,19 @@ describe('identity canary', () => {
     expect(decoded.payload[PayloadKey.git]?.[GitKey.commits]).toBe(8)
     const file = readFileSync(join(home, '.sitcon-unwrapped', 'sc42.txt'), 'utf8')
     const json = JSON.stringify(decoded.payload).toLowerCase()
-    for (const c of [LOGIN, 'octo-cat', 'octo', GLOBAL, WORK, SCHOOL, EXTRA, 'canary', 'example.test', 'corp.test', 'noreply']) {
+    for (const c of [
+      LOGIN,
+      'octo-cat',
+      'octo',
+      GLOBAL,
+      WORK,
+      SCHOOL,
+      EXTRA,
+      'canary',
+      'example.test',
+      'corp.test',
+      'noreply',
+    ]) {
       for (const v of [c, c.toLowerCase(), c.toUpperCase()]) {
         expect(result.framed).not.toContain(v)
         expect(file).not.toContain(v)
