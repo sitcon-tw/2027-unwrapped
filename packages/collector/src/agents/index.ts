@@ -1,6 +1,6 @@
 import { AgentKey, type AgentModule } from '@unwrapped/codec/node'
 
-import { AGENT, agentName, modelName, SOURCE } from '../dicts'
+import { agentName, agentSource, modelName, SOURCE } from '../dicts'
 import {
   RangeTracker,
   type CollectContext,
@@ -9,18 +9,73 @@ import {
 } from '../modules/types'
 import { dayString, localTime } from '../time'
 import { aggregateAgents, type AgentInput } from './aggregate'
+import { aider } from './aider'
+import { amp } from './amp'
+import { antigravity } from './antigravity'
+import { augment } from './augment'
 import { claudeCode } from './claude'
+import { cline } from './cline'
 import { codex } from './codex'
+import { continueDev } from './continue'
+import { copilotCli } from './copilot-cli'
+import { crush } from './crush'
+import { cursorIde } from './cursor'
+import { cursorCli } from './cursor-cli'
+import { factoryDroid } from './droid'
+import { geminiCli } from './gemini'
+import { goose } from './goose'
+import { grok } from './grok'
+import { kimiCode } from './kimi'
+import { amazonQ, kiroCli as kiro } from './kiro'
+import { kiloExt } from './kilo-ext'
+import { kiloCli, opencode } from './opencode'
+import { openhands } from './openhands'
+import { pi } from './pi'
+import { qwenCode } from './qwen'
+import { rooCode } from './roo'
+import { mistralVibe } from './vibe'
+import { vscodeCopilot } from './vscode-copilot'
+import { warp } from './warp'
+import { zed } from './zed'
 import type { AgentAdapter } from './types'
 
-/** Registered agent adapters. Add new agents here (see README.md). */
-export const AGENT_ADAPTERS: AgentAdapter[] = [claudeCode, codex]
-
-/** meta 6 source code for an agent's transcripts. */
-const TRANSCRIPT_SOURCE: Record<number, number> = {
-  [AGENT.claudeCode]: SOURCE.claudeTranscripts,
-  [AGENT.codex]: SOURCE.codex,
-}
+/**
+ * Registered agent adapters, read in this order. Add new agents here (see README.md). Several
+ * adapters may share an agent id (a vendor's CLI and its IDE extension). Aider stays last: it has
+ * no global index and looks in the working directories the others found (ctx.agentCwds).
+ */
+export const AGENT_ADAPTERS: AgentAdapter[] = [
+  claudeCode,
+  codex,
+  geminiCli,
+  qwenCode,
+  copilotCli,
+  vscodeCopilot,
+  cursorIde,
+  cursorCli,
+  grok,
+  kimiCode,
+  mistralVibe,
+  opencode,
+  kiloCli,
+  kiloExt,
+  crush,
+  goose,
+  pi,
+  factoryDroid,
+  amp,
+  openhands,
+  augment,
+  amazonQ,
+  kiro,
+  warp,
+  continueDev,
+  cline,
+  rooCode,
+  zed,
+  antigravity,
+  aider,
+]
 
 export const agentModule: ModuleAdapter<AgentModule> = {
   name: 'agent',
@@ -52,7 +107,7 @@ export const agentModule: ModuleAdapter<AgentModule> = {
     const agg = aggregateAgents(inputs, ctx.year)
     const range = new RangeTracker()
     for (const [agent, days] of agg.transcriptDays) {
-      const src = TRANSCRIPT_SOURCE[agent] ?? 8
+      const src = agentSource(agent)
       for (const d of days) range.add(src, d)
     }
     for (const d of agg.historyDays) range.add(SOURCE.claudeHistory, d)
@@ -91,6 +146,6 @@ export const agentModule: ModuleAdapter<AgentModule> = {
 function srcLabel(src: number): string {
   if (src === SOURCE.claudeTranscripts) return 'Claude Code transcripts'
   if (src === SOURCE.claudeHistory) return 'Claude Code history'
-  if (src === SOURCE.codex) return 'Codex'
+  for (const a of AGENT_ADAPTERS) if (agentSource(a.agent) === src) return agentName(a.agent)
   return 'other agent'
 }

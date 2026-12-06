@@ -32,12 +32,24 @@ needs a reader.
      longer prompt history than transcripts. Read timestamps only.
    - Add every working directory you see to `ctx.agentCwds`; git repo discovery uses them.
 
-3. Register it in `AGENT_ADAPTERS` (`index.ts`) and map its source code in `TRANSCRIPT_SOURCE`.
+3. Register it in `AGENT_ADAPTERS` (`index.ts`). Its `meta.ranges` source comes from the
+   agent's `source` in `agents.json`. Several adapters may share one agent id (a CLI and its IDE
+   extension); dedup between them inside the adapters. Keep `aider` last: it looks in the
+   working directories the other adapters found.
 4. Add fixture logs under `test/fixtures/home/` and extend the e2e expectations.
 
 ## Rules
 
-- Stream files with `lines()` from `src/jsonl.ts`; it skips files over 50 MB.
+- Stream files with `lines()` from `src/jsonl.ts`; it skips files over 50 MB. Whole JSON files go
+  through `readJson()` in `util.ts`, with a reviver that drops what must not be read.
+- SQLite goes through `openDb()` in `src/sqlite/`: read-only, `node:sqlite` on Node 22.13+ and a
+  plain-TypeScript file reader (WAL included) on older Node or when `node:sqlite` cannot open the
+  file. Name the table and columns you need; never touch account or credential tables. Pass
+  `sqliteBackend(ctx)` from `db-util.ts` so tests can force either backend
+  (`UNWRAPPED_SQLITE_BACKEND=file|node`).
+- Look everywhere an app may write on any OS (`roots(ctx)` in `util.ts`) and honour the app's own
+  path env vars through `ctx.env`. Never read under `~/Library/Containers` or
+  `~/Library/Group Containers`: macOS 15+ asks the person for permission mid-run.
 - Read only the fields you need. Never read tool inputs or results, request dumps, titles or file
   snapshots. The Claude Code adapter shows the pattern: it skips forbidden record types before
   parsing and drops forbidden keys in the JSON reviver.
