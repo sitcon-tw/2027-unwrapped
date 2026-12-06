@@ -3,6 +3,15 @@
   "version": "1.0.0-beta.1",
   "description": "SITCON 2027 Unwrapped local collector",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sitcon-tw/2027-unwrapped.git",
+    "directory": "packages/collector"
+  },
+  "homepage": "https://unwrapped.sitcon.party",
+  "bugs": {
+    "url": "https://github.com/sitcon-tw/2027-unwrapped/issues"
+  },
   "type": "module",
   "bin": {
     "unwrapped": "./dist/cli.js"
