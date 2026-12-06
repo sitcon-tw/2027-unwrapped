@@ -53,6 +53,7 @@ const NEEDS: Record<StoryId, readonly ModuleId[]> = {
   'top-project': ['git'],
   'answer-journeys': ['git'],
   'command-playlist': ['shell'],
+  'open-source': ['github'],
   'time-machine': ['github'],
   'celebrity-match': ['git'],
   'agent-lineup': ['agent'],

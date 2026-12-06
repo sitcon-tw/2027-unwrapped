@@ -120,6 +120,27 @@ export const act1Copy = defineCopy({
   cmdTypo: { text: '順帶一提，你手滑打了 {count} 次 {typo}', max: 28 },
   cmdPlaylistAnnounce: { text: '第 {rank} 名 {command}，{count} 次', max: 32 },
 
+  // 1.8 開源足跡
+  ossMergedLabel: { text: '今年，你走進了別人的宇宙', max: 16 },
+  ossMergedUnit: { text: '個外部 PR 被 merge', max: 16 },
+  ossMergedRepos: { text: '把程式碼送進了 {count} 個開源專案', max: 26 },
+  ossMergedSingleRepo: { text: '把程式碼送進了 {repo}', max: 60 },
+  ossCommunityLabel: { text: '今年，你在開源宇宙留下的足跡', max: 18 },
+  ossCommunityUnit: { text: '次公開互動', max: 10 },
+  ossCommunityNote: { text: '發問跟 review，也是讓開源往前走的方式', max: 24 },
+  ossPublisherLabel: { text: '今年，你把作品放進了公開宇宙', max: 18 },
+  ossPublisherUnit: { text: '個公開專案', max: 10 },
+  ossPublisherStars: { text: '一共收穫了 {stars} 顆星星', max: 20 },
+  ossPublisherNote: { text: '願意把作品開源給世界看，就是第一步', max: 22 },
+  ossReposHeading: { text: '你的改動落腳在這些專案', max: 16 },
+  ossStatPrs: { text: '{count} 個外部 PR', max: 18 },
+  ossStatReviews: { text: '{count} 次 Review', max: 18 },
+  ossStatIssues: { text: '{count} 個 Issue', max: 18 },
+  ossStarMilestone: { text: '其中 {repo} 有 {stars} 顆星，全世界都在用你的改動', max: 72 },
+  ossAnnounceMerged: { text: '今年共有 {count} 個外部 PR 被 merge，送進 {repos}', max: 96 },
+  ossAnnounceCommunity: { text: '今年在開源社群留下 {count} 次互動', max: 32 },
+  ossAnnouncePublisher: { text: '今年公開了 {count} 個自己的專案', max: 32 },
+
   // 1.9 時光機
   timeMachineLabel: { text: '你在 GitHub 的起點', max: 14 },
   timeMachineSparkLabel: { text: '從那年到今年的活躍走勢', max: 16 },

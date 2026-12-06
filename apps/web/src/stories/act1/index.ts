@@ -24,6 +24,7 @@ const c2aStories: readonly StoryDefinition[] = [
 import { topProjectStory } from './05-top-project'
 import { journeyStory } from './06-journey'
 import { commandPlaylistStory } from './07-command-playlist'
+import { openSourceStory } from './08-open-source'
 import { timeMachineStory } from './09-time-machine'
 import { celebrityStory } from './10-celebrity'
 
@@ -31,6 +32,7 @@ const c2bStories: readonly StoryDefinition[] = [
   topProjectStory,
   journeyStory,
   commandPlaylistStory,
+  openSourceStory,
   timeMachineStory,
   celebrityStory,
 ]

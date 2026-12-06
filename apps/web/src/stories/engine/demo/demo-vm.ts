@@ -73,6 +73,7 @@ export const demoViewModel = {
   'top-project': unused,
   'answer-journeys': unused,
   'command-playlist': unused,
+  'open-source': unused,
   'time-machine': unused,
   'celebrity-match': unused,
   'agent-lineup': unused,
