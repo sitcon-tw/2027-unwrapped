@@ -23,7 +23,17 @@ export interface CollectOptions {
   now?: () => number
   /** PATH directories for typo detection; defaults to $PATH. */
   pathDirs?: string[]
+  /** Progress events, for the terminal animation. */
+  onProgress?: (e: ProgressEvent) => void
 }
+
+/** How one module ended: found data, found nothing, threw, or is not in this build. */
+export type ModuleStatus = 'data' | 'empty' | 'failed' | 'unavailable'
+
+export type ProgressEvent =
+  | { kind: 'plan'; modules: ModuleName[] }
+  | { kind: 'start'; module: ModuleName }
+  | { kind: 'done'; module: ModuleName; status: ModuleStatus }
 
 export interface CollectOutcome {
   state: CollectState
@@ -62,17 +72,25 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
 
   const results: Partial<Record<ModuleName, ModuleResult>> = {}
   const unavailable: ModuleName[] = []
+  const progress = opts.onProgress ?? (() => {})
+  progress({ kind: 'plan', modules: COLLECT_ORDER.filter((n) => enabled.has(n)) })
   for (const name of COLLECT_ORDER) {
     if (!enabled.has(name)) continue
     const m = MODULES[name]
     if (!m) {
       unavailable.push(name)
+      progress({ kind: 'done', module: name, status: 'unavailable' })
       continue
     }
+    progress({ kind: 'start', module: name })
+    // Let a progress frame paint before a module that may block the event loop for a while.
+    await new Promise((r) => setImmediate(r))
     try {
       results[name] = await m.collect(ctx)
+      progress({ kind: 'done', module: name, status: moduleStatus(name, results[name]) })
     } catch {
       warnings.push(`${name}: module failed`)
+      progress({ kind: 'done', module: name, status: 'failed' })
     }
   }
 
@@ -89,4 +107,13 @@ export async function runCollect(opts: CollectOptions): Promise<CollectOutcome> 
   }
   await writeState(outPaths(home).state, state)
   return { state, unavailable, seconds: now() - startedAt }
+}
+
+/** semantic only writes task files at collect time, so "data" there means tasks were written. */
+function moduleStatus(name: ModuleName, r: ModuleResult): ModuleStatus {
+  if (name === 'semantic')
+    return r.preview.some((l) => l.label === 'tasks' && !l.value.startsWith('none'))
+      ? 'data'
+      : 'empty'
+  return r.data ? 'data' : 'empty'
 }

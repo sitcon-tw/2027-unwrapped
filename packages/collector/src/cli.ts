@@ -3,19 +3,47 @@ import { homedir } from 'node:os'
 import { parseArgs, USAGE } from './args'
 import { runCollect } from './collect'
 import { runFinalize } from './finalize'
-import { painter } from './output/ansi'
-import { renderGalaxy } from './output/galaxy'
-import { cleanLines, collectLines } from './output/messages'
-import { renderPreview } from './output/preview'
+import { painter, type Painter } from './output/ansi'
+import { renderBanner, seedOf } from './output/banner'
+import {
+  bannerCaption,
+  cleanLines,
+  collectHeader,
+  collectLinesAgent,
+  collectLinesHuman,
+  finalizeFailedLines,
+  finalizeLinesAgent,
+  finalizeLinesHuman,
+  warningLine,
+} from './output/messages'
+import { progressView } from './output/progress'
 import { runClean } from './paths'
 import { COLLECTOR_NAME, COLLECTOR_VERSION } from './version'
 
 const out = (s: string) => process.stdout.write(s + '\n')
 const err = (s: string) => process.stderr.write(s + '\n')
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Cursor tricks need a real terminal; colour alone (FORCE_COLOR into a pipe) is not enough. */
+const canAnimate = () => process.stdout.isTTY === true && process.env.TERM !== 'dumb'
+
+/** The banner fades in from the top, one row at a time. */
+async function revealBanner(seed: number, paint: Painter): Promise<void> {
+  const rows = renderBanner(seed, paint).split('\n')
+  if (!canAnimate()) {
+    out(rows.join('\n'))
+    return
+  }
+  for (const row of rows) {
+    out(row)
+    await sleep(28)
+  }
+}
 
 async function main(): Promise<number> {
   const cmd = parseArgs(process.argv.slice(2))
-  const paint = painter(process.env, process.stdout.isTTY === true)
+  const agent = (cmd.kind === 'collect' || cmd.kind === 'finalize') && cmd.agent
+  const paint = painter(process.env, process.stdout.isTTY === true && !agent)
   switch (cmd.kind) {
     case 'help':
       out(USAGE)
@@ -29,10 +57,23 @@ async function main(): Promise<number> {
       return 2
     case 'collect': {
       // Author emails come from git config and --github on this machine (identity.ts).
-      const r = await runCollect(cmd)
-      for (const name of r.unavailable) err(`${name}: not available in this version, skipped`)
-      for (const w of r.state.warnings) err(`warning: ${w}`)
-      for (const line of collectLines(r)) out(line)
+      if (agent) {
+        const r = await runCollect(cmd)
+        for (const name of r.unavailable) err(`${name}: not available in this version, skipped`)
+        for (const w of r.state.warnings) err(warningLine(w, true))
+        for (const line of collectLinesAgent(r)) out(line)
+        return 0
+      }
+      for (const line of collectHeader(paint)) out(line)
+      const view = progressView((s) => process.stdout.write(s), paint, canAnimate())
+      let r
+      try {
+        r = await runCollect({ ...cmd, onProgress: (e) => view.handle(e) })
+      } finally {
+        view.stop()
+      }
+      for (const w of r.state.warnings) err(warningLine(w, false))
+      for (const line of collectLinesHuman(r, paint)) out(line)
       return 0
     }
     case 'clean': {
@@ -42,26 +83,28 @@ async function main(): Promise<number> {
     case 'finalize': {
       const r = await runFinalize({ clipboard: cmd.clipboard })
       if (!r.ok) {
-        err(`finalize stopped:`)
-        for (const i of r.issues) err(`  - ${i}`)
+        for (const line of finalizeFailedLines(r.issues, agent)) err(line)
         return 1
       }
-      for (const w of r.warnings) err(`warning: ${w}`)
-      out(renderPreview(r.preview, paint))
+      for (const w of r.warnings) err(warningLine(w, agent))
+      if (agent) {
+        for (const line of finalizeLinesAgent(r)) out(line)
+        return 0
+      }
       out('')
-      out(renderGalaxy(r.payload, r.framed, paint))
-      out('')
-      out(`${r.framed.length} characters, saved to ${r.file}`)
-      out(
-        r.copiedWith
-          ? `copied to the clipboard (${r.copiedWith})`
-          : 'clipboard not available: paste the file above or the line below',
-      )
-      out(r.framed)
+      await revealBanner(seedOf(r.framed), paint)
+      out(bannerCaption(paint))
+      for (const line of finalizeLinesHuman(r, paint)) out(line)
       return 0
     }
   }
 }
+
+// Ctrl-C during the animation: give the cursor back before leaving.
+process.once('SIGINT', () => {
+  process.stdout.write('\x1b[?25h\n')
+  process.exit(130)
+})
 
 main().then(
   (code) => {

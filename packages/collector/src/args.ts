@@ -17,25 +17,30 @@ export type Command =
       roots: string[]
       excludes: string[]
       year: number
+      /** Plain output for an agent: no animation, no art, no stats. */
+      agent: boolean
     }
-  | { kind: 'finalize'; clipboard: boolean }
+  | { kind: 'finalize'; clipboard: boolean; agent: boolean }
   | { kind: 'clean'; all: boolean }
   | { kind: 'error'; message: string }
 
-export const USAGE = `Usage:
+export const USAGE = `SITCON 2027 Unwrapped：你的 2026 程式人年度回顧
+
+用法：
   unwrapped collect --modules git,agent,shell,semantic,leaks --nonce 42130613
                     [--github LOGIN] [--emails a@b,c@d]
-                    [--root DIR]... [--exclude DIR]... [--year 2026]
-  unwrapped finalize [--no-clipboard]
+                    [--root DIR]... [--exclude DIR]... [--year 2026] [--agent]
+  unwrapped finalize [--no-clipboard] [--agent]
   unwrapped clean [--all]
   unwrapped --help | --version
 
-collect reads local git, agent and shell history and keeps only aggregate counts.
-Your commits are found by your git config emails, your GitHub noreply addresses (--github)
-and any extra --emails; none of them is written to the result.
-finalize checks the results, writes ~/.sitcon-unwrapped/sc42.txt, copies the string to the
-clipboard and prints it as the last line.
-clean deletes the temporary files (state.json, tasks/, labels/); --all also deletes sc42.txt.
+collect   在你的電腦上讀 git、agent 對話和 shell 紀錄，只留下彙總後的數字。
+          你的 commit 靠 git config 的 email、GitHub noreply 地址（--github）和
+          --emails 認出來；這些地址都不會寫進結果。
+finalize  檢查結果、寫進 ~/.sitcon-unwrapped/sc42.txt、複製到剪貼簿，最後一行印出字串。
+clean     刪掉暫存檔（state.json、tasks/、labels/）；加 --all 連 sc42.txt 一起刪。
+
+--agent   給 agent 跑的時候用：不畫動畫和圖，只印 agent 需要的純文字。
 `
 
 const list = (v: string | undefined): string[] =>
@@ -64,6 +69,7 @@ export function parseArgs(argv: readonly string[]): Command {
         year: { type: 'string' },
         'no-clipboard': { type: 'boolean' },
         all: { type: 'boolean' },
+        agent: { type: 'boolean' },
       },
     })
   } catch (e) {
@@ -75,7 +81,8 @@ export function parseArgs(argv: readonly string[]): Command {
   const cmd = positionals[0]
   if (positionals.length > 1)
     return { kind: 'error', message: `unexpected argument: ${positionals[1]}` }
-  if (cmd === 'finalize') return { kind: 'finalize', clipboard: !values['no-clipboard'] }
+  const agent = values.agent === true
+  if (cmd === 'finalize') return { kind: 'finalize', clipboard: !values['no-clipboard'], agent }
   if (cmd === 'clean') return { kind: 'clean', all: values.all === true }
   if (cmd !== 'collect')
     return cmd === undefined
@@ -110,5 +117,6 @@ export function parseArgs(argv: readonly string[]): Command {
     roots: values.root ?? [],
     excludes: values.exclude ?? [],
     year,
+    agent,
   }
 }

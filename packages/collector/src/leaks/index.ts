@@ -26,6 +26,22 @@ const SOURCE_LABEL: Record<number, string> = {
   [LEAK_SOURCE.SHELL]: 'shell history',
 }
 
+/**
+ * Preview label of the machine-readable copy of the most dangerous hit (JSON of WorstLeak), so
+ * the terminal can word the alert for a person or for an agent.
+ */
+export const WORST_LEAK = 'worst-leak'
+
+export interface WorstLeak {
+  /** codes.json leakType id. */
+  type: number
+  /** LEAK_SOURCE. */
+  source: number
+  year: number
+  month: number
+  masked: string
+}
+
 /** First 4 and last 2 characters; shorter secrets show less. Never the whole secret. */
 export function maskSecret(secret: string): string {
   const s = secret.replace(/\s+/g, ' ')
@@ -108,6 +124,14 @@ export class LeakTally {
         label: 'most dangerous (only shown here)',
         value: `${leakTypeLabel(w.type)} ${w.masked} · ${SOURCE_LABEL[w.source]} · ${year}-${String(w.month).padStart(2, '0')}`,
       })
+      const worst: WorstLeak = {
+        type: w.type,
+        source: w.source,
+        year,
+        month: w.month,
+        masked: w.masked,
+      }
+      lines.push({ label: WORST_LEAK, value: JSON.stringify(worst) })
     }
     return lines
   }

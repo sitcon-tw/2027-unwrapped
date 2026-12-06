@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseArgs } from '../src/args'
 import { runCollect, type CollectOutcome } from '../src/collect'
-import { collectLines, TEMP_FILES_NOTE } from '../src/output/messages'
+import { collectLinesAgent, TEMP_FILES_NOTE } from '../src/output/messages'
 import { runClean } from '../src/paths'
 import { readState } from '../src/state'
 
@@ -50,14 +50,14 @@ describe('stale files from an unfinished run', () => {
 
   it('collect output ends with the temporary-files note', async () => {
     const { home } = homeWithLeftovers()
-    const lines = collectLines(await collectIn(home))
+    const lines = collectLinesAgent(await collectIn(home))
     expect(lines.at(-1)).toBe(TEMP_FILES_NOTE)
     expect(TEMP_FILES_NOTE).toMatch(/^finalize will delete the temporary files/)
   })
 
-  it('collectLines does not depend on module results', () => {
+  it('collectLinesAgent does not depend on module results', () => {
     const r = { state: { results: {} }, seconds: 0, unavailable: [] } as unknown as CollectOutcome
-    expect(collectLines(r).at(-1)).toBe(TEMP_FILES_NOTE)
+    expect(collectLinesAgent(r).at(-1)).toBe(TEMP_FILES_NOTE)
   })
 })
 

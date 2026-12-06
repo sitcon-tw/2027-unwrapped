@@ -21,7 +21,7 @@ import { escapeBre, skippedPath } from '../src/git/log'
 import { repoHash } from '../src/git/repo-hash'
 import { commitWordMatcher } from '../src/git/words'
 import { painter } from '../src/output/ansi'
-import { galaxyGrid, renderGalaxy } from '../src/output/galaxy'
+import { bannerGrid, renderBanner, seedOf } from '../src/output/banner'
 import { commandName, parseBash, parseFish, parseZsh } from '../src/shell/parse'
 import { TYPO_VOCABULARY as CODEC_TYPO_VOCABULARY } from '../../codec/src/validate'
 import { intendedCommand, TYPO_VOCABULARY } from '../src/shell/typo'
@@ -54,6 +54,15 @@ describe('args', () => {
       roots: ['x', 'y'],
       excludes: ['z'],
       year: 2026,
+      agent: false,
+    })
+  })
+  it('takes --agent on collect and finalize', () => {
+    expect(parseArgs(['collect', '--nonce', '1', '--agent'])).toMatchObject({ agent: true })
+    expect(parseArgs(['finalize', '--agent'])).toEqual({
+      kind: 'finalize',
+      clipboard: true,
+      agent: true,
     })
   })
   it('rejects bad input without throwing', () => {
@@ -61,10 +70,11 @@ describe('args', () => {
     expect(parseArgs(['collect', '--nonce', '1', '--modules', 'git,spy']).kind).toBe('error')
     expect(parseArgs(['collect', '--nonce', '99999999999']).kind).toBe('error')
     expect(parseArgs(['--bogus']).kind).toBe('error')
-    expect(parseArgs(['finalize'])).toEqual({ kind: 'finalize', clipboard: true })
+    expect(parseArgs(['finalize'])).toEqual({ kind: 'finalize', clipboard: true, agent: false })
     expect(parseArgs(['finalize', '--no-clipboard'])).toEqual({
       kind: 'finalize',
       clipboard: false,
+      agent: false,
     })
     expect(parseArgs(['-v']).kind).toBe('version')
     expect(parseArgs([]).kind).toBe('help')
@@ -197,18 +207,20 @@ describe('lexicon', () => {
 })
 
 describe('output', () => {
-  const payload = { 0: {}, 1: { 0: 10, 8: 3 } } as never
-  it('galaxy hides a 42 and is deterministic', () => {
-    const rows = galaxyGrid(payload, 'SC42.1.abc.def').map((r) => r.map((c) => c.ch).join(''))
+  const seed = seedOf('SC42.1.abc.def')
+  it('banner spells SITCON 2027, hides a 42 and is deterministic', () => {
+    const rows = bannerGrid(seed).map((r) => r.map((c) => c.ch).join(''))
     expect(rows.join('\n')).toContain('42')
-    expect(galaxyGrid(payload, 'SC42.1.abc.def')).toEqual(galaxyGrid(payload, 'SC42.1.abc.def'))
+    expect(rows.join('').split('@').length).toBeGreaterThan(100) // the lettering
+    expect(bannerGrid(seed)).toEqual(bannerGrid(seed))
+    expect(bannerGrid(seed + 1)).not.toEqual(bannerGrid(seed))
     expect(rows.join('')).toMatch(/^[ -~]*$/) // ASCII only
   })
   it('NO_COLOR disables colour', () => {
-    expect(
-      renderGalaxy(payload, 'x', painter({ NO_COLOR: '1', FORCE_COLOR: '1' }, true)),
-    ).not.toContain('\x1b[')
-    expect(renderGalaxy(payload, 'x', painter({}, true))).toContain('\x1b[')
+    expect(renderBanner(seed, painter({ NO_COLOR: '1', FORCE_COLOR: '1' }, true))).not.toContain(
+      '\x1b[',
+    )
+    expect(renderBanner(seed, painter({}, true))).toContain('\x1b[')
   })
 })
 
