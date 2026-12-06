@@ -93,9 +93,11 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
   limit rebuilds to pushes that touch `crates/**`, `Cargo.toml`, `Cargo.lock`,
   `rust-toolchain.toml`, the embedded `packages/content/data/*.json` and
   `packages/codec/dict/agents.json`, and `deploy/dokploy/**`, `deploy/api/backup.sh`.
-- Domain: `api-unwrapped.sitcon.org` → service `api`, port `8080`, HTTPS with Let's Encrypt.
-  DNS: `A api-unwrapped` → the Dokploy server's IP, DNS only (not proxied, unless you also do
-  §2.5).
+- Domain: `api-unwrapped.sitcon.org` → service `api`, port `8080`, HTTPS, certificate type
+  **none**. The server accepts web traffic only through Cloudflare, so the DNS record is
+  **proxied** (`A api-unwrapped` → the Dokploy server's IP) and Cloudflare holds the
+  certificate. Keep the name one level below `sitcon.org`: Cloudflare's universal certificate
+  does not cover `*.*.sitcon.org`.
 - Environment tab: `deploy/dokploy/env.example`, filled in (§2.3). Dokploy writes it to `.env`
   next to the compose file.
 - Roll back: Dokploy → the app → Deployments → redeploy an earlier deployment, or revert the
@@ -158,24 +160,29 @@ printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1     # -> ADMIN_TOKEN_HASH
 - Size: well under 1 GB for the event; 256 MB shared memory is set.
 - No other service may share this database.
 
-### 2.5 Reverse proxy and `X-Forwarded-For`
+### 2.5 Reverse proxy, Cloudflare and `X-Forwarded-For`
 
-Dokploy's Traefik terminates TLS and proxies to `api:8080` over `dokploy-network`. Traefik
-trusts no upstream by default, so it replaces any `X-Forwarded-For` a client sends with the
-real peer address. The api reads that header only from peers in `TRUSTED_PROXIES`, which is
-`dokploy-network`'s subnet (`docker network inspect dokploy-network`, or the IP prefix of any
-Dokploy container on it). Rate limits are per client IP (IPv6 per /64), so this chain must be
-right or the whole venue shares one bucket. Other containers on `dokploy-network` could also
-set the header; only SITCON's own apps run there.
+The chain is visitor → Cloudflare → Dokploy's Traefik → `api:8080` over `dokploy-network`. The
+api reads `X-Forwarded-For` only from peers in `TRUSTED_PROXIES` (`dokploy-network`'s subnet,
+`docker network inspect dokploy-network`), and takes the right-most hop that is not trusted.
+Rate limits are per client IP (IPv6 per /64).
+
+Dokploy's Traefik trusts no upstream: it replaces any `X-Forwarded-For` with its own peer,
+which behind Cloudflare is a Cloudflare edge. So today the api keys rate limits on the
+**Cloudflare edge address**, and visitors that share an edge (at the venue, most of them)
+share a bucket. Do not add Cloudflare's ranges to `TRUSTED_PROXIES` while Traefik is like
+this: the api would then fall back to Traefik's address and every visitor would share one
+bucket.
+
+To get per-visitor limits, add Cloudflare's ranges (https://www.cloudflare.com/ips/) to
+`forwardedHeaders.trustedIPs` on Traefik's `web` and `websecure` entry points (Dokploy →
+Traefik File System → `traefik.yml`; it is shared with the other apps on this server, so agree
+it with their owners), then append the same ranges to the api's `TRUSTED_PROXIES`. Traefik
+then keeps Cloudflare's header and appends the edge, and the api picks the visitor.
 
 Traefik does not buffer `text/event-stream`, so the question wall's stream needs no setting.
 Dokploy's Traefik access log records request paths with query strings; the api keeps OAuth
 codes and tokens out of query strings, so nothing secret lands there.
-
-If you put a CDN or Cloudflare's proxy in front of the API, add its published IP ranges to
-Traefik's `forwardedHeaders.trustedIPs` on the `websecure` entry point (Dokploy → Traefik File
-System → `traefik.yml`) so Traefik keeps the client address the CDN reports. Do not add them
-to the api's `TRUSTED_PROXIES`.
 
 ### 2.6 CORS examples
 
