@@ -62,10 +62,10 @@ describe('full matches the PLAN.md examples', () => {
     expect(v('three-whys').overrides).toBe(58)
     expect(v('agent-verdict').answers?.count).toBe(4213)
     expect(v('command-playlist').topTypo).toEqual({ typed: 'gti', intended: 'git', count: 31 })
-    expect(v('relationship-status').code).toBe('TRIANGLE')
+    expect(v('top-project').commits).toBe(512)
     expect(vm.meta.agentRange).toEqual({ from: '2026-11-05', to: '2026-12-05' })
   })
-  it('stories: all 21 have data; mostly-harmless plays with agent', () => {
+  it('stories: all have data; mostly-harmless plays with agent', () => {
     for (const id of STORY_IDS) expect([id, vm[id].ok]).toEqual([id, true])
   })
 })
@@ -81,7 +81,6 @@ describe('decision table', () => {
       'universe-twin': false,
       'three-whys': false,
       'agent-verdict': false,
-      'coding-place': false,
       'time-machine': true,
       'celebrity-match': true,
       credits: true,
@@ -89,9 +88,8 @@ describe('decision table', () => {
     'no-github': { 'time-machine': false, 'answer-journeys': true, 'celebrity-match': true },
     sparse: {
       'tech-age': false,
-      'relationship-status': false,
+      'top-project': false,
       'command-playlist': false,
-      'coding-place': false,
       'time-machine': false,
       'celebrity-match': false,
       'anger-reasons': false,

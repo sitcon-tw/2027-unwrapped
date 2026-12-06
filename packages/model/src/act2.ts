@@ -19,6 +19,8 @@ import {
   code,
   modelName,
   personaAxes,
+  toolKey,
+  toolName,
   type PersonaAxisRule,
   type ScaleTransform,
 } from './data'
@@ -40,7 +42,7 @@ import type {
   Section,
   UniverseTwinVM,
 } from './types'
-import { byHour, clamp, permille, sum } from './util'
+import { byHour, clamp, permille, sum, toLocal } from './util'
 
 // ---------------------------------------------------------------- 2.1
 
@@ -60,6 +62,9 @@ export function agentLineup(p: Payload, agentRange: DateRange | null): Section<A
     messages: a[AgentKey.messages],
     charsTyped: a[AgentKey.chars],
     range: agentRange,
+    tools: a[AgentKey.tools]
+      .slice(0, 3)
+      .map(([id, calls]) => ({ id, key: toolKey(id), name: toolName(id), calls })),
   })
 }
 
@@ -109,12 +114,18 @@ export function angerReasons(p: Payload): Section<AngerReasonsVM> {
     .sort((x, y) => y.count - x.count || x.id - y.id)
   if (sum(reasons.map((r) => r.count)) < THRESHOLDS.minAngry) return missing('too-little-data')
   const loop = a[AgentKey.longestLoop]
+  const shown = loop >= THRESHOLDS.minLoop
+  const quote = s[SemanticKey.angerQuote]
+  const warmth = a[AgentKey.warmth]
   return ok({
     reasons,
     peak: angerPeak(s[SemanticKey.angerHours], a[AgentKey.hourWeek]),
     cross: s[SemanticKey.angerCross].map(([id, buckets]) => ({ id, buckets: [...buckets] })),
-    longestLoop: loop >= THRESHOLDS.minLoop ? loop : null,
+    longestLoop: shown ? loop : null,
+    loopAt: shown ? toLocal(a[AgentKey.loopAt]) : null,
     sampleSize: sample,
+    quote: quote ? { code: code('anger', quote[0]), text: quote[1] } : null,
+    warmth: warmth ? { thanks: warmth[0], swears: warmth[1] } : null,
   })
 }
 
@@ -137,7 +148,17 @@ export function collabStyles(p: Payload): Section<CollabStylesVM> {
     .map(({ code: c, share }) => ({ code: c, share }))
   const top = distribution[0]
   if (!top) return missing('too-little-data')
-  return ok({ distribution, top, sampleSize: sample })
+  const ex = s[SemanticKey.collabExamples]?.find(([id]) => code('collab', id) === top.code)
+  const start = ex ? toLocal(ex[1]) : null
+  return ok({
+    distribution,
+    top,
+    sampleSize: sample,
+    example:
+      ex && start
+        ? { code: top.code, start, minutes: ex[2], messages: ex[3], interrupts: ex[4] }
+        : null,
+  })
 }
 
 // ---------------------------------------------------------------- 2.4
@@ -156,8 +177,11 @@ export function mostlyHarmless(p: Payload): Section<MostlyHarmlessVM> {
   const types = new Map<number, number>()
   const months = new Set<number>()
   let level = 1
-  for (const [type, source, month, lvl, count] of items) {
+  let worst: (typeof items)[number] | undefined
+  for (const item of items) {
+    const [type, source, month, lvl, count] = item
     if (count <= 0) continue
+    if (!worst || lvl > worst[3] || (lvl === worst[3] && count > worst[4])) worst = item
     if (source === 0) bySource.pasted += count
     else if (source === 1) bySource.agentRead += count
     else bySource.shell += count
@@ -176,6 +200,15 @@ export function mostlyHarmless(p: Payload): Section<MostlyHarmlessVM> {
     onlyExampleKeys: l[LeaksKey.exampleKey] && total === 0,
     exampleKeySeen: l[LeaksKey.exampleKey],
     months: [...months].sort((x, y) => x - y),
+    worst: worst
+      ? {
+          type: code('leakType', worst[0]),
+          source: worst[1] === 0 ? 'pasted' : worst[1] === 1 ? 'agentRead' : 'shell',
+          month: worst[2],
+          level: LEAK_LEVELS[clamp(worst[3], 1, 4) - 1]!,
+          count: worst[4],
+        }
+      : null,
   })
 }
 
@@ -306,10 +339,19 @@ export function agentPersona(
     return missing('too-little-data')
   const axes = dataAxes(a, p[4]) as AgentPersonaVM['axes']
   const c = codeOf(axes)
+  const raw = a[AgentKey.axes]
   return ok({
     code: c,
     basis: 'data',
     axes,
+    evidence: {
+      charsPerMessage: raw[AgentAxesKey.charsPerMessage],
+      messagesPerSession: raw[AgentAxesKey.messagesPerSession],
+      detailed: raw[AgentAxesKey.detailed],
+      feeling: raw[AgentAxesKey.feeling],
+      interruptRate: raw[AgentAxesKey.interruptRate],
+      planRate: raw[AgentAxesKey.planRate],
+    },
     quizCompare: quiz
       ? { quizCode: quiz.type, differing: compareCodes(quiz.type, c).differing }
       : null,

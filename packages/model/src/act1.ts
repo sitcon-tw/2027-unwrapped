@@ -4,10 +4,8 @@ import {
   AgentKey,
   GitKey,
   GitReposKey,
-  GitSessionKey,
   MetaKey,
   ShellKey,
-  type AgentModule,
   type GitModule,
   type Payload,
   type ShellModule,
@@ -15,9 +13,10 @@ import {
 
 import { THRESHOLDS } from './calibration'
 import {
+  agentName,
   commandName,
+  languageKey,
   languageName,
-  placeRules,
   relationshipRules,
   techCommands,
   techLanguages,
@@ -27,39 +26,107 @@ import { pick, type Features } from './rules'
 import { missing, ok, YEAR } from './section'
 import type {
   AnswerJourneysVM,
-  CodingPlaceVM,
   CommandPlaylistVM,
   CommandVM,
   FirstAnswerVM,
   GitHubSnapshot,
-  PlaceCode,
+  MonthGuessVM,
   RelationshipCode,
   RelationshipVM,
   Section,
   TechAgeVM,
   TimeMachineVM,
+  TopProjectVM,
   UniverseCompositionVM,
   YearInAnswersVM,
 } from './types'
-import { cells, dayRange, dayToIso, range, repoHashSync, seededShuffle, sum, toLocal } from './util'
+import { dayRange, dayToIso, range, repoHashSync, seededShuffle, sum, toLocal } from './util'
 
 // ---------------------------------------------------------------- 1.1
+
+/** Agent logs whose first day falls this close to the string's date look cut by retention. */
+export const HISTORY_CUT_DAYS = 35
 
 export function firstAnswer(p: Payload): Section<FirstAnswerVM> {
   const git = p[1]
   const agent = p[2]
   if (!git && !agent) return missing('module-off')
+  const firstCommit = git ? toLocal(git[GitKey.firstCommit]) : null
+  const firstAgentRequest = agent ? toLocal(agent[AgentKey.firstRequest]) : null
+  const agentId = agent?.[AgentKey.firstAgent]
+  const firstAgent = agentId === undefined ? null : { id: agentId, name: agentName(agentId) }
+  const dayOf = (m: { at: number; offset: number }) => Math.floor((m.at + m.offset * 60) / 86400)
+  const daysWithoutAgent =
+    firstCommit && firstAgentRequest && dayOf(firstAgentRequest) > dayOf(firstCommit)
+      ? dayOf(firstAgentRequest) - dayOf(firstCommit)
+      : null
+  const generatedDay = Math.floor(p[0][MetaKey.generatedAt] / 86400)
+  const historyCut =
+    firstAgentRequest && generatedDay - dayOf(firstAgentRequest) <= HISTORY_CUT_DAYS
+      ? { agent: firstAgent?.name ?? 'Agent', from: firstAgentRequest.date }
+      : null
   return ok({
-    firstCommit: git ? toLocal(git[GitKey.firstCommit]) : null,
-    firstAgentRequest: agent ? toLocal(agent[AgentKey.firstRequest]) : null,
+    firstCommit,
+    firstAgentRequest,
+    firstAgentText: agent?.[AgentKey.firstText] ?? null,
+    firstAgent,
+    daysWithoutAgent,
+    historyCut,
   })
+}
+
+// ---------------------------------------------------------------- 1.2 month guess
+
+/** Monthly totals of the GitHub calendar (local dates as GitHub reports them). */
+function githubMonths(gh: GitHubSnapshot): number[] {
+  const months = new Array<number>(12).fill(0)
+  const start = Date.parse(`${gh.calendar.firstDay}T00:00:00Z`)
+  gh.calendar.counts.forEach((n, i) => {
+    const d = new Date(start + i * 86400000)
+    if (d.getUTCFullYear() === YEAR) months[d.getUTCMonth()]! += n
+  })
+  return months
+}
+
+export function monthGuess(
+  p: Payload,
+  gh: GitHubSnapshot | null,
+  seed: number,
+): Section<MonthGuessVM> {
+  const lines = p[1]?.[GitKey.monthLines]
+  const unit = lines ? ('lines' as const) : gh ? ('contributions' as const) : null
+  if (!unit) return p[1] || gh ? missing('too-little-data') : missing('module-off')
+  const months = lines ? [...lines] : githubMonths(gh!)
+  const active = months.filter((n) => n > 0).length
+  if (active < THRESHOLDS.minActiveMonths) return missing('too-little-data')
+  const peak = months.indexOf(Math.max(...months)) + 1
+  const others = seededShuffle(
+    range(1, 13).filter((m) => m !== peak),
+    seed ^ 0x51ed,
+  ).slice(0, 3)
+  return ok({ unit, months, peak, options: seededShuffle([peak, ...others], seed ^ 0x2718) })
+}
+
+function trendOf(months: readonly number[]): 'rising' | 'falling' | 'steady' {
+  const first = sum(months.slice(0, 6))
+  const second = sum(months.slice(6))
+  if (second >= first * 1.5 && second > 0) return 'rising'
+  if (first >= second * 1.5 && first > 0) return 'falling'
+  return 'steady'
 }
 
 // ---------------------------------------------------------------- 1.2
 
-export function yearInAnswers(p: Payload, gh: GitHubSnapshot | null): Section<YearInAnswersVM> {
+export function yearInAnswers(
+  p: Payload,
+  gh: GitHubSnapshot | null,
+  seed: number,
+): Section<YearInAnswersVM> {
   const git = p[1]
   const agent = p[2]
+  const guess = monthGuess(p, gh, seed)
+  const curve = guess.ok ? guess.value : null
+  const trend = curve ? trendOf(curve.months) : null
   const message42 = agent ? toLocal(agent[AgentKey.message42]) : null
   const githubContributions = gh ? gh.totalContributions : null
   if (git) {
@@ -73,6 +140,8 @@ export function yearInAnswers(p: Payload, gh: GitHubSnapshot | null): Section<Ye
       commit42: toLocal(git[GitKey.commit42]),
       message42,
       githubContributions,
+      curve,
+      trend,
     })
   }
   if (gh) {
@@ -86,6 +155,8 @@ export function yearInAnswers(p: Payload, gh: GitHubSnapshot | null): Section<Ye
       commit42: null,
       message42,
       githubContributions,
+      curve,
+      trend,
     })
   }
   return missing('module-off')
@@ -93,20 +164,40 @@ export function yearInAnswers(p: Payload, gh: GitHubSnapshot | null): Section<Ye
 
 // ---------------------------------------------------------------- 1.3
 
-export function universeComposition(p: Payload): Section<UniverseCompositionVM> {
+export function universeComposition(
+  p: Payload,
+  gh: GitHubSnapshot | null = null,
+): Section<UniverseCompositionVM> {
   const git = p[1]
   if (!git) return missing('module-off')
   const planets = git[GitKey.languages]
     .filter(([id, share]) => id !== 0 && share > 0)
     .slice(0, THRESHOLDS.maxPlanets)
-    .map(([languageId, share]) => ({ languageId, name: languageName(languageId), share }))
+    .map(([languageId, share]) => ({
+      languageId,
+      key: languageKey(languageId),
+      name: languageName(languageId),
+      share,
+    }))
   if (planets.length === 0) return missing('too-little-data')
   const languageCount = Math.max(git[GitKey.languageCount], planets.length)
   return ok({
     planets,
     languageCount,
     babelFish: languageCount >= THRESHOLDS.babelFishLanguages,
+    newLanguages: newLanguages(gh),
   })
+}
+
+/** Languages whose first year among the user's GitHub repos is this year, at most three. */
+export function newLanguages(gh: GitHubSnapshot | null): string[] {
+  const firsts = gh?.languageFirstYear ?? []
+  // Without any earlier year there is nothing to be "new" against.
+  if (!firsts.some((l) => l.year < YEAR)) return []
+  return firsts
+    .filter((l) => l.year === YEAR)
+    .map((l) => l.name)
+    .slice(0, 3)
 }
 
 // ---------------------------------------------------------------- 1.4
@@ -174,8 +265,8 @@ export function techAge(p: Payload): Section<TechAgeVM> {
   return ok({
     birthYear: Math.round(mean),
     culprits: [
-      { name: c1.name, born: c1.year },
-      { name: c2.name, born: c2.year },
+      { name: c1.name, born: c1.year, kind: c1.domain === 'commands' ? 'command' : 'language' },
+      { name: c2.name, born: c2.year, kind: c2.domain === 'commands' ? 'command' : 'language' },
     ],
     scored,
   })
@@ -229,6 +320,38 @@ export function relationshipStatus(p: Payload): Section<RelationshipVM> {
   return ok({ code, evidence })
 }
 
+// ---------------------------------------------------------------- 1.5 top project
+
+/** Repo hash -> "owner/name" for every repo the GitHub snapshot knows. */
+function repoNames(p: Payload, gh: GitHubSnapshot | null): Map<number, string> {
+  const nonce = p[0][MetaKey.nonce]
+  const names = new Map<number, string>()
+  for (const r of gh?.publicRepos ?? [])
+    names.set(repoHashSync(nonce, r.nameWithOwner), r.nameWithOwner)
+  return names
+}
+
+export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopProjectVM> {
+  const git = p[1]
+  if (!git) return missing('module-off')
+  const top = git[GitKey.topRepos][0]
+  const commits = git[GitKey.commits]
+  if (!top || commits < THRESHOLDS.minCommitsPersona) return missing('too-little-data')
+  const [hash, firstDay, hottestMonth, longestStreak, , repoCommits] = top
+  const stats = git[GitKey.topRepoStats]?.[0]
+  return ok({
+    name: repoNames(p, gh).get(hash) ?? null,
+    commits: repoCommits,
+    share: Math.round((100 * repoCommits) / commits),
+    lines: stats ? stats[0] : null,
+    activeDays: stats ? stats[1] : null,
+    language: stats && stats[2] !== 0 ? languageName(stats[2]) : null,
+    firstDay: dayToIso(firstDay),
+    hottestMonth,
+    longestStreak,
+  })
+}
+
 // ---------------------------------------------------------------- 1.6
 
 export function answerJourneys(p: Payload, gh: GitHubSnapshot | null): Section<AnswerJourneysVM> {
@@ -236,10 +359,7 @@ export function answerJourneys(p: Payload, gh: GitHubSnapshot | null): Section<A
   if (!git) return missing('module-off')
   const top = git[GitKey.topRepos]
   if (top.length < 1) return missing('too-little-data')
-  const nonce = p[0][MetaKey.nonce]
-  const names = new Map<number, string>()
-  for (const r of gh?.publicRepos ?? [])
-    names.set(repoHashSync(nonce, r.nameWithOwner), r.nameWithOwner)
+  const names = repoNames(p, gh)
   return ok({
     repos: top.map(([hash, firstDay, hottestMonth, longestStreak, streakStart, commits]) => ({
       name: names.get(hash) ?? null,
@@ -281,92 +401,6 @@ export function commandPlaylist(p: Payload, seed: number): Section<CommandPlayli
   })
 }
 
-// ---------------------------------------------------------------- 1.8
-
-const WEEKDAYS = [0, 1, 2, 3, 4]
-const WEEKEND = [5, 6]
-
-/** Time-of-week shares that places.json lets the agent histogram blend into. */
-function timeShares(hw: readonly number[], total: number, fastFood: number): Features {
-  const dorm = cells(hw, WEEKDAYS, [22, 23]) + cells(hw, [1, 2, 3, 4, 5], [0, 1])
-  return {
-    fastFoodShare: total > 0 ? fastFood / total : 0,
-    dormShare: total > 0 ? dorm / total : 0,
-    weekdayDaytimeShare: total > 0 ? cells(hw, WEEKDAYS, range(8, 18)) / total : 0,
-    cafeShare: total > 0 ? cells(hw, WEEKEND, range(12, 18)) / total : 0,
-  }
-}
-
-export function placeFeatures(
-  git: GitModule,
-  agent: AgentModule | undefined,
-): {
-  features: Features
-  gitOnly: Features
-} {
-  const commits = git[GitKey.commits]
-  const half = git[GitKey.halfHours]
-  const sessions = git[GitKey.sessions]
-  const gitShares = timeShares(
-    git[GitKey.hourWeek],
-    commits,
-    sum(range(2, 10).map((i) => half[i] ?? 0)),
-  )
-  const base: Features = {
-    commits,
-    weekendShare: sessions[GitSessionKey.weekend] / 1000,
-    burstRate: sessions[GitSessionKey.bursts] / Math.max(1, sessions[GitSessionKey.count]),
-    crossDayBursts: sessions[GitSessionKey.crossDayBursts],
-    lastMetroShare:
-      commits > 0 ? ((half[46] ?? 0) + (half[47] ?? 0) + (half[0] ?? 0)) / commits : 0,
-    commitsPerSession: commits / Math.max(1, sessions[GitSessionKey.count]),
-    longestDaytimeMinutes: sessions[GitSessionKey.longestDaytimeMinutes],
-    tzCount: git[GitKey.tzOffsets].length,
-    tzChanges: git[GitKey.tzChanges],
-  }
-  const gitOnly = { ...base, ...gitShares }
-  const blend = placeRules.agentBlend
-  if (!agent || agent[AgentKey.messages] < blend.minMessages) return { features: gitOnly, gitOnly }
-  const ahw = agent[AgentKey.hourWeek]
-  const atotal = sum(ahw)
-  const agentShares = timeShares(ahw, atotal, cells(ahw, range(0, 7), [1, 2, 3, 4]))
-  const features: Features = { ...gitOnly }
-  for (const k of blend.applies)
-    features[k] = (1 - blend.weight) * (gitShares[k] ?? 0) + blend.weight * (agentShares[k] ?? 0)
-  return { features, gitOnly }
-}
-
-export function codingPlace(p: Payload): Section<CodingPlaceVM> {
-  const git = p[1]
-  if (!git) return missing('module-off')
-  if (git[GitKey.commits] < placeRules.minCommits) return missing('weak-signal')
-  const { features, gitOnly } = placeFeatures(git, p[2])
-  const best = pick(placeRules.types, features, placeRules.minStrength)
-  if (!best) return missing('weak-signal')
-  const code = best.type.code as PlaceCode
-  const pct = (x: number): { pct: number } => ({ pct: Math.round(100 * x) })
-  const evidence: CodingPlaceVM['evidence'] = (() => {
-    switch (code) {
-      case 'FAST_FOOD_3AM':
-        return pct(gitOnly.fastFoodShare!)
-      case 'LAST_METRO':
-        return pct(gitOnly.lastMetroShare!)
-      case 'CAFE':
-        return pct(gitOnly.cafeShare!)
-      case 'HACKATHON_FLOOR':
-        return { count: gitOnly.crossDayBursts! }
-      case 'AIRPORT_GATE':
-        return { count: Math.max(0, gitOnly.tzCount! - 1) }
-      case 'LIBRARY_WINDOW':
-        return { hours: Math.round(gitOnly.longestDaytimeMinutes! / 60) }
-      case 'DORM_BUNK':
-      case 'LECTURE_BACKROW':
-        return null
-    }
-  })()
-  return ok({ code, strength: best.strength, evidence })
-}
-
 // ---------------------------------------------------------------- 1.9
 
 export function timeMachine(gh: GitHubSnapshot | null): Section<TimeMachineVM> {
@@ -377,5 +411,9 @@ export function timeMachine(gh: GitHubSnapshot | null): Section<TimeMachineVM> {
     firstRepoYear: y,
     yearsCoding: YEAR - y + 1,
     byYear: [...gh.contributionsByYear].sort((a, b) => a.year - b.year),
+    topRepos: (gh.yearTopRepos ?? [])
+      .filter((r) => r.commits > 0)
+      .sort((a, b) => a.year - b.year)
+      .map((r) => ({ year: r.year, name: r.nameWithOwner, commits: r.commits })),
   })
 }

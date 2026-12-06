@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { clone, load } from './__tests__/load'
 import { angerPeak } from './act2'
-import { techAge } from './act1'
+import { relationshipStatus, techAge } from './act1'
 import { buildViewModel, type BuildOptions } from './build'
 import type { Section, ViewModel } from './types'
 
@@ -88,7 +88,12 @@ describe('act 1', () => {
   })
   it('universe composition and babel fish', () => {
     const v = value(vmOf('full')['universe-composition'])
-    expect(v.planets[0]).toEqual({ languageId: 1, name: 'TypeScript', share: 480 })
+    expect(v.planets[0]).toEqual({
+      languageId: 1,
+      key: 'typescript',
+      name: 'TypeScript',
+      share: 480,
+    })
     expect(v.languageCount).toBe(7)
     expect(v.babelFish).toBe(true)
     const s = value(vmOf('sparse')['universe-composition'])
@@ -114,33 +119,40 @@ describe('act 1', () => {
     expect(vmOf('sparse')['tech-age']).toEqual({ ok: false, reason: 'too-little-data' })
   })
   it('relationship status picks by strength and explains with evidence', () => {
-    expect(value(vmOf('full')['relationship-status'])).toEqual({
+    expect(value(relationshipStatus(load('full').payload!))).toEqual({
       code: 'TRIANGLE',
       evidence: { kind: 'switches', count: 57 },
     })
-    expect(value(vmOf('no-agent')['relationship-status'])).toEqual({
+    expect(value(relationshipStatus(load('no-agent').payload!))).toEqual({
       code: 'SINGLE',
       evidence: { kind: 'created', count: 11 },
     })
-    expect(vmOf('sparse')['relationship-status']).toEqual({ ok: false, reason: 'too-little-data' })
+    expect(relationshipStatus(load('sparse').payload!)).toEqual({
+      ok: false,
+      reason: 'too-little-data',
+    })
   })
   it('relationship: revert-only COMPLICATED and STEADY percent', () => {
     const p = full()
     p[1]![13] = 60
     p[1]![18] = { ...p[1]![18], 3: 0 } // no alternation: TRIANGLE gated out
-    expect(value(buildViewModel(p, gh, null)['relationship-status']).code).toBe('COMPLICATED')
+    expect(value(relationshipStatus(p)).code).toBe('COMPLICATED')
     const q = full()
     q[1]![18] = { 0: 1, 1: 0, 2: 0, 3: 0, 4: 0 }
     q[1]![8] = 1
     ;(q[1]![19] as unknown as number[][])[0]![5] = 1300
-    expect(value(buildViewModel(q, gh, null)['relationship-status'])).toEqual({
+    expect(value(relationshipStatus(q))).toEqual({
       code: 'STEADY',
       evidence: { kind: 'top-repo-share', pct: 97 },
     })
   })
   it('answer journeys match public repos by salted hash', () => {
     const v = value(vmOf('full')['answer-journeys'])
-    expect(v.repos.map((r) => r.name)).toEqual(['nat1an/unwrapped-demo', null, null])
+    expect(v.repos.map((r) => r.name)).toEqual([
+      'nat1an/unwrapped-demo',
+      'nat1an/sitcon-2027-site',
+      'nat1an/thesis-notes',
+    ])
     expect(v.repos[0]).toMatchObject({ firstDay: '2026-01-02', longestStreak: 23, commits: 512 })
     expect(v.repos[0]!.streak).toEqual({ from: '2026-01-12', to: '2026-02-03' })
     expect(value(vmOf('no-github')['answer-journeys']).repos.every((r) => r.name === null)).toBe(
@@ -176,25 +188,6 @@ describe('act 1', () => {
       reason: 'too-little-data',
     })
     expect(vmOf('sparse')['command-playlist']).toEqual({ ok: false, reason: 'module-off' })
-  })
-  it('coding place: strongest scene or weak-signal', () => {
-    const v = value(vmOf('full')['coding-place'])
-    expect(v.code).toBe('HACKATHON_FLOOR')
-    expect(v.evidence).toEqual({ count: 19 })
-    expect(v.strength).toBeGreaterThanOrEqual(400)
-    expect(vmOf('sparse')['coding-place']).toEqual({ ok: false, reason: 'weak-signal' })
-  })
-  it('coding place: airport gate evidence is time zones minus one', () => {
-    const p = full()
-    p[1]![15] = [
-      [480, 1000],
-      [540, 200],
-      [-420, 100],
-      [0, 37],
-    ]
-    p[1]![20] = 9
-    const v = value(buildViewModel(p, gh, null)['coding-place'])
-    expect(v).toMatchObject({ code: 'AIRPORT_GATE', evidence: { count: 3 } })
   })
   it('time machine', () => {
     expect(value(vmOf('full')['time-machine'])).toMatchObject({

@@ -1,4 +1,4 @@
-// The A4a scoring rule shared by places.json and relationship.json:
+// The A4a scoring rule of relationship.json:
 //   s(x) = clamp((x - lo) / (hi - lo), 0, 1)              (lo > hi: smaller is stronger)
 //   strength = round(1000 × Σ weight × s / Σ weight)       (0 if any gate fails)
 //   pick the highest strength; ties by priority ascending; below minStrength -> none.

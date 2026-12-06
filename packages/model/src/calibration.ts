@@ -12,6 +12,8 @@ export const PROVISIONAL = true as const
 export const THRESHOLDS = {
   /** 1.2: commits (or GitHub contributions) below this -> too-little-data. */
   minCommitsYear: 1,
+  /** 1.2 month guess: months with any activity below this -> too-little-data. */
+  minActiveMonths: 3,
   /** 1.4: scored tools + languages below this -> too-little-data (tech-birth-years.json minItems). */
   minTechItems: 3,
   /** 1.5, 1.10: commits below this -> too-little-data. */

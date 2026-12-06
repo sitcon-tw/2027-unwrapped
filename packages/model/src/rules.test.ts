@@ -2,13 +2,10 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { placeRules, relationshipRules } from './data'
+import { relationshipRules } from './data'
 import { pick, strength } from './rules'
 
-describe.each([
-  ['places.json', placeRules],
-  ['relationship.json', relationshipRules],
-])('%s examples', (_, table) => {
+describe.each([['relationship.json', relationshipRules]])('%s examples', (_, table) => {
   for (const type of table.types)
     for (const ex of type.examples ?? [])
       it(`${type.code} ${JSON.stringify(ex.features)} -> ${ex.strength}`, () => {

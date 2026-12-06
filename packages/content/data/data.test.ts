@@ -24,7 +24,7 @@ const copyText = (deck: Record<string, { text: string }>, key: string, prefix: s
   return entry.text
 }
 
-describe.each(['tech-birth-years', 'commit-words', 'places', 'relationship', 'mbti', 'anger-copy'])(
+describe.each(['tech-birth-years', 'commit-words', 'relationship', 'mbti', 'anger-copy'])(
   '%s.json',
   (name) => {
     it('matches its JSON Schema', () => {
@@ -157,53 +157,55 @@ function strength(rule: Rule, f: Record<string, number>): number {
   return Math.round((1000 * num) / den)
 }
 
-describe.each([
-  { file: 'places', list: 'places', section: 'place' },
-  { file: 'relationship', list: 'types', section: 'relationship' },
-])('$file rules', ({ file, list, section }) => {
-  const doc = readJson<Record<string, unknown>>(`./${file}.json`)
-  const rules = doc[list] as Rule[]
-  const features = doc.features as Record<string, unknown>
+describe.each([{ file: 'relationship', list: 'types', section: 'relationship' }])(
+  '$file rules',
+  ({ file, list, section }) => {
+    const doc = readJson<Record<string, unknown>>(`./${file}.json`)
+    const rules = doc[list] as Rule[]
+    const features = doc.features as Record<string, unknown>
 
-  it('covers every live code in codes.json with the same ids', () => {
-    const live = codes[section]!.entries.filter((e) => !e.deprecated)
-    expect(rules.map((r) => [r.id, r.code]).sort()).toEqual(live.map((e) => [e.id, e.code]).sort())
-  })
+    it('covers every live code in codes.json with the same ids', () => {
+      const live = codes[section]!.entries.filter((e) => !e.deprecated)
+      expect(rules.map((r) => [r.id, r.code]).sort()).toEqual(
+        live.map((e) => [e.id, e.code]).sort(),
+      )
+    })
 
-  it('uses unique priorities', () => {
-    expect(new Set(rules.map((r) => r.priority)).size).toBe(rules.length)
-  })
+    it('uses unique priorities', () => {
+      expect(new Set(rules.map((r) => r.priority)).size).toBe(rules.length)
+    })
 
-  it('only references defined features', () => {
-    for (const r of rules) {
-      for (const x of [...r.gates, ...r.scales]) expect(features).toHaveProperty(x.feature)
-      for (const e of r.examples)
-        for (const k of Object.keys(e.features)) expect(features).toHaveProperty(k)
-    }
-  })
+    it('only references defined features', () => {
+      for (const r of rules) {
+        for (const x of [...r.gates, ...r.scales]) expect(features).toHaveProperty(x.feature)
+        for (const e of r.examples)
+          for (const k of Object.keys(e.features)) expect(features).toHaveProperty(k)
+      }
+    })
 
-  it('points at existing copy keys whose placeholder matches the evidence', () => {
-    for (const r of rules) {
-      copyText(act1Copy, r.copy.name, 'act1.')
-      const why = copyText(act1Copy, r.copy.why, 'act1.')
-      const placeholders = [...why.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
-      expect(placeholders).toEqual(r.evidence ? [r.evidence.placeholder] : [])
-    }
-  })
+    it('points at existing copy keys whose placeholder matches the evidence', () => {
+      for (const r of rules) {
+        copyText(act1Copy, r.copy.name, 'act1.')
+        const why = copyText(act1Copy, r.copy.why, 'act1.')
+        const placeholders = [...why.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
+        expect(placeholders).toEqual(r.evidence ? [r.evidence.placeholder] : [])
+      }
+    })
 
-  it('reproduces every worked example', () => {
-    for (const r of rules)
-      for (const e of r.examples) expect(strength(r, e.features)).toBe(e.strength)
-  })
+    it('reproduces every worked example', () => {
+      for (const r of rules)
+        for (const e of r.examples) expect(strength(r, e.features)).toBe(e.strength)
+    })
 
-  it('has at least one example above and one below the threshold', () => {
-    const min = doc.minStrength as number
-    for (const r of rules) {
-      expect(r.examples.some((e) => e.strength >= min)).toBe(true)
-      expect(r.examples.some((e) => e.strength < min)).toBe(true)
-    }
-  })
-})
+    it('has at least one example above and one below the threshold', () => {
+      const min = doc.minStrength as number
+      for (const r of rules) {
+        expect(r.examples.some((e) => e.strength >= min)).toBe(true)
+        expect(r.examples.some((e) => e.strength < min)).toBe(true)
+      }
+    })
+  },
+)
 
 describe('mbti', () => {
   type Axis = {

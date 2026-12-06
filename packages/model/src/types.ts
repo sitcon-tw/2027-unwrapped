@@ -112,8 +112,21 @@ export interface GitHubSnapshot {
   externalPullRequests: number
   /** Of those, merged. Celebrity feature "solo vs collaborative" and open-source story text. */
   mergedExternalPullRequests: number
-  /** Public repos the user owns or contributed to; only what repo-hash matching needs. */
+  /**
+   * Repos the user owns or contributed to, for repo-hash matching. With the OAuth `repo` scope
+   * this includes private repos; the public lookup only ever fills in public ones.
+   */
   publicRepos: { nameWithOwner: string }[]
+  /**
+   * Per contribution year, the repo with the most commit contributions (time machine).
+   * Absent from snapshots made before it existed and from the public lookup.
+   */
+  yearTopRepos?: { year: number; nameWithOwner: string; commits: number }[]
+  /**
+   * First year each language (repository primary language, GitHub's name) shows up among the
+   * repos the user committed to. Story 1.3 "今年新學的語言". Absent like `yearTopRepos`.
+   */
+  languageFirstYear?: { name: string; year: number }[]
   /** When the snapshot was taken. */
   fetchedAt: IsoDateTime
 }
@@ -143,19 +156,19 @@ export interface QuizResult {
 // ===========================================================================
 // Story ids
 
-/** The 21 stories in play order. */
+/** The stories in play order. */
 export const STORY_IDS = [
   // prologue
   'prologue-computing',
   // act 1, EXPLORE
   'first-answer',
+  'month-guess',
   'year-in-answers',
   'universe-composition',
   'tech-age',
-  'relationship-status',
+  'top-project',
   'answer-journeys',
   'command-playlist',
-  'coding-place',
   'time-machine',
   'celebrity-match',
   // act 2, CONNECT
@@ -217,6 +230,32 @@ export interface FirstAnswerVM {
   firstCommit: LocalMoment | null
   /** First message to an agent this year; null without agent. */
   firstAgentRequest: LocalMoment | null
+  /** That message itself, masked by the collector; null when unknown. Untrusted text. */
+  firstAgentText: string | null
+  /** The agent it went to; null when unknown. */
+  firstAgent: { id: number; name: string } | null
+  /**
+   * Days from the first commit to the first agent request ("你過了 N 天沒有 Agent 的日子");
+   * null without both, or when the request came first.
+   */
+  daysWithoutAgent: number | null
+  /**
+   * Set when the agent logs look cut by a retention limit (the earliest agent data is within
+   * the last ~35 days before the string was made), so the first request is likely not the real
+   * first one: "{agent} 可能吃掉了你 {from} 之前的紀錄".
+   */
+  historyCut: { agent: string; from: IsoDate } | null
+}
+
+export interface MonthGuessVM {
+  /** What the bars count: changed lines (git) or GitHub contributions. */
+  unit: 'lines' | 'contributions'
+  /** Twelve monthly totals, January first. */
+  months: number[]
+  /** 1..12, the busiest month (earliest on ties). */
+  peak: number
+  /** Four month options for the guess (1..12), the peak among them, shuffled by seed. */
+  options: number[]
 }
 
 export interface YearInAnswersVM {
@@ -234,10 +273,19 @@ export interface YearInAnswersVM {
   message42: LocalMoment | null
   /** GitHub contributions in the year; null without GitHub. */
   githubContributions: number | null
+  /** The month-guess series, for the bar chart; null when unavailable. */
+  curve: MonthGuessVM | null
+  /**
+   * Shape of the year: second half vs first half of the series. 'rising' when the second half
+   * is at least 1.5x the first, 'falling' when at most 1/1.5, else 'steady'. null without curve.
+   */
+  trend: 'rising' | 'falling' | 'steady' | null
 }
 
 export interface PlanetVM {
   languageId: number
+  /** languages.json `key`, e.g. 'typescript'. */
+  key: string
   name: string
   share: Permille
 }
@@ -248,13 +296,40 @@ export interface UniverseCompositionVM {
   languageCount: number
   /** Babel fish badge: languageCount >= 5. */
   babelFish: boolean
+  /** Languages (GitHub names) first seen in the year; empty without GitHub history. */
+  newLanguages: string[]
+}
+
+export interface TopProjectVM {
+  /** Repo name when GitHub (with the repo scope) knows it; null = "一個私人 repo". */
+  name: string | null
+  commits: number
+  /** Share of the year's commits, percent. */
+  share: number
+  /** Changed lines; null for strings made before topRepoStats existed. */
+  lines: number | null
+  /** Days with a commit to it; null like `lines`. */
+  activeDays: number | null
+  /** Main language by changed lines; null when unknown. */
+  language: string | null
+  firstDay: IsoDate
+  hottestMonth: number
+  longestStreak: number
+}
+
+/** A tool or language that pulls the tech age back ("你寫的 C 和你用的 make 都來自…"). */
+export interface TechCulprit {
+  name: string
+  born: number
+  /** A language you write, or a command you use. */
+  kind: 'language' | 'command'
 }
 
 export interface TechAgeVM {
   /** Weighted birth year of the user's languages and tools. */
   birthYear: number
   /** The two oldest heavy contributors, e.g. make and vim. */
-  culprits: [{ name: string; born: number }, { name: string; born: number }]
+  culprits: [TechCulprit, TechCulprit]
   /** How many tools and languages had a birth year (skip below 3). */
   scored: number
 }
@@ -308,36 +383,14 @@ export interface CommandPlaylistVM {
   caveats: { untimed: boolean; truncated: boolean }
 }
 
-export type PlaceCode =
-  | 'FAST_FOOD_3AM'
-  | 'DORM_BUNK'
-  | 'HACKATHON_FLOOR'
-  | 'LAST_METRO'
-  | 'CAFE'
-  | 'LECTURE_BACKROW'
-  | 'AIRPORT_GATE'
-  | 'LIBRARY_WINDOW'
-/** The eight scenes of G1 decision 5 (codes.json `place`; id 8 OFFICE_DESK is deprecated). */
-export interface CodingPlaceVM {
-  code: PlaceCode
-  /** Strength of the association, 0..1000; the section is missing ('weak-signal') below the A4a threshold. */
-  strength: Permille
-  /**
-   * Value for the evidence sentence, by place:
-   * FAST_FOOD_3AM pct (halfHours 02..09), HACKATHON_FLOOR count (sessions.crossDayBursts),
-   * LAST_METRO pct (halfHours 46,47,0), LIBRARY_WINDOW hours (sessions.longestDaytimeMinutes / 60),
-   * AIRPORT_GATE count (tzOffsets.length - 1), CAFE pct (weekend 12:00-17:59 from hourWeek);
-   * DORM_BUNK and LECTURE_BACKROW sentences have no number.
-   */
-  evidence: { pct: number } | { count: number } | { hours: number } | null
-}
-
 export interface TimeMachineVM {
   firstRepoYear: number
   /** 2026 - firstRepoYear + 1. */
   yearsCoding: number
   /** Sparkline points, ascending by year. */
   byYear: { year: number; total: number }[]
+  /** The repo with the most commits in each year, ascending by year; empty when unknown. */
+  topRepos: { year: number; name: string; commits: number }[]
 }
 
 /** The six celebrity features; names match packages/content/data/celebrities.json `scores`. */
@@ -371,7 +424,7 @@ export interface CelebrityReason {
 
 export interface CelebrityMatch {
   celebrityId: string
-  /** `name_zh` from celebrities.json, resolved by id. */
+  /** `name_en` from celebrities.json, resolved by id. */
   name: string
   /** Display label (`discipline`), e.g. 數學家; country and region are never shown. */
   discipline: string
@@ -409,6 +462,8 @@ export interface AgentLineupVM {
   messages: number
   charsTyped: number
   range: DateRange | null
+  /** What the agents did for you: the top tool calls, at most three. */
+  tools: { id: number; key: string; name: string; calls: number }[]
 }
 
 export interface AngerReasonsVM {
@@ -423,7 +478,13 @@ export interface AngerReasonsVM {
   cross: { id: number; buckets: number[] }[]
   /** Longest "鬼打牆" run; null without agent module or below 4. */
   longestLoop: number | null
+  /** When that run started; null when unknown or not shown. */
+  loopAt: LocalMoment | null
   sampleSize: number
+  /** One masked message you sent with the top reason (untrusted text); null when none. */
+  quote: { code: string; text: string } | null
+  /** Messages with a thanks word and with a swear word; null when unknown. */
+  warmth: { thanks: number; swears: number } | null
 }
 
 export type CollabCode =
@@ -432,6 +493,14 @@ export interface CollabStylesVM {
   distribution: { code: CollabCode; share: Permille }[]
   top: { code: CollabCode; share: Permille }
   sampleSize: number
+  /** A typical session of the top style; null when the string has none. */
+  example: {
+    code: CollabCode
+    start: LocalMoment
+    minutes: number
+    messages: number
+    interrupts: number
+  } | null
 }
 
 export type LeakLevelCode = 'MOSTLY_HARMLESS' | 'MILD' | 'DANGEROUS' | 'DONT_PANIC'
@@ -445,6 +514,14 @@ export interface MostlyHarmlessVM {
   exampleKeySeen: boolean
   /** Months 1..12 with findings, for the timeline. */
   months: number[]
+  /** The most dangerous group: highest level, then most findings; null when none. */
+  worst: {
+    type: string
+    source: 'pasted' | 'agentRead' | 'shell'
+    month: number
+    level: LeakLevelCode
+    count: number
+  } | null
 }
 
 /**
@@ -474,6 +551,18 @@ export interface AgentPersonaVM {
   quizCompare: { quizCode: PersonaCode; differing: AxisKey[] } | null
   /** Self-reported MBTI from selections (entered on the card page only); null if not given. */
   selfMbti: string | null
+  /**
+   * Your own numbers behind the four axes ("平均每則 182 字"); null for the quiz version.
+   * Shares are permille; messagesPerSession is in tenths.
+   */
+  evidence: {
+    charsPerMessage: number
+    messagesPerSession: number
+    detailed: Permille
+    feeling: Permille
+    interruptRate: Permille
+    planRate: Permille
+  } | null
 }
 
 /**
@@ -527,13 +616,13 @@ export interface ViewModel {
    */
   'prologue-computing': Section<{ seconds: number | null }>
   'first-answer': Section<FirstAnswerVM>
+  'month-guess': Section<MonthGuessVM>
   'year-in-answers': Section<YearInAnswersVM>
   'universe-composition': Section<UniverseCompositionVM>
   'tech-age': Section<TechAgeVM>
-  'relationship-status': Section<RelationshipVM>
+  'top-project': Section<TopProjectVM>
   'answer-journeys': Section<AnswerJourneysVM>
   'command-playlist': Section<CommandPlaylistVM>
-  'coding-place': Section<CodingPlaceVM>
   'time-machine': Section<TimeMachineVM>
   'celebrity-match': Section<CelebrityMatchVM>
   'agent-lineup': Section<AgentLineupVM>

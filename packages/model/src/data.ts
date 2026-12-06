@@ -5,9 +5,9 @@ import codesDict from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
 import commandsDict from '@unwrapped/codec/dict/commands.json' with { type: 'json' }
 import languagesDict from '@unwrapped/codec/dict/languages.json' with { type: 'json' }
 import modelsDict from '@unwrapped/codec/dict/models.json' with { type: 'json' }
+import toolsDict from '@unwrapped/codec/dict/tools.json' with { type: 'json' }
 import celebritiesData from '@unwrapped/content/data/celebrities.json' with { type: 'json' }
 import mbtiData from '@unwrapped/content/data/mbti.json' with { type: 'json' }
-import placesData from '@unwrapped/content/data/places.json' with { type: 'json' }
 import relationshipData from '@unwrapped/content/data/relationship.json' with { type: 'json' }
 import techData from '@unwrapped/content/data/tech-birth-years.json' with { type: 'json' }
 
@@ -20,10 +20,16 @@ const agents = byId(agentsDict.entries)
 const models = byId(modelsDict.entries)
 const languages = byId(languagesDict.entries)
 const commands = byId(commandsDict.entries)
+const tools = byId(toolsDict.entries)
 
 export const agentName = (id: number): string => agents.get(id)?.name ?? 'Other'
 export const modelName = (id: number): string => models.get(id)?.name ?? 'Other'
 export const languageName = (id: number): string => languages.get(id)?.name ?? 'Other'
+/** languages.json `key`, e.g. 'typescript' (story 1.3's quip lookup). */
+export const languageKey = (id: number): string => languages.get(id)?.key ?? 'other'
+export const toolName = (id: number): string => tools.get(id)?.name ?? 'Other'
+/** tools.json `key`, e.g. 'bash' (story 2.1's verb lookup). */
+export const toolKey = (id: number): string => tools.get(id)?.key ?? 'other'
 export const commandName = (id: number): string | null => commands.get(id)?.name ?? null
 
 type CodeSection = { entries: { id: number; code: string }[] }
@@ -90,15 +96,6 @@ export interface RuleTable {
   types: RuleType[]
 }
 
-export const placeRules: RuleTable & {
-  agentBlend: { weight: number; minMessages: number; applies: string[] }
-} = {
-  minCommits: placesData.minCommits,
-  minStrength: placesData.minStrength,
-  agentBlend: placesData.agentBlend,
-  types: placesData.places,
-}
-
 export const relationshipRules: RuleTable = {
   minCommits: relationshipData.minCommits,
   minStrength: relationshipData.minStrength,
@@ -135,7 +132,7 @@ export const personaMinMessages: number = mbtiData.minMessages.value
 
 export interface Celebrity {
   id: string
-  /** `name_zh`: the name shown on the card and story 1.10. */
+  /** `name_en`: the name shown on the card and story 1.10 (no translated names). */
   name: string
   /** Display label, e.g. 數學家. `field`, `country` and `region` are internal only. */
   discipline: string
@@ -146,7 +143,7 @@ export interface Celebrity {
 }
 export const celebrities: Celebrity[] = celebritiesData.celebrities.map((c) => ({
   id: c.id,
-  name: c.name_zh,
+  name: c.name_en,
   discipline: c.discipline,
   era: c.era,
   anecdote: c.anecdote,

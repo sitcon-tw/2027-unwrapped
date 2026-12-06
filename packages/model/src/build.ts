@@ -6,12 +6,13 @@ import agentsDict from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
 
 import {
   answerJourneys,
-  codingPlace,
   commandPlaylist,
   firstAnswer,
+  monthGuess,
   relationshipStatus,
   techAge,
   timeMachine,
+  topProject,
   universeComposition,
   yearInAnswers,
 } from './act1'
@@ -143,13 +144,13 @@ function buildSections(
   return {
     'prologue-computing': ok({ seconds: typeof seconds === 'number' ? seconds : null }),
     'first-answer': firstAnswer(p),
-    'year-in-answers': yearInAnswers(p, gh),
-    'universe-composition': universeComposition(p),
+    'month-guess': monthGuess(p, gh, meta.seed),
+    'year-in-answers': yearInAnswers(p, gh, meta.seed),
+    'universe-composition': universeComposition(p, gh),
     'tech-age': techAge(p),
-    'relationship-status': relationshipStatus(p),
+    'top-project': topProject(p, gh),
     'answer-journeys': answerJourneys(p, gh),
     'command-playlist': commandPlaylist(p, meta.seed),
-    'coding-place': codingPlace(p),
     'time-machine': timeMachine(gh),
     'celebrity-match': celebrityMatch(p, gh),
     'agent-lineup': agentLineup(p, meta.agentRange),
@@ -186,7 +187,8 @@ function buildCards(
   const top = celeb.ok ? celeb.value.matches[0] : undefined
   if (celeb.ok && top && git) {
     const lang = git[GitKey.languages].find(([id]) => id !== 0)
-    const rel = s['relationship-status']
+    // The relationship badge stays on card A; its story was replaced by "top-project".
+    const rel = relationshipStatus(p)
     A = ok({
       celebrity: {
         name: top.name,

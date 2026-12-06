@@ -45,6 +45,26 @@ exports[`fixture snapshots > full 1`] = `
         "to": "2026-12-05",
       },
       "sessions": 227,
+      "tools": [
+        {
+          "calls": 2890,
+          "id": 1,
+          "key": "bash",
+          "name": "Bash",
+        },
+        {
+          "calls": 2410,
+          "id": 2,
+          "key": "read",
+          "name": "Read",
+        },
+        {
+          "calls": 1977,
+          "id": 3,
+          "key": "edit",
+          "name": "Edit",
+        },
+      ],
     },
   },
   "agent-persona": {
@@ -108,6 +128,14 @@ exports[`fixture snapshots > full 1`] = `
       ],
       "basis": "data",
       "code": "HDMI",
+      "evidence": {
+        "charsPerMessage": 96,
+        "detailed": 640,
+        "feeling": 90,
+        "interruptRate": 78,
+        "messagesPerSession": 81,
+        "planRate": 137,
+      },
       "quizCompare": {
         "differing": [
           "energy",
@@ -217,10 +245,21 @@ exports[`fixture snapshots > full 1`] = `
         },
       ],
       "longestLoop": 11,
+      "loopAt": {
+        "at": 1793643240,
+        "date": "2026-11-03",
+        "hour": 2,
+        "minute": 14,
+        "offset": 480,
+      },
       "peak": {
         "fromHour": 1,
         "ratio": 3.2,
         "toHour": 3,
+      },
+      "quote": {
+        "code": "I_DIDNT_ASK",
+        "text": "我只叫你改 README，你為什麼把整個 package.json 都重排了？？",
       },
       "reasons": [
         {
@@ -267,6 +306,10 @@ exports[`fixture snapshots > full 1`] = `
         },
       ],
       "sampleSize": 100,
+      "warmth": {
+        "swears": 47,
+        "thanks": 312,
+      },
     },
   },
   "answer-journeys": {
@@ -289,7 +332,7 @@ exports[`fixture snapshots > full 1`] = `
           "firstDay": "2026-02-17",
           "hottestMonth": 5,
           "longestStreak": 9,
-          "name": null,
+          "name": "nat1an/sitcon-2027-site",
           "streak": {
             "from": "2026-02-27",
             "to": "2026-03-07",
@@ -300,7 +343,7 @@ exports[`fixture snapshots > full 1`] = `
           "firstDay": "2026-06-01",
           "hottestMonth": 9,
           "longestStreak": 14,
-          "name": null,
+          "name": "nat1an/thesis-notes",
           "streak": {
             "from": "2026-06-11",
             "to": "2026-06-24",
@@ -321,27 +364,27 @@ exports[`fixture snapshots > full 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
-          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
-          "discipline": "電腦科學家",
-          "era": "20 世紀",
-          "name": "葛麗絲·霍普",
+          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+          "discipline": "歌手／演員",
+          "era": "20–21 世紀",
+          "name": "Lea Salonga",
         },
         "commits": 1337,
         "lateNight": 580,
         "reasons": [
           {
-            "contribution": 1.43765662707206,
+            "contribution": 0.8619673187131975,
             "direction": "high",
             "feature": "breadth",
           },
           {
-            "contribution": 1.0422125006694762,
+            "contribution": 0.5824792436753206,
             "direction": "high",
-            "feature": "night",
+            "feature": "volume",
           },
         ],
         "relationship": "TRIANGLE",
-        "similarity": 677,
+        "similarity": 717,
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
@@ -472,67 +515,67 @@ exports[`fixture snapshots > full 1`] = `
     "value": {
       "matches": [
         {
-          "anecdote": "小時候為了搞懂鬧鐘，連拆了七個",
-          "anecdoteId": "grace-hopper",
-          "celebrityId": "grace-hopper",
-          "discipline": "電腦科學家",
-          "era": "20 世紀",
-          "name": "葛麗絲·霍普",
-          "reasons": [
-            {
-              "contribution": 1.43765662707206,
-              "direction": "high",
-              "feature": "breadth",
-            },
-            {
-              "contribution": 1.0422125006694762,
-              "direction": "high",
-              "feature": "night",
-            },
-          ],
-          "similarity": 677,
-        },
-        {
           "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
           "anecdoteId": "lea-salonga",
           "celebrityId": "lea-salonga",
           "discipline": "歌手／演員",
           "era": "20–21 世紀",
-          "name": "莉亞·莎隆加",
+          "name": "Lea Salonga",
           "reasons": [
             {
-              "contribution": 1.43765662707206,
+              "contribution": 0.8619673187131975,
               "direction": "high",
               "feature": "breadth",
             },
             {
-              "contribution": 0.43711483145282165,
+              "contribution": 0.5824792436753206,
               "direction": "high",
               "feature": "volume",
             },
           ],
-          "similarity": 648,
+          "similarity": 717,
         },
         {
-          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
-          "anecdoteId": "margaret-hamilton",
-          "celebrityId": "margaret-hamilton",
-          "discipline": "軟體工程師",
+          "anecdote": "晚上十點開始第二個工作天，做到凌晨四點",
+          "anecdoteId": "demis-hassabis",
+          "celebrityId": "demis-hassabis",
+          "discipline": "AI 研究者",
           "era": "20–21 世紀",
-          "name": "瑪格麗特·漢彌爾頓",
+          "name": "Demis Hassabis",
           "reasons": [
             {
-              "contribution": 2.9777500019127903,
+              "contribution": 2.9643147879673917,
               "direction": "high",
               "feature": "night",
             },
             {
-              "contribution": 0.43711483145282165,
+              "contribution": 2.6720986880109123,
               "direction": "high",
-              "feature": "volume",
+              "feature": "breadth",
             },
           ],
-          "similarity": 623,
+          "similarity": 682,
+        },
+        {
+          "anecdote": "把上班時間一小時一小時往後挪到深夜",
+          "anecdoteId": "john-carmack",
+          "celebrityId": "john-carmack",
+          "discipline": "遊戲程式設計師",
+          "era": "20–21 世紀",
+          "name": "John Carmack",
+          "reasons": [
+            {
+              "contribution": 2.9643147879673917,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 2.6720986880109123,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 630,
         },
       ],
       "raw": {
@@ -551,16 +594,6 @@ exports[`fixture snapshots > full 1`] = `
         "night": 5,
         "volume": 5,
       },
-    },
-  },
-  "coding-place": {
-    "ok": true,
-    "value": {
-      "code": "HACKATHON_FLOOR",
-      "evidence": {
-        "count": 19,
-      },
-      "strength": 795,
     },
   },
   "collab-styles": {
@@ -596,6 +629,19 @@ exports[`fixture snapshots > full 1`] = `
           "share": 31,
         },
       ],
+      "example": {
+        "code": "SUPERVISOR",
+        "interrupts": 19,
+        "messages": 41,
+        "minutes": 222,
+        "start": {
+          "at": 1795272000,
+          "date": "2026-11-21",
+          "hour": 22,
+          "minute": 40,
+          "offset": 480,
+        },
+      },
       "sampleSize": 32,
       "top": {
         "code": "SUPERVISOR",
@@ -701,6 +747,11 @@ exports[`fixture snapshots > full 1`] = `
   "first-answer": {
     "ok": true,
     "value": {
+      "daysWithoutAgent": 3,
+      "firstAgent": {
+        "id": 1,
+        "name": "Claude Code",
+      },
       "firstAgentRequest": {
         "at": 1767579840,
         "date": "2026-01-05",
@@ -708,6 +759,7 @@ exports[`fixture snapshots > full 1`] = `
         "minute": 24,
         "offset": 480,
       },
+      "firstAgentText": "幫我寫一個把 commit 時間畫成熱力圖的 script，用 Python 就好",
       "firstCommit": {
         "at": 1767287580,
         "date": "2026-01-02",
@@ -715,6 +767,7 @@ exports[`fixture snapshots > full 1`] = `
         "minute": 13,
         "offset": 480,
       },
+      "historyCut": null,
     },
   },
   "meta": {
@@ -782,6 +835,33 @@ exports[`fixture snapshots > full 1`] = `
       "name": "Claude Code",
     },
   },
+  "month-guess": {
+    "ok": true,
+    "value": {
+      "months": [
+        4187,
+        5583,
+        8375,
+        6979,
+        9771,
+        8375,
+        11167,
+        12563,
+        15354,
+        18146,
+        23736,
+        15354,
+      ],
+      "options": [
+        8,
+        9,
+        4,
+        11,
+      ],
+      "peak": 11,
+      "unit": "lines",
+    },
+  },
   "mostly-harmless": {
     "ok": true,
     "value": {
@@ -838,22 +918,19 @@ exports[`fixture snapshots > full 1`] = `
       ],
       "onlyExampleKeys": false,
       "total": 23,
+      "worst": {
+        "count": 3,
+        "level": "DONT_PANIC",
+        "month": 9,
+        "source": "agentRead",
+        "type": "DB_URL",
+      },
     },
   },
   "prologue-computing": {
     "ok": true,
     "value": {
       "seconds": 30,
-    },
-  },
-  "relationship-status": {
-    "ok": true,
-    "value": {
-      "code": "TRIANGLE",
-      "evidence": {
-        "count": 57,
-        "kind": "switches",
-      },
     },
   },
   "tech-age": {
@@ -863,10 +940,12 @@ exports[`fixture snapshots > full 1`] = `
       "culprits": [
         {
           "born": 1991,
+          "kind": "language",
           "name": "Python",
         },
         {
           "born": 1976,
+          "kind": "command",
           "name": "make",
         },
       ],
@@ -924,7 +1003,63 @@ exports[`fixture snapshots > full 1`] = `
         },
       ],
       "firstRepoYear": 2019,
+      "topRepos": [
+        {
+          "commits": 23,
+          "name": "nat1an/hello-world",
+          "year": 2019,
+        },
+        {
+          "commits": 141,
+          "name": "nat1an/discord-bot",
+          "year": 2020,
+        },
+        {
+          "commits": 230,
+          "name": "nat1an/hackmd-to-slides",
+          "year": 2021,
+        },
+        {
+          "commits": 318,
+          "name": "nat1an/dotfiles",
+          "year": 2022,
+        },
+        {
+          "commits": 402,
+          "name": "nat1an/aoc-2023",
+          "year": 2023,
+        },
+        {
+          "commits": 515,
+          "name": "nat1an/thesis-notes",
+          "year": 2024,
+        },
+        {
+          "commits": 690,
+          "name": "nat1an/sitcon-2026-site",
+          "year": 2025,
+        },
+        {
+          "commits": 512,
+          "name": "nat1an/unwrapped-demo",
+          "year": 2026,
+        },
+      ],
       "yearsCoding": 8,
+    },
+  },
+  "top-project": {
+    "ok": true,
+    "value": {
+      "activeDays": 148,
+      "commits": 512,
+      "firstDay": "2026-01-02",
+      "hottestMonth": 11,
+      "language": "TypeScript",
+      "lines": 71240,
+      "longestStreak": 23,
+      "name": "nat1an/unwrapped-demo",
+      "share": 38,
     },
   },
   "universe-composition": {
@@ -932,38 +1067,49 @@ exports[`fixture snapshots > full 1`] = `
     "value": {
       "babelFish": true,
       "languageCount": 7,
+      "newLanguages": [
+        "Rust",
+        "Zig",
+      ],
       "planets": [
         {
+          "key": "typescript",
           "languageId": 1,
           "name": "TypeScript",
           "share": 480,
         },
         {
+          "key": "python",
           "languageId": 3,
           "name": "Python",
           "share": 170,
         },
         {
+          "key": "rust",
           "languageId": 4,
           "name": "Rust",
           "share": 120,
         },
         {
+          "key": "go",
           "languageId": 5,
           "name": "Go",
           "share": 80,
         },
         {
+          "key": "shell",
           "languageId": 35,
           "name": "Shell",
           "share": 50,
         },
         {
+          "key": "css",
           "languageId": 39,
           "name": "CSS",
           "share": 40,
         },
         {
+          "key": "markdown",
           "languageId": 44,
           "name": "Markdown",
           "share": 30,
@@ -1023,6 +1169,30 @@ exports[`fixture snapshots > full 1`] = `
         "offset": 480,
       },
       "commits": 1337,
+      "curve": {
+        "months": [
+          4187,
+          5583,
+          8375,
+          6979,
+          9771,
+          8375,
+          11167,
+          12563,
+          15354,
+          18146,
+          23736,
+          15354,
+        ],
+        "options": [
+          8,
+          9,
+          4,
+          11,
+        ],
+        "peak": 11,
+        "unit": "lines",
+      },
       "githubContributions": 1602,
       "linesAdded": 98213,
       "linesDeleted": 41377,
@@ -1034,6 +1204,7 @@ exports[`fixture snapshots > full 1`] = `
         "offset": 480,
       },
       "source": "git",
+      "trend": "rising",
     },
   },
 }
@@ -1109,27 +1280,27 @@ exports[`fixture snapshots > no-agent 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
-          "anecdote": "每天繞著自家的「沙徑」散步思考",
-          "discipline": "博物學家",
-          "era": "19 世紀",
-          "name": "達爾文",
+          "anecdote": "動員 4.9 萬名群眾標註，打造 ImageNet",
+          "discipline": "電腦科學家",
+          "era": "20–21 世紀",
+          "name": "Fei-Fei Li",
         },
         "commits": 388,
         "lateNight": 121,
         "reasons": [
           {
-            "contribution": 2.985475241877094,
+            "contribution": 1.844123399336537,
             "direction": "low",
             "feature": "burst",
           },
           {
-            "contribution": 0.9150025744014407,
+            "contribution": 0.7071653230430867,
             "direction": "high",
-            "feature": "breadth",
+            "feature": "collab",
           },
         ],
         "relationship": "SINGLE",
-        "similarity": 869,
+        "similarity": 840,
         "topLanguage": {
           "name": "Python",
           "share": 520,
@@ -1154,25 +1325,25 @@ exports[`fixture snapshots > no-agent 1`] = `
     "value": {
       "matches": [
         {
-          "anecdote": "每天繞著自家的「沙徑」散步思考",
-          "anecdoteId": "charles-darwin",
-          "celebrityId": "charles-darwin",
-          "discipline": "博物學家",
-          "era": "19 世紀",
-          "name": "達爾文",
+          "anecdote": "動員 4.9 萬名群眾標註，打造 ImageNet",
+          "anecdoteId": "fei-fei-li",
+          "celebrityId": "fei-fei-li",
+          "discipline": "電腦科學家",
+          "era": "20–21 世紀",
+          "name": "Fei-Fei Li",
           "reasons": [
             {
-              "contribution": 2.985475241877094,
+              "contribution": 1.844123399336537,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.9150025744014407,
+              "contribution": 0.7071653230430867,
               "direction": "high",
-              "feature": "breadth",
+              "feature": "collab",
             },
           ],
-          "similarity": 869,
+          "similarity": 840,
         },
         {
           "anecdote": "在改裝的舊棚屋裡，處理數噸礦石找新元素",
@@ -1180,41 +1351,41 @@ exports[`fixture snapshots > no-agent 1`] = `
           "celebrityId": "marie-curie",
           "discipline": "物理學家／化學家",
           "era": "19–20 世紀",
-          "name": "瑪麗·居禮",
+          "name": "Marie Curie",
           "reasons": [
             {
-              "contribution": 1.5220069860549892,
+              "contribution": 1.844123399336537,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.9150025744014407,
+              "contribution": 0.5486027058343957,
               "direction": "high",
               "feature": "breadth",
             },
           ],
-          "similarity": 845,
+          "similarity": 699,
         },
         {
-          "anecdote": "作品極費工，他說一天大概只能完成半平方英尺",
-          "anecdoteId": "el-anatsui",
-          "celebrityId": "el-anatsui",
-          "discipline": "雕塑家",
+          "anecdote": "當了六年家庭主夫，在家寫劇本等機會",
+          "anecdoteId": "ang-lee",
+          "celebrityId": "ang-lee",
+          "discipline": "電影導演",
           "era": "20–21 世紀",
-          "name": "艾爾·安納崔",
+          "name": "Ang Lee",
           "reasons": [
             {
-              "contribution": 2.985475241877094,
+              "contribution": 1.844123399336537,
               "direction": "low",
               "feature": "burst",
             },
             {
-              "contribution": 0.804271631319407,
+              "contribution": 1.7006683880866265,
               "direction": "high",
-              "feature": "collab",
+              "feature": "breadth",
             },
           ],
-          "similarity": 812,
+          "similarity": 690,
         },
       ],
       "raw": {
@@ -1234,10 +1405,6 @@ exports[`fixture snapshots > no-agent 1`] = `
         "volume": 4,
       },
     },
-  },
-  "coding-place": {
-    "ok": false,
-    "reason": "weak-signal",
   },
   "collab-styles": {
     "ok": false,
@@ -1331,7 +1498,10 @@ exports[`fixture snapshots > no-agent 1`] = `
   "first-answer": {
     "ok": true,
     "value": {
+      "daysWithoutAgent": null,
+      "firstAgent": null,
       "firstAgentRequest": null,
+      "firstAgentText": null,
       "firstCommit": {
         "at": 1767506520,
         "date": "2026-01-04",
@@ -1339,6 +1509,7 @@ exports[`fixture snapshots > no-agent 1`] = `
         "minute": 2,
         "offset": 480,
       },
+      "historyCut": null,
     },
   },
   "meta": {
@@ -1386,6 +1557,33 @@ exports[`fixture snapshots > no-agent 1`] = `
     "soloInterlude": true,
     "verdictAgent": null,
   },
+  "month-guess": {
+    "ok": true,
+    "value": {
+      "months": [
+        3318,
+        2949,
+        4432,
+        3687,
+        2212,
+        1106,
+        737,
+        1474,
+        2581,
+        2949,
+        2212,
+        1474,
+      ],
+      "options": [
+        3,
+        11,
+        6,
+        10,
+      ],
+      "peak": 3,
+      "unit": "lines",
+    },
+  },
   "mostly-harmless": {
     "ok": true,
     "value": {
@@ -1407,22 +1605,19 @@ exports[`fixture snapshots > no-agent 1`] = `
       ],
       "onlyExampleKeys": false,
       "total": 1,
+      "worst": {
+        "count": 1,
+        "level": "DANGEROUS",
+        "month": 5,
+        "source": "shell",
+        "type": "GITHUB",
+      },
     },
   },
   "prologue-computing": {
     "ok": true,
     "value": {
       "seconds": 12,
-    },
-  },
-  "relationship-status": {
-    "ok": true,
-    "value": {
-      "code": "SINGLE",
-      "evidence": {
-        "count": 11,
-        "kind": "created",
-      },
     },
   },
   "tech-age": {
@@ -1432,10 +1627,12 @@ exports[`fixture snapshots > no-agent 1`] = `
       "culprits": [
         {
           "born": 1972,
+          "kind": "language",
           "name": "C",
         },
         {
           "born": 1976,
+          "kind": "command",
           "name": "make",
         },
       ],
@@ -1460,7 +1657,22 @@ exports[`fixture snapshots > no-agent 1`] = `
         },
       ],
       "firstRepoYear": 2025,
+      "topRepos": [],
       "yearsCoding": 2,
+    },
+  },
+  "top-project": {
+    "ok": true,
+    "value": {
+      "activeDays": 71,
+      "commits": 140,
+      "firstDay": "2026-02-20",
+      "hottestMonth": 4,
+      "language": "Python",
+      "lines": 14020,
+      "longestStreak": 6,
+      "name": null,
+      "share": 36,
     },
   },
   "universe-composition": {
@@ -1468,28 +1680,34 @@ exports[`fixture snapshots > no-agent 1`] = `
     "value": {
       "babelFish": true,
       "languageCount": 5,
+      "newLanguages": [],
       "planets": [
         {
+          "key": "python",
           "languageId": 3,
           "name": "Python",
           "share": 520,
         },
         {
+          "key": "c",
           "languageId": 8,
           "name": "C",
           "share": 210,
         },
         {
+          "key": "cpp",
           "languageId": 9,
           "name": "C++",
           "share": 140,
         },
         {
+          "key": "markdown",
           "languageId": 44,
           "name": "Markdown",
           "share": 60,
         },
         {
+          "key": "shell",
           "languageId": 35,
           "name": "Shell",
           "share": 40,
@@ -1513,11 +1731,36 @@ exports[`fixture snapshots > no-agent 1`] = `
         "offset": 480,
       },
       "commits": 388,
+      "curve": {
+        "months": [
+          3318,
+          2949,
+          4432,
+          3687,
+          2212,
+          1106,
+          737,
+          1474,
+          2581,
+          2949,
+          2212,
+          1474,
+        ],
+        "options": [
+          3,
+          11,
+          6,
+          10,
+        ],
+        "peak": 3,
+        "unit": "lines",
+      },
       "githubContributions": 420,
       "linesAdded": 21011,
       "linesDeleted": 8120,
       "message42": null,
       "source": "git",
+      "trend": "falling",
     },
   },
 }
@@ -1568,6 +1811,26 @@ exports[`fixture snapshots > no-github 1`] = `
         "to": "2026-12-05",
       },
       "sessions": 227,
+      "tools": [
+        {
+          "calls": 2890,
+          "id": 1,
+          "key": "bash",
+          "name": "Bash",
+        },
+        {
+          "calls": 2410,
+          "id": 2,
+          "key": "read",
+          "name": "Read",
+        },
+        {
+          "calls": 1977,
+          "id": 3,
+          "key": "edit",
+          "name": "Edit",
+        },
+      ],
     },
   },
   "agent-persona": {
@@ -1631,6 +1894,14 @@ exports[`fixture snapshots > no-github 1`] = `
       ],
       "basis": "data",
       "code": "HDMI",
+      "evidence": {
+        "charsPerMessage": 96,
+        "detailed": 640,
+        "feeling": 90,
+        "interruptRate": 78,
+        "messagesPerSession": 81,
+        "planRate": 137,
+      },
       "quizCompare": null,
       "selfMbti": null,
     },
@@ -1734,10 +2005,21 @@ exports[`fixture snapshots > no-github 1`] = `
         },
       ],
       "longestLoop": 11,
+      "loopAt": {
+        "at": 1793643240,
+        "date": "2026-11-03",
+        "hour": 2,
+        "minute": 14,
+        "offset": 480,
+      },
       "peak": {
         "fromHour": 1,
         "ratio": 3.2,
         "toHour": 3,
+      },
+      "quote": {
+        "code": "I_DIDNT_ASK",
+        "text": "我只叫你改 README，你為什麼把整個 package.json 都重排了？？",
       },
       "reasons": [
         {
@@ -1784,6 +2066,10 @@ exports[`fixture snapshots > no-github 1`] = `
         },
       ],
       "sampleSize": 100,
+      "warmth": {
+        "swears": 47,
+        "thanks": 312,
+      },
     },
   },
   "answer-journeys": {
@@ -1838,27 +2124,27 @@ exports[`fixture snapshots > no-github 1`] = `
       "ok": true,
       "value": {
         "celebrity": {
-          "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
-          "discipline": "小說家",
+          "anecdote": "把上班時間一小時一小時往後挪到深夜",
+          "discipline": "遊戲程式設計師",
           "era": "20–21 世紀",
-          "name": "納吉布·馬哈福茲",
+          "name": "John Carmack",
         },
         "commits": 1337,
         "lateNight": 580,
         "reasons": [
           {
-            "contribution": 2.6226889887169276,
+            "contribution": 2.9643147879673917,
             "direction": "high",
-            "feature": "volume",
+            "feature": "night",
           },
           {
-            "contribution": 1.43765662707206,
+            "contribution": 2.6720986880109123,
             "direction": "high",
             "feature": "breadth",
           },
         ],
         "relationship": "TRIANGLE",
-        "similarity": 600,
+        "similarity": 704,
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
@@ -1989,67 +2275,67 @@ exports[`fixture snapshots > no-github 1`] = `
     "value": {
       "matches": [
         {
-          "anecdote": "一邊當公務員直到退休，一邊寫出一部部長篇",
-          "anecdoteId": "naguib-mahfouz",
-          "celebrityId": "naguib-mahfouz",
-          "discipline": "小說家",
+          "anecdote": "把上班時間一小時一小時往後挪到深夜",
+          "anecdoteId": "john-carmack",
+          "celebrityId": "john-carmack",
+          "discipline": "遊戲程式設計師",
           "era": "20–21 世紀",
-          "name": "納吉布·馬哈福茲",
+          "name": "John Carmack",
           "reasons": [
             {
-              "contribution": 2.6226889887169276,
+              "contribution": 2.9643147879673917,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 2.6720986880109123,
+              "direction": "high",
+              "feature": "breadth",
+            },
+          ],
+          "similarity": 704,
+        },
+        {
+          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+          "anecdoteId": "lea-salonga",
+          "celebrityId": "lea-salonga",
+          "discipline": "歌手／演員",
+          "era": "20–21 世紀",
+          "name": "Lea Salonga",
+          "reasons": [
+            {
+              "contribution": 0.8619673187131975,
+              "direction": "high",
+              "feature": "breadth",
+            },
+            {
+              "contribution": 0.5824792436753206,
               "direction": "high",
               "feature": "volume",
             },
+          ],
+          "similarity": 657,
+        },
+        {
+          "anecdote": "晚上十點開始第二個工作天，做到凌晨四點",
+          "anecdoteId": "demis-hassabis",
+          "celebrityId": "demis-hassabis",
+          "discipline": "AI 研究者",
+          "era": "20–21 世紀",
+          "name": "Demis Hassabis",
+          "reasons": [
             {
-              "contribution": 1.43765662707206,
+              "contribution": 2.9643147879673917,
+              "direction": "high",
+              "feature": "night",
+            },
+            {
+              "contribution": 2.6720986880109123,
               "direction": "high",
               "feature": "breadth",
             },
           ],
           "similarity": 600,
-        },
-        {
-          "anecdote": "為了讓軟體被當成正式工程，開始用「軟體工程」一詞",
-          "anecdoteId": "margaret-hamilton",
-          "celebrityId": "margaret-hamilton",
-          "discipline": "軟體工程師",
-          "era": "20–21 世紀",
-          "name": "瑪格麗特·漢彌爾頓",
-          "reasons": [
-            {
-              "contribution": 2.9777500019127903,
-              "direction": "high",
-              "feature": "night",
-            },
-            {
-              "contribution": 0.43711483145282165,
-              "direction": "high",
-              "feature": "volume",
-            },
-          ],
-          "similarity": 591,
-        },
-        {
-          "anecdote": "一生用過至少三十個畫號，畫風跟著變",
-          "anecdoteId": "katsushika-hokusai",
-          "celebrityId": "katsushika-hokusai",
-          "discipline": "浮世繪畫家",
-          "era": "18–19 世紀",
-          "name": "葛飾北齋",
-          "reasons": [
-            {
-              "contribution": 2.6226889887169276,
-              "direction": "high",
-              "feature": "volume",
-            },
-            {
-              "contribution": 1.43765662707206,
-              "direction": "high",
-              "feature": "breadth",
-            },
-          ],
-          "similarity": 589,
         },
       ],
       "raw": {
@@ -2068,16 +2354,6 @@ exports[`fixture snapshots > no-github 1`] = `
         "night": 5,
         "volume": 5,
       },
-    },
-  },
-  "coding-place": {
-    "ok": true,
-    "value": {
-      "code": "HACKATHON_FLOOR",
-      "evidence": {
-        "count": 19,
-      },
-      "strength": 795,
     },
   },
   "collab-styles": {
@@ -2113,6 +2389,19 @@ exports[`fixture snapshots > no-github 1`] = `
           "share": 31,
         },
       ],
+      "example": {
+        "code": "SUPERVISOR",
+        "interrupts": 19,
+        "messages": 41,
+        "minutes": 222,
+        "start": {
+          "at": 1795272000,
+          "date": "2026-11-21",
+          "hour": 22,
+          "minute": 40,
+          "offset": 480,
+        },
+      },
       "sampleSize": 32,
       "top": {
         "code": "SUPERVISOR",
@@ -2218,6 +2507,11 @@ exports[`fixture snapshots > no-github 1`] = `
   "first-answer": {
     "ok": true,
     "value": {
+      "daysWithoutAgent": 3,
+      "firstAgent": {
+        "id": 2,
+        "name": "Codex",
+      },
       "firstAgentRequest": {
         "at": 1767579840,
         "date": "2026-01-05",
@@ -2225,6 +2519,7 @@ exports[`fixture snapshots > no-github 1`] = `
         "minute": 24,
         "offset": 480,
       },
+      "firstAgentText": "幫我寫一個把 commit 時間畫成熱力圖的 script，用 Python 就好",
       "firstCommit": {
         "at": 1767287580,
         "date": "2026-01-02",
@@ -2232,6 +2527,7 @@ exports[`fixture snapshots > no-github 1`] = `
         "minute": 13,
         "offset": 480,
       },
+      "historyCut": null,
     },
   },
   "meta": {
@@ -2299,6 +2595,33 @@ exports[`fixture snapshots > no-github 1`] = `
       "name": "Codex",
     },
   },
+  "month-guess": {
+    "ok": true,
+    "value": {
+      "months": [
+        4187,
+        5583,
+        8375,
+        6979,
+        9771,
+        8375,
+        11167,
+        12563,
+        15354,
+        18146,
+        23736,
+        15354,
+      ],
+      "options": [
+        11,
+        6,
+        1,
+        5,
+      ],
+      "peak": 11,
+      "unit": "lines",
+    },
+  },
   "mostly-harmless": {
     "ok": true,
     "value": {
@@ -2355,22 +2678,19 @@ exports[`fixture snapshots > no-github 1`] = `
       ],
       "onlyExampleKeys": false,
       "total": 23,
+      "worst": {
+        "count": 3,
+        "level": "DONT_PANIC",
+        "month": 9,
+        "source": "agentRead",
+        "type": "DB_URL",
+      },
     },
   },
   "prologue-computing": {
     "ok": true,
     "value": {
       "seconds": 30,
-    },
-  },
-  "relationship-status": {
-    "ok": true,
-    "value": {
-      "code": "TRIANGLE",
-      "evidence": {
-        "count": 57,
-        "kind": "switches",
-      },
     },
   },
   "tech-age": {
@@ -2380,10 +2700,12 @@ exports[`fixture snapshots > no-github 1`] = `
       "culprits": [
         {
           "born": 1991,
+          "kind": "language",
           "name": "Python",
         },
         {
           "born": 1976,
+          "kind": "command",
           "name": "make",
         },
       ],
@@ -2407,43 +2729,65 @@ exports[`fixture snapshots > no-github 1`] = `
     "ok": false,
     "reason": "no-github",
   },
+  "top-project": {
+    "ok": true,
+    "value": {
+      "activeDays": 148,
+      "commits": 420,
+      "firstDay": "2026-03-02",
+      "hottestMonth": 4,
+      "language": "TypeScript",
+      "lines": 71240,
+      "longestStreak": 8,
+      "name": null,
+      "share": 31,
+    },
+  },
   "universe-composition": {
     "ok": true,
     "value": {
       "babelFish": true,
       "languageCount": 7,
+      "newLanguages": [],
       "planets": [
         {
+          "key": "typescript",
           "languageId": 1,
           "name": "TypeScript",
           "share": 480,
         },
         {
+          "key": "python",
           "languageId": 3,
           "name": "Python",
           "share": 170,
         },
         {
+          "key": "rust",
           "languageId": 4,
           "name": "Rust",
           "share": 120,
         },
         {
+          "key": "go",
           "languageId": 5,
           "name": "Go",
           "share": 80,
         },
         {
+          "key": "shell",
           "languageId": 35,
           "name": "Shell",
           "share": 50,
         },
         {
+          "key": "css",
           "languageId": 39,
           "name": "CSS",
           "share": 40,
         },
         {
+          "key": "markdown",
           "languageId": 44,
           "name": "Markdown",
           "share": 30,
@@ -2503,6 +2847,30 @@ exports[`fixture snapshots > no-github 1`] = `
         "offset": 480,
       },
       "commits": 1337,
+      "curve": {
+        "months": [
+          4187,
+          5583,
+          8375,
+          6979,
+          9771,
+          8375,
+          11167,
+          12563,
+          15354,
+          18146,
+          23736,
+          15354,
+        ],
+        "options": [
+          11,
+          6,
+          1,
+          5,
+        ],
+        "peak": 11,
+        "unit": "lines",
+      },
       "githubContributions": null,
       "linesAdded": 98213,
       "linesDeleted": 41377,
@@ -2514,6 +2882,7 @@ exports[`fixture snapshots > no-github 1`] = `
         "offset": 480,
       },
       "source": "git",
+      "trend": "rising",
     },
   },
 }
@@ -2634,10 +3003,6 @@ exports[`fixture snapshots > quiz-only 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "coding-place": {
-    "ok": false,
-    "reason": "module-off",
-  },
   "collab-styles": {
     "ok": false,
     "reason": "module-off",
@@ -2674,15 +3039,15 @@ exports[`fixture snapshots > quiz-only 1`] = `
     "soloInterlude": false,
     "verdictAgent": null,
   },
+  "month-guess": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "mostly-harmless": {
     "ok": false,
     "reason": "module-off",
   },
   "prologue-computing": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "relationship-status": {
     "ok": false,
     "reason": "module-off",
   },
@@ -2695,6 +3060,10 @@ exports[`fixture snapshots > quiz-only 1`] = `
     "reason": "module-off",
   },
   "time-machine": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "top-project": {
     "ok": false,
     "reason": "module-off",
   },
@@ -2741,6 +3110,20 @@ exports[`fixture snapshots > sparse 1`] = `
         "to": "2026-12-01",
       },
       "sessions": 4,
+      "tools": [
+        {
+          "calls": 12,
+          "id": 3,
+          "key": "edit",
+          "name": "Edit",
+        },
+        {
+          "calls": 9,
+          "id": 2,
+          "key": "read",
+          "name": "Read",
+        },
+      ],
     },
   },
   "agent-persona": {
@@ -2802,6 +3185,14 @@ exports[`fixture snapshots > sparse 1`] = `
       ],
       "basis": "data",
       "code": "LAFI",
+      "evidence": {
+        "charsPerMessage": 45,
+        "detailed": 100,
+        "feeling": 300,
+        "interruptRate": 0,
+        "messagesPerSession": 75,
+        "planRate": 0,
+      },
       "quizCompare": null,
       "selfMbti": null,
     },
@@ -2925,10 +3316,6 @@ exports[`fixture snapshots > sparse 1`] = `
     "ok": false,
     "reason": "too-little-data",
   },
-  "coding-place": {
-    "ok": false,
-    "reason": "weak-signal",
-  },
   "collab-styles": {
     "ok": false,
     "reason": "module-off",
@@ -2946,6 +3333,11 @@ exports[`fixture snapshots > sparse 1`] = `
   "first-answer": {
     "ok": true,
     "value": {
+      "daysWithoutAgent": 8,
+      "firstAgent": {
+        "id": 1,
+        "name": "Claude Code",
+      },
       "firstAgentRequest": {
         "at": 1795853400,
         "date": "2026-11-28",
@@ -2953,12 +3345,17 @@ exports[`fixture snapshots > sparse 1`] = `
         "minute": 10,
         "offset": 480,
       },
+      "firstAgentText": "hello? 這個要怎麼用",
       "firstCommit": {
         "at": 1795159800,
         "date": "2026-11-20",
         "hour": 15,
         "minute": 30,
         "offset": 480,
+      },
+      "historyCut": {
+        "agent": "Claude Code",
+        "from": "2026-11-28",
       },
     },
   },
@@ -3003,6 +3400,10 @@ exports[`fixture snapshots > sparse 1`] = `
     "soloInterlude": false,
     "verdictAgent": null,
   },
+  "month-guess": {
+    "ok": false,
+    "reason": "too-little-data",
+  },
   "mostly-harmless": {
     "ok": false,
     "reason": "module-off",
@@ -3012,10 +3413,6 @@ exports[`fixture snapshots > sparse 1`] = `
     "value": {
       "seconds": 8,
     },
-  },
-  "relationship-status": {
-    "ok": false,
-    "reason": "too-little-data",
   },
   "tech-age": {
     "ok": false,
@@ -3038,13 +3435,19 @@ exports[`fixture snapshots > sparse 1`] = `
     "ok": false,
     "reason": "no-github",
   },
+  "top-project": {
+    "ok": false,
+    "reason": "too-little-data",
+  },
   "universe-composition": {
     "ok": true,
     "value": {
       "babelFish": false,
       "languageCount": 1,
+      "newLanguages": [],
       "planets": [
         {
+          "key": "javascript",
           "languageId": 2,
           "name": "JavaScript",
           "share": 900,
@@ -3098,11 +3501,13 @@ exports[`fixture snapshots > sparse 1`] = `
       "activeDays": 6,
       "commit42": null,
       "commits": 12,
+      "curve": null,
       "githubContributions": null,
       "linesAdded": 240,
       "linesDeleted": 31,
       "message42": null,
       "source": "git",
+      "trend": null,
     },
   },
 }

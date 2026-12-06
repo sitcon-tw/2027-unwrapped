@@ -37,7 +37,7 @@ describe('celebrity matching (G2 mean-impute)', () => {
     for (const c of celebrities) {
       const r = raw.get(c.id)!
       expect(c).toMatchObject({
-        name: r.name_zh,
+        name: r.name_en,
         discipline: r.discipline,
         era: r.era,
         anecdote: r.anecdote,
