@@ -710,8 +710,14 @@ function PlayerBody({
   // ── Focus: into the player on open, back where it was on close ───────────
   useEffect(() => {
     const previous = opener ?? document.activeElement
-    rootRef.current?.focus({ preventScroll: true })
+    // In a task of its own (P3): focus() forces the style recalculation of the page that just
+    // opened, 18 ms of the 56 ms commit at 4x CPU. A message, not a timer: timers can be held
+    // (tests freeze the page clock) and focus has to follow the open at once.
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => rootRef.current?.focus({ preventScroll: true })
+    channel.port2.postMessage(null)
     return () => {
+      channel.port1.close()
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
   }, [opener])

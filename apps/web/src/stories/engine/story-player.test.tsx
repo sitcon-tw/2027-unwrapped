@@ -226,12 +226,13 @@ describe('StoryPlayer', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('moves focus into the player and restores it on unmount', () => {
+  it('moves focus into the player and restores it on unmount', async () => {
     const button = document.createElement('button')
     document.body.append(button)
     button.focus()
     const p = mount()
-    expect(document.activeElement).toBe(p.root())
+    // In a task of its own after the open (P3).
+    await waitFor(() => expect(document.activeElement).toBe(p.root()))
     p.unmount()
     expect(document.activeElement).toBe(button)
     button.remove()
