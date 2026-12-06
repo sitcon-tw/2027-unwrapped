@@ -6,6 +6,7 @@ import { GuessThenReveal, Reveal, useLocalProgress, useStoryTimeline } from '@/m
 import { StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
 import { progressWindow } from '@/stories/engine/timeline'
 import { duration } from '@/styles/motion'
+import { cn } from '@/ui'
 
 import {
   answerText,
@@ -68,7 +69,12 @@ export function MonthGuess(props: StoryProps) {
             />
           </QuizLayer>
           <div
-            className="col-start-1 row-start-1 flex flex-col justify-center gap-3"
+            className={cn(
+              'col-start-1 row-start-1 flex flex-col justify-center gap-3',
+              // Shares the grid cell with the options and paints over them:
+              // let taps through until the answer is shown.
+              !revealed && 'pointer-events-none',
+            )}
             aria-hidden={!revealed}
           >
             <Reveal at={T12G.answer} phase="reveal" variant="hero" className="origin-left">

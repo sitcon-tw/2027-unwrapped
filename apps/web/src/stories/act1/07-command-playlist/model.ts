@@ -1,32 +1,31 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import type { CommandPlaylistVM, CommandVM, ViewModel } from '@unwrapped/model'
 
+import { GUESS_REVEAL } from '@/motion'
 import { fill, formatNumber } from '@/stories/common'
-import { interactiveTimeline } from '@/stories/engine/timeline'
 import { stagger } from '@/styles/motion'
 
 /**
  * Storyboard 1.7 timeline (ms).
  * - Main phase (while waiting for the guess): question, then the four options.
- * - Reveal phase, counted from the answer: the hold, then the playlist, whose
- *   own times (label 0, rows from 120, typo 2400) start after the hold.
+ * - Reveal phase, counted from the pick: Beat 1 (lock-in) → Beat 2 (answer marked) →
+ *   quiz fades out (`exitAt`) → playlist starts at `revealAt` (label 0, rows +120, typo +2400).
  */
 export const T17 = {
   question: 120,
   options: 360,
-  /** Reveal phase: the quiz leaves after the hold. */
-  quizExit: interactiveTimeline.holdMs,
-  label: interactiveTimeline.holdMs,
-  rows: interactiveTimeline.holdMs + 120,
-  typo: interactiveTimeline.holdMs + 2400,
+  /** Reveal phase: the quiz leaves after Beat 1 + Beat 2. */
+  quizExit: GUESS_REVEAL.exitAt,
+  label: GUESS_REVEAL.revealAt,
+  rows: GUESS_REVEAL.revealAt + 120,
+  typo: GUESS_REVEAL.revealAt + 2400,
 } as const
 
 /**
- * Interactive phase lengths (`StoryDefinition.interactive`). Storyboard 1.7: the reveal shows
- * for 6s, counted from the end of the 400ms hold after the answer, the same way the engine's
- * default reveal is the hold plus 4s.
+ * Interactive phase lengths (`StoryDefinition.interactive`). Storyboard 1.7: the playlist
+ * shows for 6s after the guess beats and quiz exit finish (`GUESS_REVEAL.revealAt`).
  */
-export const T17_TIMING = { revealMs: interactiveTimeline.holdMs + 6000 } as const
+export const T17_TIMING = { revealMs: GUESS_REVEAL.revealAt + 6000 } as const
 
 /** The timeline spec this story plays on, for `progressWindow` outside the player. */
 export const T17_SPEC = { kind: 'interactive', ...T17_TIMING } as const

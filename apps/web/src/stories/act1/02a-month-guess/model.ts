@@ -1,22 +1,22 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import type { MonthGuessVM, ViewModel } from '@unwrapped/model'
 
+import { GUESS_REVEAL } from '@/motion'
 import { fill, formatNumber } from '@/stories/common'
-import { interactiveTimeline } from '@/stories/engine/timeline'
 
 /**
  * 1.2 timeline (ms). Main phase: question, then the four months. Reveal phase (from the
- * answer): the hold, then the answer month and how much happened in it.
+ * answer): lock-in beat → answer marked → quiz exits cleanly → answer month and count.
  */
 export const T12G = {
   question: 120,
   options: 360,
-  quizExit: interactiveTimeline.holdMs,
-  answer: interactiveTimeline.holdMs,
-  detail: interactiveTimeline.holdMs + 600,
+  quizExit: GUESS_REVEAL.exitAt,
+  answer: GUESS_REVEAL.revealAt,
+  detail: GUESS_REVEAL.revealAt + 600,
 } as const
 
-export const T12G_TIMING = { revealMs: interactiveTimeline.holdMs + 3600 } as const
+export const T12G_TIMING = { revealMs: GUESS_REVEAL.revealAt + 3600 } as const
 
 export function guessValue(vm: ViewModel): MonthGuessVM | null {
   const section = vm['month-guess']

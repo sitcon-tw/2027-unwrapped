@@ -4,9 +4,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReducedMotionProvider } from '@/app/reduced-motion'
+import { GUESS_REVEAL } from '@/motion'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { StoryPlayer } from '@/stories/engine/story-player'
-import { interactiveLengths, interactiveTimeline } from '@/stories/engine/timeline'
+import { interactiveLengths } from '@/stories/engine/timeline'
 
 import { commandPlaylistStory } from './index'
 import { barScale, commandKey, playlistValue, rowAt, T17, T17_SPEC, typoText } from './model'
@@ -101,8 +102,8 @@ const readOut = () =>
   document.querySelector('[data-page="command-playlist"] [aria-live="polite"]')?.textContent ?? ''
 
 describe('1.7 command playlist', () => {
-  it('shows the playlist for 6s after the hold (storyboard 1.7)', () => {
-    expect(lengths.revealMs - interactiveTimeline.holdMs).toBe(6000)
+  it('shows the playlist for 6s after the guess beats and quiz exit (storyboard 1.7)', () => {
+    expect(lengths.revealMs - GUESS_REVEAL.revealAt).toBe(6000)
     expect(T17_SPEC).toEqual({ kind: 'interactive', ...commandPlaylistStory.interactive })
   })
 
@@ -154,46 +155,64 @@ describe('1.7 command playlist', () => {
     expect(readOut()).toBe('')
   })
 
-  it('right guess: the answer is outlined, the rest dim, then the playlist plays out', async () => {
+  it('right guess: locks in the pick first, then marks it correct, then plays the playlist', async () => {
     const { onEnd, root } = await mountPlaylist()
     fireEvent.click(option('git'))
     await settle()
     // Tapping an option never navigates.
     expect(root().getAttribute('data-item')).toBe('command-playlist')
     expect(option('git').getAttribute('aria-checked')).toBe('true')
-    expect(option('git').className).toContain('border-cream ')
+    // Beat 1: your pick locks in alone with lavender before the answer is marked.
+    expect(option('git').getAttribute('data-state')).toBe('picked')
+    expect(option('git').className).toContain('border-lavender')
     for (const name of ['cd', 'nvim', 'vim']) {
       expect(option(name)).toHaveProperty('disabled', true)
-      expect(option(name).className).not.toContain('border-cream ')
+      expect(option(name).getAttribute('data-state')).toBe('idle')
     }
-    frames(interactiveTimeline.holdMs + 200)
+    // Beat 2: answer is marked in celestial, quiz is still on screen (not revealed yet).
+    frames(GUESS_REVEAL.answerAt + 100)
+    await settle()
+    expect(option('git').getAttribute('data-state')).toBe('correct')
+    expect(option('git').className).toContain('border-celestial')
+    expect(readOut()).toBe('')
+    // Beat 3: after quiz exit, the playlist enters and announces the top three.
+    frames(GUESS_REVEAL.revealAt - GUESS_REVEAL.answerAt + 100)
     await settle()
     expect(readOut()).toContain('git')
     expect(readOut()).toContain('9,120')
     // Only the first three are read.
     expect(readOut()).not.toContain('pnpm')
-    frames(lengths.revealMs - interactiveTimeline.holdMs - 200 - 100)
+    frames(lengths.revealMs - GUESS_REVEAL.revealAt - 200 - 100)
     await settle()
     // The playlist stays its full 6s: not over yet.
     expect(onEnd).not.toHaveBeenCalled()
-    frames(200)
+    frames(300)
     await settle()
     expect(onEnd).toHaveBeenCalledOnce()
   })
 
-  it('wrong guess: the pick stays marked, the answer is outlined, no shake', async () => {
+  it('wrong guess: locks in the pick first, then keeps it marked alongside the answer', async () => {
     const { onEnd } = await mountPlaylist()
     fireEvent.click(option('cd'))
     await settle()
     expect(option('cd').getAttribute('aria-checked')).toBe('true')
     expect(option('git').getAttribute('aria-checked')).toBe('false')
-    expect(option('git').className).toContain('border-cream ')
-    expect(option('cd').className).not.toContain('border-cream ')
+    // Beat 1: only your pick is highlighted.
+    expect(option('cd').getAttribute('data-state')).toBe('picked')
+    expect(option('cd').className).toContain('border-lavender')
+    expect(option('git').getAttribute('data-state')).toBe('idle')
     // A second tap changes nothing.
     fireEvent.click(option('git'))
     await settle()
     expect(option('git').getAttribute('aria-checked')).toBe('false')
-    frames(lengths.revealMs + 200)
+    // Beat 2: your pick stays marked as wrong (lavender), the real answer lights up (celestial).
+    frames(GUESS_REVEAL.answerAt + 100)
+    await settle()
+    expect(option('cd').getAttribute('data-state')).toBe('wrong')
+    expect(option('cd').className).toContain('border-lavender')
+    expect(option('git').getAttribute('data-state')).toBe('answer')
+    expect(option('git').className).toContain('border-celestial')
+    frames(lengths.revealMs - GUESS_REVEAL.answerAt + 100)
     await settle()
     expect(onEnd).toHaveBeenCalledOnce()
   })

@@ -2,6 +2,7 @@
 // and derives its timing from the engine's progress, so a paused story freezes.
 export { CountUp, countUpEnds, type CountUpProps } from './count-up'
 export {
+  GUESS_REVEAL,
   type GuessOption,
   type GuessResult,
   GuessThenReveal,
