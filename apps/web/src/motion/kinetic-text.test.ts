@@ -119,7 +119,10 @@ describe('splitKinetic', () => {
           expect(g).not.toMatch(/[（「『(]$/u)
         }
       }
-      expect(wordGroups('「為什麼？」這是你最常說的話').slice(0, 2)).toEqual(['「為什麼？」', '這是'])
+      expect(wordGroups('「為什麼？」這是你最常說的話').slice(0, 2)).toEqual([
+        '「為什麼？」',
+        '這是',
+      ])
     })
 
     it('keeps Latin words and code tokens whole, with their trailing space', () => {
