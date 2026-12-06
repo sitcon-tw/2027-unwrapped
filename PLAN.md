@@ -109,12 +109,14 @@ Unwrapped 只借 Wrapped 的聯想；視覺維持 SITCON 的 KV，不借用 Spot
 
 ```text
 請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。
-1. 執行：npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,semantic,leaks --emails you@example.com --nonce 4213
+1. 執行：npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,semantic,leaks --emails you@example.com --nonce 4213 --agent
 2. 依照 ~/.sitcon-unwrapped/tasks/ 裡每個任務檔附的 rubric 判讀，把結果寫進 labels/。只輸出規定的分類代碼，不要引用原文，也不要放進任何密鑰或個資。
-3. 執行：npx @sitcon/unwrapped@1.0.0 finalize
-4. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。
+3. 執行：npx @sitcon/unwrapped@1.0.0 finalize --agent
+4. 告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。結果先別看也別跟我說，我想自己在網站上拆。
 如果指令被拒絕或在等我確認，請告訴我要按同意（Allow／核准）才能繼續，並一步一步教我在目前的 agent 裡怎麼做。遇到其他問題（Node 版本、網路、權限、找不到檔案等），請自己想辦法解決、盡量幫我處理好，真的需要我動手時再告訴我具體該做什麼。
 ```
+
+`--agent` 讓 collector 只印 agent 需要的純文字（下一步、檔案位置、剪貼簿狀態與字串），不畫動畫和圖，也不印任何統計，agent 手上沒有東西可以提前破梗。選「我沒有 agent」的人拿到的那行指令不帶 `--agent`，在終端機看到的是有進度動畫、SITCON 2027 星空字樣與中文說明的版本；它同樣只說讀了哪些地方，不說讀到什麼。
 
 套件名稱是示意。rubric 放在鎖定版本的套件裡，不寫進 prompt：prompt 保持一眼看得完，定義所有人一致，也方便社群稽核。
 
@@ -408,7 +410,7 @@ sitcon.org 的頁面共用同一個 GTM 容器，裡面有 Meta Pixel。年度�
 - **社群卡**：社團、學校或社群申請一個群組代碼，滿 10 人就產生集體卡。每個群組都會想貼自己那張，這是跨社群擴散最直接的槓桿。第一批可以從 SITCON 與 Camp 的校友、學校資訊社開始。
 - **名人配對**：「我最像莫札特」比任何數字都好轉發，也會引來朋友留言問「那我呢？」
 - **README 卡**：掛在 GitHub 個人頁上整年，看到的人剛好都是工程師。
-- **跑的過程本身就是梗**：collector 跑完會在終端機印出一幅 ASCII 星系，裡面藏著 42。「我叫我的 agent 幫我做年度回顧」的截圖，在工程師圈本來就會傳。
+- **跑的過程本身就是梗**：自己在終端機跑的人，finalize 最後會印出一幅「SITCON 2027」浮在黑洞裡的 ASCII 星空，星點依每個人的字串而不同，角落藏著 42。「我叫我的 agent 幫我做年度回顧」的截圖，在工程師圈本來就會傳。
 
 ### 怎麼知道有沒有效
 
@@ -426,7 +428,7 @@ sitcon.org 的頁面共用同一個 GTM 容器，裡面有 Meta Pixel。年度�
 - **起司越多，洞也越多**：主題文案的起司比喻變成「三個為什麼」的畫面，你問的為什麼越多，起司上的洞就越多。
 - **每個人的宇宙都不一樣**：卡片背景由資料決定粒子、黑洞與軌道，同時遵守 VI 的六色。
 - **Mostly Harmless**：Leak Receipts 最低的危險等級，借用《銀河便車指南》給地球的評語。貼過官方文件範例 key（例如 AWS 的 `AKIAIOSFODNN7EXAMPLE`）的人，會看到「安全，但我們看見了你的努力」。
-- **終端機也是畫布**：collector 跑完用 ASCII 畫出你的星系，呼應 VI 的 ASCII 元素，而且這個畫面本身就值得截圖。
+- **終端機也是畫布**：collector 跑完用 ASCII 畫出 SITCON 2027 的星空，呼應 VI 的 ASCII 元素，而且這個畫面本身就值得截圖。
 - **先猜再揭曉**：年度指令歌單先讓你猜自己最常打的指令；Spotify 2025 年的 [Top Song Quiz](https://newsroom.spotify.com/2025-12-03/2025-wrapped-user-experience/) 就是這個做法。
 - **沒有 agent 也是一種答案**：沒有 agent 資料的人，第二幕改成一頁「今年你幾乎都自己來」，直接跳到第三幕，不讓任何人拿到一份空白的回顧。
 - **片尾與初版文案彩蛋**：「So long, and thanks for all the commits.」連點 42 十三下，跳出 6 × 7 = 42、6 + 7 = 13，最後定格在 3 月 13 日。
