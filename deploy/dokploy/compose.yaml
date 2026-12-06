@@ -1,16 +1,23 @@
 # Production stack for Dokploy: api -> Postgres 17, plus a daily database backup.
 #
 # Dokploy deploys this file as a Compose app from the Git repository (compose path
-# deploy/dokploy/compose.yaml). Dokploy's own Traefik terminates TLS for API_DOMAIN and routes
-# to api:8080 over `dokploy-network`; there is no Caddy and no published port here.
-# The app's Environment tab in Dokploy is written to .env next to this file; template:
-# deploy/dokploy/env.example. api-deploy.yml rewrites API_IMAGE there and redeploys.
+# deploy/dokploy/compose.yaml) and builds the api image itself from crates/api/Dockerfile on
+# each push to main that touches the backend (the app's watch paths; GitHub webhook). Dokploy's
+# own Traefik terminates TLS for the domain and routes to api:8080 over `dokploy-network`;
+# there is no Caddy and no published port here. The app's Environment tab is written to .env
+# next to this file; template: deploy/dokploy/env.example.
 #
-# Nothing here builds the image: it comes from GHCR (api-image.yml).
+# The server also runs other SITCON apps: the Dockerfile keeps cargo at CARGO_BUILD_JOBS=2 so
+# a build cannot starve them. Raise it only on a machine with room to spare.
 
 services:
   api:
-    image: ${API_IMAGE:?set API_IMAGE in the Dokploy environment}
+    build:
+      context: ../..
+      dockerfile: crates/api/Dockerfile
+      args:
+        CARGO_BUILD_JOBS: '2'
+    image: unwrapped-api:dokploy
     restart: unless-stopped
     env_file: .env
     environment:

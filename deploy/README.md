@@ -1,13 +1,14 @@
 # Deploying SITCON 2027 Unwrapped
 
-Three things ship, each from its own workflow. Nothing deploys or publishes on its own except
-the collector, on a pushed `collector-v*` tag.
+Three things ship. The API deploys itself: Dokploy rebuilds it on every push to `main` that
+touches the backend. The frontend deploys by hand; the collector publishes on a pushed
+`collector-v*` tag.
 
-| Piece                            | Where                                                                 | Workflow                                                     | Gate                                                                 |
-| -------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.org` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                    | environment `web-production` / `web-staging`, required reviewers     |
-| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik | `api-image.yml` (build, GHCR) then `api-deploy.yml` (manual) | environment `api-production` / `api-staging`                         |
-| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                               | `collector-release.yml` (tag push)                           | `next`: none; `latest`: environment `npm-latest`, required reviewers |
+| Piece                            | Where                                                                 | Workflow                                                                | Gate                                                                 |
+| -------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.org` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                               | environment `web-production` / `web-staging`, required reviewers     |
+| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik | Dokploy builds and deploys on push (watch paths); `api-image.yml` is CI | push to `main`                                                       |
+| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                               | `collector-release.yml` (tag push)                                      | `next`: none; `latest`: environment `npm-latest`, required reviewers |
 
 Other workflows: `ci.yml` (lint, types, unit tests, build, bundle budget, Rust, contract
 checks), `e2e.yml` (Playwright iPhone 15 and Pixel 7, visual regression, Lighthouse),
@@ -27,12 +28,11 @@ Do these once, in order. Names in `code` must match exactly.
 
 1. **Settings → Environments**, create:
    - `web-production`, `web-staging`
-   - `api-production`, `api-staging`
    - `npm-next`, `npm-latest`
 
-   For `web-production`, `api-production` and `npm-latest`: tick **Required reviewers** (at
+   For `web-production` and `npm-latest`: tick **Required reviewers** (at
    least one person besides whoever triggers the run) and, under **Deployment branches and
-   tags**, allow only `main` (web, api) or tags `collector-v*` (npm). For `npm-next` allow tags
+   tags**, allow only `main` (web) or tags `collector-v*` (npm). For `npm-next` allow tags
    `collector-v*` only. Staging environments may skip reviewers.
 
 2. **Environment secrets and variables** (per environment, never repository-wide secrets):
@@ -40,7 +40,6 @@ Do these once, in order. Names in `code` must match exactly.
    | Environment | Secrets                                         | Variables                                                                                            |
    | ----------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
    | `web-*`     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CF_PAGES_PROJECT`, `CF_PAGES_BRANCH` (`main` for production, e.g. `staging` for staging), `WEB_URL` |
-   | `api-*`     | `DOKPLOY_API_KEY`                               | `DOKPLOY_URL`, `DOKPLOY_COMPOSE_ID`, `API_PUBLIC_URL`                                                |
    | `npm-*`     | none (trusted publishing)                       | none                                                                                                 |
 
 3. **Repository variables** (not secret; read by the build job and the purge check):
@@ -85,37 +84,36 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
 (`https://sitcon-dokploy-secure.appppple.com`), project `SITCON 2027 Unwrapped`:
 
 - Source: Git, `https://github.com/sitcon-tw/2027-unwrapped.git`, branch `main`, compose path
-  `./deploy/dokploy/compose.yaml`. Dokploy's Traefik terminates TLS; the stack has no Caddy
-  and publishes no port.
+  `./deploy/dokploy/compose.yaml`. Dokploy builds the api image on the server from
+  `crates/api/Dockerfile` (`docker compose up -d --build`), with cargo held to
+  `CARGO_BUILD_JOBS=2` because the server also runs other SITCON apps. Dokploy's Traefik
+  terminates TLS; the stack has no Caddy and publishes no port.
+- Auto deploy: on. A GitHub repository webhook (Settings → Webhooks, push events) calls the
+  app's deploy URL (Dokploy → the app → Deployments → Webhook URL). The app's **watch paths**
+  limit rebuilds to pushes that touch `crates/**`, `Cargo.toml`, `Cargo.lock`,
+  `rust-toolchain.toml`, the embedded `packages/content/data/*.json` and
+  `packages/codec/dict/agents.json`, and `deploy/dokploy/**`, `deploy/api/backup.sh`.
 - Domain: `api-unwrapped.sitcon.org` → service `api`, port `8080`, HTTPS with Let's Encrypt.
   DNS: `A api-unwrapped` → the Dokploy server's IP, DNS only (not proxied, unless you also do
   §2.5).
 - Environment tab: `deploy/dokploy/env.example`, filled in (§2.3). Dokploy writes it to `.env`
   next to the compose file.
-- The image must be pullable without credentials: the GHCR package `unwrapped-api` is public
-  (GitHub → Packages → unwrapped-api → Package settings), or add `ghcr.io` under Dokploy →
-  Registry with a PAT that has only `read:packages`.
-- Deploys: Dokploy → Settings → Profile → API/CLI → generate a key → `DOKPLOY_API_KEY` secret
-  of `api-production`; variables `DOKPLOY_URL` (the Dokploy origin) and `DOKPLOY_COMPOSE_ID`
-  (from the app's URL) on the same environment. Turn Dokploy's auto-deploy on push **off**:
-  only `api-deploy.yml` deploys.
+- Roll back: Dokploy → the app → Deployments → redeploy an earlier deployment, or revert the
+  commit on `main`.
 
-`api-deploy.yml` (inputs: environment, image tag from `api-image.yml`, e.g. `sha-1a2b3c4`)
-rewrites `API_IMAGE` in the app's environment through Dokploy's API, redeploys, then checks
-`/v1/health` from outside.
-
-**The image is built only in CI** (`api-image.yml`, amd64 and arm64, with SBOM and
-provenance). Do not build it on the server or on a laptop: a container Rust build is not
-limited by `scripts/cargo.sh` and can take the machine down. Verify an image with
+`api-image.yml` still builds the same Dockerfile in CI (amd64 and arm64, SBOM, provenance) as
+the build check and a reference image in GHCR; production does not pull it. Verify one with
 `gh attestation verify oci://ghcr.io/sitcon-tw/unwrapped-api:<tag> -R sitcon-tw/2027-unwrapped`.
+Do not build the image on a laptop: a container Rust build is not limited by
+`scripts/cargo.sh`.
 
 ### 2.2 Plain VPS (alternative)
 
 `deploy/api/` is the same stack with Caddy in front, for a VPS without Dokploy: copy
 `compose.yaml`, `Caddyfile`, `backup.sh` and `env.example` (as `.env`, mode 600) to a
 directory, fill in `API_DOMAIN` and `ACME_EMAIL` too, and `docker compose up -d`.
-`api-deploy.yml` targets Dokploy; on a plain VPS, change `API_IMAGE` in `.env` and run
-`docker compose pull api && docker compose up -d` by hand.
+Set `API_IMAGE` in `.env` to a GHCR tag from `api-image.yml`; to update, change it and run
+`docker compose pull api && docker compose up -d`.
 
 ### 2.3 Environment variables {#api-environment}
 
@@ -124,7 +122,6 @@ All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `comp
 
 | Variable                                                                                                                                                     | Required                | Value                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `API_IMAGE`                                                                                                                                                  | yes                     | `ghcr.io/sitcon-tw/unwrapped-api:<tag>`; managed by `api-deploy.yml`                                                 |
 | `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.5)                                                               |
 | `POSTGRES_USER`, `POSTGRES_DB`                                                                                                                               | no                      | default `unwrapped`                                                                                                  |
 | `POSTGRES_PASSWORD`                                                                                                                                          | yes                     | `openssl rand -hex 32`                                                                                               |
@@ -416,7 +413,6 @@ on the Actions page does the whole check and a dry-run publish, without publishi
 | Where              | What                                                                                                       | Who creates it           |
 | ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
 | GitHub env `web-*` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                                            | Cloudflare account admin |
-| GitHub env `api-*` | `DOKPLOY_API_KEY`                                                                                          | Dokploy admin            |
 | Dokploy env        | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | Dokploy admin            |
 | npmjs.com          | trusted publisher for `collector-release.yml`                                                              | `@sitcon` npm org owner  |
 | GitHub org         | OAuth Apps (production, staging)                                                                           | sitcon-tw org owner      |
