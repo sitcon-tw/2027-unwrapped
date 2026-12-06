@@ -1,7 +1,9 @@
 name: API deploy
 
 # Rolls the API on Dokploy to an image that api-image.yml already pushed to GHCR: pin API_IMAGE
-# in the Compose app's environment through Dokploy's API, redeploy, then wait for /v1/health. Manual only; the environment (api-production / api-staging) gates it.
+# in the Compose app's environment through Dokploy's API, redeploy, then wait for
+# /v1/health. Runs by hand, or from api-image.yml after an image is published from main.
+# Environment secrets and variables are read from the job's environment in both cases.
 #
 # Environment secret: DOKPLOY_API_KEY (Dokploy -> Settings -> Profile -> API/CLI).
 # Environment variables: DOKPLOY_URL (e.g. https://dokploy.example.org, no trailing slash),
@@ -11,6 +13,18 @@ name: API deploy
 # Setup: deploy/README.md#dokploy.
 
 on:
+  # api-image.yml calls this after each image published from main.
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      image_tag:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       environment:

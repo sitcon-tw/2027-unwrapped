@@ -8,6 +8,9 @@ name: API image
 # Pull requests build both architectures without pushing. Pushes to main publish
 # ghcr.io/<owner>/unwrapped-api:main and :sha-<short>; tags api-v1.2.3 publish :1.2.3 and :1.2.
 # The image is built only here: a local container build bypasses scripts/cargo.sh's limits.
+#
+# After a push to main publishes, the `deploy` job rolls api-production to :sha-<short> through
+# api-deploy.yml (Dokploy). Tags api-v* only publish; deploy those with api-deploy.yml by hand.
 
 on:
   push:
@@ -113,12 +116,17 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      sha_tag: ${{ steps.sha.outputs.tag }}
     permissions:
       contents: read
       packages: write
       id-token: write # attestation signing
       attestations: write
     steps:
+      - name: Short-sha tag
+        id: sha
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - name: Image reference
         id: ref
         env:
@@ -174,3 +182,14 @@ jobs:
           subject-name: ${{ steps.ref.outputs.image }}
           subject-digest: ${{ steps.inspect.outputs.digest }}
           push-to-registry: true
+
+  deploy:
+    name: Deploy to api-production
+    needs: merge
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/api-deploy.yml
+    with:
+      environment: api-production
+      image_tag: ${{ needs.merge.outputs.sha_tag }}
