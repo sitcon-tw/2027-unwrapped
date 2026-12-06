@@ -45,7 +45,9 @@ export function setNoAgent(noAgent: boolean): void {
 /** Semantic analysis is only unavailable on the terminal path, which drops it (agents.ts). */
 export function setModule(id: ModuleId, on: boolean): void {
   const s = flowStore.getState()
-  flowStore.setState({ modules: { ...s.modules, [id]: on }, copied: false })
+  // The leak scan has no switch of its own: it reads the agent logs, so it follows that switch.
+  const extra = id === 'agent' ? { leaks: on } : {}
+  flowStore.setState({ modules: { ...s.modules, [id]: on, ...extra }, copied: false })
 }
 
 export function setEmail(index: number, value: string): void {

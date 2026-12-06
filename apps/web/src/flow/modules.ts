@@ -6,6 +6,14 @@ import type { StoryId } from '@unwrapped/model'
 export const LOCAL_MODULES = ['git', 'agent', 'shell', 'semantic', 'leaks'] as const
 export type LocalModule = (typeof LOCAL_MODULES)[number]
 
+/** Collector modules with their own switch. The leak scan has none: it follows `agent`. */
+export const SWITCHED_MODULES = [
+  'git',
+  'agent',
+  'shell',
+  'semantic',
+] as const satisfies readonly LocalModule[]
+
 /** Every switch on F2: GitHub (OAuth, not in the string) plus the collector modules. */
 export const MODULES = ['github', ...LOCAL_MODULES] as const
 export type ModuleId = (typeof MODULES)[number]

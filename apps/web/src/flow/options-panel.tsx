@@ -20,50 +20,43 @@ import {
 
 import { Details } from './details'
 import { DisclosureToggle } from './disclosure-toggle'
-import {
-  effectiveSelection,
-  LOCAL_MODULES,
-  type LocalModule,
-  type ModuleSelection,
-} from './modules'
+import { effectiveSelection, type ModuleSelection, SWITCHED_MODULES } from './modules'
 import { isPlainEmail } from './prompt'
 import { addEmail, setEmail, setModule, useFlow } from './state'
 
 type FlowKey = keyof typeof flowCopy
 
-const COPY: Record<LocalModule, { name: FlowKey; gives: FlowKey; reads: FlowKey; sends: FlowKey }> =
-  {
-    git: {
-      name: 'moduleGit',
-      gives: 'moduleGitGives',
-      reads: 'moduleGitReads',
-      sends: 'moduleGitSends',
-    },
-    agent: {
-      name: 'moduleAgent',
-      gives: 'moduleAgentGives',
-      reads: 'moduleAgentReads',
-      sends: 'moduleAgentSends',
-    },
-    shell: {
-      name: 'moduleShell',
-      gives: 'moduleShellGives',
-      reads: 'moduleShellReads',
-      sends: 'moduleShellSends',
-    },
-    semantic: {
-      name: 'moduleSemantic',
-      gives: 'moduleSemanticGives',
-      reads: 'moduleSemanticReads',
-      sends: 'moduleSemanticSends',
-    },
-    leaks: {
-      name: 'moduleLeaks',
-      gives: 'moduleLeaksGives',
-      reads: 'moduleLeaksReads',
-      sends: 'moduleLeaksSends',
-    },
-  }
+type SwitchedModule = (typeof SWITCHED_MODULES)[number]
+
+const COPY: Record<
+  SwitchedModule,
+  { name: FlowKey; gives: FlowKey; reads: FlowKey; sends: FlowKey }
+> = {
+  git: {
+    name: 'moduleGit',
+    gives: 'moduleGitGives',
+    reads: 'moduleGitReads',
+    sends: 'moduleGitSends',
+  },
+  agent: {
+    name: 'moduleAgent',
+    gives: 'moduleAgentGives',
+    reads: 'moduleAgentReads',
+    sends: 'moduleAgentSends',
+  },
+  shell: {
+    name: 'moduleShell',
+    gives: 'moduleShellGives',
+    reads: 'moduleShellReads',
+    sends: 'moduleShellSends',
+  },
+  semantic: {
+    name: 'moduleSemantic',
+    gives: 'moduleSemanticGives',
+    reads: 'moduleSemanticReads',
+    sends: 'moduleSemanticSends',
+  },
+}
 
 export function OptionsPanel({
   modules,
@@ -78,7 +71,7 @@ export function OptionsPanel({
 }) {
   const effective = effectiveSelection(modules, { github, semanticUnavailable })
   // The collector needs at least one module: the last one on cannot be switched off.
-  const onCount = LOCAL_MODULES.filter((m) => effective[m]).length
+  const onCount = SWITCHED_MODULES.filter((m) => effective[m]).length
   const [open, setOpen] = useState(false)
   return (
     <CollapsiblePrimitive.Root open={open} onOpenChange={setOpen} data-options>
@@ -93,7 +86,7 @@ export function OptionsPanel({
             {flowCopy.modulesIntro.text}
           </p>
           <ul className="mt-2 flex flex-col">
-            {LOCAL_MODULES.map((id) => (
+            {SWITCHED_MODULES.map((id) => (
               <li key={id} className="border-b border-cream-line py-3">
                 <ModuleRow
                   id={id}
@@ -117,7 +110,7 @@ function ModuleRow({
   disabled,
   locked,
 }: {
-  id: LocalModule
+  id: SwitchedModule
   on: boolean
   disabled: boolean
   locked: boolean
