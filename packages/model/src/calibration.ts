@@ -49,7 +49,7 @@ export const DAYTIME_HOURS = { from: 10, to: 18 } as const
 /**
  * Celebrity match: reference-population mean and standard deviation of each user feature, in the
  * feature's raw unit after `transform`. A user's z-score is (transform(raw) - mu) / sigma, clamped
- * to ±Z_CLAMP. Status: calibrated (synthetic, 2026-12-05). Mean and sample standard deviation over
+ * to ±Z_CLAMP. Status: calibrated (synthetic, 2026-12-07). Mean and sample standard deviation over
  * 2618 synthetic users whose story 1.10 plays (commits >= minCommitsPersona); see
  * docs/calibration/report.md.
  */
@@ -104,15 +104,15 @@ export function piecewiseLinear(
 /**
  * Match score (cosine + CELEBRITY_BIAS, -1..1 after clamping) to the "風格相似度" permille on the card,
  * piecewise linear through these [score, permille] anchors. Rank and display use the same score, so
- * the three cards always read in descending order. Status: calibrated (synthetic, 2026-12-05): the
+ * the three cards always read in descending order. Status: calibrated (synthetic, 2026-12-07): the
  * top-1 score percentiles p5 / p50 / p95 of 2618 synthetic users map to 600 / 800 / 950 permille
  * (docs/calibration/report.md).
  */
 export const SIMILARITY_ANCHORS: readonly (readonly [score: number, permille: number])[] = [
   [-1, 0],
-  [0.613, 600],
-  [0.814, 800],
-  [0.969, 950],
+  [0.601, 600],
+  [0.791, 800],
+  [0.947, 950],
   [1, 1000],
 ]
 
@@ -130,52 +130,52 @@ export const CELEBRITY_BIAS_BOUND = 0.08
  * Per-celebrity additive offset on the cosine, for ranking and display (hubness correction: in six
  * dimensions a few profiles would otherwise win far more often than others). Celebrities not listed
  * get 0. Reasons still use the raw per-feature z contributions. Status: calibrated (synthetic,
- * 2026-12-05): fitted by tools/calibrate on 2618 synthetic users so that top-1 shares even out,
+ * 2026-12-07): fitted by tools/calibrate on 2618 synthetic users so that top-1 shares even out,
  * |bias| <= CELEBRITY_BIAS_BOUND (docs/calibration/report.md).
  */
 export const CELEBRITY_BIAS: Readonly<Record<string, number>> = {
-  'ada-lovelace': 0.072,
-  'alan-turing': 0.08,
-  'albert-einstein': -0.035,
-  'andrew-tridgell': 0.075,
-  'ang-lee': 0.08,
-  'charles-darwin': 0.044,
-  'chien-shiung-wu': 0.026,
-  'clara-schumann': 0.08,
-  'donald-knuth': 0.08,
-  'el-anatsui': 0.08,
-  'franz-kafka': -0.08,
-  'georgia-okeeffe': 0.003,
-  'grace-hopper': 0.08,
-  'haruki-murakami': 0.041,
-  'honore-de-balzac': 0.037,
-  'jorge-luis-borges': 0.08,
-  'ju-ming': 0.079,
-  'katherine-johnson': 0.08,
-  'katherine-mansfield': -0.052,
-  'katsushika-hokusai': -0.017,
-  'lea-salonga': 0.08,
-  'leonardo-da-vinci': 0.08,
-  'lin-hwai-min': 0.08,
-  'linus-torvalds': 0.08,
-  'ludwig-van-beethoven': 0.074,
-  'margaret-hamilton': -0.005,
-  'marie-curie': 0.076,
-  'maryam-mirzakhani': 0.08,
-  'murasaki-shikibu': 0.023,
-  'naguib-mahfouz': 0.043,
-  'rosalind-franklin': 0.019,
-  'ryuichi-sakamoto': 0.075,
-  sanmao: 0.015,
-  'shigeru-miyamoto': 0.08,
-  'srinivasa-ramanujan': 0.08,
-  'toni-morrison': 0.053,
-  'tu-youyou': 0.063,
-  'vincent-van-gogh': 0.08,
-  'virginia-woolf': 0.009,
-  'wolfgang-amadeus-mozart': 0.023,
-  'yayoi-kusama': 0.029,
-  'yukihiro-matsumoto': -0.029,
+  'ada-lovelace': 0.045,
+  'alan-turing': 0.045,
+  'andrej-karpathy': -0.08,
+  'andrew-tridgell': 0.007,
+  'ang-lee': 0.072,
+  'barbara-liskov': -0.08,
+  'chien-shiung-wu': 0.031,
+  'christopher-nolan': -0.042,
+  'demis-hassabis': 0.074,
+  'dennis-ritchie': 0.034,
+  'donald-knuth': 0.047,
+  'eiichiro-oda': 0.007,
+  'eric-barone': 0.038,
+  'evan-you': 0.08,
+  'fei-fei-li': 0.048,
+  'grace-hopper': 0.02,
+  'guido-van-rossum': 0.032,
+  'haruki-murakami': -0.001,
+  'hayao-miyazaki': 0.035,
+  'hideo-kojima': -0.013,
+  'jay-chou': -0.002,
+  'john-carmack': 0.051,
+  'katherine-johnson': 0.073,
+  'ken-thompson': 0.01,
+  'lea-salonga': -0.02,
+  'linus-torvalds': 0.079,
+  'margaret-hamilton': 0.013,
+  'marie-curie': 0.007,
+  'mark-shuttleworth': 0.073,
+  'maryam-mirzakhani': 0.052,
+  'radia-perlman': -0.008,
+  'rumiko-takahashi': 0.068,
+  'ryuichi-sakamoto': 0.049,
+  'satoru-iwata': 0.057,
+  'shigeru-miyamoto': 0.043,
+  'steve-wozniak': 0.009,
+  'taylor-swift': 0.046,
+  'tim-berners-lee': 0.08,
+  'ursula-k-le-guin': -0.039,
+  'yayoi-kusama': -0.005,
+  'yoko-shimomura': 0.043,
+  'yukihiro-matsumoto': -0.025,
 }
 
 /** 3.3: call to action switches from CFP to tickets after 2027-01-15 23:59 Asia/Taipei. */

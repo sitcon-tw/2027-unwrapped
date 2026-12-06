@@ -582,27 +582,6 @@ exports[`fixture snapshots > full 1`] = `
     "value": {
       "matches": [
         {
-          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
-          "anecdoteId": "lea-salonga",
-          "celebrityId": "lea-salonga",
-          "discipline": "歌手／演員",
-          "era": "20–21 世紀",
-          "name": "Lea Salonga",
-          "reasons": [
-            {
-              "contribution": 0.8619673187131975,
-              "direction": "high",
-              "feature": "breadth",
-            },
-            {
-              "contribution": 0.5824792436753206,
-              "direction": "high",
-              "feature": "volume",
-            },
-          ],
-          "similarity": 717,
-        },
-        {
           "anecdote": "晚上十點開始第二個工作天，做到凌晨四點",
           "anecdoteId": "demis-hassabis",
           "celebrityId": "demis-hassabis",
@@ -621,7 +600,7 @@ exports[`fixture snapshots > full 1`] = `
               "feature": "breadth",
             },
           ],
-          "similarity": 682,
+          "similarity": 777,
         },
         {
           "anecdote": "把上班時間一小時一小時往後挪到深夜",
@@ -642,7 +621,28 @@ exports[`fixture snapshots > full 1`] = `
               "feature": "breadth",
             },
           ],
-          "similarity": 630,
+          "similarity": 698,
+        },
+        {
+          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+          "anecdoteId": "lea-salonga",
+          "celebrityId": "lea-salonga",
+          "discipline": "歌手／演員",
+          "era": "20–21 世紀",
+          "name": "Lea Salonga",
+          "reasons": [
+            {
+              "contribution": 0.8619673187131975,
+              "direction": "high",
+              "feature": "breadth",
+            },
+            {
+              "contribution": 0.5824792436753206,
+              "direction": "high",
+              "feature": "volume",
+            },
+          ],
+          "similarity": 631,
         },
       ],
       "raw": {
@@ -1483,15 +1483,15 @@ exports[`fixture snapshots > no-agent 1`] = `
               "feature": "collab",
             },
           ],
-          "similarity": 840,
+          "similarity": 908,
         },
         {
-          "anecdote": "在改裝的舊棚屋裡，處理數噸礦石找新元素",
-          "anecdoteId": "marie-curie",
-          "celebrityId": "marie-curie",
-          "discipline": "物理學家／化學家",
-          "era": "19–20 世紀",
-          "name": "Marie Curie",
+          "anecdote": "晚上十點開始第二個工作天，做到凌晨四點",
+          "anecdoteId": "demis-hassabis",
+          "celebrityId": "demis-hassabis",
+          "discipline": "AI 研究者",
+          "era": "20–21 世紀",
+          "name": "Demis Hassabis",
           "reasons": [
             {
               "contribution": 1.844123399336537,
@@ -1499,12 +1499,12 @@ exports[`fixture snapshots > no-agent 1`] = `
               "feature": "burst",
             },
             {
-              "contribution": 0.5486027058343957,
+              "contribution": 1.7006683880866265,
               "direction": "high",
               "feature": "breadth",
             },
           ],
-          "similarity": 699,
+          "similarity": 771,
         },
         {
           "anecdote": "當了六年家庭主夫，在家寫劇本等機會",
@@ -1525,7 +1525,7 @@ exports[`fixture snapshots > no-agent 1`] = `
               "feature": "breadth",
             },
           ],
-          "similarity": 690,
+          "similarity": 699,
         },
       ],
       "raw": {
@@ -2510,28 +2510,7 @@ exports[`fixture snapshots > no-github 1`] = `
               "feature": "breadth",
             },
           ],
-          "similarity": 704,
-        },
-        {
-          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
-          "anecdoteId": "lea-salonga",
-          "celebrityId": "lea-salonga",
-          "discipline": "歌手／演員",
-          "era": "20–21 世紀",
-          "name": "Lea Salonga",
-          "reasons": [
-            {
-              "contribution": 0.8619673187131975,
-              "direction": "high",
-              "feature": "breadth",
-            },
-            {
-              "contribution": 0.5824792436753206,
-              "direction": "high",
-              "feature": "volume",
-            },
-          ],
-          "similarity": 657,
+          "similarity": 777,
         },
         {
           "anecdote": "晚上十點開始第二個工作天，做到凌晨四點",
@@ -2552,7 +2531,28 @@ exports[`fixture snapshots > no-github 1`] = `
               "feature": "breadth",
             },
           ],
-          "similarity": 600,
+          "similarity": 690,
+        },
+        {
+          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
+          "anecdoteId": "lea-salonga",
+          "celebrityId": "lea-salonga",
+          "discipline": "歌手／演員",
+          "era": "20–21 世紀",
+          "name": "Lea Salonga",
+          "reasons": [
+            {
+              "contribution": 0.8619673187131975,
+              "direction": "high",
+              "feature": "breadth",
+            },
+            {
+              "contribution": 0.5824792436753206,
+              "direction": "high",
+              "feature": "volume",
+            },
+          ],
+          "similarity": 588,
         },
       ],
       "raw": {

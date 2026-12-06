@@ -33,7 +33,7 @@
       "threshold": {
         "value": 474,
         "provisional": false,
-        "derivation": "calibrated (synthetic, 2026-12-05)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
+        "derivation": "calibrated (synthetic, 2026-12-07)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
       }
     },
     {
@@ -56,7 +56,7 @@
       "threshold": {
         "value": 400,
         "provisional": false,
-        "derivation": "calibrated (synthetic, 2026-12-05)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
+        "derivation": "calibrated (synthetic, 2026-12-07)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
       }
     },
     {
@@ -83,7 +83,7 @@
       "threshold": {
         "value": 318,
         "provisional": false,
-        "derivation": "calibrated (synthetic, 2026-12-05)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
+        "derivation": "calibrated (synthetic, 2026-12-07)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
       }
     },
     {
@@ -131,7 +131,7 @@
       "threshold": {
         "value": 453,
         "provisional": false,
-        "derivation": "calibrated (synthetic, 2026-12-05)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
+        "derivation": "calibrated (synthetic, 2026-12-07)：scale 兩端取 3000 位合成使用者原始值的 p5／p95（transform 為 log10p1 的量在 log 空間取），門檻取資料位置中位數（tools/calibrate，見 docs/calibration/report.md）。"
       }
     }
   ],
