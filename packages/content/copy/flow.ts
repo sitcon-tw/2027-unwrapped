@@ -58,7 +58,7 @@ export const flowCopy = defineCopy({
     text: '會挑一些你問 agent 的話，遮掉敏感內容後交給你的 agent 判讀',
     max: 36,
   },
-  moduleLeaks: { text: '密鑰外洩收據', max: 6 },
+  moduleLeaks: { text: '金鑰小收據', max: 6 },
   githubLogin: { text: '用 GitHub 登入', max: 11 },
   nicknameHint: { text: '沒有 GitHub 也能玩，可以留空', max: 18 },
   emailLabel: { text: '其他 commit email', max: 15 },

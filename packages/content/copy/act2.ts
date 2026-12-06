@@ -84,7 +84,7 @@ export const act2Copy = defineCopy({
   leakLevelDanger: { text: '有點危險', max: 8 },
   leakLevelRotate: { text: '建議馬上換掉', max: 10 },
   leakExampleOnly: { text: '都是範例金鑰，沒事！', max: 14 },
-  leakZero: { text: '一把都沒外洩，超穩！', max: 14 },
+  leakZero: { text: '一把都沒有，超穩！', max: 14 },
   leakRotateLink: { text: '怎麼撤銷與重發金鑰', max: 12 },
   leakWorst: { text: '最要注意的一把：{type}（{month} 月，{source}）', max: 40 },
   leakAnnounce: { text: '{total} 把疑似金鑰：{pasted} 把你貼的，{read} 把它翻到的', max: 42 },
