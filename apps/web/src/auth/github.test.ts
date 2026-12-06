@@ -10,7 +10,6 @@ import {
 import { allStorage, json, META_ON, mockFetch, type Route } from '../api/mock-backend.test-helper'
 import { STORAGE_KEYS } from '../data/storage'
 import { initialState, store } from '../data/store'
-import recorded from './fixtures/github-recorded.json'
 import {
   AuthError,
   completeGitHubLogin,
@@ -19,6 +18,7 @@ import {
   reauthForIdentity,
   startGitHubLogin,
 } from './github'
+import { recordedGraphql } from './github-graphql.test-helper'
 import { GITHUB_GRAPHQL } from './snapshot'
 
 const TRUSTED = 'https://api.unwrapped.test'
@@ -45,12 +45,7 @@ function routes(over: Record<string, Route> = {}): Record<string, Route> {
     [`GET ${TRUSTED}/v1/meta`]: () => json(META_ON),
     [`POST ${TRUSTED}/v1/github/token`]: () => tokenResponse(),
     [`POST ${TRUSTED}/v1/github/revoke`]: () => new Response(null, { status: 204 }),
-    [`POST ${GITHUB_GRAPHQL}`]: (_req, body) =>
-      json(
-        (body as { query: string }).query.includes('UnwrappedSnapshot')
-          ? recorded.graphqlSnapshot
-          : recorded.graphqlFollowUp,
-      ),
+    [`POST ${GITHUB_GRAPHQL}`]: (_req, body) => json(recordedGraphql(body)),
     ...over,
   }
 }
@@ -190,7 +185,7 @@ describe('completeGitHubLogin', () => {
     // Only GraphQL reaches GitHub: no REST call such as /user/emails.
     expect(
       after.filter((c) => c.url.startsWith('https://api.github.com/')).map((c) => c.url),
-    ).toEqual([GITHUB_GRAPHQL, GITHUB_GRAPHQL])
+    ).toEqual([GITHUB_GRAPHQL, GITHUB_GRAPHQL, GITHUB_GRAPHQL, GITHUB_GRAPHQL])
 
     const gh = store.getState().github
     expect(gh.token).toBeNull()

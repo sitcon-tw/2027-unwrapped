@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { json, mockFetch } from '../api/mock-backend.test-helper'
 import recorded from './fixtures/github-recorded.json'
+import { recordedGraphql } from './github-graphql.test-helper'
 import {
   type FollowUpResponse,
   fetchGitHubSnapshot,
@@ -40,7 +41,10 @@ const EXPECTED = {
   fetchedAt: '2026-12-04T10:00:00.000Z',
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('toGitHubSnapshot (recorded responses)', () => {
   const snap = toGitHubSnapshot({ snapshot: snapshotData, followUp: followUpData }, 2026, NOW)
@@ -123,17 +127,29 @@ describe('fetchGitHubSnapshot', () => {
       [`POST ${GITHUB_GRAPHQL}`]: (_req, body) => {
         const b = body as { query: string; variables: Record<string, string> }
         graphqlBodies.push(b)
-        return json(
-          b.query.includes('UnwrappedSnapshot')
-            ? recorded.graphqlSnapshot
-            : recorded.graphqlFollowUp,
-        )
+        return json(recordedGraphql(b))
       },
     })
     const snap = await fetchGitHubSnapshot('gho_secret', { now: NOW })
     expect(snap).toMatchObject(EXPECTED)
-    // Only the two GraphQL rounds: no REST call such as /user/emails.
-    expect(calls.map((c) => c.url)).toEqual([GITHUB_GRAPHQL, GITHUB_GRAPHQL])
+    // Two snapshot rounds, then the year's repos and their commits: GraphQL only, no REST call
+    // such as /user/emails.
+    expect(calls.map((c) => c.url)).toEqual([
+      GITHUB_GRAPHQL,
+      GITHUB_GRAPHQL,
+      GITHUB_GRAPHQL,
+      GITHUB_GRAPHQL,
+    ])
+    expect(snap.git?.repos.map((r) => r.nameWithOwner)).toEqual([
+      'octo-cat/secret-lab',
+      'octo-cat/unwrapped-demo',
+    ])
+    const history = graphqlBodies.find((b) => b.query.includes('UnwrappedCommits'))
+    expect(history!.variables).toEqual({
+      author: 'U_octo',
+      since: '2025-12-30T00:00:00Z',
+      until: '2027-01-02T00:00:00Z',
+    })
     for (const c of calls) {
       expect(c.authorization).toBe('bearer gho_secret')
       expect(c.credentials).toBe('omit')
@@ -142,11 +158,25 @@ describe('fetchGitHubSnapshot', () => {
       from: '2026-01-01T00:00:00Z',
       to: '2026-12-31T23:59:59Z',
     })
-    expect(graphqlBodies[1]!.variables.external).toBe(
+    const followUp = graphqlBodies.find((b) => b.query.includes('UnwrappedFollowUp'))!
+    expect(followUp.variables.external).toBe(
       'is:pr author:octo-cat -user:octo-cat created:2026-01-01..2026-12-31',
     )
-    expect(graphqlBodies[1]!.variables.externalMerged).toContain('is:merged')
-    expect(graphqlBodies[1]!.query).toContain('y2021: contributionsCollection')
+    expect(followUp.variables.externalMerged).toContain('is:merged')
+    expect(followUp.query).toContain('y2021: contributionsCollection')
+  })
+
+  it('keeps the snapshot without commits when reading them fails (local git takes over)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockFetch({
+      [`POST ${GITHUB_GRAPHQL}`]: (_req, body) =>
+        (body as { query: string }).query.includes('UnwrappedRepos')
+          ? json({ errors: [{ message: 'Resource not accessible' }] })
+          : json(recordedGraphql(body)),
+    })
+    const snap = await fetchGitHubSnapshot('gho_x', { now: NOW })
+    expect(snap).toMatchObject(EXPECTED)
+    expect(snap.git).toBeUndefined()
   })
 
   it('rejects on GraphQL errors', async () => {

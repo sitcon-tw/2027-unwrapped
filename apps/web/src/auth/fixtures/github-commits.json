@@ -1,0 +1,196 @@
+{
+  "$comment": "UnwrappedRepos and UnwrappedCommits answers for octo-cat (shapes as GitHub returns them). secret-lab is private; s4 is huge, s5 a merge, d3 last year, s1 repeated in a fork-like second repo.",
+  "graphqlRepos": {
+    "data": {
+      "viewer": {
+        "id": "U_octo",
+        "contributionsCollection": {
+          "commitContributionsByRepository": [
+            {
+              "repository": {
+                "id": "R_secret",
+                "nameWithOwner": "octo-cat/secret-lab",
+                "isPrivate": true,
+                "createdAt": "2026-02-01T00:00:00Z",
+                "languages": {
+                  "edges": [
+                    {
+                      "size": 9000,
+                      "node": {
+                        "name": "Go"
+                      }
+                    },
+                    {
+                      "size": 1000,
+                      "node": {
+                        "name": "Shell"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "repository": {
+                "id": "R_demo",
+                "nameWithOwner": "octo-cat/unwrapped-demo",
+                "isPrivate": false,
+                "createdAt": "2025-06-01T00:00:00Z",
+                "languages": {
+                  "edges": [
+                    {
+                      "size": 5000,
+                      "node": {
+                        "name": "TypeScript"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "graphqlCommits": {
+    "data": {
+      "r0": {
+        "defaultBranchRef": {
+          "target": {
+            "history": {
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "oid": "s1",
+                  "author": {
+                    "date": "2026-03-01T23:10:00+08:00"
+                  },
+                  "additions": 120,
+                  "deletions": 10,
+                  "messageHeadline": "feat: start the lab",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "s2",
+                  "author": {
+                    "date": "2026-03-02T00:40:00+08:00"
+                  },
+                  "additions": 40,
+                  "deletions": 5,
+                  "messageHeadline": "fix: off by one",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "s3",
+                  "author": {
+                    "date": "2026-03-02T01:05:00+08:00"
+                  },
+                  "additions": 30,
+                  "deletions": 30,
+                  "messageHeadline": "Revert \"feat: start the lab\"",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "s4",
+                  "author": {
+                    "date": "2026-03-03T22:00:00+08:00"
+                  },
+                  "additions": 8000,
+                  "deletions": 0,
+                  "messageHeadline": "chore: vendor deps",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "s5",
+                  "author": {
+                    "date": "2026-03-04T10:00:00+08:00"
+                  },
+                  "additions": 5,
+                  "deletions": 5,
+                  "messageHeadline": "Merge branch 'x'",
+                  "parents": {
+                    "totalCount": 2
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "r1": {
+        "defaultBranchRef": {
+          "target": {
+            "history": {
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              },
+              "nodes": [
+                {
+                  "oid": "d1",
+                  "author": {
+                    "date": "2026-05-10T14:00:00+08:00"
+                  },
+                  "additions": 50,
+                  "deletions": 10,
+                  "messageHeadline": "feat: first story",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "d2",
+                  "author": {
+                    "date": "2026-05-11T15:30:00+08:00"
+                  },
+                  "additions": 20,
+                  "deletions": 2,
+                  "messageHeadline": "docs: readme",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "d3",
+                  "author": {
+                    "date": "2025-12-31T23:30:00+08:00"
+                  },
+                  "additions": 9,
+                  "deletions": 9,
+                  "messageHeadline": "old year",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                },
+                {
+                  "oid": "s1",
+                  "author": {
+                    "date": "2026-03-01T23:10:00+08:00"
+                  },
+                  "additions": 120,
+                  "deletions": 10,
+                  "messageHeadline": "feat: start the lab",
+                  "parents": {
+                    "totalCount": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

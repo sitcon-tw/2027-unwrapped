@@ -4,6 +4,7 @@
 import { type GitHubSnapshot, UNWRAPPED_YEAR } from '@unwrapped/model'
 
 import { type FetchLike, guardedFetch } from '../api/client'
+import { type CommitProgress, fetchCommits, gitFromCommits } from './commits'
 
 export const GITHUB_GRAPHQL = 'https://api.github.com/graphql'
 const TIMEOUT_MS = 15_000
@@ -209,6 +210,7 @@ function repoHistory(
     const repos = followUp.viewer[`y${y}`]?.commitContributionsByRepository
     if (!repos) continue
     let best: { nameWithOwner: string; commits: number; isPrivate?: true } | null = null
+    let bestPublic: { nameWithOwner: string; commits: number } | null = null
     for (const r of repos) {
       if (!r.repository) continue
       const commits = r.contributions.totalCount
@@ -218,10 +220,17 @@ function repoHistory(
           commits,
           ...(r.repository.isPrivate ? { isPrivate: true as const } : {}),
         }
+      if (commits > 0 && !r.repository.isPrivate && (!bestPublic || commits > bestPublic.commits))
+        bestPublic = { nameWithOwner: r.repository.nameWithOwner, commits }
       const lang = r.repository.primaryLanguage?.name
       if (lang && commits > 0 && !firstYear.has(lang)) firstYear.set(lang, y)
     }
-    if (best) yearTopRepos.push({ year: y, ...best })
+    if (best)
+      yearTopRepos.push({
+        year: y,
+        ...best,
+        ...(best.isPrivate && bestPublic ? { publicAlt: bestPublic } : {}),
+      })
   }
   return {
     yearTopRepos,
@@ -382,6 +391,8 @@ export async function fetchGitHubSnapshot(
     year?: number
     now?: Date
     onProfile?: (preview: GitHubProfilePreview) => void
+    /** Reading the year's commits: repos done and commits read so far. */
+    onCommits?: (progress: CommitProgress) => void
   } = {},
 ): Promise<GitHubSnapshot> {
   const year = options.year ?? UNWRAPPED_YEAR
@@ -402,9 +413,25 @@ export async function fetchGitHubSnapshot(
     yearsCount: years.length,
   })
   const external = `is:pr author:${login} -user:${login} created:${year}-01-01..${year}-12-31`
+  // The year's commits, read alongside the history: every git story reads them instead of the
+  // collector's local module. A failure here only drops them; the stories fall back to local git.
+  const git = fetchCommits(
+    (query, variables) => graphql(fetchImpl, token, query, variables),
+    year,
+    options.onCommits,
+  ).then(
+    ({ repos, commits }) => gitFromCommits(repos, commits, year),
+    (error: unknown) => {
+      console.warn('[github] commits unavailable, using local git', error)
+      return null
+    },
+  )
   const followUp = await graphql<FollowUpResponse>(fetchImpl, token, followUpQuery(years), {
     external,
     externalMerged: `${external} is:merged`,
   })
-  return toGitHubSnapshot({ snapshot, followUp }, year, options.now)
+  const result = toGitHubSnapshot({ snapshot, followUp }, year, options.now)
+  const commits = await git
+  if (commits) result.git = commits
+  return result
 }

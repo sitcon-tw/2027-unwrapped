@@ -22,6 +22,9 @@ export const GOLDEN = {
 const recorded = JSON.parse(
   readFileSync(join(import.meta.dirname, '..', 'src/auth/fixtures/github-recorded.json'), 'utf8'),
 ) as { graphqlSnapshot: unknown; graphqlFollowUp: unknown }
+const recordedCommits = JSON.parse(
+  readFileSync(join(import.meta.dirname, '..', 'src/auth/fixtures/github-commits.json'), 'utf8'),
+) as { graphqlRepos: unknown; graphqlCommits: unknown }
 
 export const API = 'https://api.test'
 /** The identity ticket every mocked token exchange returns (shape only; nothing checks it). */
@@ -98,7 +101,13 @@ export async function mockWorld(page: Page, opts: MockOptions = {}) {
     const body = route.request().postData() ?? ''
     await reply(
       route,
-      body.includes('UnwrappedSnapshot') ? recorded.graphqlSnapshot : recorded.graphqlFollowUp,
+      body.includes('UnwrappedSnapshot')
+        ? recorded.graphqlSnapshot
+        : body.includes('UnwrappedRepos')
+          ? recordedCommits.graphqlRepos
+          : body.includes('UnwrappedCommits')
+            ? recordedCommits.graphqlCommits
+            : recorded.graphqlFollowUp,
     )
   })
 }
