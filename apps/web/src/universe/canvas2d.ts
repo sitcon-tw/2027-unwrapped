@@ -125,7 +125,8 @@ export function drawFallback(
       const wx = (cos * vx - sin * vy) / s.camera.zoom + s.camera.x
       const wy = (sin * vx + cos * vy) / s.camera.zoom + s.camera.y
       const field = densityAt(s, wx, wy)
-      const dens = (1 - Math.exp(-1.1 * field.d)) * (1 - quietAt(opts.mask, cx / width, cy / height))
+      const dens =
+        (1 - Math.exp(-1.1 * field.d)) * (1 - quietAt(opts.mask, cx / width, cy / height))
       if (dens < 0.1 || keep > 0.15 + dens * 3) continue
       const col = ramp(field.col, dens, base)
       ctx.beginPath()

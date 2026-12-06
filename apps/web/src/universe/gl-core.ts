@@ -174,7 +174,6 @@ const PARTICLE_U = [
 
 const CREAM: [number, number, number] = [1, 0.953, 0.89]
 
-
 /** Strength of the glow under the halftone marks. */
 const GLOW = 1.0
 
@@ -344,7 +343,17 @@ export class GlCore {
     if (mask.version === this.maskVersion) return
     const { image } = mask
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, image.cols, image.rows, 0, gl.RG, gl.UNSIGNED_BYTE, image.data)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RG8,
+      image.cols,
+      image.rows,
+      0,
+      gl.RG,
+      gl.UNSIGNED_BYTE,
+      image.data,
+    )
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -450,7 +459,10 @@ export class GlCore {
     const shortCss = dpr ? short / dpr : 0
     const uPx = dpr ? dpr * Math.min(LIVE_SCALE_MAX, Math.max(1, shortCss / 390)) : short / 390
     const across = dpr
-      ? Math.min(MAX_CELLS_ACROSS, Math.max(f.tier.cellsAcross, (shortCss * f.tier.cellsAcross) / (64 * MAX_CELL_CSS)))
+      ? Math.min(
+          MAX_CELLS_ACROSS,
+          Math.max(f.tier.cellsAcross, (shortCss * f.tier.cellsAcross) / (64 * MAX_CELL_CSS)),
+        )
       : f.tier.cellsAcross
 
     // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
@@ -480,7 +492,12 @@ export class GlCore {
       for (let k = 0; k < BOKEH_PER_NEBULA; k++) {
         const b = layout.bokeh[i * BOKEH_PER_NEBULA + k]!
         bokeh.set(
-          [n.x + b.dx * n.radius, n.y + b.dy * n.radius, b.radius * n.radius * 1.15, b.gain * n.intensity],
+          [
+            n.x + b.dx * n.radius,
+            n.y + b.dy * n.radius,
+            b.radius * n.radius * 1.15,
+            b.gain * n.intensity,
+          ],
           bokehCount * 4,
         )
         // Hot cream core, the nebula's own colour, a lavender lean, the scene's accent.

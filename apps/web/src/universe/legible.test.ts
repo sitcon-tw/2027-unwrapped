@@ -5,18 +5,17 @@ import type { QuietTarget } from './mask'
 
 /** jsdom has no layout: give elements boxes by hand. */
 function box(el: Element, x: number, y: number, width: number, height: number): void {
-  el.getBoundingClientRect = () =>
-    ({
-      x,
-      y,
-      left: x,
-      top: y,
-      width,
-      height,
-      right: x + width,
-      bottom: y + height,
-      toJSON: () => ({}),
-    })
+  el.getBoundingClientRect = () => ({
+    x,
+    y,
+    left: x,
+    top: y,
+    width,
+    height,
+    right: x + width,
+    bottom: y + height,
+    toJSON: () => ({}),
+  })
 }
 
 afterEach(() => {

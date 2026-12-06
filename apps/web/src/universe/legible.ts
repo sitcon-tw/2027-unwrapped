@@ -57,7 +57,10 @@ export function collectTargets(root: ParentNode): Element[] {
   const textScoped = new Set<Element>()
   root.querySelectorAll(`[${LEGIBLE_ATTR}]`).forEach((el) => found.add(el))
   const scopes = [...root.querySelectorAll(`[${SCOPE_ATTR}], [${TEXT_SCOPE_ATTR}]`)]
-  if (root instanceof Element && (root.hasAttribute(SCOPE_ATTR) || root.hasAttribute(TEXT_SCOPE_ATTR)))
+  if (
+    root instanceof Element &&
+    (root.hasAttribute(SCOPE_ATTR) || root.hasAttribute(TEXT_SCOPE_ATTR))
+  )
     scopes.push(root)
   for (const scope of scopes) {
     const textOnly = scope.hasAttribute(TEXT_SCOPE_ATTR) && !scope.closest(`[${SCOPE_ATTR}]`)
@@ -128,7 +131,16 @@ const same = (a: PxRect, b: PxRect) =>
 export type QuietListener = (targets: QuietTarget[], columns: PxRect[]) => void
 
 /** Attributes whose change can move, show or hide a target. */
-const WATCHED = [LEGIBLE_ATTR, SCOPE_ATTR, TEXT_SCOPE_ATTR, 'style', 'class', 'hidden', 'open', 'data-open']
+const WATCHED = [
+  LEGIBLE_ATTR,
+  SCOPE_ATTR,
+  TEXT_SCOPE_ATTR,
+  'style',
+  'class',
+  'hidden',
+  'open',
+  'data-open',
+]
 
 /**
  * Watches the document for quiet zones. Updates are coalesced to animation frames and only

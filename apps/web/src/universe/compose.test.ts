@@ -60,7 +60,9 @@ describe('composeScene', () => {
       { kind: 'gap', band: { top: 300, bottom: 340 }, column: null },
       phone,
     )
-    expect(s.nebula[0]!.intensity).toBeCloseTo(HOST_FIRST_SCENE.nebula[0]!.intensity * CALM_INTENSITY)
+    expect(s.nebula[0]!.intensity).toBeCloseTo(
+      HOST_FIRST_SCENE.nebula[0]!.intensity * CALM_INTENSITY,
+    )
   })
 
   it('calm on a phone: dimmer, farther, the core below the bottom edge', () => {

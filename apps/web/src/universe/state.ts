@@ -160,7 +160,9 @@ export function resolveScene(scene: UniverseScene): FrameState {
   const anchor = bhRadius > 0 ? bhRadius * 2.1 : first ? first.radius * 1.35 : 0
   const discBase = Math.max(0.3, anchor)
   const orbitBase =
-    scene.orbits.radius !== undefined ? clamp(finite(scene.orbits.radius, discBase), 0.05, 8) : discBase
+    scene.orbits.radius !== undefined
+      ? clamp(finite(scene.orbits.radius, discBase), 0.05, 8)
+      : discBase
   const orbitCount = clamp(finite(scene.orbits.count, 0), 0, MAX_ORBITS)
 
   const focus = scene.focus ?? { target: 'overview' }

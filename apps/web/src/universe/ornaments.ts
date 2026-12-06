@@ -17,13 +17,7 @@ export function intersects(a: Box, b: Box): boolean {
 }
 
 /** Segment a→b against a box (Liang–Barsky clip). */
-export function segmentHitsBox(
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  box: Box,
-): boolean {
+export function segmentHitsBox(ax: number, ay: number, bx: number, by: number, box: Box): boolean {
   let t0 = 0
   let t1 = 1
   const dx = bx - ax
