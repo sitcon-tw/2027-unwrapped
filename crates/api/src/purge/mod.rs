@@ -64,15 +64,8 @@ pub async fn run_at(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    let counts = PurgeCounts {
-        twins,
-        questions,
-    };
-    tracing::info!(
-        twins,
-        questions,
-        "purge: deleted event data"
-    );
+    let counts = PurgeCounts { twins, questions };
+    tracing::info!(twins, questions, "purge: deleted event data");
     Ok(PurgeOutcome::Purged(counts))
 }
 

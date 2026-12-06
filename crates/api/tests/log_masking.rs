@@ -101,7 +101,10 @@ async fn tokens_and_codes_never_reach_the_logs() {
     }
     let minted_ticket = minted_ticket.expect("the successful exchange minted a ticket");
     // An identity ticket presented (and refused) on a cards call.
-    let mut req = json_post("/v1/cards", &json!({"card_kind": "readme", "persona": "HDMI"}));
+    let mut req = json_post(
+        "/v1/cards",
+        &json!({"card_kind": "readme", "persona": "HDMI"}),
+    );
     req.headers_mut().insert(
         "authorization",
         "Ticket CANARYTICKETHEADER".parse().unwrap(),

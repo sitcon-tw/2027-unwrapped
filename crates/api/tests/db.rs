@@ -79,12 +79,7 @@ async fn migrations_apply_and_health_is_200() {
     .fetch_all(&pool)
     .await
     .unwrap();
-    for t in [
-        "cards",
-        "purge_runs",
-        "questions",
-        "twins",
-    ] {
+    for t in ["cards", "purge_runs", "questions", "twins"] {
         assert!(tables.iter().any(|x| x == t), "{t} missing from {tables:?}");
     }
 
