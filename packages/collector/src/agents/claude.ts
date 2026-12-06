@@ -1,8 +1,10 @@
 // Claude Code adapter (PLAN-impl 2.2).
 //
 // Reads ~/.claude/projects/*/*.jsonl (sessions) and */<session>/subagents/*.jsonl (subagent
-// threads), plus only the timestamps of ~/.claude/history.jsonl. Records are deduplicated by
-// `uuid`, replies by `message.id`, tool calls by the tool_use `id`.
+// threads), plus the timestamp and typed prompt (`display`, slash commands dropped) of each
+// ~/.claude/history.jsonl line. The prompt text can leave only as the masked first message of
+// the year. Records are deduplicated by `uuid`, replies by `message.id`, tool calls by the
+// tool_use `id`.
 //
 // Never read: toolUseResult, lastPrompt, aiTitle, api-request*, attachment.attachment, pr-link,
 // file-history-*. Lines of those record types are skipped before parsing, and the forbidden keys

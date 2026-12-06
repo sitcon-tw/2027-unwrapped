@@ -22,7 +22,8 @@ export const WEBSITE = 'https://unwrapped.sitcon.party'
 const PACKAGE = '@sitcon/unwrapped'
 
 /** Last line of `collect --agent`: the temporary files are short-lived. */
-export const TEMP_FILES_NOTE = 'finalize will delete the temporary files in ~/.sitcon-unwrapped.'
+export const TEMP_FILES_NOTE =
+  'finalize will delete the temporary files in ~/.sitcon-unwrapped once it succeeds; `npx @sitcon/unwrapped clean` deletes them any time.'
 
 type Finalized = Extract<FinalizeResult, { ok: true }>
 
@@ -57,7 +58,7 @@ export function collectHeader(paint: Painter): string[] {
   return [
     '',
     `  ${paint('signalPink', '✦')} ${paint('starlightCream', 'SITCON 2027 Unwrapped')}`,
-    `    ${paint('cosmicLavender', '掃描本機 2026 紀錄中。所有計算皆在本機執行，原始資料不會上傳。')}`,
+    `    ${paint('cosmicLavender', '掃描本機 2026 紀錄中。程式本身不連網，不會上傳任何資料。')}`,
     '',
   ]
 }
@@ -235,12 +236,7 @@ export function finalizeFailedLines(issues: string[], agent: boolean): string[] 
       ...issues.map((i) => `  - ${i}`),
       'fix the labels and run finalize again; collect does not need to run again.',
     ]
-  return [
-    '',
-    '  finalize 失敗：',
-    ...issues.map((i) => `   - ${HUMAN_ISSUES[i] ?? i}`),
-    '',
-  ]
+  return ['', '  finalize 失敗：', ...issues.map((i) => `   - ${HUMAN_ISSUES[i] ?? i}`), '']
 }
 
 export function warningLine(w: string, agent: boolean): string {

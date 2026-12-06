@@ -3,8 +3,9 @@
 // type x source x month x level counts. Each distinct secret counts once per source, in the
 // first month it was seen; dedup uses an HMAC with a per-run random key, held in memory only.
 //
-// The most dangerous hit is kept only as a masked terminal line (first 4 and last 2 characters)
-// in the module preview. It never enters the payload.
+// The most dangerous hit is kept only masked (first 4 and last 2 characters) in the module
+// preview: the terminal shows it, and it is saved with the rest of the preview in state.json
+// (mode 0600) until finalize or `unwrapped clean` deletes that file. It never enters the payload.
 
 import { createHmac, randomBytes } from 'node:crypto'
 

@@ -45,11 +45,18 @@ export interface CollectContext {
   nonce: number
   /** Extra directories to search for git repos. */
   roots: readonly string[]
-  /** Path prefixes never to enter. */
+  /**
+   * Path prefixes (`--exclude`) that git repo discovery never enters. Only git uses them: agent
+   * logs and shell history are read from their usual places regardless.
+   */
   excludes: readonly string[]
   /** Enabled modules. */
   modules: ReadonlySet<ModuleName>
-  /** Environment (HISTFILE, HISTSIZE, XDG_*, CLAUDE_CONFIG_DIR, CODEX_HOME, PATH). */
+  /**
+   * Environment: app data locations (XDG_*, ZDOTDIR, CLAUDE_CONFIG_DIR, CODEX_HOME, ...), history
+   * size limits (HISTSIZE, HISTFILESIZE, SAVEHIST) and PATH. HISTFILE is not read: each shell's
+   * history comes from its default file (under ZDOTDIR or XDG_DATA_HOME when set).
+   */
   env: Readonly<Record<string, string | undefined>>
   /** Directories searched for executables (typo detection ignores names found there). */
   pathDirs: readonly string[]

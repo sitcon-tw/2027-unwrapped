@@ -35,11 +35,14 @@ export const USAGE = `SITCON 2027 Unwrapped — 2026 程式人年度回顧 CLI
   unwrapped --help | --version
 
 指令：
-  collect   掃描本機的 git、agent 對話與 shell 紀錄，僅保留彙總統計。
+  collect   掃描本機的 git、agent 對話與 shell 紀錄。輸出結果以彙總統計為主，另含最多兩句
+            你打過的話（今年第一則訊息與一句抱怨，已遮蔽程式碼、路徑與機密）、
+            agent 寫的三句評語，以及一些確切的時間點。
             透過 git config、GitHub noreply（--github）與 --emails 比對 commit 作者，
             email 不會寫入輸出結果。
   finalize  驗證資料、寫入 ~/.sitcon-unwrapped/sc42.txt、複製到剪貼簿，並於最後一行輸出字串。
-  clean     清除暫存檔（state.json、tasks/、labels/）；加上 --all 一併刪除 sc42.txt。
+  clean     清除暫存檔（state.json、tasks/、labels/、semantic-key.json）；
+            加上 --all 一併刪除 sc42.txt。
 
 選項：
   --agent   供 agent 呼叫用：關閉動畫與 ASCII 圖，只輸出純文字。
