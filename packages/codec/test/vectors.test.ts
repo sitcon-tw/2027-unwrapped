@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { format, resolveConfig } from 'prettier'
 import { describe, expect, it } from 'vitest'
 
 import { decodeSync, deflateRawNode, encodeCbor, encodeSync } from '../src/node'
@@ -31,10 +32,14 @@ function build(role: (typeof ROLES)[number]): Vector {
 
 describe('golden vectors', () => {
   for (const role of ROLES) {
-    it(`${role}: fixture encodes to the stored string and back`, () => {
+    it(`${role}: fixture encodes to the stored string and back`, async () => {
       const file = join(VECTORS, `${role}.json`)
       const fresh = build(role)
-      if (update) writeFileSync(file, `${JSON.stringify(fresh, null, 2)}\n`)
+      // Written the way Prettier formats it, so `format:check` and CI's regenerate-and-diff agree.
+      if (update) {
+        const options = { ...(await resolveConfig(file)), filepath: file }
+        writeFileSync(file, await format(JSON.stringify(fresh), options))
+      }
       expect(existsSync(file)).toBe(true)
       const stored = JSON.parse(readFileSync(file, 'utf8')) as Vector
       expect(fresh).toEqual(stored)
