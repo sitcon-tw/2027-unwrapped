@@ -178,8 +178,19 @@ function createScratchCanvas(width: number, height: number): AnyCanvas {
   return c
 }
 
-/** Rasterize the mark label once per size into an alpha texture source. */
-function drawLabel(text: string, fontPx: number): AnyCanvas {
+/** Pixel size of the orbit mark's label in a `width`×`height` frame (10 CSS px at 390 wide). */
+export function labelFontPx(width: number, height: number): number {
+  return Math.max(8, Math.round(10 * (Math.min(width, height) / 390)))
+}
+
+/** A label image the GPU can upload: a canvas, or its pixels (offscreen worker). */
+export type LabelSource = AnyCanvas | ImageData
+
+/**
+ * Rasterize the mark label once per size into an alpha texture source. `readBack`: a canvas the
+ * caller will read pixels from (getImageData on a GPU canvas waits for the GPU).
+ */
+export function drawLabel(text: string, fontPx: number, readBack = false): AnyCanvas {
   const pad = Math.ceil(fontPx * 0.2)
   const probe = createScratchCanvas(1, 1)
   const pctx = probe.getContext('2d') as CanvasRenderingContext2D | null
@@ -190,7 +201,10 @@ function drawLabel(text: string, fontPx: number): AnyCanvas {
     width = Math.ceil(pctx.measureText(text).width)
   }
   const canvas = createScratchCanvas(width + pad * 2, Math.ceil(fontPx * 1.4) + pad * 2)
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null
+  const ctx = canvas.getContext(
+    '2d',
+    readBack ? { willReadFrequently: true } : undefined,
+  ) as CanvasRenderingContext2D | null
   if (ctx) {
     ctx.font = font
     ctx.textBaseline = 'middle'
@@ -231,9 +245,18 @@ export class GlCore {
   private maskTex!: WebGLTexture
   private maskVersion = -1
   private layout: SeedLayout | null = null
+  private readonly labelSource: (text: string, fontPx: number) => LabelSource
 
-  constructor(gl: WebGL2RenderingContext) {
+  /**
+   * `labelSource` draws the orbit mark's label; the default rasterizes it with the page's
+   * fonts. A worker, which has no web fonts, passes the label the page drew for it.
+   */
+  constructor(
+    gl: WebGL2RenderingContext,
+    opts: { labelSource?: (text: string, fontPx: number) => LabelSource } = {},
+  ) {
     this.gl = gl
+    this.labelSource = opts.labelSource ?? drawLabel
     this.init()
   }
 
@@ -347,7 +370,7 @@ export class GlCore {
   private ensureLabel(text: string, fontPx: number): void {
     const key = `${text}@${fontPx}`
     if (key === this.labelKey) return
-    const source = drawLabel(text, fontPx)
+    const source = this.labelSource(text, fontPx)
     const gl = this.gl
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
@@ -383,7 +406,7 @@ export class GlCore {
     const uPx = short / 390
 
     // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
-    this.ensureLabel(f.markLabel, Math.max(8, Math.round(10 * uPx)))
+    this.ensureLabel(f.markLabel, labelFontPx(width, height))
     this.ensureMask(f.mask)
 
     // Pass 0: the density field, one texel per cell, then its mip chain for the glow.

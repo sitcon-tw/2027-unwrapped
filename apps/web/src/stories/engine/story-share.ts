@@ -6,6 +6,12 @@
  * a story is on screen, its `shareFrame(vm)` is rendered with C6a's story
  * template in an idle slot. Leaving the story cancels the job and frees the
  * object URL.
+ *
+ * P3: the render never runs during the page switch. It waits until the switch has settled
+ * (the universe's scene tween, the longest part of it), then for an idle slot; the universe
+ * still renders in a worker (universe/offscreen.ts) and the card is drawn and encoded in
+ * separate idle slots, so no step is a long task in the story's frames. The share button
+ * appears at 70% of the story, well after that.
  */
 import type { CardSpec, StoryDefinition, StoryId, ViewModel } from '@unwrapped/model'
 import { useEffect, useState } from 'react'
@@ -20,6 +26,7 @@ import {
 } from '@/cards/compositor'
 import { storyFrameTemplate } from '@/cards/templates'
 import { frontendBase } from '@/data/uploads'
+import { duration } from '@/styles/motion'
 
 /** Counter card and utm_content of a story: `story-<id>`. */
 export function storyShareCard(id: StoryId): `story-${StoryId}` {
@@ -34,18 +41,35 @@ export function storyShareUrl(id: StoryId, base: string = frontendBase()): strin
 /** Renders a story share frame to a PNG (the 9:16 story size). */
 export type RenderStoryShare = (spec: CardSpec<'story'>) => Promise<Blob>
 
+/** One idle slot (or the next task where requestIdleCallback is missing). */
+function nextIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestIdleCallback === 'function')
+      requestIdleCallback(() => resolve(), { timeout: 1000 })
+    else setTimeout(resolve, 1)
+  })
+}
+
 export const renderStoryShare: RenderStoryShare = (spec) =>
-  getCard({ template: storyFrameTemplate, spec, size: '9x16' })
+  getCard({ template: storyFrameTemplate, spec, size: '9x16' }, { yieldBetween: nextIdle })
 
 type Idle = (cb: () => void) => () => void
 
+/** How long a page switch keeps the main thread busy: the universe's scene tween. */
+export const SHARE_SETTLE_MS = duration.scene
+
+/** After the switch has settled, the first idle slot. */
 const defaultIdle: Idle = (cb) => {
-  if (typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(() => cb(), { timeout: 2000 })
-    return () => cancelIdleCallback(id)
+  let idleId: number | null = null
+  const timer = setTimeout(() => {
+    if (typeof requestIdleCallback === 'function')
+      idleId = requestIdleCallback(() => cb(), { timeout: 2000 })
+    else cb()
+  }, SHARE_SETTLE_MS)
+  return () => {
+    clearTimeout(timer)
+    if (idleId !== null) cancelIdleCallback(idleId)
   }
-  const id = setTimeout(cb, 1)
-  return () => clearTimeout(id)
 }
 
 export interface StoryShare {

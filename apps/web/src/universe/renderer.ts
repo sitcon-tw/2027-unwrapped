@@ -3,6 +3,8 @@ import type { UniverseRenderer, UniverseScene } from '@unwrapped/model'
 import { drawFallback } from './canvas2d'
 import { StillCrossfader } from './crossfade'
 import { type DimRect, GlCore, type MaskFrame } from './gl-core'
+import { renderStillInWorker } from './offscreen'
+import { getGl, offscreenMask, renderStill } from './offscreen-core'
 import {
   MASK_PAD,
   MaskSource,
@@ -12,7 +14,7 @@ import {
   QuietTween,
 } from './mask'
 import { OrnamentGate } from './ornaments'
-import { QualityGovernor, QUALITY_TIERS } from './quality'
+import { QualityGovernor } from './quality'
 import { createProjector } from './layout'
 import { type FrameState, resolveScene } from './state'
 import { DEFAULT_SCENE_DURATION, SceneTween } from './tween'
@@ -98,35 +100,6 @@ export interface OffscreenOptions {
 
 type Ctx2D = CanvasRenderingContext2D
 
-function getGl(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  preserve: boolean,
-): WebGL2RenderingContext | null {
-  try {
-    return canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: true,
-      preserveDrawingBuffer: preserve,
-      powerPreference: 'default',
-    })
-  } catch {
-    return null
-  }
-}
-
-/** GL rows run bottom-up; ImageData rows run top-down. */
-function flipRows(pixels: Uint8ClampedArray, w: number, h: number): ImageData {
-  const out = new Uint8ClampedArray(pixels.length)
-  const row = w * 4
-  for (let y = 0; y < h; y++) {
-    out.set(pixels.subarray(y * row, (y + 1) * row), (h - 1 - y) * row)
-  }
-  return new ImageData(out, w, h)
-}
-
 async function loadLabelFont(text: string): Promise<void> {
   if (typeof document === 'undefined' || !('fonts' in document)) return
   try {
@@ -136,16 +109,10 @@ async function loadLabelFont(text: string): Promise<void> {
   }
 }
 
-/** A one-off mask for an offscreen still: the story channel only, at the still's size. */
-function offscreenMask(w: number, h: number, dim: readonly DimRect[]): MaskFrame {
-  const source = new MaskSource()
-  source.update({ width: w, height: h, quiet: [], dim })
-  return { image: source.image, version: source.version }
-}
-
 /**
  * Render a still at full resolution for share cards (B7): 1080×1920,
  * 1080×1350, 1200×630. Same scene and seed always give the same pixels.
+ * Rendered in the offscreen worker where it can run WebGL2 (offscreen.ts), on the page otherwise.
  */
 export async function renderUniverseOffscreen(
   scene: UniverseScene,
@@ -156,7 +123,21 @@ export async function renderUniverseOffscreen(
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
+  const dim = opts.dim ?? []
   await loadLabelFont(markLabel)
+  const inWorker = await renderStillInWorker(scene, w, h, dim, markLabel)
+  if (inWorker) return inWorker
+  return renderStillHere(scene, w, h, dim, markLabel)
+}
+
+/** The page-thread render: no worker, or no WebGL2 in workers. */
+async function renderStillHere(
+  scene: UniverseScene,
+  w: number,
+  h: number,
+  dim: readonly DimRect[],
+  markLabel: string,
+): Promise<ImageBitmap> {
   const state = resolveScene(scene)
   const canvas: HTMLCanvasElement | OffscreenCanvas =
     typeof OffscreenCanvas !== 'undefined'
@@ -168,21 +149,7 @@ export async function renderUniverseOffscreen(
   if (gl) {
     const core = new GlCore(gl)
     try {
-      core.render(state, {
-        width: w,
-        height: h,
-        time: 0,
-        vortex: 0,
-        tier: QUALITY_TIERS[0]!,
-        internalScale: 1,
-        mask: offscreenMask(w, h, opts.dim ?? []),
-        markLabel,
-      })
-      // Copy the pixels out before the context is released: a bitmap that still
-      // points at the drawing buffer would go blank with it.
-      const pixels = new Uint8ClampedArray(w * h * 4)
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-      return await createImageBitmap(flipRows(pixels, w, h))
+      return await createImageBitmap(renderStill(gl, core, state, w, h, dim, markLabel))
     } finally {
       core.dispose()
       gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -190,7 +157,7 @@ export async function renderUniverseOffscreen(
   }
   const ctx = canvas.getContext('2d') as Ctx2D | null
   if (!ctx) throw new Error('universe: no WebGL2 and no Canvas2D for offscreen render')
-  drawFallback(ctx, state, w, h, { mask: offscreenMask(w, h, opts.dim ?? []).image })
+  drawFallback(ctx, state, w, h, { mask: offscreenMask(w, h, dim).image })
   return canvas instanceof OffscreenCanvas
     ? canvas.transferToImageBitmap()
     : createImageBitmap(canvas)

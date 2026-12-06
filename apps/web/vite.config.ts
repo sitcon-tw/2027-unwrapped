@@ -13,6 +13,8 @@ export default defineConfig(({ command, mode }) => {
     base: env.VITE_BASE_PATH || '/',
     define: { __LAB__: JSON.stringify(lab) },
     plugins: [react(), tailwindcss()],
+    // The offscreen universe worker (src/universe/offscreen.worker.ts) is a module worker.
+    worker: { format: 'es' as const },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
