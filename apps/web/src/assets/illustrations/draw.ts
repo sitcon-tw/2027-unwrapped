@@ -79,7 +79,7 @@ export function drawHalftone(
 
     for (const [l, kind, color, mx, my, size, angle, hole, state] of data.marks) {
       if (l !== layer) continue
-      if (hole > 0 && (hole <= openHoles) !== (state === 1)) continue
+      if (hole > 0 && hole <= openHoles !== (state === 1)) continue
       const c = data.colors[color]
       if (!c) continue
       ctx.beginPath()
