@@ -98,7 +98,8 @@ export function declineTwin(): void {
 
 /**
  * True while the page holds personal data in memory (year data, GitHub data or token, upload
- * credentials, a joined twin). GTM must not load then, even on an allowlisted route.
+ * credentials, a joined twin, quiz answers, a typed question). GTM must not load then, even on
+ * an allowlisted route. Web Storage is checked separately (sessionHoldsFlowData).
  */
 export function holdsPersonalData(state: StoreState = store.getState()): boolean {
   return (
@@ -107,6 +108,9 @@ export function holdsPersonalData(state: StoreState = store.getState()): boolean
     state.github.snapshot !== null ||
     state.github.token !== null ||
     state.uploads.items.length > 0 ||
-    'id' in state.twin.state
+    'id' in state.twin.state ||
+    Object.keys(state.quiz.answers).length > 0 ||
+    state.quiz.result !== null ||
+    state.selections.question !== null
   )
 }

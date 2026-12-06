@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { initBackend, resetBackendForTests } from '../api/backend'
 import { json, META_ON, mockFetch } from '../api/mock-backend.test-helper'
+import { STORAGE_KEYS } from '../data/storage'
 import { initialState, store, updateSlice } from '../data/store'
 import {
   gtmLoaded,
@@ -42,6 +43,7 @@ beforeEach(() => {
   resetAnalyticsForTests()
   resetBackendForTests()
   store.setState(initialState())
+  sessionStorage.clear()
   history.replaceState(null, '', '/')
 })
 afterEach(() => {
@@ -72,6 +74,24 @@ describe('GTM loader', () => {
     expect(loadGtm(GTM)).toBe(false)
     expect(gtmScripts()).toHaveLength(0)
   })
+
+  it.each([
+    ['quiz answers', () => updateSlice('quiz', { answers: { 0: 'A' } })],
+    ['a typed question', () => updateSlice('selections', { question: '為什麼？' })],
+  ])('never loads while the page holds %s, even on /', (_, hold) => {
+    hold()
+    expect(loadGtm(GTM)).toBe(false)
+    expect(gtmScripts()).toHaveLength(0)
+  })
+
+  it.each([STORAGE_KEYS.githubLogin, STORAGE_KEYS.oauthPending, STORAGE_KEYS.agentPick])(
+    'never loads while sessionStorage holds %s, even on /',
+    (key) => {
+      sessionStorage.setItem(key, 'x')
+      expect(loadGtm(GTM)).toBe(false)
+      expect(gtmScripts()).toHaveLength(0)
+    },
+  )
 
   it('scrubs code/state from the URL before the script is inserted', () => {
     history.replaceState(null, '', '/?code=c0de&state=st4te&utm_source=x#top')

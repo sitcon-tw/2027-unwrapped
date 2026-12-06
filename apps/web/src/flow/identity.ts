@@ -1,5 +1,5 @@
 // F2: who you are on GitHub. A typed login is looked up on the SITCON backend (public data
-// only, nothing kept there) and confirmed with a card; the snapshot then feeds the stories in
+// only; the server caches the answer in memory for 10 minutes) and confirmed with a card; the snapshot then feeds the stories in
 // place of the OAuth sign-in. The login is public, so it is kept for the browser session; the
 // snapshot lives in memory only (store.github).
 
@@ -8,12 +8,13 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { getApi, whenBackendReady } from '@/api/backend'
 import { isGithubLogin, lookupGithubUser } from '@/api/lookup'
+import { STORAGE_KEYS } from '@/data/storage'
 import { createStore, store, updateSlice, useStore } from '@/data/store'
 
 export { isGithubLogin } from '@/api/lookup'
 
 /** sessionStorage key for the typed login. */
-export const LOGIN_STORAGE_KEY = 'unwrapped:github-login'
+export const LOGIN_STORAGE_KEY = STORAGE_KEYS.githubLogin
 /** Wait this long after the last keystroke before asking (spec: about 400 ms). */
 export const LOOKUP_DEBOUNCE_MS = 400
 

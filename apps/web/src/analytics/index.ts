@@ -18,6 +18,7 @@ import { STORY_IDS } from '@unwrapped/model'
 import { getApi } from '../api/backend'
 import { TEXT_JSON_HEADERS } from '../api/client'
 import { hasSensitiveUrl, scrubSensitiveUrl } from '../auth/scrub'
+import { sessionHoldsFlowData } from '../data/storage'
 import { holdsPersonalData } from '../data/store'
 
 /** App paths where GTM may load (opt-in mode). Everything else never sees it. */
@@ -81,7 +82,7 @@ export function toEventBody(event: AnalyticsEvent): { name: CountedName; card: s
 export function track(event: AnalyticsEvent): boolean {
   const name = (event as { name?: unknown }).name
   if (name === 'page_view') {
-    if (!isGtmRoute() || holdsPersonalData()) return false
+    if (!isGtmRoute() || watchesPersonalData()) return false
     ;(window.dataLayer ??= []).push({ event: 'page_view' })
     return true
   }
@@ -164,6 +165,11 @@ export function withUtm(url: string, utm: UtmParams): string {
 // ---------------------------------------------------------------------------
 // Opt-in GTM
 
+/** Personal data in memory, or flow data in sessionStorage that GTM tags could read. */
+function watchesPersonalData(): boolean {
+  return holdsPersonalData() || sessionHoldsFlowData()
+}
+
 const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/
 let loaded = false
 
@@ -173,13 +179,14 @@ export function gtmLoaded(): boolean {
 }
 
 /**
- * Insert GTM once, only on / or /privacy, only while the page holds no personal data, and
- * only after the URL was scrubbed. Call on startup and after each navigation.
+ * Insert GTM once, only on /, only while neither memory nor this tab's sessionStorage holds
+ * personal or flow data, and only after the URL was scrubbed. Call on startup and after each
+ * navigation.
  */
 export function loadGtm(containerId: string | null): boolean {
   if (loaded) return true
   if (!containerId || !GTM_ID.test(containerId)) return false
-  if (!isGtmRoute() || holdsPersonalData()) return false
+  if (!isGtmRoute() || watchesPersonalData()) return false
   scrubSensitiveUrl()
   if (hasSensitiveUrl()) return false
   ;(window.dataLayer ??= []).push({ 'gtm.start': Date.now(), event: 'gtm.js' })

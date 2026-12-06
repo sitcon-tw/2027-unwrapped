@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { STORAGE_KEYS } from '@/data/storage'
 import { createStore } from '@/data/store'
 
 import type { PromptInput } from './prompt'
@@ -25,7 +26,7 @@ export const AGENTS = [
 export type AgentId = (typeof AGENTS)[number]
 
 /** sessionStorage key for the last pick. */
-export const AGENT_STORAGE_KEY = 'unwrapped:agent'
+export const AGENT_STORAGE_KEY = STORAGE_KEYS.agentPick
 
 export function isAgentId(value: unknown): value is AgentId {
   return typeof value === 'string' && (AGENTS as readonly string[]).includes(value)

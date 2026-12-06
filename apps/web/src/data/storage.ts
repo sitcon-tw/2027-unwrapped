@@ -4,7 +4,9 @@
 // Policy (PLAN-impl §2.5, T1 F-WEB-1/2): every script on sitcon.org, GTM tags included, can
 // read this origin's storage. So Web Storage holds no sensitive value: delete tokens, upload
 // records, the SC42 string, twin credentials, identity tokens and confirmations of a
-// non-allowlisted backend live in memory only. The keys below are the only ones written.
+// non-allowlisted backend live in memory only. The keys below are the only ones written; the
+// session ones also keep GTM from loading (sessionHoldsFlowData), since a tab that has started
+// the flow is no longer one GTM may watch.
 
 /** Every key this app writes, so tests can scan them all. */
 export const STORAGE_KEYS = {
@@ -15,6 +17,10 @@ export const STORAGE_KEYS = {
    * the redirect; it is removed as soon as /auth/github reads it.
    */
   oauthPending: 'unwrapped.oauth',
+  /** sessionStorage: the GitHub login typed in place of signing in (flow/identity.ts). */
+  githubLogin: 'unwrapped:github-login',
+  /** sessionStorage: the agent picked for the prompt (flow/agents.ts). */
+  agentPick: 'unwrapped:agent',
   /** localStorage: `'off'` when the stories' music is muted; absent when it plays. */
   music: 'unwrapped.music',
 } as const
@@ -59,4 +65,19 @@ export function readJson(kind: Area, key: string): unknown {
 
 export function writeJson(kind: Area, key: string, value: unknown): void {
   writeItem(kind, key, value === null ? null : JSON.stringify(value))
+}
+
+/** sessionStorage keys that mean this tab has started the year-in-review flow. */
+const FLOW_SESSION_KEYS = [
+  STORAGE_KEYS.oauthPending,
+  STORAGE_KEYS.githubLogin,
+  STORAGE_KEYS.agentPick,
+] as const
+
+/**
+ * True when this tab's sessionStorage holds anything the flow wrote (a typed login, an OAuth
+ * round trip in progress, an agent pick). GTM must not load then: its tags can read Web Storage.
+ */
+export function sessionHoldsFlowData(): boolean {
+  return FLOW_SESSION_KEYS.some((key) => readItem('session', key) !== null)
 }
