@@ -20,7 +20,7 @@ export const optinCopy = defineCopy({
   wallMark: { text: 'SITCON', max: 6 },
 
   // 宇宙雙胞胎（2.6）
-  twinInvite: { text: '找一位行為跟你很像的陌生人', max: 13 },
+  twinInvite: { text: '找一位寫 code 習慣跟你超像的陌生人？', max: 22 },
   twinAdult: { text: '我已滿 18 歲', max: 8 },
   twinCityLabel: { text: '城市', max: 2 },
   twinFields: { text: '特徵向量與城市，不含原始資料', max: 14 },

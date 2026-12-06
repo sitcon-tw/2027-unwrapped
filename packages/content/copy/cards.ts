@@ -21,7 +21,7 @@ export const cardsCopy = defineCopy({
   tagB: { text: 'Agent 人格', max: 8 },
   tagC: { text: 'Agent 評語', max: 8 },
   tagQuestion: { text: '我的問題', max: 4 },
-  tagLeak: { text: 'Leak Receipts', max: 13 },
+  tagLeak: { text: '金鑰安全收據', max: 10 },
   tagGroup: { text: '社群', max: 2 },
   quizEdition: { text: '問卷版', max: 3 },
 
@@ -29,7 +29,7 @@ export const cardsCopy = defineCopy({
   aKicker: { text: '最像你的名人', max: 6 },
   aSimilarity: { text: '風格相似度', max: 5 },
   aCommits: { text: 'commits', max: 7 },
-  aTopLanguage: { text: '最大的行星', max: 5 },
+  aTopLanguage: { text: '最常用語言', max: 6 },
   aAfterMidnight: { text: '午夜之後', max: 4 },
   aRelation: { text: '感情狀態', max: 4 },
   aDisclaimer: { text: '依公開資料比對工作風格，非本人觀點或背書', max: 20 },

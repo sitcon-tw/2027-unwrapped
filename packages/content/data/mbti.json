@@ -151,8 +151,8 @@
   "types": [
     {
       "code": "HDMI",
-      "nickname": "高畫質傳輸線",
-      "line": "需求用 4K 畫質一路串流給 agent",
+      "nickname": "4K 直播主",
+      "line": "細節超清楚，邊寫邊即時連線調整",
       "copyKeys": {
         "nickname": "act2.typeHDMIName",
         "line": "act2.typeHDMILine"
@@ -164,8 +164,8 @@
     },
     {
       "code": "HDMJ",
-      "nickname": "規格書",
-      "line": "開工前先寫好 RFC",
+      "nickname": "行動規格書",
+      "line": "開工前先把 RFC 寫好寫滿",
       "copyKeys": {
         "nickname": "act2.typeHDMJName",
         "line": "act2.typeHDMJLine"
@@ -177,8 +177,8 @@
     },
     {
       "code": "HDFI",
-      "nickname": "實況主",
-      "line": "每一步都配旁白",
+      "nickname": "實況解說員",
+      "line": "每一步都配旁白，超有臨場感",
       "copyKeys": {
         "nickname": "act2.typeHDFIName",
         "line": "act2.typeHDFILine"
@@ -191,7 +191,7 @@
     {
       "code": "HDFJ",
       "nickname": "熱血 PM",
-      "line": "規格和加油打氣一起給",
+      "line": "規格給得齊，加油打氣也沒少",
       "copyKeys": {
         "nickname": "act2.typeHDFJName",
         "line": "act2.typeHDFJLine"
@@ -203,8 +203,8 @@
     },
     {
       "code": "HAMI",
-      "nickname": "腦力激盪機",
-      "line": "點子一個接一個丟，邊丟邊改",
+      "nickname": "點子發射器",
+      "line": "靈感一個接一個丟，邊丟邊改",
       "copyKeys": {
         "nickname": "act2.typeHAMIName",
         "line": "act2.typeHAMILine"
@@ -216,8 +216,8 @@
     },
     {
       "code": "HAMJ",
-      "nickname": "架構師",
-      "line": "先畫藍圖，再讓 agent 施工",
+      "nickname": "總架構師",
+      "line": "先畫好大藍圖，細節放給它施工",
       "copyKeys": {
         "nickname": "act2.typeHAMJName",
         "line": "act2.typeHAMJLine"
@@ -230,7 +230,7 @@
     {
       "code": "HAFI",
       "nickname": "Vibe Coder",
-      "line": "「欸你就照感覺做做看」",
+      "line": "「欸你就照這個感覺幫我做做看」",
       "copyKeys": {
         "nickname": "act2.typeHAFIName",
         "line": "act2.typeHAFILine"
@@ -242,8 +242,8 @@
     },
     {
       "code": "HAFJ",
-      "nickname": "夢想家",
-      "line": "願景講得很完整，細節交給 agent",
+      "nickname": "願景推手",
+      "line": "目標講得超完整，實作全交給它",
       "copyKeys": {
         "nickname": "act2.typeHAFJName",
         "line": "act2.typeHAFJLine"
@@ -255,8 +255,8 @@
     },
     {
       "code": "LDMI",
-      "nickname": "grep",
-      "line": "一行指令、一個路徑、一次一件事",
+      "nickname": "人形 grep",
+      "line": "一行指令、一個路徑、精準俐落",
       "copyKeys": {
         "nickname": "act2.typeLDMIName",
         "line": "act2.typeLDMILine"
@@ -268,8 +268,8 @@
     },
     {
       "code": "LDMJ",
-      "nickname": "編譯器",
-      "line": "輸入精準，輸出就精準",
+      "nickname": "人形編譯器",
+      "line": "輸入精準到不行，絕不廢話",
       "copyKeys": {
         "nickname": "act2.typeLDMJName",
         "line": "act2.typeLDMJLine"
@@ -281,8 +281,8 @@
     },
     {
       "code": "LDFI",
-      "nickname": "深夜 hotfix",
-      "line": "話不多，但每句都很急",
+      "nickname": "深夜救火隊",
+      "line": "字不多，但每句都看得出很急",
       "copyKeys": {
         "nickname": "act2.typeLDFIName",
         "line": "act2.typeLDFILine"
@@ -294,8 +294,8 @@
     },
     {
       "code": "LDFJ",
-      "nickname": "細心的 reviewer",
-      "line": "字少、點準、會說謝謝",
+      "nickname": "溫柔 Reviewer",
+      "line": "字少、點準、改完還會說謝謝",
       "copyKeys": {
         "nickname": "act2.typeLDFJName",
         "line": "act2.typeLDFJLine"
@@ -308,7 +308,7 @@
     {
       "code": "LAMI",
       "nickname": "git push -f",
-      "line": "一句話，然後直接衝",
+      "line": "丟一句話，然後直接衝了",
       "copyKeys": {
         "nickname": "act2.typeLAMIName",
         "line": "act2.typeLAMILine"
@@ -320,8 +320,8 @@
     },
     {
       "code": "LAMJ",
-      "nickname": "cron job",
-      "line": "交代一句，然後準時出現",
+      "nickname": "排程大師",
+      "line": "交代一句就放手，時間到來驗收",
       "copyKeys": {
         "nickname": "act2.typeLAMJName",
         "line": "act2.typeLAMJLine"
@@ -333,8 +333,8 @@
     },
     {
       "code": "LAFI",
-      "nickname": "即興演奏家",
-      "line": "短短幾句，靠感覺一路改",
+      "nickname": "即興玩家",
+      "line": "短短幾句，靠直覺一路改到好",
       "copyKeys": {
         "nickname": "act2.typeLAFIName",
         "line": "act2.typeLAFILine"
@@ -346,8 +346,8 @@
     },
     {
       "code": "LAFJ",
-      "nickname": "許願池",
-      "line": "一次許好願，然後等它實現",
+      "nickname": "許願池常客",
+      "line": "一次許好願，坐等它變出來",
       "copyKeys": {
         "nickname": "act2.typeLAFJName",
         "line": "act2.typeLAFJLine"
