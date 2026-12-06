@@ -17,6 +17,7 @@ import { canUseGithubLogin, getApi, whenBackendReady } from '../api/backend'
 import { call } from '../api/client'
 import { readJson, STORAGE_KEYS, writeJson } from '../data/storage'
 import { store, updateSlice } from '../data/store'
+import type { CommitProgress } from './commits'
 import { holdToken, revokeToken } from './revoke'
 import { applyReferrerPolicy, scrubSensitiveUrl } from './scrub'
 import { fetchGitHubSnapshot, type GitHubProfilePreview } from './snapshot'
@@ -210,11 +211,13 @@ export interface CompleteResult {
   returnTo: string | null
 }
 
-export type AuthStage = 'exchanging' | 'profile' | 'history'
+export type AuthStage = 'exchanging' | 'profile' | 'history' | 'commits'
 
 export interface AuthProgress {
   stage: AuthStage
   preview?: GitHubProfilePreview
+  /** Stage 'commits': how far reading this year's commits got. */
+  commits?: CommitProgress
 }
 
 export interface CompleteOptions {
@@ -302,8 +305,15 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
 
     options.onProgress?.({ stage: 'profile' })
     try {
+      let preview: GitHubProfilePreview | undefined
       const snapshot = await fetchGitHubSnapshot(token, {
-        onProfile: (preview) => options.onProgress?.({ stage: 'history', preview }),
+        onProfile: (p) => {
+          preview = p
+          options.onProgress?.({ stage: 'history', preview: p })
+        },
+        // Commits are read alongside the history and take longest: once their repo list is
+        // known the page follows them.
+        onCommits: (commits) => options.onProgress?.({ stage: 'commits', preview, commits }),
       })
       updateSlice('github', { status: 'ready', snapshot, identityTicket: ticket })
     } catch (cause) {

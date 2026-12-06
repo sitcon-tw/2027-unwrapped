@@ -11,15 +11,16 @@ import {
   type CompleteResult,
   startGitHubLogin,
 } from '@/auth/github'
+import type { CommitProgress } from '@/auth/commits'
 import type { GitHubProfilePreview } from '@/auth/snapshot'
 import { OrbitLoader } from '@/flow/orbit-loader'
 import { authScene } from '@/flow/scenes'
 import { Enter, FlowFrame, useFlowScene } from '@/flow/ui'
-import { fill } from '@/stories/common'
+import { fill, formatNumber } from '@/stories/common'
 import { transition } from '@/styles/motion'
-import { Button } from '@/ui'
+import { Button, Progress, ProgressLabel } from '@/ui'
 
-const STAGES: readonly AuthStage[] = ['exchanging', 'profile', 'history']
+const STAGES: readonly AuthStage[] = ['exchanging', 'profile', 'history', 'commits']
 const SLOW_HINT_MS = 4000
 
 /**
@@ -54,7 +55,9 @@ function safeReturn(path: string | null): string {
 
 function stageCopy(progress: AuthProgress): string {
   if (progress.stage === 'profile') return flowCopy.authStageProfile.text
-  if (progress.stage === 'history') {
+  if (progress.stage === 'commits' && progress.commits?.repos)
+    return fill(flowCopy.authStageCommits.text, { repos: progress.commits.repos })
+  if (progress.stage === 'history' || progress.stage === 'commits') {
     const years = progress.preview?.yearsCount ?? 0
     return years > 1
       ? fill(flowCopy.authStageHistory.text, { years })
@@ -158,6 +161,10 @@ export function AuthCallback() {
             </AnimatePresence>
           </div>
 
+          {!failed && progress.stage === 'commits' && progress.commits?.repos ? (
+            <CommitsMeter progress={progress.commits} />
+          ) : null}
+
           {!failed && progress.preview && <PreviewPill preview={progress.preview} />}
 
           {!failed && (
@@ -184,6 +191,32 @@ export function AuthCallback() {
         </div>
       </Enter>
     </FlowFrame>
+  )
+}
+
+/**
+ * Reading this year's commits, the longest step: a bar by repos finished and a running count,
+ * so a long wait shows it is moving. Not a live region: the status line above announces the
+ * stage once.
+ */
+function CommitsMeter({ progress }: { progress: CommitProgress }) {
+  const { repos, reposDone, commits } = progress
+  return (
+    <div data-auth-commits className="w-full max-w-80">
+      <Progress
+        value={Math.max(4, (100 * Math.min(reposDone, repos)) / repos)}
+        aria-label={fill(flowCopy.authStageCommits.text, { repos })}
+        tone="lavender"
+      >
+        <ProgressLabel>
+          {fill(flowCopy.authCommitsCount.text, {
+            done: reposDone,
+            repos,
+            commits: formatNumber(commits),
+          })}
+        </ProgressLabel>
+      </Progress>
+    </div>
   )
 }
 

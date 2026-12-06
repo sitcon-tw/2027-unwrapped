@@ -105,7 +105,7 @@ export function fallInScene(from: UniverseScene): UniverseScene {
 
 export function authScene(stage: AuthStage = 'exchanging', contributions?: number): UniverseScene {
   const base = closer('auth')
-  if (stage === 'history') {
+  if (stage === 'history' || stage === 'commits') {
     return {
       ...base,
       camera: { ...base.camera, zoom: 0.8 },

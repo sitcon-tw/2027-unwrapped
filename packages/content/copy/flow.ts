@@ -174,6 +174,9 @@ export const flowCopy = defineCopy({
   authStageProfile: { text: '正在讀取你的 2026 貢獻紀錄…', max: 18 },
   authStageHistory: { text: '找到你了，正在翻過去 {years} 年的紀錄…', max: 24 },
   authStageHistoryOne: { text: '找到你了，正在整理你的專案與 PR…', max: 20 },
+  // 讀今年 commit 的階段（跟歷史同時跑，通常最久）：進度條下方的數字
+  authStageCommits: { text: '正在讀你今年 {repos} 個 repo 的 commit…', max: 31 },
+  authCommitsCount: { text: '{done} / {repos} 個 repo・已讀 {commits} 個 commit', max: 45 },
   authSlowHint: { text: '你的紀錄有點豐富，GitHub 正在翻箱倒櫃…', max: 24 },
   authRevokeNote: { text: '讀完資料後，我們會立刻把授權權杖銷毀', max: 22 },
   authFailed: { text: '登入沒有成功', max: 6 },
