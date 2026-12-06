@@ -5,13 +5,16 @@ import { useEffect } from 'react'
 import { useStore } from '@/data/store'
 import { enterFlow } from '@/flow/agents'
 import { DataStep } from '@/flow/data-step'
+import { FlowSteps } from '@/flow/flow-steps'
 import { GithubStep } from '@/flow/github-step'
 import { PasteStep } from '@/flow/paste-step'
 import { PromptStep } from '@/flow/prompt-step'
 import { ensureNonce, setNoAgent } from '@/flow/state'
-import { FlowFrame } from '@/flow/ui'
+import { Enter, FlowFrame } from '@/flow/ui'
 
 import { startRoute, type StartSearch, type StartStep } from './route'
+
+const STEP_NUMBER: Partial<Record<StartStep, 1 | 2 | 3>> = { github: 1, prompt: 2, paste: 3 }
 
 /** F2–F5 in one route, so the steps hand over inside one AnimatePresence. */
 export function StartPage() {
@@ -41,8 +44,19 @@ export function StartPage() {
       search: { ...(noAgent ? { mode: 'no-agent' } : {}), step: next },
     })
 
+  // The indicator stays mounted across F2–F4, outside the steps' hand-over, so it advances in
+  // place (the line fills, the next ring lights) instead of leaving and re-entering with each page.
+  const current = STEP_NUMBER[step]
+
   return (
     <FlowFrame route="start">
+      <AnimatePresence mode="popLayout">
+        {current !== undefined && (
+          <Enter key="flow-steps" at={0} className="mt-2">
+            <FlowSteps variant="compact" current={current} />
+          </Enter>
+        )}
+      </AnimatePresence>
       <AnimatePresence mode="popLayout">
         <m.div key={step} className="flex flex-1 flex-col" data-step={step}>
           {step === 'github' && (

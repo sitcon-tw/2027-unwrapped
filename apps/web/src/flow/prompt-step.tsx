@@ -4,20 +4,14 @@ import { AnimatePresence, m } from 'motion/react'
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 
 import { duration, seconds } from '@/styles/motion'
-import {
-  Button,
-  CheckIcon,
-  CollapsiblePanel,
-  ToastIcon,
-  useToast,
-} from '@/ui'
+import { Button, CheckIcon, CollapsiblePanel, ToastIcon, useToast } from '@/ui'
 
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
 import { AgentLogo } from './agent-logo'
 import { DisclosureToggle } from './disclosure-toggle'
 import { ClipboardIcon, HourglassIcon } from './flow-icons'
-import { FlowSteps, StepBar } from './flow-steps'
+import { StepBar } from './flow-steps'
 import { commandLogin, useConfirmed, useIdentity } from './identity'
 import { OptionsPanel } from './options-panel'
 import { buildPrompt, buildPromptLines, lineSegments } from './prompt'
@@ -120,9 +114,6 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   return (
     <div className="flex flex-1 flex-col">
-      <Enter at={0} className="mt-2">
-        <FlowSteps variant="compact" current={2} />
-      </Enter>
       <Enter at={80} className="mt-8">
         <h1 data-legible className="text-2xl font-black text-cream">
           {flowCopy.promptTitle.text}
@@ -205,7 +196,6 @@ function AgentSteps({
           <span>{terminal ? flowCopy.promptWaitTerminal.text : flowCopy.promptWait.text}</span>
         </StepItem>
       </ol>
-
     </div>
   )
 }

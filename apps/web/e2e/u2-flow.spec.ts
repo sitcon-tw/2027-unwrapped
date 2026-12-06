@@ -19,9 +19,11 @@ const c = flowCopy
 
 const stepIs = (page: Page, step: string) =>
   expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
-/** The lit dot of this step's indicator (the step before may still be leaving). */
+/** The lit dot of the indicator, once that step's page is showing (the indicator stays mounted). */
 const currentStep = (page: Page, step: string) =>
-  page.locator(`[data-step="${step}"] [data-flow-steps="compact"] [aria-current="step"]`)
+  page.locator(
+    `[data-route="start"]:has([data-step="${step}"]) [data-flow-steps="compact"] [aria-current="step"]`,
+  )
 const loginField = (page: Page) => page.locator('[data-github-login]')
 const promptText = (page: Page) => page.locator('[data-prompt]').first()
 const optionsToggle = (page: Page) => page.locator('[data-options-toggle]')

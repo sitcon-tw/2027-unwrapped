@@ -10,7 +10,7 @@ import { useStore } from '@/data/store'
 import { countUpTransition } from '@/styles/motion'
 import { Button, Field, FieldDescription, Input } from '@/ui'
 
-import { FlowSteps, StepBar } from './flow-steps'
+import { StepBar } from './flow-steps'
 import {
   canContinue,
   identityStore,
@@ -60,9 +60,6 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Enter at={0} className="mt-2">
-        <FlowSteps variant="compact" current={1} />
-      </Enter>
       <Enter at={80} className="mt-8">
         <h1 id={titleId} data-legible className="text-2xl font-black text-cream">
           {noGithub ? flowCopy.nicknameTitle.text : flowCopy.githubTitle.text}

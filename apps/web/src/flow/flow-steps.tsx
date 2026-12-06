@@ -31,6 +31,13 @@ const LINK: Record<Variant, string> = {
   home: 'top-5',
 }
 
+/** The current ring waits for its line to fill before it lights (motion-state carries the colour). */
+const RING_NOW = 'delay-(--duration-ui) motion-reduce:delay-0'
+
+/** One of the compact ring's two stacked marks (the number, the check). */
+const MARK =
+  'absolute inset-0 flex items-center justify-center transition-opacity duration-crossfade ease-move motion-reduce:transition-none'
+
 export function FlowSteps({
   variant,
   current,
@@ -59,14 +66,19 @@ export function FlowSteps({
             className="relative flex flex-col items-center gap-2 text-center"
           >
             {n > 1 && (
+              // A track with a fill that grows from the previous ring towards this one; the ring
+              // lights once the fill reaches it (RING_NOW), so advancing reads as one movement.
               <span
                 aria-hidden="true"
-                className={cn(
-                  'absolute right-1/2 h-px w-full',
-                  LINK[variant],
-                  state === 'done' || state === 'now' ? 'bg-cream-muted' : 'bg-cream-line',
-                )}
-              />
+                className={cn('absolute right-1/2 h-px w-full bg-cream-line', LINK[variant])}
+              >
+                <span
+                  className={cn(
+                    'block size-full origin-left bg-cream-muted transition-transform duration-ui ease-move motion-reduce:transition-none',
+                    state === 'done' || state === 'now' ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
+              </span>
             )}
             <span
               aria-hidden="true"
@@ -74,12 +86,26 @@ export function FlowSteps({
                 'relative flex items-center justify-center rounded-full border bg-navy font-bold tabular-nums motion-state',
                 RING[variant],
                 state === 'now' && 'border-2 border-orbit text-celestial',
+                state === 'now' && n > 1 && RING_NOW,
                 state === 'done' && 'border-cream-muted text-cream',
                 state === 'next' && 'border-cream-line text-cream-muted',
                 state === 'idle' && 'border-cream-line text-cream',
               )}
             >
-              {variant === 'compact' ? state === 'done' ? <CheckIcon /> : n : <Icon />}
+              {variant === 'compact' ? (
+                // Number and check share the ring's centre and crossfade, so a step turning done
+                // swaps its mark in place instead of jumping.
+                <>
+                  <span className={cn(MARK, state === 'done' ? 'opacity-0' : 'opacity-100')}>
+                    {n}
+                  </span>
+                  <span className={cn(MARK, state === 'done' ? 'opacity-100' : 'opacity-0')}>
+                    <CheckIcon />
+                  </span>
+                </>
+              ) : (
+                <Icon />
+              )}
             </span>
             <span
               className={cn(

@@ -8,7 +8,7 @@ import { Button, cn, Field, FieldDescription, Textarea } from '@/ui'
 
 import { checkPaste, errorText, type PasteStatus, readDroppedFile } from './paste'
 import { pasteScene } from './scenes'
-import { FlowSteps, StepBar } from './flow-steps'
+import { StepBar } from './flow-steps'
 import { Enter, useFlowScene } from './ui'
 
 /** How long the nonce warning stays readable before the data page takes over. */
@@ -76,9 +76,6 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
 
   return (
     <div className="flex flex-1 flex-col">
-      <Enter at={0} className="mt-2">
-        <FlowSteps variant="compact" current={3} />
-      </Enter>
       <Enter at={80} className="mt-8">
         <div data-legible className="flex flex-col gap-1">
           <h1 className="text-2xl font-black text-cream">{flowCopy.pasteTitle.text}</h1>
