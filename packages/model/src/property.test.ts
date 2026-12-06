@@ -26,7 +26,6 @@ function ratios(v: unknown, path = ''): [string, number][] {
 }
 
 const gh = load('full').github
-const quiz = load('full').quiz
 const githubArb = fc.option(
   fc
     .record({
@@ -62,22 +61,16 @@ describe('buildViewModel properties', () => {
   })
   it('never throws and keeps ratios in 0..1000', () => {
     fc.assert(
-      fc.property(
-        payloadArb,
-        githubArb,
-        fc.option(fc.constant(quiz)),
-        fc.integer(),
-        (p, g, q, now) => {
-          check(buildViewModel(p, g, q, { now, selections: { verdictIndex: 7, selfMbti: 'INFP' } }))
-        },
-      ),
+      fc.property(payloadArb, githubArb, fc.integer(), (p, g, now) => {
+        check(buildViewModel(p, g, { now, selections: { verdictIndex: 7 } }))
+      }),
       { numRuns: 400 },
     )
   })
   it('no payload never throws', () => {
     fc.assert(
-      fc.property(githubArb, fc.option(fc.constant(quiz)), (g, q) => {
-        check(buildViewModel(null, g, q))
+      fc.property(githubArb, (g) => {
+        check(buildViewModel(null, g))
       }),
       {
         numRuns: 50,

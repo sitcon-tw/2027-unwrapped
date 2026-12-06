@@ -9,7 +9,7 @@ import type { Payload } from '../src/schema'
 import full from './vectors/full.json'
 import noAgent from './vectors/no-agent.json'
 import noGithub from './vectors/no-github.json'
-import quizOnly from './vectors/quiz-only.json'
+import githubOnly from './vectors/github-only.json'
 import sparse from './vectors/sparse.json'
 
 interface Vec {
@@ -17,7 +17,7 @@ interface Vec {
   string: string | null
   payload: unknown
 }
-const VECTORS = [full, noAgent, noGithub, quizOnly, sparse] as Vec[]
+const VECTORS = [full, noAgent, noGithub, githubOnly, sparse] as Vec[]
 
 describe('browser entry', () => {
   it('runs on real Compression Streams', () => {

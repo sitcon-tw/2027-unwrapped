@@ -50,4 +50,4 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.
 export const CALIBRATION_TS = 'packages/model/src/calibration.ts'
 export const MBTI_JSON = 'packages/content/data/mbti.json'
 export const FIXTURES_DIR = 'packages/model/fixtures'
-export const FIXTURE_ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+export const FIXTURE_ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const

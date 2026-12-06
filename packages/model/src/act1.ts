@@ -336,10 +336,7 @@ interface RepoName {
 const UNNAMED: RepoName = { name: null, isPrivate: false }
 
 /** Whether `p`'s git module is the one built from GitHub commits (`gh.git`, see build.ts). */
-function gitFromGitHub(
-  p: Payload,
-  gh: GitHubSnapshot | null,
-): gh is GitHubSnapshot & {
+function gitFromGitHub(p: Payload, gh: GitHubSnapshot | null): gh is GitHubSnapshot & {
   git: NonNullable<GitHubSnapshot['git']>
 } {
   return !!gh?.git && p[1] === gh.git.module
@@ -353,8 +350,7 @@ function gitFromGitHub(
 function repoNames(p: Payload, gh: GitHubSnapshot | null): Map<number, RepoName> {
   const names = new Map<number, RepoName>()
   if (gitFromGitHub(p, gh)) {
-    for (const r of gh.git.repos)
-      names.set(r.hash, { name: r.nameWithOwner, isPrivate: r.isPrivate })
+    for (const r of gh.git.repos) names.set(r.hash, { name: r.nameWithOwner, isPrivate: r.isPrivate })
     return names
   }
   const nonce = p[0][MetaKey.nonce]

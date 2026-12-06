@@ -11,8 +11,6 @@ export const flowCopy = defineCopy({
   homeSubtitle: { text: '生命、宇宙及萬事萬物的終極答案', max: 15 },
   homeStart: { text: '拆開我的 2026', max: 9 },
   homeDuration: { text: '約 3 分鐘', max: 6 },
-  homeNoAgent: { text: '我沒有 agent', max: 9 },
-  homeQuizOnly: { text: '只玩心理測驗', max: 6 },
   homePrivacy: { text: '隱私權聲明', max: 11 },
   // 背景音樂的 Uppbeat 授權標示（credit 信：A Fresh Beginning / Torus），首頁連結開 sheet
   homeMusicCredit: { text: '音樂：Torus〈A Fresh Beginning〉', max: 27 },
@@ -40,9 +38,6 @@ export const flowCopy = defineCopy({
     text: 'GitHub 會請你授權私人 repo：要讀你今年的 commit，我們只讀不寫',
     max: 40,
   },
-  noGithub: { text: '我沒有 GitHub', max: 10 },
-  haveGithub: { text: '我有 GitHub', max: 9 },
-  nicknameTitle: { text: '卡片上要印什麼名字？', max: 10 },
 
   // F3 調整要讀的資料（收合在 prompt 下方）
   modulesIntro: { text: '指令會跟著你的選擇即時更新', max: 13 },
@@ -60,7 +55,6 @@ export const flowCopy = defineCopy({
   },
   moduleLeaks: { text: '金鑰小收據', max: 6 },
   githubLogin: { text: '用 GitHub 登入', max: 11 },
-  nicknameHint: { text: '沒有 GitHub 也能玩，可以留空', max: 18 },
   emailLabel: { text: '其他 commit email', max: 15 },
   emailHint: { text: '用公司或學校信箱 commit 的話，加在這裡', max: 23 },
   emailInvalid: { text: '這不像 email，不會寫進指令', max: 16 },
@@ -105,6 +99,18 @@ export const flowCopy = defineCopy({
   hintCline: { text: '用 Act 模式，執行指令時按 Run', max: 19 },
   hintOther: { text: '它要能在你的電腦上執行終端機指令', max: 16 },
   hintTerminal: { text: '需要 Node.js 20 以上', max: 16 },
+  promptSkip: { text: '跳過，只用 GitHub 看回顧', max: 16 },
+  skipTitle: { text: '確定要跳過嗎？', max: 7 },
+  skipBody: {
+    text: '不跑指令，回顧就只能用你在 GitHub 上公開的資料。你這一年都怎麼跟 AI 說話、你在它眼中是哪一型的人、它憋了一年想對你說的話，這些都看不到。',
+    max: 74,
+  },
+  skipAdvice: {
+    text: '建議到電腦上，把指令貼給你的 agent 跑一次，拿到完整的年度回顧。',
+    max: 36,
+  },
+  skipConfirm: { text: '還是跳過', max: 4 },
+  skipCancel: { text: '回去跑指令', max: 5 },
   promptShow: { text: '看看指令內容', max: 6 },
   promptIntro: { text: '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。', max: 38 },
   promptRun: { text: '{step}. 執行：{command}', max: 22 },
@@ -114,8 +120,8 @@ export const flowCopy = defineCopy({
     max: 173,
   },
   promptReport: {
-    text: '{step}. 告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。結果先別看也別跟我說，我想自己在網站上拆。',
-    max: 67,
+    text: '{step}. 把最後拿到的字串原封不動放進一個程式碼區塊給我，讓我直接複製；再告訴我它有沒有複製到剪貼簿，並提醒我它也存在 sc42.txt（給我完整路徑）。結果先別看也別跟我說，我想自己在網站上拆。',
+    max: 96,
   },
   promptDenied: {
     text: '如果指令被拒絕或在等我確認，請告訴我要按同意（Allow／核准）才能繼續，並一步一步教我在目前的 agent 裡怎麼做。遇到其他問題（Node 版本、網路、權限、找不到檔案等），請自己想辦法解決、盡量幫我處理好，真的需要我動手時再告訴我具體該做什麼。',

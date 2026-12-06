@@ -13,7 +13,7 @@ import type { Section, ViewModel } from './types'
 const NOW = Date.parse('2026-12-20T12:00:00+08:00')
 const vmOf = (role: Parameters<typeof load>[0], opts: BuildOptions = {}): ViewModel => {
   const f = load(role)
-  return buildViewModel(f.payload, f.github, f.quiz, { now: NOW, ...opts })
+  return buildViewModel(f.payload, f.github, { now: NOW, ...opts })
 }
 const value = <T>(s: Section<T>): T => {
   if (!s.ok) throw new Error(`section missing: ${s.reason}`)
@@ -23,17 +23,17 @@ const full = (): Payload => clone(load('full').payload!)
 const gh = load('full').github!
 
 describe('meta', () => {
-  it('display name, verdict agent, answers, solo interlude', () => {
+  it('display name, verdict agent, answers', () => {
     const vm = vmOf('full')
     expect(vm.meta.displayName).toBe('Nathan')
     expect(vm.meta.verdictAgent).toEqual({ id: 1, name: 'Claude Code' })
     expect(vm.meta.answers).toEqual({ count: 4213, source: 'agent' })
-    expect(vm.meta.soloInterlude).toBe(false)
     const noAgent = vmOf('no-agent')
     expect(noAgent.meta.answers).toEqual({ count: 388, source: 'git' })
-    expect(noAgent.meta.soloInterlude).toBe(true)
     expect(noAgent.meta.verdictAgent).toBeNull()
-    expect(vmOf('quiz-only').meta.soloInterlude).toBe(false)
+    const githubOnly = vmOf('github-only')
+    expect(githubOnly.meta.has).toMatchObject({ payload: false, github: true, agent: false })
+    expect(githubOnly.meta.answers).toBeNull()
   })
   it('nickname when there is no GitHub; seed from login or nickname', () => {
     const a = vmOf('no-github', { nickname: '  Neko ' })
@@ -67,7 +67,7 @@ describe('act 1', () => {
     const p = full()
     delete p[1]
     delete p[2]
-    expect(buildViewModel(p, gh, null)['first-answer']).toEqual({ ok: false, reason: 'module-off' })
+    expect(buildViewModel(p, gh)['first-answer']).toEqual({ ok: false, reason: 'module-off' })
   })
   it('year in answers, 42nd commit and message', () => {
     const v = value(vmOf('full')['year-in-answers'])
@@ -82,9 +82,9 @@ describe('act 1', () => {
   it('year in answers falls back to GitHub contributions without git', () => {
     const p = full()
     delete p[1]
-    const v = value(buildViewModel(p, gh, null)['year-in-answers'])
+    const v = value(buildViewModel(p, gh)['year-in-answers'])
     expect(v).toMatchObject({ source: 'github', commits: gh.totalContributions, linesAdded: null })
-    expect(buildViewModel(p, null, null)['year-in-answers'].ok).toBe(false)
+    expect(buildViewModel(p, null)['year-in-answers'].ok).toBe(false)
   })
   it('universe composition and babel fish', () => {
     const v = value(vmOf('full')['universe-composition'])
@@ -180,10 +180,10 @@ describe('act 1', () => {
     ;(p[3]![2] as unknown as unknown[][])[0]![2] = 2
     p[3]![2] = [p[3]![2][0]!]
     p[3]![3] = 2
-    expect(value(buildViewModel(p, gh, null)['command-playlist']).topTypo).toBeNull()
+    expect(value(buildViewModel(p, gh)['command-playlist']).topTypo).toBeNull()
     const q = full()
     q[3]![7] = 3
-    expect(buildViewModel(q, gh, null)['command-playlist']).toEqual({
+    expect(buildViewModel(q, gh)['command-playlist']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
@@ -196,7 +196,7 @@ describe('act 1', () => {
     })
     expect(vmOf('no-github')['time-machine']).toEqual({ ok: false, reason: 'no-github' })
     const g = { ...gh, firstRepoYear: 2026 }
-    expect(buildViewModel(full(), g, null)['time-machine']).toEqual({
+    expect(buildViewModel(full(), g)['time-machine']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
@@ -210,7 +210,7 @@ describe('act 1', () => {
       ),
     })
     it('names stay, flagged, so the screen shows them and share frames can hide them', () => {
-      const vm = buildViewModel(full(), withPrivate('nat1an/unwrapped-demo'), null)
+      const vm = buildViewModel(full(), withPrivate('nat1an/unwrapped-demo'))
       expect(value(vm['top-project'])).toMatchObject({
         name: 'nat1an/unwrapped-demo',
         isPrivate: true,
@@ -317,13 +317,13 @@ describe('act 2', () => {
       [0, 95],
       [1, 5],
     ]
-    expect(buildViewModel(p, gh, null)['anger-reasons']).toEqual({
+    expect(buildViewModel(p, gh)['anger-reasons']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
     const q = full()
     q[2]![12] = 3
-    expect(value(buildViewModel(q, gh, null)['anger-reasons']).longestLoop).toBeNull()
+    expect(value(buildViewModel(q, gh)['anger-reasons']).longestLoop).toBeNull()
   })
   it('collab styles', () => {
     const v = value(vmOf('full')['collab-styles'])
@@ -331,7 +331,7 @@ describe('act 2', () => {
     expect(Math.round(v.top.share / 10)).toBe(41)
     const p = full()
     p[4]![7] = [100, 4, 120]
-    expect(buildViewModel(p, gh, null)['collab-styles']).toEqual({
+    expect(buildViewModel(p, gh)['collab-styles']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
@@ -344,25 +344,21 @@ describe('act 2', () => {
     expect(v.onlyExampleKeys).toBe(false)
     const p = full()
     p[5] = { 0: [], 1: true, 2: 0 }
-    expect(value(buildViewModel(p, gh, null)['mostly-harmless']).onlyExampleKeys).toBe(true)
+    expect(value(buildViewModel(p, gh)['mostly-harmless']).onlyExampleKeys).toBe(true)
   })
-  it('agent persona HDMI vs quiz LDMJ', () => {
+  it('agent persona HDMI', () => {
     const v = value(vmOf('full')['agent-persona'])
     expect(v.code).toBe('HDMI')
     expect(v.basis).toBe('data')
-    expect(v.quizCompare).toEqual({ quizCode: 'LDMJ', differing: ['energy', 'process'] })
     expect(v.axes[2].semantic).toBe(true)
     expect(v.axes[0].semantic).toBe(false)
-    expect(
-      value(vmOf('full', { selections: { selfMbti: 'INFP' } })['agent-persona']).selfMbti,
-    ).toBe('INFP')
   })
   it('agent persona threshold at 30 transcript messages', () => {
     expect(vmOf('sparse')['agent-persona'].ok).toBe(true)
     const p = clone(load('sparse').payload!)
     p[2]![18] = 29
     p[2]![5] = Math.min(p[2]![5], 29)
-    expect(buildViewModel(p, null, null)['agent-persona']).toEqual({
+    expect(buildViewModel(p, null)['agent-persona']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
@@ -398,7 +394,7 @@ describe('act 3', () => {
     expect(v.answers).toEqual({ count: 4213, source: 'agent' })
     const p = full()
     p[4]![5] = []
-    expect(buildViewModel(p, gh, null)['agent-verdict']).toEqual({
+    expect(buildViewModel(p, gh)['agent-verdict']).toEqual({
       ok: false,
       reason: 'too-little-data',
     })
@@ -409,7 +405,10 @@ describe('act 3', () => {
     const after = vmOf('full', { now: Date.parse('2027-01-16T00:00:00+08:00') })
     expect(value(before['bring-your-question']).cta).toBe('cfp')
     expect(value(after['bring-your-question']).cta).toBe('tickets')
-    expect(value(before['bring-your-question']).draft).toBe(load('full').quiz!.question)
+    expect(value(before['bring-your-question']).draft).toBeNull()
+    expect(
+      value(vmOf('full', { selections: { question: 'why?' } })['bring-your-question']).draft,
+    ).toBe('why?')
   })
   it('credits use the answer count', () => {
     expect(value(vmOf('full').credits).answers).toBe(4213)
@@ -427,32 +426,21 @@ describe('cards', () => {
       relationship: { code: 'TRIANGLE' },
     })
     expect(a.languages.length).toBeGreaterThan(0)
-    expect(vmOf('quiz-only').cards.A.ok).toBe(false)
+    expect(vmOf('github-only').cards.A.ok).toBe(false)
   })
-  it('B: data with top anger and collab; quiz version without them', () => {
-    const b = value(vmOf('full', { selections: { selfMbti: 'INTJ' } }).cards.B)
+  it('B: data with top anger and collab; none without agent data', () => {
+    const b = value(vmOf('full').cards.B)
     expect(b).toMatchObject({
       code: 'HDMI',
       basis: 'data',
       topAnger: { code: 'I_DIDNT_ASK', share: 340 },
       topCollab: { code: 'SUPERVISOR', share: 406 },
       range: { from: '2026-11-05', to: '2026-12-05' },
-      selfMbti: 'INTJ',
     })
-    const q = value(vmOf('quiz-only').cards.B)
-    expect(q.basis).toBe('quiz')
-    expect(q.code).toBe('LAFJ')
-    expect(q.axes.map((x) => x.position)).toEqual([
-      { kind: 'quiz', highVotes: 0 },
-      { kind: 'quiz', highVotes: 1 },
-      { kind: 'quiz', highVotes: 2 },
-      { kind: 'quiz', highVotes: 2 },
-    ])
-    expect(q.topAnger).toBeNull()
-    expect(q.range).toBeNull()
+    expect(vmOf('github-only').cards.B.ok).toBe(false)
     expect(vmOf('no-agent').cards.B.ok).toBe(false)
   })
-  it('C: chosen verdict, own question, quiz question', () => {
+  it('C: chosen verdict, own question, GitHub only', () => {
     const c = value(vmOf('full', { selections: { verdictIndex: 2 } }).cards.C)
     expect(c.text).toBe(load('full').payload![4]![5][2])
     expect(c).toMatchObject({ basis: 'agent', agentName: 'Claude Code', questions: 1208 })
@@ -464,16 +452,21 @@ describe('cards', () => {
       questions: 388,
     })
     expect(vmOf('no-agent').cards.C).toEqual({ ok: false, reason: 'not-started' })
-    const quiz = value(vmOf('quiz-only').cards.C)
-    expect(quiz).toMatchObject({ basis: 'quiz', questions: null, whys: null })
-    expect(quiz.text).toBe(load('quiz-only').quiz!.question)
+    const githubOnly = value(vmOf('github-only', { selections: { question: 'why?' } }).cards.C)
+    expect(githubOnly).toMatchObject({ basis: 'own-question', questions: null, whys: null })
+    expect(vmOf('github-only').cards.C).toEqual({ ok: false, reason: 'not-started' })
   })
-  it('LEAK: pasted findings by type and 0-leak safe badge', () => {
+  it('LEAK: full findings by type, source breakdown and 0-leak safe badge', () => {
     const l = value(vmOf('full').cards.LEAK)
-    expect(l.byType.reduce((s, x) => s + x.count, 0)).toBe(7)
-    expect(l.byType).toContainEqual({ code: 'AWS', count: 1 })
-    expect(l.byType).toContainEqual({ code: 'OPENAI', count: 3 })
+    expect(l.byType.reduce((s, x) => s + x.count, 0)).toBe(23)
+    expect(l.bySource.pasted).toBe(7)
+    expect(l.byType.some((x) => x.code === 'AWS')).toBe(true)
+    expect(l.byType.some((x) => x.code === 'OPENAI')).toBe(true)
     expect(l.total).toBe(23)
-    expect(vmOf('quiz-only').cards.LEAK.ok).toBe(false)
+    expect(vmOf('github-only').cards.LEAK.ok).toBe(false)
+    // The leak story is part of act 2: no agent data, no card either.
+    const noAgent = full()
+    delete noAgent[2]
+    expect(buildViewModel(noAgent, gh).cards.LEAK.ok).toBe(false)
   })
 })

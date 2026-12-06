@@ -131,8 +131,6 @@ export function decisionTableMarkdown(vms: Record<string, ViewModel>): string {
       (id) => `| ${id} | ${roles.map((r) => skipReason(vms[r]!, id) ?? 'available').join(' | ')} |`,
     ),
     '',
-    `| 2.0 soloInterlude | ${roles.map((r) => String(vms[r]!.meta.soloInterlude)).join(' | ')} |`,
-    '',
     '## Cards',
     '',
     `| card | ${roles.join(' | ')} |`,

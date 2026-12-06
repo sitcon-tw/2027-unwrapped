@@ -1,6 +1,6 @@
 # full：資料全開
 
-五個模組全開，GitHub 已登入，也先玩過問卷（`quiz.json`）。判讀 agent 是 Claude Code。數字對齊 PLAN.md 與 CONCEPT.jpg。
+五個模組全開，GitHub 已登入。判讀 agent 是 Claude Code。數字對齊 PLAN.md 與 CONCEPT.jpg。
 
 | 項目             | 值                                                                                                          | 來源                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- | -------------------- |
@@ -20,7 +20,6 @@
 | 鬼打牆           | 11 輪                                                                                                       | agent 12             |
 | 合作型態         | SUPERVISOR 13/32 ≈ 41%                                                                                      | semantic 3           |
 | Agent 人格       | 預期 HDMI（字數 96、細節 640‰、情緒 90‰、短追問 310‰ 與中斷偏高、plan 137‰ 偏低）；門檻由 B3 的暫定常數決定 | agent 14、semantic 6 |
-| 問卷結果         | LDMJ → 和 HDMI 差兩個字母（H/L、I/J）                                                                       | quiz.json            |
 | Leak             | 23 把：7 把親手貼、16 把 agent 讀到；貼過 1 把 AWS、3 把 OpenAI；看過官方範例 key                           | leaks                |
 | gti              | 31 次                                                                                                       | shell 2              |
 | 技術年齡凶手     | make、vim 在前 10 名指令內                                                                                  | shell 1              |

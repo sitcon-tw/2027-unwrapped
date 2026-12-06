@@ -18,7 +18,7 @@ const USAGE = `Usage (from the repository root):
       [--mode synthetic] [--report docs/calibration/report.md] [--patch-dir docs/calibration]
       [--private-report evidence/D1/report-real.md] [--date YYYY-MM-DD]
 
-fixtures  writes the A0 fixtures as SC42 strings, one file each (quiz-only has none).
+fixtures  writes the A0 fixtures as SC42 strings, one file each (github-only has none).
 synth     writes N synthetic SC42 strings (control data; deterministic for a seed).
 run       decodes every file in the folders (one volunteer per file), writes the report and
           the two patches. With fewer than ${MIN_REAL_SAMPLES} real samples the patches come from the control set

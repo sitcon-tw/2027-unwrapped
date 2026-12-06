@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { repoHash } from './repo-hash'
-import { validateGitHubJson, validatePayloadJson, validateQuizJson } from './validate'
+import { validateGitHubJson, validatePayloadJson } from './validate'
 
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 const dir = import.meta.dirname
 const load = (role: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, role, file), 'utf8'))
@@ -37,15 +37,12 @@ describe('fixtures', () => {
       it.runIf(has(role, 'github.json'))('github.json is a valid GitHubSnapshot', () => {
         expect(validateGitHubJson(load(role, 'github.json'))).toEqual([])
       })
-      it.runIf(has(role, 'quiz.json'))('quiz.json is a valid QuizResult', () => {
-        expect(validateQuizJson(load(role, 'quiz.json'))).toEqual([])
-      })
     })
   }
 
-  it('quiz-only has no payload and no github', () => {
-    expect(load('quiz-only', 'payload.json')).toBeNull()
-    expect(has('quiz-only', 'github.json')).toBe(false)
+  it('github-only has no payload, only github', () => {
+    expect(load('github-only', 'payload.json')).toBeNull()
+    expect(has('github-only', 'github.json')).toBe(true)
     expect(has('no-github', 'github.json')).toBe(false)
   })
 

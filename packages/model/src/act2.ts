@@ -38,7 +38,6 @@ import type {
   LeakLevelCode,
   MostlyHarmlessVM,
   PersonaCode,
-  QuizResult,
   Section,
   UniverseTwinVM,
 } from './types'
@@ -300,39 +299,10 @@ export function dataAxes(a: AgentModule, s: SemanticModule | undefined): AxisVM[
   })
 }
 
-export function quizAxes(q: QuizResult): AxisVM[] {
-  return personaAxes.map((rule) => {
-    const axis = AXIS_KEYS[rule.code]
-    const [low, high] = q.votes[axis]
-    const highVotes = clamp(high, 0, 3) as 0 | 1 | 2 | 3
-    return {
-      axis,
-      position: { kind: 'quiz', highVotes },
-      letter: (high > low ? rule.high : rule.low) as AxisVM['letter'],
-      inputs: { low, high },
-      semantic: false,
-    }
-  })
-}
-
 export const codeOf = (axes: readonly AxisVM[]): PersonaCode =>
   axes.map((x) => x.letter).join('') as PersonaCode
 
-/** Axes where two persona codes differ, in axis order. */
-export function compareCodes(
-  a: PersonaCode,
-  b: PersonaCode,
-): { count: number; differing: AxisKey[] } {
-  const keys: AxisKey[] = ['energy', 'detail', 'tone', 'process']
-  const differing = keys.filter((_, i) => a[i] !== b[i])
-  return { count: differing.length, differing }
-}
-
-export function agentPersona(
-  p: Payload,
-  quiz: QuizResult | null,
-  selfMbti: string | null,
-): Section<AgentPersonaVM> {
+export function agentPersona(p: Payload): Section<AgentPersonaVM> {
   const a = p[2]
   if (!a) return missing('module-off')
   if (a[AgentKey.transcriptMessages] < THRESHOLDS.minPersonaMessages)
@@ -352,10 +322,6 @@ export function agentPersona(
       interruptRate: raw[AgentAxesKey.interruptRate],
       planRate: raw[AgentAxesKey.planRate],
     },
-    quizCompare: quiz
-      ? { quizCode: quiz.type, differing: compareCodes(quiz.type, c).differing }
-      : null,
-    selfMbti,
   })
 }
 
@@ -391,9 +357,7 @@ export function twinVector(p: Payload, axes: readonly AxisVM[] | null): number[]
   for (let d = 0; d < 7; d++) v.push(permille(sum(hw.slice(d * 24, d * 24 + 24)), total))
   for (let i = 0; i < 4; i++) {
     const pos = axes?.[i]?.position
-    v.push(
-      pos?.kind === 'data' ? pos.permille : pos?.kind === 'quiz' ? 125 + 250 * pos.highVotes : 500,
-    )
+    v.push(pos?.kind === 'data' ? pos.permille : 500)
   }
   const commits = git?.[GitKey.commits] ?? 0
   const log = (n: number): number => 250 * Math.log10(1 + Math.max(0, n))

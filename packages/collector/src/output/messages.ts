@@ -207,9 +207,8 @@ export function finalizeLinesHuman(r: Finalized, paint: Painter): string[] {
 export function finalizeLinesAgent(r: Finalized): string[] {
   const lines = [
     `done: the string (${r.framed.length} characters) is saved to ${r.file}`,
-    r.copiedWith
-      ? `clipboard: copied (${r.copiedWith}). Tell the user to paste it on ${WEBSITE}.`
-      : `clipboard: not available. Give the user the full path ${r.file} so they can paste or drop it on ${WEBSITE}; do not retype the string.`,
+    r.copiedWith ? `clipboard: copied (${r.copiedWith}).` : 'clipboard: not available.',
+    `next: reply in the user's language. Show the string (the last line below) in one code block, exactly as printed, so the user can copy it from the conversation; say whether it was copied to their clipboard; point out that it is also saved at ${r.file}; then tell them to paste it on ${WEBSITE}.`,
   ]
   const w = worstLeak(r)
   if (w)
@@ -217,7 +216,7 @@ export function finalizeLinesAgent(r: Finalized): string[] {
       `security: a likely ${leakTypeLabel(w.type)} appeared in ${LEAK_WHERE_AGENT[w.source]} (${month(w)}). Tell the user to rotate it if it is still valid; do not search for it.`,
     )
   lines.push(
-    "do not open, decode or summarise the string or anything in ~/.sitcon-unwrapped: the user's stats are a surprise for the website.",
+    "copy the string as printed, but do not open, decode or summarise it or anything in ~/.sitcon-unwrapped: the user's stats are a surprise for the website.",
     r.framed,
   )
   return lines

@@ -69,9 +69,9 @@ describe('synthetic data', () => {
     expect(s).toEqual(synthesize(30, 3))
     for (const x of s) expect(decodeSync(x.framed).ok).toBe(true)
   })
-  it('the A0 fixtures encode, quiz-only has no payload', () => {
+  it('the A0 fixtures encode, github-only has no payload', () => {
     const f = fixtureStrings(FIXTURE_ROLES)
-    expect(f.filter((x) => x.framed === null).map((x) => x.role)).toEqual(['quiz-only'])
+    expect(f.filter((x) => x.framed === null).map((x) => x.role)).toEqual(['github-only'])
   })
   it('archetype shares sum to 1 and every latent factor keeps unit variance', () => {
     expect(ARCHETYPES.reduce((x, y) => x + y.share, 0)).toBeCloseTo(1)

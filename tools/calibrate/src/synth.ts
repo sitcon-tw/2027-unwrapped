@@ -472,7 +472,7 @@ function anchorZs(): string {
   return items.map(([k, v]) => `${k} → z ${v >= 0 ? '+' : ''}${v.toFixed(1)}`).join('; ')
 }
 
-/** The A0 fixtures as SC42 strings; `quiz-only` has no payload and is listed as skipped. */
+/** The A0 fixtures as SC42 strings; `github-only` has no payload and is listed as skipped. */
 export function fixtureStrings(
   roles: readonly string[],
 ): { role: string; framed: string | null }[] {

@@ -1,7 +1,7 @@
 // Fixture validators. The payload validator is the codec's schema step (`validatePayloadV1`
 // in @unwrapped/codec), re-exported under the name the fixture tests use, so there is only one
-// payload validator in the repo. Quiz and GitHub snapshots are not codec payloads; their
-// small validators stay here.
+// payload validator in the repo. GitHub snapshots are not codec payloads; their small
+// validator stays here.
 
 import { validatePayloadV1, type Issue } from '@unwrapped/codec'
 
@@ -14,45 +14,6 @@ const fail = (out: Issue[], path: string, message: string): void => {
   out.push({ path, message })
 }
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
-const graphemes = (s: string): number =>
-  [...new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' }).segment(s)].length
-
-/** Validate a QuizResult object. */
-export function validateQuizJson(value: unknown): Issue[] {
-  const out: Issue[] = []
-  const q = value as {
-    votes?: Record<string, number[]>
-    type?: string
-    question?: unknown
-    seed?: unknown
-  }
-  const axes = [
-    ['energy', 'L', 'H'],
-    ['detail', 'A', 'D'],
-    ['tone', 'M', 'F'],
-    ['process', 'I', 'J'],
-  ] as const
-  if (typeof q !== 'object' || q === null) return [{ path: '', message: 'expected object' }]
-  let expected = ''
-  for (const [axis, low, high] of axes) {
-    const v = q.votes?.[axis]
-    if (
-      !Array.isArray(v) ||
-      v.length !== 2 ||
-      v.some((n) => !Number.isInteger(n) || n < 0) ||
-      sum(v) !== 3
-    ) {
-      fail(out, `/votes/${axis}`, 'expected [low, high] summing to 3')
-      continue
-    }
-    expected += (v[1] ?? 0) > (v[0] ?? 0) ? high : low
-  }
-  if (q.type !== expected) fail(out, '/type', `type ${q.type} does not match votes (${expected})`)
-  if (q.question !== null && (typeof q.question !== 'string' || graphemes(q.question) > 80))
-    fail(out, '/question', 'question must be null or <= 80 graphemes')
-  if (!Number.isInteger(q.seed)) fail(out, '/seed', 'seed must be an integer')
-  return out
-}
 
 /** Validate a GitHubSnapshot object. */
 export function validateGitHubJson(value: unknown): Issue[] {

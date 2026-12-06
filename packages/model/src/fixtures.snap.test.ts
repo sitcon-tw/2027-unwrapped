@@ -21,7 +21,7 @@ const NOW = Date.parse('2026-12-20T12:00:00+08:00')
 const vms: Record<string, ViewModel> = Object.fromEntries(
   ROLES.map((r) => {
     const f = load(r)
-    return [r, buildViewModel(f.payload, f.github, f.quiz, { now: NOW })]
+    return [r, buildViewModel(f.payload, f.github, { now: NOW })]
   }),
 )
 const EVIDENCE = join(import.meta.dirname, '..', '..', '..', 'evidence', 'B3')
@@ -107,8 +107,28 @@ describe('decision table', () => {
       for (const [id, want] of Object.entries(expected))
         expect([id, available(vms[role]!, id as StoryId)]).toEqual([id, want])
     })
-  it('quiz-only plays no stories', () => {
-    for (const id of STORY_IDS) expect(available(vms['quiz-only']!, id)).toBe(false)
+  it('github-only plays only what GitHub feeds, and no act 2', () => {
+    const plays = STORY_IDS.filter((id) => available(vms['github-only']!, id))
+    expect(plays).toEqual([
+      'prologue-computing',
+      'month-guess',
+      'year-in-answers',
+      'open-source',
+      'time-machine',
+      'bring-your-question',
+      'credits',
+    ])
+  })
+  it('no agent data skips the whole of act 2', () => {
+    for (const id of [
+      'agent-lineup',
+      'anger-reasons',
+      'collab-styles',
+      'mostly-harmless',
+      'agent-persona',
+      'universe-twin',
+    ] as const)
+      expect([id, available(vms['no-agent']!, id)]).toEqual([id, false])
   })
   it('universe-twin needs the backend feature and no decline', () => {
     const base = {

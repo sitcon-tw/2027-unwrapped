@@ -136,14 +136,6 @@ exports[`fixture snapshots > full 1`] = `
         "messagesPerSession": 81,
         "planRate": 137,
       },
-      "quizCompare": {
-        "differing": [
-          "energy",
-          "process",
-        ],
-        "quizCode": "LDMJ",
-      },
-      "selfMbti": null,
     },
   },
   "agent-verdict": {
@@ -360,7 +352,7 @@ exports[`fixture snapshots > full 1`] = `
     "ok": true,
     "value": {
       "cta": "cfp",
-      "draft": "為什麼我總是在凌晨才寫得出 code？",
+      "draft": null,
     },
   },
   "cards": {
@@ -512,12 +504,10 @@ exports[`fixture snapshots > full 1`] = `
         "charsTyped": 175680,
         "code": "HDMI",
         "primaryAgent": "Claude Code",
-        "quizCode": "LDMJ",
         "range": {
           "from": "2026-11-05",
           "to": "2026-12-05",
         },
-        "selfMbti": null,
         "sessions": 227,
         "topAnger": {
           "code": "I_DIDNT_ASK",
@@ -557,9 +547,26 @@ exports[`fixture snapshots > full 1`] = `
     "LEAK": {
       "ok": true,
       "value": {
+        "bySource": {
+          "agentRead": 16,
+          "pasted": 7,
+          "shell": 0,
+        },
         "byType": [
           {
             "code": "OPENAI",
+            "count": 7,
+          },
+          {
+            "code": "ANTHROPIC",
+            "count": 5,
+          },
+          {
+            "code": "SLACK",
+            "count": 3,
+          },
+          {
+            "code": "DB_URL",
             "count": 3,
           },
           {
@@ -568,6 +575,10 @@ exports[`fixture snapshots > full 1`] = `
           },
           {
             "code": "AWS",
+            "count": 1,
+          },
+          {
+            "code": "STRIPE",
             "count": 1,
           },
           {
@@ -857,7 +868,6 @@ exports[`fixture snapshots > full 1`] = `
       "github": true,
       "leaks": true,
       "payload": true,
-      "quiz": true,
       "semantic": true,
       "shell": true,
     },
@@ -900,7 +910,6 @@ exports[`fixture snapshots > full 1`] = `
       },
     ],
     "seed": 1052594942,
-    "soloInterlude": false,
     "verdictAgent": {
       "id": 1,
       "name": "Claude Code",
@@ -1313,6 +1322,304 @@ exports[`fixture snapshots > full 1`] = `
 }
 `;
 
+exports[`fixture snapshots > github-only 1`] = `
+{
+  "agent-lineup": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "agent-verdict": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "anger-reasons": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "answer-journeys": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "bring-your-question": {
+    "ok": true,
+    "value": {
+      "cta": "cfp",
+      "draft": null,
+    },
+  },
+  "cards": {
+    "A": {
+      "ok": false,
+      "reason": "module-off",
+    },
+    "B": {
+      "ok": false,
+      "reason": "not-started",
+    },
+    "C": {
+      "ok": false,
+      "reason": "not-started",
+    },
+    "LEAK": {
+      "ok": false,
+      "reason": "module-off",
+    },
+  },
+  "celebrity-match": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "collab-styles": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "command-playlist": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "credits": {
+    "ok": true,
+    "value": {
+      "answers": null,
+    },
+  },
+  "first-answer": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "meta": {
+    "agentRange": null,
+    "answers": null,
+    "displayName": "Nathan",
+    "has": {
+      "agent": false,
+      "git": false,
+      "github": true,
+      "leaks": false,
+      "payload": false,
+      "semantic": false,
+      "shell": false,
+    },
+    "nonceMismatch": false,
+    "ranges": [],
+    "seed": 1052594942,
+    "verdictAgent": null,
+  },
+  "month-guess": {
+    "ok": true,
+    "value": {
+      "months": [
+        98,
+        170,
+        121,
+        97,
+        158,
+        139,
+        155,
+        135,
+        137,
+        138,
+        135,
+        119,
+      ],
+      "options": [
+        9,
+        10,
+        5,
+        2,
+      ],
+      "peak": 2,
+      "unit": "contributions",
+    },
+  },
+  "mostly-harmless": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "open-source": {
+    "ok": true,
+    "value": {
+      "externalPrs": 31,
+      "externalRepoCount": 0,
+      "externalRepos": [],
+      "issues": 0,
+      "mergedExternalPrs": 24,
+      "ownPublicRepos": 0,
+      "ownPublicStars": 0,
+      "reviews": 142,
+      "tier": "merged-pr",
+    },
+  },
+  "prologue-computing": {
+    "ok": true,
+    "value": {
+      "seconds": null,
+    },
+  },
+  "tech-age": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "three-whys": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "time-machine": {
+    "ok": true,
+    "value": {
+      "byYear": [
+        {
+          "total": 41,
+          "year": 2019,
+        },
+        {
+          "total": 212,
+          "year": 2020,
+        },
+        {
+          "total": 388,
+          "year": 2021,
+        },
+        {
+          "total": 560,
+          "year": 2022,
+        },
+        {
+          "total": 734,
+          "year": 2023,
+        },
+        {
+          "total": 1020,
+          "year": 2024,
+        },
+        {
+          "total": 1388,
+          "year": 2025,
+        },
+        {
+          "total": 1602,
+          "year": 2026,
+        },
+      ],
+      "firstRepoYear": 2019,
+      "topRepos": [
+        {
+          "commits": 23,
+          "isPrivate": false,
+          "name": "nat1an/hello-world",
+          "publicAlt": null,
+          "year": 2019,
+        },
+        {
+          "commits": 141,
+          "isPrivate": false,
+          "name": "nat1an/discord-bot",
+          "publicAlt": null,
+          "year": 2020,
+        },
+        {
+          "commits": 230,
+          "isPrivate": false,
+          "name": "nat1an/hackmd-to-slides",
+          "publicAlt": null,
+          "year": 2021,
+        },
+        {
+          "commits": 318,
+          "isPrivate": false,
+          "name": "nat1an/dotfiles",
+          "publicAlt": null,
+          "year": 2022,
+        },
+        {
+          "commits": 402,
+          "isPrivate": false,
+          "name": "nat1an/aoc-2023",
+          "publicAlt": null,
+          "year": 2023,
+        },
+        {
+          "commits": 515,
+          "isPrivate": false,
+          "name": "nat1an/thesis-notes",
+          "publicAlt": null,
+          "year": 2024,
+        },
+        {
+          "commits": 690,
+          "isPrivate": false,
+          "name": "nat1an/sitcon-2026-site",
+          "publicAlt": null,
+          "year": 2025,
+        },
+        {
+          "commits": 512,
+          "isPrivate": false,
+          "name": "nat1an/unwrapped-demo",
+          "publicAlt": null,
+          "year": 2026,
+        },
+      ],
+      "yearsCoding": 8,
+    },
+  },
+  "top-project": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "universe-composition": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "universe-twin": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "year-in-answers": {
+    "ok": true,
+    "value": {
+      "activeDays": null,
+      "commit42": null,
+      "commits": 1602,
+      "curve": {
+        "months": [
+          98,
+          170,
+          121,
+          97,
+          158,
+          139,
+          155,
+          135,
+          137,
+          138,
+          135,
+          119,
+        ],
+        "options": [
+          9,
+          10,
+          5,
+          2,
+        ],
+        "peak": 2,
+        "unit": "contributions",
+      },
+      "githubContributions": 1602,
+      "linesAdded": null,
+      "linesDeleted": null,
+      "message42": null,
+      "source": "github",
+      "trend": "steady",
+    },
+  },
+}
+`;
+
 exports[`fixture snapshots > no-agent 1`] = `
 {
   "agent-lineup": {
@@ -1477,13 +1784,8 @@ exports[`fixture snapshots > no-agent 1`] = `
       "reason": "not-started",
     },
     "LEAK": {
-      "ok": true,
-      "value": {
-        "byType": [],
-        "maxLevel": "DANGEROUS",
-        "onlyExampleKeys": false,
-        "total": 1,
-      },
+      "ok": false,
+      "reason": "module-off",
     },
   },
   "celebrity-match": {
@@ -1691,7 +1993,6 @@ exports[`fixture snapshots > no-agent 1`] = `
       "github": true,
       "leaks": true,
       "payload": true,
-      "quiz": false,
       "semantic": false,
       "shell": true,
     },
@@ -1720,7 +2021,6 @@ exports[`fixture snapshots > no-agent 1`] = `
       },
     ],
     "seed": 171322330,
-    "soloInterlude": true,
     "verdictAgent": null,
   },
   "month-guess": {
@@ -2084,8 +2384,6 @@ exports[`fixture snapshots > no-github 1`] = `
         "messagesPerSession": 81,
         "planRate": 137,
       },
-      "quizCompare": null,
-      "selfMbti": null,
     },
   },
   "agent-verdict": {
@@ -2450,12 +2748,10 @@ exports[`fixture snapshots > no-github 1`] = `
         "charsTyped": 175680,
         "code": "HDMI",
         "primaryAgent": "Codex",
-        "quizCode": null,
         "range": {
           "from": "2026-09-01",
           "to": "2026-12-05",
         },
-        "selfMbti": null,
         "sessions": 227,
         "topAnger": {
           "code": "I_DIDNT_ASK",
@@ -2495,9 +2791,26 @@ exports[`fixture snapshots > no-github 1`] = `
     "LEAK": {
       "ok": true,
       "value": {
+        "bySource": {
+          "agentRead": 16,
+          "pasted": 7,
+          "shell": 0,
+        },
         "byType": [
           {
             "code": "OPENAI",
+            "count": 7,
+          },
+          {
+            "code": "ANTHROPIC",
+            "count": 5,
+          },
+          {
+            "code": "SLACK",
+            "count": 3,
+          },
+          {
+            "code": "DB_URL",
             "count": 3,
           },
           {
@@ -2506,6 +2819,10 @@ exports[`fixture snapshots > no-github 1`] = `
           },
           {
             "code": "AWS",
+            "count": 1,
+          },
+          {
+            "code": "STRIPE",
             "count": 1,
           },
           {
@@ -2795,7 +3112,6 @@ exports[`fixture snapshots > no-github 1`] = `
       "github": false,
       "leaks": true,
       "payload": true,
-      "quiz": false,
       "semantic": true,
       "shell": true,
     },
@@ -2838,7 +3154,6 @@ exports[`fixture snapshots > no-github 1`] = `
       },
     ],
     "seed": 936197628,
-    "soloInterlude": false,
     "verdictAgent": {
       "id": 2,
       "name": "Codex",
@@ -3143,211 +3458,6 @@ exports[`fixture snapshots > no-github 1`] = `
 }
 `;
 
-exports[`fixture snapshots > quiz-only 1`] = `
-{
-  "agent-lineup": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "agent-persona": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "agent-verdict": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "anger-reasons": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "answer-journeys": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "bring-your-question": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "cards": {
-    "A": {
-      "ok": false,
-      "reason": "module-off",
-    },
-    "B": {
-      "ok": true,
-      "value": {
-        "axes": [
-          {
-            "axis": "energy",
-            "inputs": {
-              "high": 0,
-              "low": 3,
-            },
-            "letter": "L",
-            "position": {
-              "highVotes": 0,
-              "kind": "quiz",
-            },
-            "semantic": false,
-          },
-          {
-            "axis": "detail",
-            "inputs": {
-              "high": 1,
-              "low": 2,
-            },
-            "letter": "A",
-            "position": {
-              "highVotes": 1,
-              "kind": "quiz",
-            },
-            "semantic": false,
-          },
-          {
-            "axis": "tone",
-            "inputs": {
-              "high": 2,
-              "low": 1,
-            },
-            "letter": "F",
-            "position": {
-              "highVotes": 2,
-              "kind": "quiz",
-            },
-            "semantic": false,
-          },
-          {
-            "axis": "process",
-            "inputs": {
-              "high": 2,
-              "low": 1,
-            },
-            "letter": "J",
-            "position": {
-              "highVotes": 2,
-              "kind": "quiz",
-            },
-            "semantic": false,
-          },
-        ],
-        "basis": "quiz",
-        "charsTyped": null,
-        "code": "LAFJ",
-        "primaryAgent": null,
-        "quizCode": null,
-        "range": null,
-        "selfMbti": null,
-        "sessions": null,
-        "topAnger": null,
-        "topCollab": null,
-      },
-    },
-    "C": {
-      "ok": true,
-      "value": {
-        "agentName": null,
-        "answers": null,
-        "basis": "quiz",
-        "longestLoop": null,
-        "questions": null,
-        "text": "如果答案都能問到，我還需要記住什麼？",
-        "warmth": null,
-        "whys": null,
-      },
-    },
-    "LEAK": {
-      "ok": false,
-      "reason": "module-off",
-    },
-  },
-  "celebrity-match": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "collab-styles": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "command-playlist": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "credits": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "first-answer": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "meta": {
-    "agentRange": null,
-    "answers": null,
-    "displayName": null,
-    "has": {
-      "agent": false,
-      "git": false,
-      "github": false,
-      "leaks": false,
-      "payload": false,
-      "quiz": true,
-      "semantic": false,
-      "shell": false,
-    },
-    "nonceMismatch": false,
-    "ranges": [],
-    "seed": 1076444563,
-    "soloInterlude": false,
-    "verdictAgent": null,
-  },
-  "month-guess": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "mostly-harmless": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "open-source": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "prologue-computing": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "tech-age": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "three-whys": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "time-machine": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "top-project": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "universe-composition": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "universe-twin": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "year-in-answers": {
-    "ok": false,
-    "reason": "module-off",
-  },
-}
-`;
-
 exports[`fixture snapshots > sparse 1`] = `
 {
   "agent-lineup": {
@@ -3459,8 +3569,6 @@ exports[`fixture snapshots > sparse 1`] = `
         "messagesPerSession": 75,
         "planRate": 0,
       },
-      "quizCompare": null,
-      "selfMbti": null,
     },
   },
   "agent-verdict": {
@@ -3588,12 +3696,10 @@ exports[`fixture snapshots > sparse 1`] = `
         "charsTyped": 1350,
         "code": "LAFI",
         "primaryAgent": "Claude Code",
-        "quizCode": null,
         "range": {
           "from": "2026-11-28",
           "to": "2026-12-01",
         },
-        "selfMbti": null,
         "sessions": 4,
         "topAnger": null,
         "topCollab": null,
@@ -3671,7 +3777,6 @@ exports[`fixture snapshots > sparse 1`] = `
       "github": false,
       "leaks": false,
       "payload": true,
-      "quiz": false,
       "semantic": false,
       "shell": false,
     },
@@ -3693,7 +3798,6 @@ exports[`fixture snapshots > sparse 1`] = `
       },
     ],
     "seed": 3532138962,
-    "soloInterlude": false,
     "verdictAgent": null,
   },
   "month-guess": {

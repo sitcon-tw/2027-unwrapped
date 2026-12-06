@@ -6,7 +6,6 @@ import { act3Copy } from '../copy/act3'
 import { cardsCopy } from '../copy/cards'
 import { flowCopy } from '../copy/flow'
 import { optinCopy } from '../copy/optin'
-import { quizCopy } from '../copy/quiz'
 import { type CopyDeck, graphemeLength } from './define-copy'
 
 const decks: Record<string, CopyDeck> = {
@@ -15,7 +14,6 @@ const decks: Record<string, CopyDeck> = {
   act2: act2Copy,
   act3: act3Copy,
   cards: cardsCopy,
-  quiz: quizCopy,
   optin: optinCopy,
 }
 

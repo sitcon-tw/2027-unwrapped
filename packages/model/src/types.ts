@@ -65,7 +65,7 @@ export type MissingReason =
   | 'weak-signal'
   /** Needs an opt-in backend feature that is off, offline, or not joined. */
   | 'backend-unavailable'
-  /** User has not done this yet (e.g. quiz, twin opt-in). */
+  /** User has not done this yet (e.g. a twin opt-in, a typed question). */
   | 'not-started'
 
 /** A ViewModel section: either data the story can render, or the reason it is skipped. */
@@ -73,7 +73,7 @@ export type Section<T> = { ok: true; value: T } | { ok: false; reason: MissingRe
 
 /** Which data a numeric value was derived from, so the UI can label "資料期間". */
 export type Provenance =
-  'git' | 'github' | 'agent' | 'agent-history' | 'shell' | 'semantic' | 'leaks' | 'quiz'
+  'git' | 'github' | 'agent' | 'agent-history' | 'shell' | 'semantic' | 'leaks'
 
 // ===========================================================================
 // GitHub
@@ -179,21 +179,6 @@ export type AxisKey = 'energy' | 'detail' | 'tone' | 'process'
 /** Four-letter persona code, e.g. "HDMI". Letters: H/L, D/A, M/F, I/J. */
 export type PersonaCode = `${'H' | 'L'}${'D' | 'A'}${'M' | 'F'}${'I' | 'J'}`
 
-/** Result of the 13-question quiz. */
-export interface QuizResult {
-  /**
-   * Votes per axis as `[low, high]` letter counts out of 3 answers:
-   * energy [L, H], detail [A, D], tone [M, F], process [I, J]. Always sums to 3.
-   */
-  votes: Record<AxisKey, [low: number, high: number]>
-  /** Majority type. */
-  type: PersonaCode
-  /** Answer to question 13, untrusted user text, <= 80 graphemes; null if skipped. */
-  question: string | null
-  /** Seed used for option shuffling, so a reload shows the same order. */
-  seed: number
-}
-
 // ===========================================================================
 // Story ids
 
@@ -256,15 +241,9 @@ export interface ViewModelMeta {
     semantic: boolean
     leaks: boolean
     github: boolean
-    quiz: boolean
   }
   /** "答案數": agent replies when agent data exists, else commits; null when neither. */
   answers: { count: number; source: 'agent' | 'git' } | null
-  /**
-   * Interlude 2.0 "今年你幾乎都自己來": true when there is a payload but no agent module.
-   * Not one of the 21 stories; the player inserts it after X2 and then jumps to X3.
-   */
-  soloInterlude: boolean
 }
 
 export interface FirstAnswerVM {
@@ -613,13 +592,8 @@ export interface MostlyHarmlessVM {
   } | null
 }
 
-/**
- * Where the dot sits on one axis. Data-derived positions are continuous permille;
- * quiz-derived positions are one of four steps given by the number of high-letter votes
- * (0 = 3:0 low, 1 = 2:1, 2 = 1:2, 3 = 0:3 high). Draw quiz steps at 125/375/625/875‰.
- */
-export type AxisPosition =
-  { kind: 'data'; permille: Permille } | { kind: 'quiz'; highVotes: 0 | 1 | 2 | 3 }
+/** Where the dot sits on one axis: continuous permille, derived from the agent data. */
+export type AxisPosition = { kind: 'data'; permille: Permille }
 
 export interface AxisVM {
   axis: AxisKey
@@ -633,15 +607,11 @@ export interface AxisVM {
 }
 export interface AgentPersonaVM {
   code: PersonaCode
-  /** 'data' from payload, 'quiz' when only the quiz exists (card says "問卷版"). */
-  basis: 'data' | 'quiz'
+  /** Always derived from the payload's agent data. */
+  basis: 'data'
   axes: [AxisVM, AxisVM, AxisVM, AxisVM]
-  /** Quiz result when both exist, with the letters that differ. */
-  quizCompare: { quizCode: PersonaCode; differing: AxisKey[] } | null
-  /** Self-reported MBTI from selections (entered on the card page only); null if not given. */
-  selfMbti: string | null
   /**
-   * Your own numbers behind the four axes ("平均每則 182 字"); null for the quiz version.
+   * Your own numbers behind the four axes ("平均每則 182 字").
    * Shares are permille; messagesPerSession is in tenths.
    */
   evidence: {
@@ -692,7 +662,7 @@ export interface AgentVerdictVM {
 export interface BringYourQuestionVM {
   /** 'cfp' until 2027-01-15 23:59 Asia/Taipei, then 'tickets'. */
   cta: 'cfp' | 'tickets'
-  /** Prefill from quiz question 13 or a previous draft. */
+  /** Prefill from a previous draft. */
   draft: string | null
 }
 
@@ -771,25 +741,22 @@ export interface CardsVM {
   }>
   B: Section<{
     code: PersonaCode
-    basis: 'data' | 'quiz'
+    basis: 'data'
     axes: [AxisVM, AxisVM, AxisVM, AxisVM]
-    /** Quiz code when both quiz and data exist and differ. */
-    quizCode: PersonaCode | null
-    /** Top agent name (e.g. "Claude Code"); null on quiz edition. */
+    /** Top agent name (e.g. "Claude Code"); null when unknown. */
     primaryAgent: string | null
-    /** Characters typed to agents; null on quiz edition. */
+    /** Characters typed to agents; null when unknown. */
     charsTyped: number | null
-    /** Total agent sessions; null on quiz edition. */
+    /** Total agent sessions; null when unknown. */
     sessions: number | null
     topAnger: { code: string; share: Permille } | null
     topCollab: { code: CollabCode; share: Permille } | null
     range: DateRange | null
-    selfMbti: string | null
   }>
   C: Section<{
-    /** Black-hole / stat question count; null for quiz-only users (card shows the question instead). */
+    /** Black-hole / stat question count; null without git or agent data (GitHub only). */
     questions: number | null
-    /** Total answers received (agent replies, else commits); null for quiz-only users. */
+    /** Total answers received (agent replies, else commits); null without git or agent data. */
     answers: number | null
     whys: ThreeWhysVM | null
     /** Longest 鬼打牆 run; null when below threshold or without agent data. */
@@ -800,10 +767,11 @@ export interface CardsVM {
     agentName: string | null
     /** Chosen verdict or the user's own question. Untrusted text. */
     text: string | null
-    basis: 'agent' | 'own-question' | 'quiz'
+    basis: 'agent' | 'own-question'
   }>
   LEAK: Section<{
     byType: { code: string; count: number }[]
+    bySource: { pasted: number; agentRead: number; shell: number }
     total: number
     onlyExampleKeys: boolean
     maxLevel: LeakLevelCode
@@ -1092,6 +1060,11 @@ export interface PayloadSlice {
   expectedNonce: number | null
   /** Nickname typed when not using GitHub. */
   nickname: string | null
+  /**
+   * The person skipped the collector on F3 (no agent, nothing run): the stories play from the
+   * GitHub snapshot alone. Cleared when a payload is decoded.
+   */
+  githubOnly: boolean
 }
 
 /**
@@ -1114,12 +1087,6 @@ export interface GitHubSlice {
   identityTicket: IdentityTicket | null
 }
 
-export interface QuizSlice {
-  /** Answers so far: question index -> option letter. */
-  answers: Record<number, string>
-  result: QuizResult | null
-}
-
 /** Twin opt-in, see TwinState. Memory only, `declined` included; lost on reload (PLAN-impl §2.5). */
 export interface TwinSlice {
   state: TwinState
@@ -1132,8 +1099,6 @@ export interface SelectionsSlice {
   question: string | null
   /** Opt-in: show the question on the wall. */
   questionToWall: boolean
-  /** Self-reported MBTI, e.g. "INFP". Entered on the card page only (G1 decision 3). */
-  selfMbti: string | null
 }
 
 export interface BackendFeatures {
@@ -1178,7 +1143,6 @@ export interface UploadsSlice {
 export interface StoreState {
   payload: PayloadSlice
   github: GitHubSlice
-  quiz: QuizSlice
   selections: SelectionsSlice
   backend: BackendSlice
   uploads: UploadsSlice

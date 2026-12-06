@@ -4,20 +4,28 @@
 import type { StoryId, StoryServices, ViewModel } from './types'
 
 /**
+ * Act 2 is the agent act: without agent data none of it plays (no act card either, the player
+ * only inserts one before a story that plays), and the person goes from act 1 straight to act 3.
+ */
+const AGENT_ACT: ReadonlySet<StoryId> = new Set<StoryId>([
+  'agent-lineup',
+  'anger-reasons',
+  'collab-styles',
+  'mostly-harmless',
+  'agent-persona',
+  'universe-twin',
+])
+
+/**
  * True when the story has data to show. Rules beyond `vm[id].ok`:
- * - mostly-harmless also needs agent data: without it act 2 is replaced by interlude 2.0
- *   (storyboard X2); the section still exists for the Leak mini card.
+ * - act 2 (2.1–2.6) also needs agent data, see AGENT_ACT.
  * - universe-twin additionally depends on live backend state; see `availableWithServices`.
  */
 export function available(vm: ViewModel, id: StoryId): boolean {
   const section = vm[id]
   if (!section.ok) return false
-  switch (id) {
-    case 'mostly-harmless':
-      return vm.meta.has.agent
-    default:
-      return true
-  }
+  if (AGENT_ACT.has(id)) return vm.meta.has.agent
+  return true
 }
 
 /**

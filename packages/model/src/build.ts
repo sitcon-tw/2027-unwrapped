@@ -1,4 +1,4 @@
-// buildViewModel: payload + GitHub snapshot + quiz -> ViewModel. Pure: no DOM, no network, no
+// buildViewModel: payload + GitHub snapshot -> ViewModel. Pure: no DOM, no network, no
 // clock (the caller passes `now`). Provenance of every value: docs/contracts/data-matrix.md.
 
 import { AgentKey, GitKey, MetaKey, type GitModule, type Payload } from '@unwrapped/codec'
@@ -23,23 +23,18 @@ import {
   angerReasons,
   collabStyles,
   mostlyHarmless,
-  pastedLeaksByType,
-  quizAxes,
   universeTwin,
 } from './act2'
 import { agentVerdict, threeWhys, verdictAgentOf } from './act3'
 import { celebrityMatch } from './celebrity'
+import { callToAction } from './cta'
 import { code, languageName } from './data'
-import { callToAction } from './quiz'
 import { missing, ok, YEAR } from './section'
 import {
   STORY_IDS,
-  type AxisVM,
   type CardsVM,
   type DateRange,
   type GitHubSnapshot,
-  type QuizResult,
-  type RelationshipVM,
   type SelectionsSlice,
   type StoryId,
   type ViewModel,
@@ -54,7 +49,7 @@ export interface BuildOptions {
   expectedNonce?: number | null
   /** Nickname typed when not using GitHub. */
   nickname?: string | null
-  /** Card-page selections: verdict index, own question, self MBTI. */
+  /** Card-page selections: verdict index, own question. */
   selections?: Partial<SelectionsSlice>
 }
 
@@ -89,7 +84,6 @@ function agentRangeOf(p: Payload): DateRange | null {
 function buildMeta(
   p: Payload | null,
   gh: GitHubSnapshot | null,
-  quiz: QuizResult | null,
   opts: BuildOptions,
 ): ViewModelMeta {
   const nickname = opts.nickname?.trim() || null
@@ -125,10 +119,8 @@ function buildMeta(
       semantic: !!p?.[4],
       leaks: !!p?.[5],
       github: gh !== null,
-      quiz: quiz !== null,
     },
     answers,
-    soloInterlude: p !== null && !p[2],
   }
 }
 
@@ -137,12 +129,10 @@ type Sections = Omit<ViewModel, 'meta' | 'cards'>
 function buildSections(
   p: Payload,
   gh: GitHubSnapshot | null,
-  quiz: QuizResult | null,
   meta: ViewModelMeta,
   opts: BuildOptions,
 ): Sections {
-  const sel = opts.selections ?? {}
-  const persona = agentPersona(p, quiz, sel.selfMbti ?? null)
+  const persona = agentPersona(p)
   const seconds = p[0][MetaKey.collectSeconds]
   return {
     'prologue-computing': ok({ seconds: typeof seconds === 'number' ? seconds : null }),
@@ -167,7 +157,7 @@ function buildSections(
     'agent-verdict': agentVerdict(p, meta.answers),
     'bring-your-question': ok({
       cta: callToAction(opts.now ?? 0),
-      draft: sel.question ?? quiz?.question ?? null,
+      draft: opts.selections?.question ?? null,
     }),
     credits: ok({ answers: meta.answers?.count ?? null }),
   }
@@ -178,12 +168,10 @@ function buildCards(
   gh: GitHubSnapshot | null,
   s: Sections,
   meta: ViewModelMeta,
-  quiz: QuizResult | null,
   opts: BuildOptions,
 ): CardsVM {
   const sel = opts.selections ?? {}
-  const selfMbti = sel.selfMbti ?? null
-  const ownQuestion = sel.question?.trim() || quiz?.question?.trim() || null
+  const ownQuestion = sel.question?.trim() || null
 
   // A: 2026 coding profile bento card (requires git with >= 10 commits).
   const git = gitModule(p, gh)
@@ -194,7 +182,7 @@ function buildCards(
       : missing('too-little-data')
   if (git && git[GitKey.commits] >= 10) {
     const lang = git[GitKey.languages].find(([id]) => id !== 0)
-    const rel = p ? relationshipStatus(withGit(p, git)) : missing<RelationshipVM>('module-off')
+    const rel = relationshipStatus(withGit(p ?? NO_MODULES, git))
     const os = s['open-source']
     const openSourceCard = os.ok
       ? {
@@ -252,7 +240,7 @@ function buildCards(
     })
   }
 
-  // B: agent persona card (data, else quiz version).
+  // B: agent persona card (agent data only).
   const persona = s['agent-persona']
   const anger = s['anger-reasons']
   const lineup = s['agent-lineup']
@@ -264,32 +252,12 @@ function buildCards(
       code: persona.value.code,
       basis: 'data',
       axes: persona.value.axes,
-      quizCode:
-        persona.value.quizCompare && persona.value.quizCompare.differing.length > 0
-          ? persona.value.quizCompare.quizCode
-          : null,
       primaryAgent: lineup.ok ? (lineup.value.agents[0]?.name ?? null) : null,
       charsTyped: lineup.ok ? lineup.value.charsTyped : null,
       sessions: lineup.ok ? lineup.value.sessions : null,
       topAnger: topAnger ? { code: topAnger.code, share: topAnger.share } : null,
       topCollab: collab.ok ? collab.value.top : null,
       range: meta.agentRange,
-      selfMbti,
-    })
-  } else if (quiz) {
-    const axes = quizAxes(quiz) as [AxisVM, AxisVM, AxisVM, AxisVM]
-    B = ok({
-      code: quiz.type,
-      basis: 'quiz',
-      axes,
-      quizCode: null,
-      primaryAgent: null,
-      charsTyped: null,
-      sessions: null,
-      topAnger: null,
-      topCollab: null,
-      range: null,
-      selfMbti,
     })
   } else {
     B = missing(p ? persona.reason : 'not-started')
@@ -312,9 +280,9 @@ function buildCards(
       text: verdicts[Math.min(Math.max(0, i), verdicts.length - 1)] ?? null,
       basis: 'agent',
     })
-  } else if (ownQuestion && p) {
+  } else if (ownQuestion && (p || meta.has.github)) {
     C = ok({
-      // No agent: the black hole shows the answer count fallback (commits).
+      // No agent: the black hole shows the answer count fallback (commits; null on GitHub only).
       questions: whys.ok ? whys.value.questions : (meta.answers?.count ?? null),
       answers: meta.answers?.count ?? null,
       whys: whys.ok ? whys.value : null,
@@ -324,29 +292,19 @@ function buildCards(
       text: ownQuestion,
       basis: 'own-question',
     })
-  } else if (ownQuestion && quiz) {
-    C = ok({
-      questions: null,
-      answers: null,
-      whys: null,
-      longestLoop: null,
-      warmth: null,
-      agentName: null,
-      text: ownQuestion,
-      basis: 'quiz',
-    })
   } else {
     C = missing('not-started')
   }
 
-  // Leak mini card: both pasted findings and the 0-leak "safe" badge when leaks ran.
+  // Leak receipt card: full breakdown by type & source, plus 0-leak "safe" badge when leaks ran.
+  // Its story (2.4) is part of act 2, which only plays with agent data, so the card needs that too.
   const harmless = s['mostly-harmless']
-  const pasted = p ? pastedLeaksByType(p) : []
   const LEAK: CardsVM['LEAK'] =
-    !p?.[5] || !harmless.ok
+    !p?.[5] || !p[2] || !harmless.ok
       ? missing('module-off')
       : ok({
-          byType: pasted,
+          byType: harmless.value.byType,
+          bySource: harmless.value.bySource,
           total: harmless.value.total,
           onlyExampleKeys: harmless.value.onlyExampleKeys,
           maxLevel: harmless.value.maxLevel,
@@ -356,21 +314,45 @@ function buildCards(
 }
 
 /**
- * Build the whole ViewModel. With no payload (quiz only, or nothing yet) every story section
- * is `module-off` and only the cards that the quiz can feed exist.
+ * A payload with no modules, for the GitHub-only path: every section that reads only the
+ * payload comes out `module-off`, the ones that fall back to the GitHub snapshot (month curve,
+ * year in answers, open source, time machine) still play. Never leaves this file: `meta.has`
+ * and the cards read the real payload, which is null there.
+ */
+const NO_MODULES: Payload = [
+  {
+    [MetaKey.collector]: '',
+    [MetaKey.agent]: 0,
+    [MetaKey.nonce]: 0,
+    [MetaKey.generatedAt]: 0,
+    [MetaKey.tzOffset]: 0,
+    [MetaKey.modules]: [],
+    [MetaKey.ranges]: [],
+    [MetaKey.dicts]: [0, 0, 0, 0, 0, 0, 0],
+    [MetaKey.year]: YEAR,
+    [MetaKey.collectSeconds]: 0,
+  },
+]
+
+/**
+ * Build the whole ViewModel. With a payload, every story reads it (and GitHub where it helps).
+ * Without one but with a GitHub snapshot (the person skipped the collector), only the stories
+ * GitHub alone can feed play; the prologue's "花了 N 秒" has nothing to count. With neither,
+ * every section is `module-off`.
  */
 export function buildViewModel(
   payload: Payload | null,
   github: GitHubSnapshot | null,
-  quiz: QuizResult | null,
   opts: BuildOptions = {},
 ): ViewModel {
-  const meta = buildMeta(payload, github, quiz, opts)
-  const source = payload && github?.git ? withGit(payload, github.git.module) : payload
+  const meta = buildMeta(payload, github, opts)
+  const base = payload ?? (github ? NO_MODULES : null)
+  const source = base && github?.git ? withGit(base, github.git.module) : base
   const sections: Sections = source
-    ? buildSections(source, github, quiz, meta, opts)
+    ? buildSections(source, github, meta, opts)
     : (Object.fromEntries(STORY_IDS.map((id: StoryId) => [id, missing('module-off')])) as Sections)
-  return { meta, ...sections, cards: buildCards(payload, github, sections, meta, quiz, opts) }
+  if (!payload && github) sections['prologue-computing'] = ok({ seconds: null })
+  return { meta, ...sections, cards: buildCards(payload, github, sections, meta, opts) }
 }
 
 /**
@@ -378,7 +360,7 @@ export function buildViewModel(
  * snapshot has it (OAuth), else the collector's. Local git is only the fallback.
  */
 function gitModule(p: Payload | null, gh: GitHubSnapshot | null): GitModule | undefined {
-  return p ? (gh?.git?.module ?? p[1]) : undefined
+  return gh?.git?.module ?? p?.[1]
 }
 
 /** `p` with its git module replaced (a copy; the stored payload is never changed). */

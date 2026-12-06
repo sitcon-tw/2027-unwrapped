@@ -11,7 +11,6 @@ export const act2Copy = defineCopy({
   actSubtitle: { text: '那些把工作丟給它、又忍不住唸它的日子', max: 22 },
 
   // 沒有 agent 時的單頁
-  soloTitle: { text: '今年你幾乎都靠自己手寫，超硬派！', max: 18 },
 
   // 2.1 你的 Agent 陣容
   lineupLabel: { text: '今年陪你寫 code 的 Agent 陣容', max: 24 },
@@ -99,9 +98,6 @@ export const act2Copy = defineCopy({
   axisFeeling: { text: 'F 像在聊天', max: 10 },
   axisIterative: { text: 'I 邊做邊改', max: 10 },
   axisJudging: { text: 'J 先規劃再做', max: 12 },
-  personaVsQuiz: { text: '測驗你選 {quizCode}，實際紀錄是 {code}', max: 30 },
-  personaSame: { text: '測驗跟實際紀錄四個字母全中！', max: 18 },
-  personaMbti: { text: '真人 MBTI：{mbti}', max: 14 },
   evidenceEnergy: { text: '每則平均 {chars} 字，每次對話 {messages} 則', max: 42 },
   evidenceDetail: { text: '{pct}% 的訊息會附 code、路徑或錯誤訊息', max: 30 },
   evidenceTone: { text: '{pct}% 的訊息有謝謝、哈哈或驚嘆號', max: 26 },
