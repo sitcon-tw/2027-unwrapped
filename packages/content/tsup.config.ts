@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup'
 
-const decks = ['flow', 'act1', 'act2', 'act3', 'cards', 'quiz', 'optin'] as const
+const decks = ['flow', 'act1', 'act2', 'act3', 'cards', 'quiz', 'optin', 'privacy'] as const
 
 export default defineConfig({
   entry: {

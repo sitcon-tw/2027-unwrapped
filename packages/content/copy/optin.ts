@@ -1,7 +1,7 @@
 import { defineCopy } from '../src/define-copy'
 
 /**
- * 需要使用者勾選才會上傳的功能，以及隱私頁、/me、/groups、/wall、/admin。
+ * 需要使用者勾選才會上傳的功能，以及 /me、/groups、/wall、/admin。隱私權聲明在 privacy.ts。
  * 每個上傳點都先寫「會上傳什麼、留到何時」，再給按鈕。畫面見 docs/design/storyboard.md §O。
  */
 export const optinCopy = defineCopy({
@@ -61,59 +61,6 @@ export const optinCopy = defineCopy({
   meDeleteFailed: { text: '沒刪成功，再試一次', max: 9 },
   meGithubDelete: { text: '用 GitHub 重新登入來刪除', max: 16 },
   meOtherDevice: { text: '在別的裝置上傳的？', max: 9 },
-
-  // /privacy 隱私頁（以 PLAN.md 草稿為基礎）
-  privacyTitle: { text: '你的資料怎麼走', max: 7 },
-  privacyIntro: {
-    text: 'Unwrapped 是 SITCON 2027 的程式人年度回顧。以下是我們對你的資料的承諾；程式碼全部開源，任何人都能檢查。',
-    max: 63,
-  },
-  pLocalTitle: { text: '原始資料不離開你的電腦', max: 11 },
-  pLocalBody: {
-    text: 'collector 在你的電腦上讀 git 紀錄、agent 對話紀錄與 shell 指令，只輸出彙總後的數字與分類代碼。',
-    max: 61,
-  },
-  pNoStoreTitle: { text: '網站不保存你的資料', max: 9 },
-  pNoStoreBody: {
-    text: '故事與卡片都在你的瀏覽器裡算出來，預設不傳任何內容到 SITCON 的伺服器。',
-    max: 39,
-  },
-  pInspectTitle: { text: '字串可以自己檢查', max: 8 },
-  pInspectBody: { text: '字串只是編碼，不是加密；開始播放前，你會先看到裡面的全部內容。', max: 31 },
-  pSemanticTitle: { text: '語意分析由你自己的 agent 完成', max: 18 },
-  pSemanticBody: {
-    text: '抽樣的訊息先移除程式碼與疑似密鑰，再交給你的 agent 判讀，依你和該服務的條款送到它的模型供應商；SITCON 收不到。',
-    max: 62,
-  },
-  pGithubTitle: { text: 'GitHub 只讀公開資料', max: 13 },
-  pGithubBody: {
-    text: '你填的 GitHub 帳號會傳到 SITCON 的伺服器，只用來向 GitHub 查公開資料，伺服器不留存。改用登入時，我們不保存你的存取權杖。',
-    max: 72,
-  },
-  pConsentTitle: { text: '上傳一定經過你同意', max: 9 },
-  pConsentBody: {
-    text: 'README 卡、連結預覽、宇宙雙胞胎、社群卡與問題牆，都要你勾選才上傳，而且只傳各自需要的欄位；問題牆只傳你的問題，不含名字。README 卡留到你刪除為止，其餘在 2027 年 3 月 13 日年會結束後刪除。',
-    max: 108,
-  },
-  pTrackingTitle: { text: '不追蹤你的內容', max: 7 },
-  pTrackingBody: {
-    text: '只有首頁與本頁會載入 Google Analytics 與 Meta Pixel，只記錄瀏覽。卡片來源、投稿、索票、分享與下載次數由 SITCON 伺服器匿名累加，不記錄 IP；年度回顧內容不會送進任何分析或廣告工具。',
-    max: 110,
-  },
-  pTwinTitle: { text: '宇宙雙胞胎只限 18 歲以上', max: 14 },
-  pTwinBody: {
-    text: '只上傳特徵向量與城市，不含原始資料。配對結果只顯示城市，也不提供任何聯絡方式。',
-    max: 39,
-  },
-  pCelebTitle: { text: '名人配對只是好玩', max: 8 },
-  pCelebBody: {
-    text: '依公開資料整理的工作習慣比對，不代表當事人的觀點，也不是背書。在世的人可以要求移除。',
-    max: 42,
-  },
-  pContactTitle: { text: '聯絡我們', max: 4 },
-  pContactBody: { text: '對資料使用有任何疑問，請寫信到 {email}。', max: 47 },
-  privacyMyUploads: { text: '我的上傳', max: 4 },
-  privacySettings: { text: '後端設定', max: 4 },
 
   // /admin/questions（工作人員用）
   adminTokenLabel: { text: '管理 token', max: 8 },

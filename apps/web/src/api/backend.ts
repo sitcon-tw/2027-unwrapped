@@ -46,7 +46,7 @@ export interface DeployConfig {
    */
   cfpUrl?: string
   ticketsUrl?: string
-  /** Contact address on /privacy (`contactEmail`); the line is hidden when null. */
+  /** Contact address in the privacy statement (`contactEmail`); the default is used when null. */
   contactEmail?: string | null
 }
 
@@ -100,9 +100,12 @@ export function ctaUrl(kind: 'cfp' | 'tickets'): string {
     : (config?.ticketsUrl ?? DEFAULT_CTA_URLS.ticketsUrl)
 }
 
-/** config.json's contact address for /privacy, or null when unset or not a plain email. */
-export function contactEmail(): string | null {
-  return getDeployConfig()?.contactEmail ?? null
+/** Where the privacy statement's notice sends requests when config.json names no address. */
+export const DEFAULT_CONTACT_EMAIL = 'contact@sitcon.org'
+
+/** The privacy statement's contact address: config.json's `contactEmail`, else the default. */
+export function contactEmail(): string {
+  return getDeployConfig()?.contactEmail ?? DEFAULT_CONTACT_EMAIL
 }
 
 /** Fetch `{BASE_URL}config.json`, editable on the static host without a rebuild. */

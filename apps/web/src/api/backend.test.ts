@@ -6,6 +6,7 @@ import {
   type BackendSources,
   confirmBackend,
   contactEmail,
+  DEFAULT_CONTACT_EMAIL,
   loadDeployConfig,
   getApi,
   initBackend,
@@ -293,12 +294,12 @@ describe('contactEmail (config.json)', () => {
     expect((await loadDeployConfig())?.contactEmail).toBeNull()
   })
 
-  it('contactEmail() follows the loaded config', async () => {
+  it('contactEmail() follows the loaded config, with a default before and without it', async () => {
     mockFetch({
       'config.json': () => json({ apiBase: TRUSTED, contactEmail: 'hi@sitcon.org' }),
       [`GET ${TRUSTED}/v1/meta`]: () => json(META_ON),
     })
-    expect(contactEmail()).toBeNull()
+    expect(contactEmail()).toBe(DEFAULT_CONTACT_EMAIL)
     await initBackend(false)
     expect(contactEmail()).toBe('hi@sitcon.org')
   })
