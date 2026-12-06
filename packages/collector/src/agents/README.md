@@ -42,9 +42,11 @@ needs a reader.
 
 - Stream files with `lines()` from `src/jsonl.ts`; it skips files over 50 MB. Whole JSON files go
   through `readJson()` in `util.ts`, with a reviver that drops what must not be read.
-- SQLite goes through `openDb()` in `src/sqlite/`: read-only, `node:sqlite` on Node 22.13+ and a
-  plain-TypeScript file reader (WAL included) on older Node or when `node:sqlite` cannot open the
-  file. Name the table and columns you need; never touch account or credential tables. Pass
+- SQLite goes through `openDb()` in `src/sqlite/`, which never creates or writes a file next to
+  the database: `node:sqlite` opened `immutable=1` (Node 22.15+/23.10+) when there is no WAL
+  content, otherwise a plain-TypeScript file reader that applies the WAL itself. Never open an
+  agent's database with `node:sqlite` directly: a plain read-only open leaves `-wal`/`-shm`
+  files behind. Name the table and columns you need; never touch account or credential tables. Pass
   `sqliteBackend(ctx)` from `db-util.ts` so tests can force either backend
   (`UNWRAPPED_SQLITE_BACKEND=file|node`).
 - Look everywhere an app may write on any OS (`roots(ctx)` in `util.ts`) and honour the app's own

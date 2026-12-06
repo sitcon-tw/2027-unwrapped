@@ -1,15 +1,27 @@
 // Read-only access to the SQLite databases some agents keep their chats in (opencode, Crush,
-// Cursor, Zed, Kiro, Goose, ...). Two backends behind one interface, so the collector keeps
-// running on Node 20:
+// Cursor, Zed, Kiro, Goose, ...). The databases sit in other apps' data folders, and the
+// collector must never create or change a file there. Two backends behind one interface:
 //
-// 1. node:sqlite (Node 22.13+, 23.4+, unflagged): fast, and the database's own locking.
-// 2. ./file.ts, a plain-TypeScript reader of the file format, when node:sqlite is missing or
-//    cannot open the file (locked, newer format flags).
+// 1. node:sqlite, opened through a `file:` URI with `mode=ro&immutable=1`. A plain read-only
+//    open is not enough: on a WAL-mode database SQLite creates `-wal` and `-shm` files next to
+//    it (and leaves them behind), and with a live WAL it writes read marks into `-shm`.
+//    `immutable=1` turns off locking and every sidecar file, which also means SQLite ignores the
+//    WAL. So this backend is used only when the database has no `-wal` file or an empty one,
+//    and on Node versions whose node:sqlite parses URIs (22.15+, 23.10+).
+// 2. ./file.ts, a plain-TypeScript reader of the file format that opens the database and its
+//    `-wal` read-only and applies committed WAL frames itself. Used when the WAL has content
+//    (an app has it open, or crashed before a checkpoint), on Node without a URI-capable
+//    node:sqlite (Node 20, 21, 22 < 22.15, 23 < 23.10), and when node:sqlite cannot open a file.
 //
-// Callers name a table and the columns they need; nothing else is read. `where` filters on a
+// Neither backend takes locks, so a write that lands mid-read can show a torn view; adapters
+// catch the errors that causes. The file reader scans whole tables, so a large database with a
+// live WAL reads slower than through node:sqlite.
+//
+// Callers name a table and the columns they need; nothing else is read. `prefix` filters on a
 // TEXT column prefix (node:sqlite pushes it into SQL, the fallback filters while scanning).
 
 import { stat } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
 
 import { SqliteFile, type Value } from './file'
 
@@ -153,8 +165,35 @@ function fileDb(f: SqliteFile): Db {
 export type Backend = 'auto' | 'node' | 'file'
 
 /**
+ * node:sqlite opens with SQLITE_OPEN_URI from Node 22.15 and 23.10. Older builds would take the
+ * URI as a relative file name and fail; skip them rather than rely on that.
+ */
+function nodeTakesUri(): boolean {
+  const [major = 0, minor = 0] = process.versions.node.split('.').map(Number)
+  return major > 23 || (major === 23 && minor >= 10) || (major === 22 && minor >= 15)
+}
+
+/**
+ * `path` as a URI that opens it read-only with no locks and no `-wal`, `-shm` or `-journal`
+ * access, so SQLite never creates or writes a file next to it. pathToFileURL percent-encodes
+ * `?`, `#` and `%` in the path, which SQLite decodes.
+ */
+function immutableUri(path: string): string {
+  return `${pathToFileURL(path).href}?mode=ro&immutable=1`
+}
+
+/** Whether `path-wal` exists and is not empty: committed rows may live only there. */
+async function hasWal(path: string): Promise<boolean> {
+  try {
+    return (await stat(`${path}-wal`)).size > 0
+  } catch {
+    return false
+  }
+}
+
+/**
  * Open a database read-only, or undefined when it is missing, too big or unreadable by both
- * backends. Never throws.
+ * backends. Never creates or writes a file. Never throws.
  */
 export async function openDb(path: string, backend: Backend = 'auto'): Promise<Db | undefined> {
   try {
@@ -164,17 +203,18 @@ export async function openDb(path: string, backend: Backend = 'auto'): Promise<D
     return undefined
   }
   if (backend !== 'file') {
-    const m = await loadNodeSqlite()
+    // immutable=1 ignores the WAL, so a WAL with content goes to the file reader instead.
+    const m = nodeTakesUri() && !(await hasWal(path)) ? await loadNodeSqlite() : null
     if (m) {
       try {
-        const db = new m.DatabaseSync(path, { readOnly: true, timeout: 2000 })
+        const db = new m.DatabaseSync(immutableUri(path), { readOnly: true })
         try {
           return nodeDb(db)
         } catch {
           db.close()
         }
       } catch {
-        // locked, or a format this SQLite refuses: try the file reader
+        // a format this SQLite refuses: try the file reader
       }
     }
     if (backend === 'node') return undefined

@@ -1,5 +1,7 @@
-// A small read-only SQLite file reader in plain TypeScript, the fallback for Node versions
-// without node:sqlite (Node 20, 21, 22 < 22.13) and for databases node:sqlite cannot open.
+// A small read-only SQLite file reader in plain TypeScript, for databases whose WAL has content
+// (node:sqlite would have to write `-shm` to read it), for Node versions whose node:sqlite cannot
+// open a URI (Node 20, 21, 22 < 22.15, 23 < 23.10) and for databases node:sqlite cannot open. It
+// opens the database and its `-wal` read-only and never touches `-shm`.
 //
 // It reads the documented file format (https://www.sqlite.org/fileformat2.html) and nothing
 // else: page 1's sqlite_schema, table b-trees (interior 0x05, leaf 0x0d), overflow chains and
