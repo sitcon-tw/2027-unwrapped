@@ -21,7 +21,7 @@ Why a texture cap: halftone rings are high-frequency noise. A dim ring field can
 
 The universe renders a small two-channel texture (about one texel per 4 CSS px) and every pass samples it.
 
-- **R, legibility.** Rects of text and controls from the DOM. Each rect is padded by **12 px** at full strength, then feathered over **24 px** (`MASK_PAD`, `MASK_FEATHER` in `universe/mask.ts`). Where R = 1, halftone density, glow, orbits, star marks, the 042° label and commit particles are all silenced: text reads on the universe's quiet floor, the colour token **`ink`** (#060912, Cosmic Navy × 0.28, exactly what the shader draws there).
+- **R, legibility.** Rects of text and controls from the DOM. Each rect is padded by **12 px** at full strength, then feathered over **24 px** (`MASK_PAD`, `MASK_FEATHER` in `universe/mask.ts`). Where R = 1, halftone density, glow, orbits, star marks, the 042° label and commit particles are all silenced: text reads on the universe's quiet floor, the colour token **`ink`** (#06030e, the key visual's violet-black space, exactly what the shader draws there: `INK` in `universe/gl-core.ts`).
 - **G, story dim.** `setDimRects()` frame fractions. They are rasterized with the same falloff (±3.5% of the frame) and strengths the old four-rect uniform used, and each pass applies them with its old factor (field 0.85, overlay 0.75, particles 0.8). Stories look as before, and the four-rect limit is gone.
 
 The texture is rebuilt only when its inputs change: inputs are keyed to the texel, so scroll jitter below 2 px does not rebuild it (`MaskSource`). A rebuild only touches the texels each rect covers.

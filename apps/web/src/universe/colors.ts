@@ -20,3 +20,9 @@ export const VI_RGB: Record<ViColor, Rgb> = {
 export function rgbOf(color: ViColor): Rgb {
   return VI_RGB[color]
 }
+
+/**
+ * The quiet floor: the key visual's violet-black space (#06030e), the `--color-ink` token
+ * (styles/theme.css). Text and controls sit on it wherever the mask silences the universe.
+ */
+export const INK: Rgb = [6 / 255, 3 / 255, 14 / 255]

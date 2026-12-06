@@ -2,7 +2,7 @@ import type { UniverseScene } from '@unwrapped/model'
 import { describe, expect, it } from 'vitest'
 
 import { PRESETS } from './presets'
-import { FOCUS_DIM, lerpState, resolveScene } from './state'
+import { FOCUS_DIM, lerpState, orbitRadius, resolveScene } from './state'
 import { SceneTween } from './tween'
 
 const base: UniverseScene = {
@@ -60,7 +60,7 @@ describe('focus', () => {
   it('frames the whole orbit system', () => {
     const s = resolveScene({ ...base, focus: { target: 'orbits' } })
     expect(s.camera.x).toBeCloseTo(0.2)
-    const outer = s.orbitBase * (1 + 0.42 * 2)
+    const outer = orbitRadius(s, 2)
     expect(s.camera.zoom).toBeCloseTo(0.9 / outer)
   })
 

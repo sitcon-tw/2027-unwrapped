@@ -3,7 +3,7 @@ import type { UniverseFocus, UniverseScene } from '@unwrapped/model'
 import { rgbOf, type Rgb } from './colors'
 
 /** Fixed slot counts; they size the shader uniform arrays. */
-export const MAX_NEBULAE = 6
+export const MAX_NEBULAE = 8
 /** Planet slots; the field shader's arrays are sized to match (shaders.ts). */
 export const MAX_PLANETS = 10
 export const MAX_ORBITS = 6
@@ -39,9 +39,11 @@ export interface FrameState {
   orbitCount: number
   /** Tilt in radians, 0 = seen face-on (circles), towards pi/2 = edge-on. */
   orbitTilt: number
-  /** Where the orbits and the particle disc are centred, and the first orbit's radius. */
+  /** Where the orbits and the particle disc are centred, and the first orbit's semi-major axis. */
   orbitCenter: { x: number; y: number }
   orbitBase: number
+  /** Scale of the particle disc (the first orbit's radius unless the scene widens the orbits). */
+  discBase: number
   blackHole: { x: number; y: number; radius: number }
   /** Particles (commits) as a float. */
   particles: number
@@ -84,7 +86,10 @@ export function framing(
       if (bhRadius <= 0) break
       return { x: bhCenter.x, y: bhCenter.y, zoom: clamp(0.34 / bhRadius, 0.05, 20) }
     case 'orbits': {
-      const outer = orbitBase * (1 + 0.42 * Math.max(0, Math.ceil(orbitCount) - 1))
+      const last = Math.max(0, Math.ceil(orbitCount) - 1)
+      // Frame on the outer semi-major axis: the far side of an eccentric orbit may leave
+      // the frame, as orbits do in the key visual.
+      const outer = orbitRadius({ orbitBase }, last)
       return { x: orbitCenter.x, y: orbitCenter.y, zoom: clamp(0.9 / outer, 0.05, 20) }
     }
     case 'overview':
@@ -145,14 +150,17 @@ export function resolveScene(scene: UniverseScene): FrameState {
   const bhRadius = clamp(finite(scene.blackHole.radius, 0), 0, 4)
   const first = scene.planets[0]
   // Orbits ring the black hole when there is one, else the largest (first) planet, else the origin.
-  const orbitCenter =
-    bhRadius > 0
+  const orbitCenter = scene.orbits.center
+    ? { x: finite(scene.orbits.center.x, 0), y: finite(scene.orbits.center.y, 0) }
+    : bhRadius > 0
       ? { x: scene.blackHole.center.x, y: scene.blackHole.center.y }
       : first
         ? { x: first.center.x, y: first.center.y }
         : { x: 0, y: 0 }
   const anchor = bhRadius > 0 ? bhRadius * 2.1 : first ? first.radius * 1.35 : 0
-  const orbitBase = Math.max(0.3, anchor)
+  const discBase = Math.max(0.3, anchor)
+  const orbitBase =
+    scene.orbits.radius !== undefined ? clamp(finite(scene.orbits.radius, discBase), 0.05, 8) : discBase
   const orbitCount = clamp(finite(scene.orbits.count, 0), 0, MAX_ORBITS)
 
   const focus = scene.focus ?? { target: 'overview' }
@@ -185,6 +193,7 @@ export function resolveScene(scene: UniverseScene): FrameState {
     orbitTilt: clamp(finite(scene.orbits.tilt, 0), 0, 82) * DEG,
     orbitCenter,
     orbitBase,
+    discBase,
     blackHole: {
       x: finite(scene.blackHole.center.x, 0),
       y: finite(scene.blackHole.center.y, 0),
@@ -274,6 +283,7 @@ export function lerpState(a: FrameState, b: FrameState, t: number): FrameState {
       y: mix(a.orbitCenter.y, b.orbitCenter.y, t),
     },
     orbitBase: mix(a.orbitBase, b.orbitBase, t),
+    discBase: mix(a.discBase, b.discBase, t),
     blackHole: {
       x: mix(bhA.x, bhB.x, t),
       y: mix(bhA.y, bhB.y, t),
@@ -297,9 +307,36 @@ export function lerpState(a: FrameState, b: FrameState, t: number): FrameState {
   }
 }
 
-/** Radius of orbit `i` (0-based) around the orbit centre. */
-export function orbitRadius(state: FrameState, i: number): number {
-  return state.orbitBase * (1 + 0.42 * i)
+/**
+ * Orbit geometry, as in the key visual: not a bullseye of equal rings but a family of
+ * ellipses sharing one focus (the orbit centre), each wider and more eccentric than the
+ * last. The shaders (shaders.ts) repeat these two constants: keep them in step.
+ */
+export const ORBIT_SPACING = 0.4
+export const ORBIT_ECCENTRICITY = 0.09
+
+/** Semi-major axis of orbit `i` (0-based). */
+export function orbitRadius(state: Pick<FrameState, 'orbitBase'>, i: number): number {
+  return state.orbitBase * (1 + ORBIT_SPACING * i)
+}
+
+/** Eccentricity of orbit `i`: the innermost is a circle around the centre. */
+export function orbitEccentricity(i: number): number {
+  return ORBIT_ECCENTRICITY * i
+}
+
+/**
+ * In-plane point of orbit `i` at eccentric anomaly `angle`, focus at the origin, before
+ * tilt and roll. The major axis lies along x.
+ */
+export function orbitPlanePoint(
+  state: Pick<FrameState, 'orbitBase'>,
+  i: number,
+  angle: number,
+): [number, number] {
+  const a = orbitRadius(state, i)
+  const e = orbitEccentricity(i)
+  return [a * (Math.cos(angle) - e), a * Math.sqrt(1 - e * e) * Math.sin(angle)]
 }
 
 /** Rotation of every orbit ellipse's major axis, fixed per seed so it never jumps. */

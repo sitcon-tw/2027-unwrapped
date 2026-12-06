@@ -47,7 +47,7 @@ export function modulesScene(sel: ModuleSelection): UniverseScene {
     ...base,
     nebula,
     litRatio: sel.git ? 0.35 : 0,
-    orbits: { count: sel.agent ? 4 : 1, tilt: base.orbits.tilt },
+    orbits: { ...base.orbits, count: sel.agent ? 4 : 1 },
     blackHole: { center: base.blackHole.center, radius: sel.semantic ? 0.08 : 0 },
   }
 }

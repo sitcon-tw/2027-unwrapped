@@ -2,11 +2,14 @@ import {
   createLayout,
   createProjector,
   markPoint,
+  orbitPoint,
+  BOKEH_PER_NEBULA,
   MAX_LINES,
   MAX_STARS,
   PARTICLE_CAPACITY,
   type SeedLayout,
 } from './layout'
+import { INK } from './colors'
 import type { MaskImage } from './mask'
 import { type Box, type OrnamentGate, ornamentTargets, ORNAMENT_CLEARANCE } from './ornaments'
 import type { QualityTier } from './quality'
@@ -115,8 +118,9 @@ const FIELD_U = [
   'uCell',
   'uVortex',
   'uNoise',
-  'uNeb',
-  'uNebCol',
+  'uBokeh',
+  'uBokehCol',
+  'uBokehCount',
   'uPlanet',
   'uPlanetCol',
   'uPlanetEmph',
@@ -146,6 +150,11 @@ const COMPOSITE_U = [
   'uLineCount',
   'uMarkRect',
   'uMarkPt',
+  'uLeader',
+  'uNodes',
+  'uNodeCount',
+  'uInk',
+  'uLabelCol',
 ]
 const PARTICLE_U = [
   'uRes',
@@ -165,6 +174,7 @@ const PARTICLE_U = [
 
 const CREAM: [number, number, number] = [1, 0.953, 0.89]
 
+
 /** Strength of the glow under the halftone marks. */
 const GLOW = 1.0
 
@@ -178,10 +188,24 @@ function createScratchCanvas(width: number, height: number): AnyCanvas {
   return c
 }
 
-/** Pixel size of the orbit mark's label in a `width`×`height` frame (10 CSS px at 390 wide). */
-export function labelFontPx(width: number, height: number): number {
-  return Math.max(8, Math.round(10 * (Math.min(width, height) / 390)))
+/**
+ * Pixel size of the orbit mark's label: 9 units of `uPx` (device px per design px), which is
+ * the short side / 390 for an offscreen still.
+ */
+export function labelFontPx(width: number, height: number, uPx?: number): number {
+  return Math.max(8, Math.round(9 * (uPx ?? Math.min(width, height) / 390)))
 }
+
+/** Live frames: marks grow with the window up to this factor of their phone size. */
+const LIVE_SCALE_MAX = 1.25
+/** Live frames: the largest halftone cell at tier 0, in CSS px (the key visual's pitch). */
+const MAX_CELL_CSS = 7
+/** Cap on cells across the short side (a 4K window), for the field pass's cost. */
+const MAX_CELLS_ACROSS = 220
+
+/** Nodes riding the orbits besides the 042° mark (composite pass). */
+const MAX_NODES = 12
+const LAVENDER: [number, number, number] = [197 / 255, 181 / 255, 255 / 255]
 
 /** A label image the GPU can upload: a canvas, or its pixels (offscreen worker). */
 export type LabelSource = AnyCanvas | ImageData
@@ -191,14 +215,18 @@ export type LabelSource = AnyCanvas | ImageData
  * caller will read pixels from (getImageData on a GPU canvas waits for the GPU).
  */
 export function drawLabel(text: string, fontPx: number, readBack = false): AnyCanvas {
-  const pad = Math.ceil(fontPx * 0.2)
+  // Two channels, read premultiplied: red is the glyphs, green a soft halo the composite
+  // pass darkens under them so the label reads over a busy halftone.
+  const pad = Math.ceil(fontPx * 0.8)
   const probe = createScratchCanvas(1, 1)
   const pctx = probe.getContext('2d') as CanvasRenderingContext2D | null
-  const font = `500 ${fontPx}px "Noto Sans TC Variable", "Noto Sans TC", "Noto Sans", sans-serif`
+  // The VI sets numbers and coordinates in a monospace face (Space Mono); the system one stands in.
+  const font = `400 ${fontPx}px "Space Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`
+  const spacing = fontPx * 0.12
   let width = fontPx * text.length
   if (pctx) {
     pctx.font = font
-    width = Math.ceil(pctx.measureText(text).width)
+    width = Math.ceil(pctx.measureText(text).width + spacing * text.length)
   }
   const canvas = createScratchCanvas(width + pad * 2, Math.ceil(fontPx * 1.4) + pad * 2)
   const ctx = canvas.getContext(
@@ -208,8 +236,18 @@ export function drawLabel(text: string, fontPx: number, readBack = false): AnyCa
   if (ctx) {
     ctx.font = font
     ctx.textBaseline = 'middle'
-    ctx.fillStyle = 'white'
-    ctx.fillText(text, pad, canvas.height / 2)
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`
+    const y = canvas.height / 2
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.shadowColor = 'rgb(0, 255, 0)'
+    ctx.shadowBlur = fontPx * 0.7
+    ctx.fillStyle = 'rgb(0, 255, 0)'
+    ctx.fillText(text, pad, y)
+    ctx.fillText(text, pad, y)
+    ctx.shadowBlur = 0
+    ctx.shadowColor = 'transparent'
+    ctx.fillStyle = 'rgb(255, 0, 0)'
+    ctx.fillText(text, pad, y)
   }
   return canvas
 }
@@ -374,8 +412,10 @@ export class GlCore {
     const gl = this.gl
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, this.labelTex)
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    // Premultiplied, so red and green are plain coverage (see drawLabel).
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
@@ -403,14 +443,22 @@ export class GlCore {
     const roll = orbitRoll(s.seed)
     const tiltCos = Math.cos(s.orbitTilt)
     const short = Math.min(width, height)
-    const uPx = short / 390
+    // Live frames size their marks in CSS px, so a desktop window shows the key visual's fine
+    // grain instead of a phone frame blown up; offscreen stills (cards, no cssWidth) keep the
+    // phone frame's proportions at any pixel size.
+    const dpr = f.cssWidth ? width / f.cssWidth : 0
+    const shortCss = dpr ? short / dpr : 0
+    const uPx = dpr ? dpr * Math.min(LIVE_SCALE_MAX, Math.max(1, shortCss / 390)) : short / 390
+    const across = dpr
+      ? Math.min(MAX_CELLS_ACROSS, Math.max(f.tier.cellsAcross, (shortCss * f.tier.cellsAcross) / (64 * MAX_CELL_CSS)))
+      : f.tier.cellsAcross
 
     // Upload the label first: it binds a texture, which must not clobber pass 2's bindings.
-    this.ensureLabel(f.markLabel, labelFontPx(width, height))
+    this.ensureLabel(f.markLabel, labelFontPx(width, height, uPx))
     this.ensureMask(f.mask)
 
     // Pass 0: the density field, one texel per cell, then its mip chain for the glow.
-    const cell = Math.min(iw, ih) / f.tier.cellsAcross
+    const cell = Math.min(iw, ih) / across
     const cols = Math.ceil(iw / cell)
     const rows = Math.ceil(ih / cell)
     this.ensureField(cols, rows)
@@ -423,14 +471,31 @@ export class GlCore {
     gl.uniform1f(fp.u.uCell!, cell)
     gl.uniform1f(fp.u.uVortex!, f.vortex)
     gl.uniform2f(fp.u.uNoise!, layout.noiseOffset[0], layout.noiseOffset[1])
-    const neb = new Float32Array(MAX_NEBULAE * 4)
-    const nebCol = new Float32Array(MAX_NEBULAE * 3)
+    // Each nebula becomes a cluster of bokeh plates (the key visual's 光 layer).
+    const bokeh = new Float32Array(MAX_NEBULAE * BOKEH_PER_NEBULA * 4)
+    const bokehCol = new Float32Array(MAX_NEBULAE * BOKEH_PER_NEBULA * 3)
+    let bokehCount = 0
     s.nebulae.forEach((n, i) => {
-      neb.set([n.x, n.y, n.radius, n.intensity], i * 4)
-      nebCol.set(n.color, i * 3)
+      if (n.radius <= 0 || n.intensity <= 0) return
+      for (let k = 0; k < BOKEH_PER_NEBULA; k++) {
+        const b = layout.bokeh[i * BOKEH_PER_NEBULA + k]!
+        bokeh.set(
+          [n.x + b.dx * n.radius, n.y + b.dy * n.radius, b.radius * n.radius * 1.15, b.gain * n.intensity],
+          bokehCount * 4,
+        )
+        // Hot cream core, the nebula's own colour, a lavender lean, the scene's accent.
+        const toward = k === 0 ? CREAM : k === 2 ? LAVENDER : k === 3 ? s.palette.accent : n.color
+        const t = k === 0 ? 0.45 : k === 1 ? 0 : 0.4
+        bokehCol.set(
+          [0, 1, 2].map((c) => n.color[c]! + (toward[c]! - n.color[c]!) * t),
+          bokehCount * 3,
+        )
+        bokehCount++
+      }
     })
-    gl.uniform4fv(fp.u.uNeb!, neb)
-    gl.uniform3fv(fp.u.uNebCol!, nebCol)
+    gl.uniform4fv(fp.u.uBokeh!, bokeh)
+    gl.uniform3fv(fp.u.uBokehCol!, bokehCol)
+    gl.uniform1i(fp.u.uBokehCount!, bokehCount)
     const pl = new Float32Array(MAX_PLANETS * 4)
     const plCol = new Float32Array(MAX_PLANETS * 3)
     const plEmph = new Float32Array(MAX_PLANETS)
@@ -465,7 +530,7 @@ export class GlCore {
     gl.uniform1f(ht.u.uCell!, cell)
     gl.uniform1f(ht.u.uSeedHash!, seedFloat(s.seed))
     gl.uniform1f(ht.u.uGlow!, GLOW)
-    gl.uniform3fv(ht.u.uBase!, s.palette.base)
+    gl.uniform3fv(ht.u.uBase!, INK)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     // Pass 2: composite at full resolution with the crisp overlay.
@@ -506,16 +571,59 @@ export class GlCore {
     const [mx, my] = proj.toPx(mwx, mwy)
     const [ocx] = proj.toPx(s.orbitCenter.x, s.orbitCenter.y)
     const [lw, lh] = this.labelSize
-    const gap = 5 * uPx
-    // Keep the label inside the frame: flip it to the other side of the tick if needed.
-    let x0 = mx >= ocx ? mx + gap : mx - gap - lw
-    if (x0 + lw > width - gap) x0 = mx - gap - lw
-    if (x0 < gap) x0 = mx + gap
-    let y0 = my - lh - gap * 0.4
-    if (y0 < gap) y0 = my + gap * 0.4
+    // The label hangs off a short diagonal leader, out and up from the node (y up here),
+    // like the coordinates in the key visual. It flips to stay inside the frame.
+    const lead = 12 * uPx
+    let sx = mx >= ocx ? 1 : -1
+    let sy = 1
+    if (sx > 0 && mx + lead + lw > width) sx = -1
+    if (sx < 0 && mx - lead - lw < 0) sx = 1
+    if (my + lead + lh > height) sy = -1
+    const ex = mx + sx * lead
+    const ey = my + sy * lead * 0.75
+    // The texture pads the glyphs by its halo; tuck that padding under the leader's end.
+    const inset = Math.ceil(labelFontPx(width, height) * 0.8)
+    const x0 = sx > 0 ? ex - inset * 0.6 : ex - lw + inset * 0.6
+    const y0 = ey - lh / 2
+    const leader: [number, number, number, number] = [
+      mx + sx * 5.2 * uPx * 0.8,
+      my + sy * 5.2 * uPx * 0.6,
+      ex - sx * 2 * uPx,
+      ey,
+    ]
+
+    // Nodes: a hollow ring or two on every orbit, drifting slowly (Kepler-ish: outer is slower).
+    const nodes = new Float32Array(MAX_NODES * 4)
+    let nodeCount = 0
+    const orbits = Math.ceil(s.orbitCount)
+    for (let i = 0; i < orbits && nodeCount < MAX_NODES; i++) {
+      const fadeIn = Math.min(1, Math.max(0, s.orbitCount - i))
+      const per = i === 0 ? 1 : 2
+      for (let k = 0; k < per && nodeCount < MAX_NODES; k++) {
+        const h = Math.sin((s.seed % 9973) * 0.137 + i * 12.9898 + k * 78.233) * 43758.5453
+        const phase = (h - Math.floor(h)) * Math.PI * 2
+        const speed = 0.035 / Math.pow(1 + 0.4 * i, 1.5)
+        const [nx, ny] = proj.toPx(...orbitPoint(s, i, phase + time * speed))
+        if (nx < -20 || ny < -20 || nx > width + 20 || ny > height + 20) continue
+        if (Math.hypot(nx - mx, ny - my) < 24 * uPx) continue
+        const size = (k === 0 ? 3.4 : 2.6) * uPx
+        nodes.set([nx, ny, size, fadeIn], nodeCount * 4)
+        nodeCount++
+      }
+    }
+    gl.uniform4fv(cp.u.uNodes!, nodes)
+    gl.uniform1i(cp.u.uNodeCount!, nodeCount)
+    gl.uniform3f(
+      cp.u.uInk!,
+      s.palette.base[0] * 0.22,
+      s.palette.base[1] * 0.2,
+      s.palette.base[2] * 0.26,
+    )
+    gl.uniform3fv(cp.u.uLabelCol!, LAVENDER)
+    gl.uniform4f(cp.u.uLeader!, ...leader)
     // Ornaments clear of the content (ornaments.ts); geometry y-down for the keep-out test.
     const clear = ORNAMENT_CLEARANCE * (width / Math.max(1, f.cssWidth ?? width))
-    const tickR = 1.6 * uPx
+    const tickR = 5.2 * uPx
     const targets = ornamentTargets(
       {
         stars: starPx.map(([x, y], i) => ({
@@ -560,7 +668,7 @@ export class GlCore {
       const pp = this.particlesProg
       gl.useProgram(pp.program)
       this.setCommon(pp, s, width, height)
-      gl.uniform4f(pp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.orbitBase, s.orbitCount)
+      gl.uniform4f(pp.u.uOrbit!, s.orbitCenter.x, s.orbitCenter.y, s.discBase, s.orbitCount)
       gl.uniform2f(pp.u.uOrbitShape!, tiltCos, roll)
       gl.uniform3f(pp.u.uBH!, s.blackHole.x, s.blackHole.y, s.blackHole.radius)
       gl.uniform1f(pp.u.uTime!, time)

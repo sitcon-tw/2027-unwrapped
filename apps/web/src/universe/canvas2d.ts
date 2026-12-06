@@ -1,4 +1,4 @@
-import type { Rgb } from './colors'
+import { INK, type Rgb } from './colors'
 import { createLayout, createProjector } from './layout'
 import type { MaskImage, PxRect } from './mask'
 import { intersects, ORNAMENT_CLEARANCE } from './ornaments'
@@ -108,7 +108,7 @@ export function drawFallback(
   opts: FallbackOptions = {},
 ): void {
   const base = s.palette.base
-  ctx.fillStyle = css([base[0] * 0.28, base[1] * 0.28, base[2] * 0.28])
+  ctx.fillStyle = css(INK)
   ctx.fillRect(0, 0, width, height)
 
   const proj = createProjector(s, width, height)

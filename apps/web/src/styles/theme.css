@@ -25,8 +25,9 @@
   --color-cream-faint: color-mix(in oklab, var(--color-cream) 52%, transparent);
   --color-cream-line: color-mix(in oklab, var(--color-cream) 18%, transparent);
   --color-cream-wash: color-mix(in oklab, var(--color-cream) 7%, transparent);
-  --color-navy-veil: color-mix(in oklab, var(--color-navy) 78%, transparent);
-  --color-navy-deep: color-mix(in oklab, var(--color-navy) 88%, black);
+  /* Panels take the key visual's violet-black, lifted a little toward navy. */
+  --color-navy-veil: color-mix(in oklab, color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 84%, transparent);
+  --color-navy-deep: color-mix(in oklab, var(--color-navy) 40%, var(--color-ink));
   --color-orbit-wash: color-mix(in oklab, var(--color-orbit) 16%, transparent);
   --color-lavender-wash: color-mix(in oklab, var(--color-lavender) 14%, transparent);
   --color-signal-wash: color-mix(in oklab, var(--color-signal) 14%, transparent);
@@ -34,14 +35,15 @@
 
   /*
    * Legibility (U1a, docs/design/legibility.md). `ink` is the universe's quiet floor: what the
-   * halftone shader draws where the mask silences it (Cosmic Navy × 0.28). Text and controls on
+   * halftone shader draws where the mask silences it (the key visual's violet-black space,
+   * INK in universe/gl-core.ts). Text and controls on
    * the universe sit on it; the action bar's scrim fades into it; button surfaces are made of it.
    * hairline: control boundaries, ≥ 3:1 on ink (WCAG 1.4.11) even where a 1 px border lands
    * between device pixels on a 1× screen and is drawn at half strength.
    */
-  --color-ink: #060912;
+  --color-ink: #06030e;
   --color-surface: color-mix(in oklab, var(--color-ink) 88%, transparent);
-  --color-surface-raised: color-mix(in oklab, var(--color-navy) 94%, transparent);
+  --color-surface-raised: color-mix(in oklab, color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 94%, transparent);
   --color-hairline: color-mix(in oklab, var(--color-cream) 56%, transparent);
 
   /* ── Type: Noto Sans TC only (PLAN.md), heavy weights for hierarchy ──── */
@@ -102,7 +104,7 @@
 /* ── Base ─────────────────────────────────────────────────────────────── */
 @layer base {
   html {
-    background-color: var(--color-navy);
+    background-color: var(--color-ink);
     color: var(--color-cream);
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
@@ -115,7 +117,7 @@
   body {
     position: relative;
     min-height: 100dvh;
-    background-color: var(--color-navy);
+    background-color: var(--color-ink);
   }
 
   #root {

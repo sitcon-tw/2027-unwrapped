@@ -45,11 +45,14 @@ export const HOST_FIRST_SCENE: UniverseScene = {
   camera: { center: { x: 0, y: 0.55 }, zoom: 0.62, rotation: 0 },
   nebula: [
     { center: { x: 0, y: -0.9 }, radius: 0.9, intensity: 0.55, color: 'orbit' },
-    { center: { x: 0.5, y: -0.6 }, radius: 0.5, intensity: 0.35, color: 'lavender' },
+    { center: { x: 0.5, y: -0.6 }, radius: 0.5, intensity: 0.45, color: 'lavender' },
     { center: { x: -0.6, y: -1.2 }, radius: 0.6, intensity: 0.3, color: 'celestial' },
+    // A far wisp of Signal Pink, as at the edge of the key visual's swirl.
+    { center: { x: 0.95, y: -1.25 }, radius: 0.32, intensity: 0.3, color: 'signal' },
   ],
   planets: [],
-  orbits: { count: 2, tilt: 64 },
+  // Wide orbits round the galaxy that sweep past the frame, as in the key visual.
+  orbits: { count: 3, tilt: 66, center: { x: 0, y: -0.9 }, radius: 1.25 },
   blackHole: { center: { x: 0, y: -0.9 }, radius: 0 },
   particles: 900,
   litRatio: 0,

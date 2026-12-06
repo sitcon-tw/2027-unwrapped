@@ -1,10 +1,23 @@
 import { createRandom, subSeed } from './random'
-import { type FrameState, orbitRadius, orbitRoll } from './state'
+import { type FrameState, MAX_NEBULAE, orbitPlanePoint, orbitRoll } from './state'
 
 /** Particle instances generated per seed; quality tiers draw a prefix of them. */
 export const PARTICLE_CAPACITY = 5000
 export const MAX_STARS = 16
 export const MAX_LINES = 6
+/** Bokeh discs per nebula: the key visual's light is clusters of overlapping plates. */
+export const BOKEH_PER_NEBULA = 4
+
+/** One bokeh disc of a nebula, relative to it (seeded, so it never jumps). */
+export interface BokehSeed {
+  /** Offset from the nebula centre, in nebula radii. */
+  dx: number
+  dy: number
+  /** Disc radius in nebula radii. */
+  radius: number
+  /** Share of the nebula's intensity. */
+  gain: number
+}
 
 export type StarKind = 'plus' | 'ring' | 'spark'
 
@@ -26,6 +39,8 @@ export interface SeedLayout {
   particles: Float32Array
   /** Offset into the nebula detail noise. */
   noiseOffset: [number, number]
+  /** BOKEH_PER_NEBULA discs for each nebula slot. */
+  bokeh: BokehSeed[]
 }
 
 export function createLayout(seed: number): SeedLayout {
@@ -74,6 +89,22 @@ export function createLayout(seed: number): SeedLayout {
     particles[i * 4 + 3] = Math.pow(partRand(), 2.2)
   }
 
+  // The first disc of each cluster sits near the centre and is the brightest; the others
+  // scatter around it, smaller and dimmer, overlapping like the key visual's 光 layer.
+  const bokehRand = createRandom(subSeed(seed, 5))
+  const bokeh: BokehSeed[] = []
+  for (let n = 0; n < MAX_NEBULAE; n++)
+    for (let k = 0; k < BOKEH_PER_NEBULA; k++) {
+      const ang = bokehRand() * Math.PI * 2
+      const dist = k === 0 ? bokehRand() * 0.2 : 0.35 + bokehRand() * 0.55
+      bokeh.push({
+        dx: Math.cos(ang) * dist,
+        dy: Math.sin(ang) * dist,
+        radius: k === 0 ? 0.7 + bokehRand() * 0.2 : 0.32 + bokehRand() * 0.3,
+        gain: k === 0 ? 0.8 : 0.45 + bokehRand() * 0.35,
+      })
+    }
+
   const noiseRand = createRandom(subSeed(seed, 4))
   return {
     seed,
@@ -81,6 +112,7 @@ export function createLayout(seed: number): SeedLayout {
     lines,
     particles,
     noiseOffset: [noiseRand() * 100, noiseRand() * 100],
+    bokeh,
   }
 }
 
@@ -116,10 +148,15 @@ export function createProjector(state: FrameState, width: number, height: number
 
 /** World position of the 042° mark on its orbit. */
 export function markPoint(state: FrameState): [number, number] {
-  const r = orbitRadius(state, Math.round(state.mark.orbit))
+  return orbitPoint(state, Math.round(state.mark.orbit), state.mark.angle)
+}
+
+/** World position on orbit `i` at eccentric anomaly `angle` (tilted and rolled). */
+export function orbitPoint(state: FrameState, i: number, angle: number): [number, number] {
   const roll = orbitRoll(state.seed)
-  const lx = Math.cos(state.mark.angle) * r
-  const ly = Math.sin(state.mark.angle) * r * Math.cos(state.orbitTilt)
+  const [px, py] = orbitPlanePoint(state, i, angle)
+  const lx = px
+  const ly = py * Math.cos(state.orbitTilt)
   return [
     state.orbitCenter.x + lx * Math.cos(roll) - ly * Math.sin(roll),
     state.orbitCenter.y + lx * Math.sin(roll) + ly * Math.cos(roll),

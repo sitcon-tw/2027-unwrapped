@@ -678,6 +678,13 @@ export interface UniverseScene {
     count: number
     /** Tilt of the orbit plane in degrees. */
     tilt: number
+    /** Shared focus of the orbits; default: the black hole, else the first planet, else the origin. */
+    center?: Vec2
+    /**
+     * Semi-major axis of the innermost orbit. Default: from the black hole or first planet.
+     * Only the orbit lines follow it; the particle disc keeps the default.
+     */
+    radius?: number
   }
   /** Black hole radius, 0 = none. */
   blackHole: { center: Vec2; radius: number }
