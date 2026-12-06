@@ -49,10 +49,14 @@ export interface paths {
     put?: never
     /**
      * Exchange an OAuth code (PKCE) for a GitHub token.
-     * @description The server adds `client_secret`, calls GitHub, and returns GitHub's token response
-     *     unchanged. The token is never stored or logged. Disabled unless `features.github`.
-     *     `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400 otherwise).
-     *     The limit is sized for conference NAT, where hundreds of users share one IP.
+     * @description The server adds `client_secret`, calls GitHub, and returns GitHub's token response with
+     *     two fields added: after a successful exchange it reads the user once (`GET /user` with
+     *     the new token) and mints an identity ticket (`identity_ticket`, valid 2 hours, see
+     *     `identityTicket`) and its `identity_ticket_expires_at`. When GitHub does not return the
+     *     user, the response is the same without the ticket. Neither the token nor the ticket is
+     *     stored or logged; the response carries `Cache-Control: no-store`. Disabled unless
+     *     `features.github`. `redirect_uri` must be exactly `FRONTEND_URL` + `auth/github` (400
+     *     otherwise). The limit is sized for conference NAT, where hundreds of users share one IP.
      */
     post: operations['exchangeGithubToken']
     delete?: never
@@ -90,9 +94,9 @@ export interface paths {
     }
     /**
      * A user's public GitHub year, looked up with the server's token.
-     * @description Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase),
-     *     with `emails` always empty. The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`,
-     *     a token with no scopes, so only public data is read. `features.githubLookup` in
+     * @description Returns the same `GitHubSnapshot` the web builds after OAuth (packages/model, camelCase).
+     *     The server queries GitHub GraphQL with `GITHUB_LOOKUP_TOKEN`, a token with no scopes, so
+     *     only public data is read. `features.githubLookup` in
      *     `/v1/meta` says whether a token is configured.
      *
      *     Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
@@ -125,8 +129,9 @@ export interface paths {
     /**
      * Upload the fields shown on a README card / link preview.
      * @description Only the fields drawn on the card. Text is length-limited, control characters and
-     *     secret-like strings are rejected. Optional `Authorization: GitHub <token>` binds the card
-     *     to HMAC(github id) so it can later be deleted by signing in again.
+     *     secret-like strings are rejected. An optional GitHub identity (`Authorization: GitHub
+     *     <token>` or `Authorization: Ticket <identity ticket>`) binds the card to HMAC(github id)
+     *     so it can later be deleted by signing in again.
      */
     post: operations['createCard']
     delete?: never
@@ -263,7 +268,7 @@ export interface paths {
     put?: never
     /**
      * Create a community group and get a pronounceable code.
-     * @description Requires a GitHub identity; at most 3 groups per identity per day.
+     * @description Requires a GitHub identity (identity ticket or GitHub token); at most 3 groups per identity per day.
      */
     post: operations['createGroup']
     delete?: never
@@ -634,11 +639,18 @@ export interface components {
       /** Format: uri */
       redirect_uri: string
     }
-    /** @description GitHub's response, passed through. */
+    /** @description GitHub's response, passed through, plus an identity ticket when GitHub returned the user. */
     GithubTokenResponse: {
       access_token?: string
       token_type?: string
       scope?: string
+      /** @description Signed proof of the GitHub identity for `Authorization: Ticket <ticket>`, valid for 2 hours. Absent when GitHub did not return the user. */
+      identity_ticket?: string
+      /**
+       * Format: date-time
+       * @description When `identity_ticket` stops being accepted.
+       */
+      identity_ticket_expires_at?: string
     }
     GithubRevokeRequest: {
       token: string
@@ -650,8 +662,6 @@ export interface components {
       /** @description Display name; null when unset. */
       name: string | null
       avatarUrl: string
-      /** @description Always empty; the lookup sees public data only. */
-      emails: string[]
       year: number
       /** @description Contribution calendar of `year`: one count per day starting at `firstDay`. */
       calendar: {
@@ -672,8 +682,18 @@ export interface components {
       firstRepoYear: number | null
       pullRequests: number
       reviews: number
+      /** @description Issues opened in `year`. */
+      issues: number
       externalPullRequests: number
       mergedExternalPullRequests: number
+      /** @description Public external repos where the user had PRs merged in `year`, sorted by stars desc. */
+      externalMergedRepos: components['schemas']['ExternalRepo'][]
+      /** @description Public external repos where the user opened PRs in `year`, sorted by stars desc. */
+      externalOpenedRepos: components['schemas']['ExternalRepo'][]
+      /** @description Non-fork public repos owned by the user pushed in `year`. */
+      ownPublicRepos: number
+      /** @description Total stars across those repos. */
+      ownPublicStars: number
       publicRepos: {
         nameWithOwner: string
       }[]
@@ -682,6 +702,11 @@ export interface components {
        * @description When GitHub was queried; a cached answer keeps its time.
        */
       fetchedAt: string
+    }
+    ExternalRepo: {
+      nameWithOwner: string
+      stars: number
+      prs: number
     }
     /**
      * @description Which server-rendered card the fields are for; both images are always available.
@@ -1042,7 +1067,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description GitHub's token response. */
+      /** @description GitHub's token response, with an identity ticket. */
       200: {
         headers: {
           'x-request-id': components['headers']['RequestId']

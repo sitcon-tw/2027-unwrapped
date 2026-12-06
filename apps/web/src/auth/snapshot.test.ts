@@ -5,7 +5,6 @@ import recorded from './fixtures/github-recorded.json'
 import {
   type FollowUpResponse,
   fetchGitHubSnapshot,
-  GITHUB_EMAILS,
   GITHUB_GRAPHQL,
   type SnapshotResponse,
   toGitHubSnapshot,
@@ -19,7 +18,6 @@ const EXPECTED = {
   login: 'octo-cat',
   name: 'Octo Cat',
   avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
-  emails: ['octo.cat@example.com', 'octo@example.org', '583231+octo-cat@users.noreply.github.com'],
   year: 2026,
   totalContributions: recorded.expected2026Total,
   contributionYears: [2026, 2025, 2023, 2021],
@@ -45,11 +43,7 @@ const EXPECTED = {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('toGitHubSnapshot (recorded responses)', () => {
-  const snap = toGitHubSnapshot(
-    { snapshot: snapshotData, followUp: followUpData, emails: recorded.restEmails },
-    2026,
-    NOW,
-  )
+  const snap = toGitHubSnapshot({ snapshot: snapshotData, followUp: followUpData }, 2026, NOW)
 
   it('maps every field', () => {
     expect(snap).toMatchObject(EXPECTED)
@@ -61,13 +55,9 @@ describe('toGitHubSnapshot (recorded responses)', () => {
     expect(snap.calendar.counts.reduce((a, b) => a + b, 0)).toBe(snap.totalContributions)
   })
 
-  it('falls back to the noreply address when /user/emails failed', () => {
-    const s = toGitHubSnapshot(
-      { snapshot: snapshotData, followUp: followUpData, emails: null },
-      2026,
-      NOW,
-    )
-    expect(s.emails).toEqual(['583231+octo-cat@users.noreply.github.com'])
+  it('carries no email address (the login never asks for user:email)', () => {
+    expect(snap).not.toHaveProperty('emails')
+    expect(JSON.stringify(snap)).not.toContain('@')
   })
 
   it('never contains a token', () => {
@@ -88,10 +78,11 @@ describe('fetchGitHubSnapshot', () => {
             : recorded.graphqlFollowUp,
         )
       },
-      [`GET ${GITHUB_EMAILS}`]: () => json(recorded.restEmails),
     })
     const snap = await fetchGitHubSnapshot('gho_secret', { now: NOW })
     expect(snap).toMatchObject(EXPECTED)
+    // Only the two GraphQL rounds: no REST call such as /user/emails.
+    expect(calls.map((c) => c.url)).toEqual([GITHUB_GRAPHQL, GITHUB_GRAPHQL])
     for (const c of calls) {
       expect(c.authorization).toBe('bearer gho_secret')
       expect(c.credentials).toBe('omit')
@@ -110,7 +101,6 @@ describe('fetchGitHubSnapshot', () => {
   it('rejects on GraphQL errors', async () => {
     mockFetch({
       [`POST ${GITHUB_GRAPHQL}`]: () => json({ errors: [{ message: 'Bad credentials' }] }),
-      [`GET ${GITHUB_EMAILS}`]: () => json([]),
     })
     await expect(fetchGitHubSnapshot('gho_x')).rejects.toThrow('Bad credentials')
   })

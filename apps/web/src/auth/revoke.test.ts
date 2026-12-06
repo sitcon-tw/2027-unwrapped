@@ -6,7 +6,7 @@ import { initialState, store } from '../data/store'
 import recorded from './fixtures/github-recorded.json'
 import { completeGitHubLogin, startGitHubLogin } from './github'
 import { holdToken, liveTokenCount, REVOKE_BACKOFF_MS, revokeToken } from './revoke'
-import { GITHUB_EMAILS, GITHUB_GRAPHQL } from './snapshot'
+import { GITHUB_GRAPHQL } from './snapshot'
 
 const API = 'https://api.unwrapped.test'
 const REVOKE = `${API}/v1/github/revoke`
@@ -148,7 +148,6 @@ describe('login flow revoke', () => {
             ? recorded.graphqlSnapshot
             : recorded.graphqlFollowUp,
         ),
-      [`GET ${GITHUB_EMAILS}`]: () => json(recorded.restEmails),
     })
     await initBackend(false)
     let authorize = ''

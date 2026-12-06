@@ -44,7 +44,7 @@ export const NO_FEATURES: BackendFeatures = {
 export function initialState(): StoreState {
   return {
     payload: { raw: null, payload: null, error: null, expectedNonce: null, nickname: null },
-    github: { status: 'idle', snapshot: null, token: null },
+    github: { status: 'idle', snapshot: null, token: null, identityTicket: null },
     quiz: { answers: {}, result: null },
     selections: { verdictIndex: null, question: null, questionToWall: false, selfMbti: null },
     backend: {
@@ -97,9 +97,9 @@ export function declineTwin(): void {
 }
 
 /**
- * True while the page holds personal data in memory (year data, GitHub data or token, upload
- * credentials, a joined twin, quiz answers, a typed question). GTM must not load then, even on
- * an allowlisted route. Web Storage is checked separately (sessionHoldsFlowData).
+ * True while the page holds personal data in memory (year data, GitHub data, token or identity
+ * ticket, upload credentials, a joined twin, quiz answers, a typed question). GTM must not load
+ * then, even on an allowlisted route. Web Storage is checked separately (sessionHoldsFlowData).
  */
 export function holdsPersonalData(state: StoreState = store.getState()): boolean {
   return (
@@ -107,6 +107,7 @@ export function holdsPersonalData(state: StoreState = store.getState()): boolean
     state.payload.payload !== null ||
     state.github.snapshot !== null ||
     state.github.token !== null ||
+    state.github.identityTicket !== null ||
     state.uploads.items.length > 0 ||
     'id' in state.twin.state ||
     Object.keys(state.quiz.answers).length > 0 ||

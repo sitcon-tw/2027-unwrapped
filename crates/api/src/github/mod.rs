@@ -1,15 +1,16 @@
-//! GitHub OAuth token exchange and revoke, the GitHub identity helper, and the public
-//! snapshot lookup ([`lookup`]).
+//! GitHub OAuth token exchange and revoke, the GitHub identity helpers (including the signed
+//! identity [`ticket`]), and the public snapshot lookup ([`lookup`]).
 //!
-//! Tokens pass through memory only: they are never stored, logged, or echoed in errors.
-//! Request types redact themselves in `Debug`, and upstream bodies never reach a log line.
+//! Tokens and tickets pass through memory only: they are never stored, logged, or echoed in
+//! errors. Request types redact themselves in `Debug`, and upstream bodies never reach a log line.
 
 pub mod lookup;
 pub mod snapshot;
+pub mod ticket;
 
 use std::fmt;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use axum::body::Bytes;
 use axum::extract::{FromRequestParts, State};
@@ -19,7 +20,10 @@ use axum::response::{IntoResponse, Response};
 use hmac::{Hmac, KeyInit, Mac};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use sha2::Sha256;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -64,7 +68,7 @@ impl fmt::Debug for GithubTokenRequest {
     }
 }
 
-/// GitHub's response, passed through.
+/// GitHub's response, passed through, plus an identity ticket when GitHub returned the user.
 #[derive(Serialize, ToSchema)]
 pub struct GithubTokenResponse {
     #[schema(required = false, nullable = false)]
@@ -73,7 +77,17 @@ pub struct GithubTokenResponse {
     pub token_type: Option<String>,
     #[schema(required = false, nullable = false)]
     pub scope: Option<String>,
+    /// Signed proof of the GitHub identity for `Authorization: Ticket <ticket>`, valid for 2
+    /// hours. Absent when GitHub did not return the user.
+    #[schema(required = false, nullable = false)]
+    pub identity_ticket: Option<String>,
+    /// When `identity_ticket` stops being accepted.
+    #[schema(required = false, nullable = false, format = DateTime)]
+    pub identity_ticket_expires_at: Option<String>,
 }
+
+/// How long the token exchange waits for GitHub's `/user` before answering without a ticket.
+const TICKET_LOOKUP_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -160,8 +174,9 @@ fn validate_token_request(
 
 /// Exchange an OAuth code (PKCE) for a GitHub token.
 ///
-/// The server adds `client_secret`, calls GitHub, and returns GitHub's token response
-/// unchanged. The token is never stored or logged. Disabled unless `features.github`.
+/// The server adds `client_secret`, calls GitHub, and returns GitHub's token response with
+/// `identity_ticket` and `identity_ticket_expires_at` added. The token is never stored or
+/// logged. Disabled unless `features.github`.
 #[utoipa::path(
     post,
     path = "/github/token",
@@ -169,7 +184,7 @@ fn validate_token_request(
     tag = "core",
     request_body = GithubTokenRequest,
     responses(
-        (status = 200, description = "GitHub's token response.", body = GithubTokenResponse, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
+        (status = 200, description = "GitHub's token response, with an identity ticket.", body = GithubTokenResponse, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request, or GitHub rejected the code.", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "The feature is disabled on this backend.", body = Problem, content_type = "application/problem+json"),
         (status = 429, description = "Rate limited.", body = Problem, content_type = "application/problem+json", headers(("Retry-After" = u32, description = "Seconds to wait before retrying."))),
@@ -218,38 +233,55 @@ async fn exchange_token(
         ));
     }
 
-    #[derive(Deserialize)]
-    struct Shape {
-        access_token: Option<serde_json::Value>,
-        error: Option<String>,
-    }
-    let shape: Shape = serde_json::from_slice(&bytes).map_err(|_| {
+    let unexpected = || ApiError::upstream("GitHub returned an unexpected response.");
+    let mut fields: Map<String, Value> = serde_json::from_slice(&bytes).map_err(|_| {
         tracing::warn!("github token exchange returned a non-JSON body");
-        ApiError::upstream("GitHub returned an unexpected response.")
+        unexpected()
     })?;
-    if let Some(error) = shape.error {
-        // OAuth error codes are short snake_case words (bad_verification_code, ...). Only a code
-        // of that shape is passed on; GitHub's description is not.
-        let code = Some(error)
-            .filter(|e| e.len() <= 64 && e.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
-            .unwrap_or_else(|| "unknown".to_owned());
-        tracing::info!(github_error = %code, "github rejected the oauth code");
-        return Err(ApiError::bad_request(format!(
-            "GitHub rejected the code: {code}."
-        )));
+    match fields.get("error") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(error)) => {
+            // OAuth error codes are short snake_case words (bad_verification_code, ...). Only a
+            // code of that shape is passed on; GitHub's description is not.
+            let code = Some(error.as_str())
+                .filter(|e| e.len() <= 64 && e.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
+                .unwrap_or("unknown");
+            tracing::info!(github_error = %code, "github rejected the oauth code");
+            return Err(ApiError::bad_request(format!(
+                "GitHub rejected the code: {code}."
+            )));
+        }
+        Some(_) => {
+            tracing::warn!("github token exchange returned a malformed error");
+            return Err(unexpected());
+        }
     }
-    if !shape
-        .access_token
-        .as_ref()
-        .is_some_and(serde_json::Value::is_string)
-    {
-        tracing::warn!("github token exchange returned no access_token");
-        return Err(ApiError::upstream(
-            "GitHub returned an unexpected response.",
-        ));
-    }
+    let ticket = match fields.get("access_token") {
+        Some(Value::String(token)) => identity_ticket_for(&state, token).await,
+        _ => {
+            tracing::warn!("github token exchange returned no access_token");
+            return Err(unexpected());
+        }
+    };
 
-    let mut response = (StatusCode::OK, bytes).into_response();
+    // GitHub's fields as they came, plus the ticket (never one GitHub's body put there).
+    fields.remove("identity_ticket");
+    fields.remove("identity_ticket_expires_at");
+    if let Some(t) = ticket {
+        let expires_at = i64::try_from(t.expires_at)
+            .ok()
+            .and_then(|s| OffsetDateTime::from_unix_timestamp(s).ok())
+            .and_then(|d| d.format(&Rfc3339).ok())
+            .ok_or_else(ApiError::internal)?;
+        fields.insert("identity_ticket".to_owned(), Value::String(t.ticket));
+        fields.insert(
+            "identity_ticket_expires_at".to_owned(),
+            Value::String(expires_at),
+        );
+    }
+    let body = serde_json::to_vec(&fields).map_err(|_| ApiError::internal())?;
+
+    let mut response = (StatusCode::OK, body).into_response();
     let headers = response.headers_mut();
     headers.insert(
         header::CONTENT_TYPE,
@@ -257,6 +289,26 @@ async fn exchange_token(
     );
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
+}
+
+/// Reads the user behind a fresh token and mints a ticket for that identity. `None` when GitHub
+/// does not return the user in time: the login still succeeds, only without a ticket.
+async fn identity_ticket_for(state: &AppState, token: &str) -> Option<ticket::IdentityTicket> {
+    match tokio::time::timeout(TICKET_LOOKUP_TIMEOUT, verify_github_identity(state, token)).await {
+        Ok(Ok(who)) => Some(ticket::mint(
+            &ticket::TicketKey::derive(state.config.hmac_secret.expose()),
+            &who,
+            SystemTime::now(),
+        )),
+        Ok(Err(_)) => {
+            tracing::info!("no identity ticket: github did not return the user");
+            None
+        }
+        Err(_) => {
+            tracing::warn!("no identity ticket: github user lookup timed out");
+            None
+        }
+    }
 }
 
 /// Revoke the grant behind a token right after the snapshot was taken.
@@ -406,8 +458,51 @@ pub async fn verify_github_identity(
     Ok(identity_hmac(state.config.hmac_secret.expose(), user.id))
 }
 
-/// Extractor for `Authorization: GitHub <oauth token>`: verifies the token with GitHub and
-/// yields only the identity HMAC.
+/// Checks an identity ticket from `POST /v1/github/token` (signature and expiry, no GitHub call).
+/// 401 when it is malformed, forged or expired.
+pub fn verify_identity_ticket(state: &AppState, ticket: &str) -> Result<IdentityHmac, ApiError> {
+    let key = ticket::TicketKey::derive(state.config.hmac_secret.expose());
+    ticket::verify(&key, ticket, SystemTime::now()).ok_or_else(|| {
+        ApiError::unauthorized().with_detail("The identity ticket is invalid or has expired.")
+    })
+}
+
+/// A GitHub identity credential from `Authorization`, not checked yet:
+/// `Ticket <identity ticket>` or `GitHub <oauth token>`. `Debug` hides the credential.
+pub enum IdentityCredential {
+    Ticket(String),
+    GitHub(String),
+}
+
+impl IdentityCredential {
+    /// `None` when the header is absent or uses another scheme.
+    pub fn from_parts(parts: &Parts) -> Option<Self> {
+        if let Some(t) = authorization_credentials(parts, ticket::SCHEME) {
+            return Some(Self::Ticket(t));
+        }
+        authorization_credentials(parts, "GitHub").map(Self::GitHub)
+    }
+
+    /// The identity HMAC: a ticket is checked locally, a token with one call to GitHub.
+    pub async fn verify(&self, state: &AppState) -> Result<IdentityHmac, ApiError> {
+        match self {
+            Self::Ticket(t) => verify_identity_ticket(state, t),
+            Self::GitHub(token) => verify_github_identity(state, token).await,
+        }
+    }
+}
+
+impl fmt::Debug for IdentityCredential {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Ticket(_) => f.write_str("IdentityCredential::Ticket([redacted])"),
+            Self::GitHub(_) => f.write_str("IdentityCredential::GitHub([redacted])"),
+        }
+    }
+}
+
+/// Extractor for `Authorization: Ticket <identity ticket>` or `Authorization: GitHub <oauth
+/// token>`: verifies the credential and yields only the identity HMAC.
 #[derive(Debug, Clone, Copy)]
 pub struct GithubIdentity(pub IdentityHmac);
 
@@ -418,9 +513,11 @@ impl FromRequestParts<AppState> for GithubIdentity {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token =
-            authorization_credentials(parts, "GitHub").ok_or_else(ApiError::unauthorized)?;
-        verify_github_identity(state, &token).await.map(Self)
+        IdentityCredential::from_parts(parts)
+            .ok_or_else(ApiError::unauthorized)?
+            .verify(state)
+            .await
+            .map(Self)
     }
 }
 
@@ -493,5 +590,11 @@ mod tests {
             token: "CANARYTOKEN".into(),
         };
         assert!(!format!("{r:?}").contains("CANARY"));
+        for c in [
+            IdentityCredential::Ticket("CANARYTICKET".into()),
+            IdentityCredential::GitHub("CANARYTOKEN".into()),
+        ] {
+            assert!(!format!("{c:?}").contains("CANARY"));
+        }
     }
 }

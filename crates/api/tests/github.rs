@@ -2,13 +2,14 @@
 
 mod common;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::http::StatusCode;
 use common::{body_json, github_config, header, json_post, send};
 use serde_json::json;
 use unwrapped_api::AppState;
-use unwrapped_api::github::{identity_hmac, verify_github_identity};
+use unwrapped_api::github::ticket::{TICKET_TTL, TicketKey};
+use unwrapped_api::github::{identity_hmac, ticket, verify_github_identity};
 use wiremock::matchers::{basic_auth, body_json as body_is, header as has_header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -37,10 +38,27 @@ async fn problem_slug(res: axum::http::Response<axum::body::Body>) -> String {
         .to_owned()
 }
 
+/// `GET /user` on `gh`: user `id` for `Bearer <token>`.
+async fn mount_user(gh: &MockServer, token: &str, id: u64) {
+    Mock::given(method("GET"))
+        .and(path("/user"))
+        .and(has_header(
+            "authorization",
+            format!("Bearer {token}").as_str(),
+        ))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"id": id, "login": "octocat"})),
+        )
+        .expect(1)
+        .mount(gh)
+        .await;
+}
+
 #[tokio::test]
 async fn token_exchange_passes_githubs_response_through() {
     let gh = MockServer::start().await;
-    let upstream = r#"{"access_token":"gho_passthrough","token_type":"bearer","scope":"read:user,user:email"}"#;
+    // No `/user` mock: GitHub does not return the user, so the answer has no ticket.
+    let upstream = r#"{"access_token":"gho_passthrough","token_type":"bearer","scope":"read:user,repo","extra":1}"#;
     Mock::given(method("POST"))
         .and(path("/login/oauth/access_token"))
         .and(has_header("accept", "application/json"))
@@ -61,14 +79,102 @@ async fn token_exchange_passes_githubs_response_through() {
     assert_eq!(res.status(), StatusCode::OK);
     assert_eq!(header(&res, "content-type"), Some("application/json"));
     assert_eq!(header(&res, "cache-control"), Some("no-store"));
-    let bytes = axum::body::to_bytes(res.into_body(), 1 << 16)
-        .await
-        .unwrap();
     assert_eq!(
-        bytes,
-        upstream.as_bytes(),
-        "body must be GitHub's, byte for byte"
+        body_json(res).await,
+        serde_json::from_str::<serde_json::Value>(upstream).unwrap(),
+        "body must be GitHub's, field for field, and no ticket without a user"
     );
+}
+
+#[tokio::test]
+async fn token_exchange_adds_an_identity_ticket_for_the_user() {
+    let gh = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/login/oauth/access_token"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "access_token": "gho_ticketed", "token_type": "bearer", "scope": "",
+            // A field of that name from GitHub is never passed on.
+            "identity_ticket": "from-github",
+        })))
+        .mount(&gh)
+        .await;
+    mount_user(&gh, "gho_ticketed", 583231).await;
+
+    let config = github_config(&gh.uri());
+    let secret = config.hmac_secret.expose().to_owned();
+    let router = common::router(config);
+    let before = SystemTime::now();
+    let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(header(&res, "cache-control"), Some("no-store"));
+    let body = body_json(res).await;
+    assert_eq!(body["access_token"], "gho_ticketed");
+    assert_eq!(body["token_type"], "bearer");
+    assert_eq!(body["scope"], "");
+
+    let t = body["identity_ticket"].as_str().unwrap();
+    assert_eq!(t.len(), ticket::TICKET_LEN);
+    assert_ne!(t, "from-github");
+    let who = ticket::verify(&TicketKey::derive(&secret), t, SystemTime::now()).unwrap();
+    assert_eq!(
+        who,
+        identity_hmac(&secret, 583231),
+        "the same HMAC groups store"
+    );
+
+    let expires = time::OffsetDateTime::parse(
+        body["identity_ticket_expires_at"].as_str().unwrap(),
+        &time::format_description::well_known::Rfc3339,
+    )
+    .unwrap();
+    let expires =
+        UNIX_EPOCH + Duration::from_secs(u64::try_from(expires.unix_timestamp()).unwrap());
+    let ttl = expires.duration_since(before).unwrap();
+    assert!(
+        ttl <= TICKET_TTL && ttl >= TICKET_TTL - Duration::from_secs(5),
+        "{ttl:?}"
+    );
+    // Accepted until then, refused from then on.
+    assert!(
+        ticket::verify(
+            &TicketKey::derive(&secret),
+            t,
+            expires - Duration::from_secs(1)
+        )
+        .is_some()
+    );
+    assert!(ticket::verify(&TicketKey::derive(&secret), t, expires).is_none());
+}
+
+#[tokio::test]
+async fn token_exchange_without_the_user_still_logs_in() {
+    for template in [
+        ResponseTemplate::new(401),
+        ResponseTemplate::new(500),
+        ResponseTemplate::new(200).set_body_string("not json"),
+    ] {
+        let gh = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/login/oauth/access_token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "access_token": "gho_nouser", "token_type": "bearer", "scope": "",
+            })))
+            .mount(&gh)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/user"))
+            .respond_with(template)
+            .expect(1)
+            .mount(&gh)
+            .await;
+        let router = common::router(github_config(&gh.uri()));
+        let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = body_json(res).await;
+        assert_eq!(body["access_token"], "gho_nouser");
+        assert!(body.get("identity_ticket").is_none(), "{body}");
+        assert!(body.get("identity_ticket_expires_at").is_none(), "{body}");
+    }
 }
 
 #[tokio::test]
@@ -101,6 +207,9 @@ async fn token_exchange_upstream_failures_are_502() {
         ResponseTemplate::new(500).set_body_string("boom"),
         ResponseTemplate::new(200).set_body_string("<html>not json</html>"),
         ResponseTemplate::new(200).set_body_json(json!({"unexpected": true})),
+        ResponseTemplate::new(200).set_body_json(json!(["access_token"])),
+        ResponseTemplate::new(200).set_body_json(json!({"access_token": 12})),
+        ResponseTemplate::new(200).set_body_json(json!({"access_token": "t", "error": 1})),
     ] {
         let gh = MockServer::start().await;
         Mock::given(method("POST"))

@@ -14,23 +14,36 @@ import recorded from './fixtures/github-recorded.json'
 import {
   AuthError,
   completeGitHubLogin,
+  hasIdentityTicket,
+  identityAuthorization,
   reauthForIdentity,
   startGitHubLogin,
-  withIdentityToken,
 } from './github'
-import { GITHUB_EMAILS, GITHUB_GRAPHQL } from './snapshot'
+import { GITHUB_GRAPHQL } from './snapshot'
 
 const TRUSTED = 'https://api.unwrapped.test'
 const EVIL = 'https://evil.example'
 const TOKEN = 'gho_TOPSECRETtoken1234567890'
+const TICKET = `${'P'.repeat(55)}.${'S'.repeat(43)}`
+const TICKET_TTL_MS = 2 * 3600_000
+
+function tokenResponse(over: Record<string, unknown> = {}) {
+  return json({
+    access_token: TOKEN,
+    token_type: 'bearer',
+    scope: 'read:user,repo',
+    identity_ticket: TICKET,
+    identity_ticket_expires_at: new Date(Date.now() + TICKET_TTL_MS).toISOString(),
+    ...over,
+  })
+}
 
 function routes(over: Record<string, Route> = {}): Record<string, Route> {
   return {
     'config.json': () => json({ apiBase: TRUSTED, allowedBackends: [TRUSTED] }),
     [`GET ${EVIL}/v1/meta`]: () => json(META_ON),
     [`GET ${TRUSTED}/v1/meta`]: () => json(META_ON),
-    [`POST ${TRUSTED}/v1/github/token`]: () =>
-      json({ access_token: TOKEN, token_type: 'bearer', scope: 'read:user,user:email' }),
+    [`POST ${TRUSTED}/v1/github/token`]: () => tokenResponse(),
     [`POST ${TRUSTED}/v1/github/revoke`]: () => new Response(null, { status: 204 }),
     [`POST ${GITHUB_GRAPHQL}`]: (_req, body) =>
       json(
@@ -38,7 +51,6 @@ function routes(over: Record<string, Route> = {}): Record<string, Route> {
           ? recorded.graphqlSnapshot
           : recorded.graphqlFollowUp,
       ),
-    [`GET ${GITHUB_EMAILS}`]: () => json(recorded.restEmails),
     ...over,
   }
 }
@@ -49,7 +61,7 @@ async function roundTrip(opts: { state?: string; purpose?: 'identity' } = {}) {
   const navigate = (u: string) => {
     authorizeUrl = u
   }
-  if (opts.purpose === 'identity') await reauthForIdentity('/me', navigate)
+  if (opts.purpose === 'identity') await reauthForIdentity('/groups', navigate)
   else await startGitHubLogin({ navigate })
   const state = opts.state ?? new URL(authorizeUrl).searchParams.get('state')!
   history.replaceState(null, '', `/auth/github?code=abc123&state=${encodeURIComponent(state)}`)
@@ -77,7 +89,8 @@ describe('startGitHubLogin', () => {
     expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize')
     const p = url.searchParams
     expect(p.get('client_id')).toBe('Iv1.testclient')
-    expect(p.get('scope')).toBe('read:user user:email repo')
+    // No user:email: nothing reads the user's addresses.
+    expect(p.get('scope')).toBe('read:user repo')
     expect(p.get('redirect_uri')).toBe(`${location.origin}/auth/github`)
     expect(p.get('code_challenge_method')).toBe('S256')
     expect(p.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)
@@ -174,6 +187,11 @@ describe('completeGitHubLogin', () => {
     // revoke is the last request, after every GitHub call
     expect(after.at(-1)!.url).toBe(`${TRUSTED}/v1/github/revoke`)
 
+    // Only GraphQL reaches GitHub: no REST call such as /user/emails.
+    expect(
+      after.filter((c) => c.url.startsWith('https://api.github.com/')).map((c) => c.url),
+    ).toEqual([GITHUB_GRAPHQL, GITHUB_GRAPHQL])
+
     const gh = store.getState().github
     expect(gh.token).toBeNull()
     expect(gh.status).toBe('ready')
@@ -182,6 +200,32 @@ describe('completeGitHubLogin', () => {
     expect(allStorage()).not.toContain(TOKEN)
     expect(allStorage()).not.toContain('abc123')
     expect(sessionStorage.getItem(STORAGE_KEYS.oauthPending)).toBeNull()
+    // The identity ticket from the same exchange stays in memory, never in Web Storage.
+    expect(gh.identityTicket?.value).toBe(TICKET)
+    expect(allStorage()).not.toContain(TICKET)
+  })
+
+  it('keeps no ticket when the backend sent none (or a malformed one)', async () => {
+    for (const over of [
+      { identity_ticket: undefined, identity_ticket_expires_at: undefined },
+      { identity_ticket: 'not a ticket' },
+      { identity_ticket_expires_at: 'soon' },
+    ]) {
+      store.setState(initialState())
+      store.setState({
+        github: {
+          ...initialState().github,
+          identityTicket: { value: 'old.one', expiresAt: Date.now() + 60 * 60_000 },
+        },
+      })
+      mockFetch(routes({ [`POST ${TRUSTED}/v1/github/token`]: () => tokenResponse(over) }))
+      await initBackend(false)
+      await roundTrip()
+      await expect(completeGitHubLogin()).resolves.toMatchObject({ purpose: 'snapshot' })
+      // The login still succeeds, and an older ticket (maybe another account's) is gone.
+      expect(store.getState().github.snapshot?.login).toBe('octo-cat')
+      expect(store.getState().github.identityTicket).toBeNull()
+    }
   })
 
   it('clears the token from memory before revoke is sent', async () => {
@@ -261,70 +305,52 @@ describe('completeGitHubLogin', () => {
   })
 })
 
-describe('identity re-auth (F-WEB-3)', () => {
-  it('uses the token once: it leaves memory before the request, then is revoked', async () => {
+describe('identity login (F-WEB-3)', () => {
+  it('asks GitHub for no scope at all', async () => {
+    mockFetch(routes())
+    await initBackend(false)
+    const url = await roundTrip({ purpose: 'identity' })
+    expect(url.searchParams.has('scope')).toBe(false)
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+  })
+
+  it('keeps only the ticket: the token is revoked at once and GitHub is never queried', async () => {
     const { calls } = mockFetch(routes())
     await initBackend(false)
     await roundTrip({ purpose: 'identity' })
-    await expect(completeGitHubLogin()).resolves.toEqual({ purpose: 'identity', returnTo: '/me' })
-    expect(store.getState().github.token).toBe(TOKEN)
+    await expect(completeGitHubLogin()).resolves.toEqual({
+      purpose: 'identity',
+      returnTo: '/groups',
+    })
+    expect(store.getState().github.token).toBeNull()
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
+    )
+    expect(calls.find((c) => c.url.endsWith('/v1/github/revoke'))!.body).toEqual({ token: TOKEN })
+    expect(calls.some((c) => c.url.startsWith('https://api.github.com/'))).toBe(false)
+    expect(store.getState().github.identityTicket?.value).toBe(TICKET)
+    expect(JSON.stringify(store.getState())).not.toContain(TOKEN)
     expect(allStorage()).not.toContain(TOKEN)
-    expect(calls.some((c) => c.url === GITHUB_GRAPHQL)).toBe(false)
+    expect(allStorage()).not.toContain(TICKET)
 
-    history.replaceState(null, '', '/me')
-    let tokenInStoreDuringUse: string | null = 'unset'
-    const header = await withIdentityToken((auth) => {
-      tokenInStoreDuringUse = store.getState().github.token
-      return Promise.resolve(auth)
-    })
-    expect(header).toBe(`GitHub ${TOKEN}`)
-    expect(tokenInStoreDuringUse).toBeNull()
-    expect(store.getState().github.token).toBeNull()
+    history.replaceState(null, '', '/groups')
+    expect(identityAuthorization()).toBe(`Ticket ${TICKET}`)
+  })
+
+  it('fails without a ticket, and still revokes the token', async () => {
+    const { calls } = mockFetch(
+      routes({
+        [`POST ${TRUSTED}/v1/github/token`]: () =>
+          tokenResponse({ identity_ticket: undefined, identity_ticket_expires_at: undefined }),
+      }),
+    )
+    await initBackend(false)
+    await roundTrip({ purpose: 'identity' })
+    await expect(completeGitHubLogin()).rejects.toMatchObject({ code: 'no-ticket' })
     await vi.waitFor(() =>
       expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
     )
-    await expect(withIdentityToken(() => Promise.resolve(1))).rejects.toMatchObject({
-      code: 'no-token',
-    })
-  })
-
-  it('has no idle timer: the token is not revoked by time, only by use or pagehide', async () => {
-    mockFetch(routes())
-    await initBackend(false)
-    await roundTrip({ purpose: 'identity' })
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    await completeGitHubLogin()
-    expect(vi.getTimerCount()).toBe(0)
-  })
-
-  it.each(['/'])('refuses to use the token on %s, where GTM may load', async (path) => {
-    const { calls } = mockFetch(routes())
-    await initBackend(false)
-    await roundTrip({ purpose: 'identity' })
-    await completeGitHubLogin()
-    history.replaceState(null, '', path)
-    const fn = vi.fn(() => Promise.resolve(1))
-    await expect(withIdentityToken(fn)).rejects.toMatchObject({ code: 'gtm-page' })
-    expect(fn).not.toHaveBeenCalled()
-    // the token is revoked rather than left around
-    expect(store.getState().github.token).toBeNull()
-    await vi.waitFor(() =>
-      expect(calls.filter((c) => c.url.endsWith('/v1/github/revoke'))).toHaveLength(1),
-    )
-  })
-
-  it('refuses to use the token once GTM is in the document', async () => {
-    mockFetch(routes())
-    await initBackend(false)
-    // GTM loads on / before the flow starts; once the OAuth round trip holds state, it would not.
-    history.replaceState(null, '', '/')
-    expect(loadGtm('GTM-ABC1234')).toBe(true)
-    await roundTrip({ purpose: 'identity' })
-    await completeGitHubLogin()
-    history.replaceState(null, '', '/me')
-    const fn = vi.fn(() => Promise.resolve(1))
-    await expect(withIdentityToken(fn)).rejects.toMatchObject({ code: 'gtm-page' })
-    expect(fn).not.toHaveBeenCalled()
+    expect(store.getState().github).toMatchObject({ token: null, status: 'error' })
   })
 
   it.each(['/', '/?x=1'])('refuses an identity login returning to %s', async (path) => {
@@ -333,5 +359,45 @@ describe('identity re-auth (F-WEB-3)', () => {
     const navigate = vi.fn()
     await expect(reauthForIdentity(path, navigate)).rejects.toMatchObject({ code: 'gtm-page' })
     expect(navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('identityAuthorization', () => {
+  const setTicket = (expiresAt: number) =>
+    store.setState({
+      github: { ...initialState().github, identityTicket: { value: TICKET, expiresAt } },
+    })
+
+  it('is the ticket while it has more than a minute left', () => {
+    history.replaceState(null, '', '/groups')
+    const now = Date.now()
+    setTicket(now + 61_000)
+    expect(identityAuthorization(now)).toBe(`Ticket ${TICKET}`)
+    expect(hasIdentityTicket(now)).toBe(true)
+    // Within the last minute it is dropped: the request could arrive after it expired.
+    expect(() => identityAuthorization(now + 1_000)).toThrow(AuthError)
+    expect(store.getState().github.identityTicket).toBeNull()
+    expect(hasIdentityTicket(now)).toBe(false)
+  })
+
+  it('throws no-ticket without one', () => {
+    history.replaceState(null, '', '/groups')
+    expect(() => identityAuthorization()).toThrow(expect.objectContaining({ code: 'no-ticket' }))
+  })
+
+  it('is refused (and the ticket dropped) on /, where GTM may load', () => {
+    history.replaceState(null, '', '/')
+    setTicket(Date.now() + TICKET_TTL_MS)
+    expect(() => identityAuthorization()).toThrow(expect.objectContaining({ code: 'gtm-page' }))
+    expect(store.getState().github.identityTicket).toBeNull()
+  })
+
+  it('is refused once GTM is in the document', () => {
+    history.replaceState(null, '', '/')
+    expect(loadGtm('GTM-ABC1234')).toBe(true)
+    history.replaceState(null, '', '/groups')
+    setTicket(Date.now() + TICKET_TTL_MS)
+    expect(() => identityAuthorization()).toThrow(expect.objectContaining({ code: 'gtm-page' }))
+    expect(hasIdentityTicket()).toBe(false)
   })
 })

@@ -69,6 +69,11 @@ describe('store', () => {
   it('holdsPersonalData is false for a fresh page', () => {
     expect(holdsPersonalData(initialState())).toBe(false)
   })
+
+  it('counts an identity ticket as personal data', () => {
+    updateSlice('github', { identityTicket: { value: 'x.y', expiresAt: Date.now() + 60_000 } })
+    expect(holdsPersonalData()).toBe(true)
+  })
 })
 
 describe('uploads', () => {

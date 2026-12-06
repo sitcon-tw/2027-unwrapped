@@ -6,7 +6,6 @@ import { type GitHubSnapshot, UNWRAPPED_YEAR } from '@unwrapped/model'
 import { type FetchLike, guardedFetch } from '../api/client'
 
 export const GITHUB_GRAPHQL = 'https://api.github.com/graphql'
-export const GITHUB_EMAILS = 'https://api.github.com/user/emails'
 const TIMEOUT_MS = 15_000
 /** contributionsCollection only spans one year, so each past year is one alias. */
 const MAX_YEARS = 25
@@ -18,7 +17,6 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
       login
       name
       avatarUrl
-      databaseId
       contributionsCollection(from: $from, to: $to) {
         contributionYears
         totalPullRequestContributions
@@ -144,7 +142,6 @@ export interface SnapshotResponse {
     login: string
     name: string | null
     avatarUrl: string
-    databaseId: number | null
     contributionsCollection: {
       contributionYears: number[]
       totalPullRequestContributions: number
@@ -180,17 +177,9 @@ export interface FollowUpResponse {
   externalMerged: SearchPrResult
 }
 
-export interface EmailEntry {
-  email: string
-  primary: boolean
-  verified: boolean
-}
-
 export interface RecordedGitHub {
   snapshot: SnapshotResponse
   followUp: FollowUpResponse
-  /** null when /user/emails failed (e.g. scope not granted). */
-  emails: EmailEntry[] | null
 }
 
 // ---------------------------------------------------------------------------
@@ -201,23 +190,6 @@ function yearsToQuery(years: number[], year: number): number[] {
     .filter((y) => Number.isInteger(y) && y >= 2008 && y <= year)
     .sort((a, b) => b - a)
     .slice(0, MAX_YEARS)
-}
-
-export function noreplyEmail(login: string, databaseId: number | null): string {
-  return databaseId === null
-    ? `${login}@users.noreply.github.com`
-    : `${databaseId}+${login}@users.noreply.github.com`
-}
-
-function orderEmails(entries: EmailEntry[] | null, noreply: string): string[] {
-  const verified = (entries ?? [])
-    .filter((e) => e.verified && typeof e.email === 'string')
-    .sort((a, b) => Number(b.primary) - Number(a.primary))
-    .map((e) => e.email)
-  const unique = [...new Set(verified)]
-  if (!unique.some((e) => e.toLowerCase().endsWith('@users.noreply.github.com')))
-    unique.push(noreply)
-  return unique
 }
 
 /** Per-year top repo (time machine) and each language's first year (story 1.3). */
@@ -266,11 +238,14 @@ function aggregateExternalRepos(
   }
   return [...byName]
     .map(([nameWithOwner, { stars, prs }]) => ({ nameWithOwner, stars, prs }))
-    .sort((a, b) => b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner))
+    .sort(
+      (a, b) =>
+        b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner),
+    )
     .slice(0, 10)
 }
 
-/** Build the snapshot from the three recorded responses. */
+/** Build the snapshot from the two recorded GraphQL responses. */
 export function toGitHubSnapshot(
   rec: RecordedGitHub,
   year: number = UNWRAPPED_YEAR,
@@ -312,7 +287,6 @@ export function toGitHubSnapshot(
     login: v.login,
     name: v.name || null,
     avatarUrl: v.avatarUrl,
-    emails: orderEmails(rec.emails, noreplyEmail(v.login, v.databaseId)),
     year,
     calendar: { firstDay: days[0]?.date ?? `${year}-01-01`, counts },
     totalContributions: counts.reduce((a, b) => a + b, 0),
@@ -378,17 +352,6 @@ async function graphql<T>(
   return json.data
 }
 
-async function emails(fetchImpl: FetchLike, token: string): Promise<EmailEntry[] | null> {
-  try {
-    const res = await fetchImpl(githubRequest(GITHUB_EMAILS, token))
-    if (!res.ok) return null
-    const json = (await res.json()) as unknown
-    return Array.isArray(json) ? (json as EmailEntry[]) : null
-  } catch {
-    return null
-  }
-}
-
 /** Early viewer info available after the first GraphQL round, before history finishes. */
 export interface GitHubProfilePreview {
   login: string
@@ -410,13 +373,10 @@ export async function fetchGitHubSnapshot(
 ): Promise<GitHubSnapshot> {
   const year = options.year ?? UNWRAPPED_YEAR
   const fetchImpl = guardedFetch(TIMEOUT_MS, options.fetch)
-  const [snapshot, emailList] = await Promise.all([
-    graphql<SnapshotResponse>(fetchImpl, token, SNAPSHOT_QUERY, {
-      from: `${year}-01-01T00:00:00Z`,
-      to: `${year}-12-31T23:59:59Z`,
-    }),
-    emails(fetchImpl, token),
-  ])
+  const snapshot = await graphql<SnapshotResponse>(fetchImpl, token, SNAPSHOT_QUERY, {
+    from: `${year}-01-01T00:00:00Z`,
+    to: `${year}-12-31T23:59:59Z`,
+  })
   const login = snapshot.viewer.login
   if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) throw new GitHubApiError('Unexpected login', 200)
   const years = yearsToQuery(snapshot.viewer.contributionsCollection.contributionYears, year)
@@ -424,15 +384,14 @@ export async function fetchGitHubSnapshot(
     login,
     name: snapshot.viewer.name,
     avatarUrl: snapshot.viewer.avatarUrl,
-    totalContributions: snapshot.viewer.contributionsCollection.contributionCalendar.totalContributions,
+    totalContributions:
+      snapshot.viewer.contributionsCollection.contributionCalendar.totalContributions,
     yearsCount: years.length,
   })
   const external = `is:pr author:${login} -user:${login} created:${year}-01-01..${year}-12-31`
-  const followUp = await graphql<FollowUpResponse>(
-    fetchImpl,
-    token,
-    followUpQuery(years),
-    { external, externalMerged: `${external} is:merged` },
-  )
-  return toGitHubSnapshot({ snapshot, followUp, emails: emailList }, year, options.now)
+  const followUp = await graphql<FollowUpResponse>(fetchImpl, token, followUpQuery(years), {
+    external,
+    externalMerged: `${external} is:merged`,
+  })
+  return toGitHubSnapshot({ snapshot, followUp }, year, options.now)
 }

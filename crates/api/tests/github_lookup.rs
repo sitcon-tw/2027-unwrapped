@@ -3,13 +3,12 @@
 //!
 //! Parity fixture: `tests/fixtures/github-snapshot-expected.json` is the output of the web's
 //! `toGitHubSnapshot` (apps/web/src/auth/snapshot.ts) for the recorded responses in
-//! `apps/web/src/auth/fixtures/github-recorded.json`, with year 2026, now
-//! 2026-12-04T10:00:00Z, and `emails` replaced by `[]` (the lookup never returns emails).
-//! To regenerate it after the TS mapper changes, run a throwaway vitest file in
-//! apps/web/src/auth/ that calls `toGitHubSnapshot({snapshot: recorded.graphqlSnapshot.data,
-//! followUp: recorded.graphqlFollowUp.data, emails: recorded.restEmails}, 2026,
-//! new Date('2026-12-04T10:00:00Z'))` and writes `JSON.stringify({...snap, emails: []},
-//! null, 2)` to that path, through `scripts/heavy.sh pnpm --filter web exec vitest run`.
+//! `apps/web/src/auth/fixtures/github-recorded.json`, with year 2026 and now
+//! 2026-12-04T10:00:00Z. To regenerate it after the TS mapper changes, run a throwaway vitest
+//! file in apps/web/src/auth/ that calls `toGitHubSnapshot({snapshot:
+//! recorded.graphqlSnapshot.data, followUp: recorded.graphqlFollowUp.data}, 2026,
+//! new Date('2026-12-04T10:00:00Z'))` and writes `JSON.stringify(snap, null, 2)` to that path,
+//! through `scripts/heavy.sh pnpm --filter web exec vitest run`.
 
 mod common;
 

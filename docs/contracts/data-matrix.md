@@ -117,7 +117,7 @@
 | M-H5 | PR 與 review 數 | `GH.pullRequests`、`GH.reviews` |
 | M-H6 | 外部 PR 與被 merge 數 | `GH.externalPullRequests`、`GH.mergedExternalPullRequests` |
 | M-H7 | 公開 repo 清單 | `GH.publicRepos[].nameWithOwner` |
-| M-H8 | 已驗證 email（含 noreply；只在記憶體） | `GH.emails` |
+| M-H8 | （退役）已驗證 email：登入不再要求 `user:email`，也不再讀 `/user/emails` | — |
 
 ### 問卷、使用者輸入、後端
 
@@ -333,7 +333,7 @@
 | M-S1 … M-S5 | `shell` key 0–7 | ✓ |
 | M-X1 … M-X8 | `semantic` key 0–8 | ✓ |
 | M-L1、M-L2 | `leaks` key 0–2 | ✓ |
-| M-H1 … M-H8 | `GitHubSnapshot` 全部欄位 | ✓ |
+| M-H1 … M-H7 | `GitHubSnapshot` 全部欄位（M-H8 退役） | ✓ |
 | M-Q1 … M-Q3 | `QuizResult` | ✓ |
 | M-U1 … M-U4 | `PayloadSlice.nickname`、`SelectionsSlice` | ✓ |
 | M-B1 … M-B3 | `BackendSlice.features`、`TwinSlice`／`StoryServices`、OpenAPI `/v1/twins`、`/v1/groups` | ✓ |

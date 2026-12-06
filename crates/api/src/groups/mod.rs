@@ -20,7 +20,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 use crate::core::delete_token::{DeleteToken, authorization_credentials, hash_presented};
 use crate::error::{ApiError, ApiJson, FieldError, Problem, ProblemKind};
-use crate::github::{GithubIdentity, IdentityHmac, verify_github_identity};
+use crate::github::{GithubIdentity, IdentityCredential, IdentityHmac};
 use crate::middleware::rate_limited;
 
 /// Per-IP limit on creating and joining groups, sized for the venue NAT: burst 15, then one
@@ -250,14 +250,15 @@ fn quota_lock_key(who: &IdentityHmac) -> i64 {
 
 /// Create a community group and get a pronounceable code.
 ///
-/// Requires a GitHub identity; at most 3 groups per identity per day.
+/// Requires a GitHub identity (identity ticket or GitHub token); at most 3 groups per identity
+/// per day.
 #[utoipa::path(
     post,
     path = "/groups",
     operation_id = "createGroup",
     tag = "groups",
     request_body = GroupCreate,
-    security(("githubIdentity" = [])),
+    security(("githubIdentity" = []), ("identityTicket" = [])),
     responses(
         (status = 201, description = "Created.", body = GroupCreated, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
@@ -339,7 +340,7 @@ async fn member_count(db: impl sqlx::PgExecutor<'_>, code: &str) -> Result<i64, 
     tag = "groups",
     params(("code" = String, Path, description = "Pronounceable group code.", pattern = "^[a-z]+-[a-z]+-[0-9]{2}$")),
     request_body = GroupJoin,
-    security(("githubIdentity" = [])),
+    security(("githubIdentity" = []), ("identityTicket" = [])),
     responses(
         (status = 200, description = "Membership updated (already a member).", body = GroupJoined, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 201, description = "Joined. `delete_token` lets the user leave without GitHub.", body = GroupJoined, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
@@ -492,7 +493,8 @@ async fn get(
     }))
 }
 
-/// Who is leaving: `Authorization: GitHub <token>` or `Authorization: Bearer <delete token>`.
+/// Who is leaving: a GitHub identity (`Authorization: Ticket <identity ticket>` or
+/// `Authorization: GitHub <token>`) or `Authorization: Bearer <delete token>`.
 pub enum Leaver {
     Github(IdentityHmac),
     Token([u8; 32]),
@@ -505,10 +507,8 @@ impl FromRequestParts<AppState> for Leaver {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        if let Some(token) = authorization_credentials(parts, "GitHub") {
-            return verify_github_identity(state, &token)
-                .await
-                .map(Self::Github);
+        if let Some(credential) = IdentityCredential::from_parts(parts) {
+            return credential.verify(state).await.map(Self::Github);
         }
         let bearer =
             authorization_credentials(parts, "Bearer").ok_or_else(ApiError::unauthorized)?;
@@ -525,7 +525,7 @@ impl FromRequestParts<AppState> for Leaver {
     operation_id = "leaveGroup",
     tag = "groups",
     params(("code" = String, Path, description = "Pronounceable group code.", pattern = "^[a-z]+-[a-z]+-[0-9]{2}$")),
-    security(("githubIdentity" = []), ("deleteToken" = [])),
+    security(("githubIdentity" = []), ("identityTicket" = []), ("deleteToken" = [])),
     responses(
         (status = 204, description = "Left.", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),

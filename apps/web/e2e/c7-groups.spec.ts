@@ -6,10 +6,11 @@ import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { optinCopy } from '@unwrapped/content/copy/optin'
 
-import { API, GOLDEN, mockWorld } from './c1-mocks'
+import { API, E2E_TICKET, GOLDEN, mockWorld } from './c1-mocks'
 
 /*
- * C7 /groups: join and create through the GitHub identity round trip, under 10 members
+ * C7 /groups: join and create through the GitHub identity round trip (a pasted string holds no
+ * identity ticket, so the page logs in with no scope and comes back), under 10 members
  * (progress) and at 10 (the group card, downloadable). iPhone 15 recordings and screenshots go
  * to <worktree>/evidence/C7/groups-*.
  */
@@ -145,10 +146,12 @@ test('join a group with fewer than 10 members', async ({ page }) => {
 
   expect(seen.joins).toHaveLength(1)
   expectJoinBody(seen.joins[0]!.body)
-  expect(seen.joins[0]!.auth).toBe('GitHub gho_e2e_token')
+  // The identity ticket, never the GitHub token.
+  expect(seen.joins[0]!.auth).toBe(`Ticket ${E2E_TICKET}`)
   // Nothing of it in Web Storage.
   const storage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))
   expect(storage).not.toContain('gho_e2e_token')
+  expect(storage).not.toContain(E2E_TICKET)
   expect(storage).not.toContain(CODE)
 })
 
@@ -189,7 +192,7 @@ test('create a group, which joins the creator', async ({ page }) => {
 
   await expect(page.locator('[data-group-progress="1"]')).toBeVisible({ timeout: 20_000 })
   expect(new URL(page.url()).hash).toBe('')
-  expect(seen.creates).toEqual([{ body: { name: 'SITCON 校友會' }, auth: 'GitHub gho_e2e_token' }])
+  expect(seen.creates).toEqual([{ body: { name: 'SITCON 校友會' }, auth: `Ticket ${E2E_TICKET}` }])
   expect(seen.joins).toHaveLength(1)
   expectJoinBody(seen.joins[0]!.body)
 })

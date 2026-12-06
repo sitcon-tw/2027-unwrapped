@@ -1,12 +1,13 @@
-// Group calls for /groups (B6b endpoints through B8's client). Creating and joining run inside
-// withIdentityToken: the GitHub token is used once, as `Authorization: GitHub <token>`, and
-// revoked right after. GET answers 404 until a group has 10 members, also for unknown codes.
+// Group calls for /groups (B6b endpoints through B8's client). Creating and joining prove the
+// GitHub identity with the identity ticket from this page's GitHub login, as
+// `Authorization: Ticket <ticket>` (identityAuthorization: throws 'no-ticket' without one). No
+// GitHub token is ever sent. GET answers 404 until a group has 10 members, also for unknown codes.
 
 import type { components } from '@/api/schema.gen'
 import { getApi, whenBackendReady } from '@/api/backend'
 import { call } from '@/api/client'
 import { ApiError } from '@/api/problem'
-import { withIdentityToken } from '@/auth/github'
+import { identityAuthorization } from '@/auth/github'
 import { recordUpload } from '@/data/uploads'
 
 import type { JoinFields } from './intent'
@@ -57,25 +58,24 @@ async function joinWith(
   return { code: res.code, members: res.members }
 }
 
-/** Join a group with the identity token from the GitHub round trip. */
+/** Join a group with the identity ticket. */
 export async function joinGroup(code: string, fields: JoinFields): Promise<Joined> {
   const client = await api()
-  return withIdentityToken((authorization) => joinWith(client, authorization, code, fields))
+  return joinWith(client, identityAuthorization(), code, fields)
 }
 
-/** Create a group and, when there are fields to join with, join the creator with the same token. */
+/** Create a group and, when there are fields to join with, join the creator with the same ticket. */
 export async function createGroup(
   name: string,
   fields: JoinFields | null,
 ): Promise<{ code: string; name: string; joined: Joined | null }> {
   const client = await api()
-  return withIdentityToken(async (authorization) => {
-    const created = await call(
-      client.POST('/v1/groups', { body: { name }, headers: { authorization } }),
-    )
-    const joined = fields ? await joinWith(client, authorization, created.code, fields) : null
-    return { code: created.code, name: created.name, joined }
-  })
+  const authorization = identityAuthorization()
+  const created = await call(
+    client.POST('/v1/groups', { body: { name }, headers: { authorization } }),
+  )
+  const joined = fields ? await joinWith(client, authorization, created.code, fields) : null
+  return { code: created.code, name: created.name, joined }
 }
 
 /** The group card's numbers, or null while it has fewer than 10 members (or does not exist). */

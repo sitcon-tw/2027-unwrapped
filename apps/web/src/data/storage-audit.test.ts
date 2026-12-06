@@ -14,11 +14,11 @@ import { declineTwin, joinTwin, leaveTwin, refreshTwin } from '../api/twins'
 import recorded from '../auth/fixtures/github-recorded.json'
 import {
   completeGitHubLogin,
+  identityAuthorization,
   reauthForIdentity,
   startGitHubLogin,
-  withIdentityToken,
 } from '../auth/github'
-import { GITHUB_EMAILS, GITHUB_GRAPHQL } from '../auth/snapshot'
+import { GITHUB_GRAPHQL } from '../auth/snapshot'
 import { STORAGE_KEYS } from './storage'
 import { initialState, store, updateSlice } from './store'
 import { recordUpload } from './uploads'
@@ -28,6 +28,8 @@ const ALT = 'https://alt.unwrapped.test'
 const EVIL = 'https://evil.example'
 const SNAPSHOT_TOKEN = 'gho_SNAPSHOTcanary000000000'
 const IDENTITY_TOKEN = 'gho_IDENTITYcanary000000000'
+const SNAPSHOT_TICKET = `SNAPSHOTticketCanary.${'s'.repeat(43)}`
+const IDENTITY_TICKET = `IDENTITYticketCanary.${'i'.repeat(43)}`
 const TWIN_ID = 'twinCanary0001'
 const TWIN_TOKEN = 'TwinCanaryDeleteToken'.padEnd(43, 'x')
 const CARD_ID = 'cardCanary0001'
@@ -36,6 +38,8 @@ const PAYLOAD = 'SC42:PAYLOADcanary-year-data'
 const CANARIES = [
   SNAPSHOT_TOKEN,
   IDENTITY_TOKEN,
+  SNAPSHOT_TICKET,
+  IDENTITY_TICKET,
   TWIN_ID,
   TWIN_TOKEN,
   CARD_ID,
@@ -80,8 +84,14 @@ function routes() {
     [`GET ${API}/v1/meta`]: () => json(META_ON),
     [`GET ${ALT}/v1/meta`]: () => json(META_ON),
     [`GET ${EVIL}/v1/meta`]: () => json(META_ON),
-    [`POST ${API}/v1/github/token`]: () =>
-      json({ access_token: tokenCount++ === 0 ? SNAPSHOT_TOKEN : IDENTITY_TOKEN }),
+    [`POST ${API}/v1/github/token`]: () => {
+      const first = tokenCount++ === 0
+      return json({
+        access_token: first ? SNAPSHOT_TOKEN : IDENTITY_TOKEN,
+        identity_ticket: first ? SNAPSHOT_TICKET : IDENTITY_TICKET,
+        identity_ticket_expires_at: new Date(Date.now() + 7_200_000).toISOString(),
+      })
+    },
     [`POST ${API}/v1/github/revoke`]: () => new Response(null, { status: 204 }),
     [`POST ${API}/v1/twins`]: () =>
       json({ id: TWIN_ID, delete_token: TWIN_TOKEN, status: 'waiting', match: null }, 201),
@@ -95,14 +105,13 @@ function routes() {
           ? recorded.graphqlSnapshot
           : recorded.graphqlFollowUp,
       ),
-    [`GET ${GITHUB_EMAILS}`]: () => json(recorded.restEmails),
   }
 }
 
 async function oauth(kind: 'snapshot' | 'identity') {
   let url = ''
   const navigate = (u: string) => (url = u)
-  if (kind === 'identity') await reauthForIdentity('/me', navigate)
+  if (kind === 'identity') await reauthForIdentity('/groups', navigate)
   else await startGitHubLogin({ navigate })
   const state = new URL(url).searchParams.get('state')!
   history.replaceState(null, '', `/auth/github?code=abc123&state=${state}`)
@@ -146,10 +155,10 @@ it('no flow leaves a token, payload or upload record in Web Storage', async () =
   expect(store.getState().github.snapshot?.login).toBe('octo-cat')
   expectClean()
 
-  // Identity re-login and its single use.
+  // Identity re-login and the ticket it leaves in memory.
   await oauth('identity')
-  history.replaceState(null, '', '/me')
-  await withIdentityToken(() => Promise.resolve(null))
+  history.replaceState(null, '', '/groups')
+  expect(identityAuthorization()).toBe(`Ticket ${IDENTITY_TICKET}`)
   expectClean()
 
   // Twin: join, refresh, leave, decline.

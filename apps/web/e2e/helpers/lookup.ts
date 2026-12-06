@@ -17,7 +17,7 @@ const fixture = JSON.parse(
     'utf8',
   ),
 ) as Record<string, unknown>
-export const SNAPSHOT = { ...fixture, login: 'octo-cat', name: 'Octo Cat', emails: [] }
+export const SNAPSHOT = { ...fixture, login: 'octo-cat', name: 'Octo Cat' }
 export const CONTRIBUTIONS = new Intl.NumberFormat('zh-TW').format(
   fixture.totalContributions as number,
 )

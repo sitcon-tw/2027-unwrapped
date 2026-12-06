@@ -56,8 +56,8 @@ describe('lookupGithubUser', () => {
     if (result.kind !== 'ok') return
     expect(result.snapshot.login).toBe('octo-cat')
     expect(result.snapshot.totalContributions).toBe(full.totalContributions)
-    // Never trusted to carry addresses, whatever the server sends.
-    expect(result.snapshot.emails).toEqual([])
+    // Never carries addresses, whatever the server sends.
+    expect(result.snapshot).not.toHaveProperty('emails')
   })
 
   it('maps 404 (and 400) to not-found', async () => {

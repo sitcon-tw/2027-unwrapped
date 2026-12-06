@@ -125,6 +125,23 @@ pub fn github(n: u64) -> String {
     format!("GitHub gh-{n}")
 }
 
+/// `Authorization` value with an identity ticket for GitHub user `n`, minted at `now` with the
+/// test config's `HMAC_SECRET` (as `POST /v1/github/token` would).
+pub fn ticket_at(n: u64, now: std::time::SystemTime) -> String {
+    let secret = Config::for_tests().hmac_secret;
+    let key = crate::github::ticket::TicketKey::derive(secret.expose());
+    let who = crate::github::identity_hmac(secret.expose(), n);
+    format!(
+        "Ticket {}",
+        crate::github::ticket::mint(&key, &who, now).ticket
+    )
+}
+
+/// [`ticket_at`] now.
+pub fn ticket(n: u64) -> String {
+    ticket_at(n, std::time::SystemTime::now())
+}
+
 pub fn bearer(token: &str) -> String {
     format!("Bearer {token}")
 }

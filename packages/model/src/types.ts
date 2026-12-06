@@ -93,12 +93,6 @@ export interface GitHubSnapshot {
   name: string | null
   /** Avatar URL (not drawn on cards; reserved for the settings page). */
   avatarUrl: string
-  /**
-   * Verified emails from `user:email`, primary first, always including the
-   * `…@users.noreply.github.com` address. Only used to prefill the prompt's `--emails`
-   * (F2/F3); memory only, never uploaded or persisted.
-   */
-  emails: string[]
   /** Year the calendar covers (2026). */
   year: number
   /** Contribution calendar of `year`: one count per day starting at `firstDay`. */
@@ -1029,11 +1023,24 @@ export interface PayloadSlice {
   nickname: string | null
 }
 
+/**
+ * Signed proof of the GitHub identity from `POST /v1/github/token`, sent as
+ * `Authorization: Ticket <value>` to join or create a community group without a second login.
+ * Memory only, never Web Storage; lost on reload.
+ */
+export interface IdentityTicket {
+  value: string
+  /** Epoch milliseconds after which the backend refuses it. */
+  expiresAt: number
+}
+
 export interface GitHubSlice {
   status: 'idle' | 'authorizing' | 'fetching' | 'ready' | 'error'
   snapshot: GitHubSnapshot | null
   /** OAuth token. Memory only, cleared right after revoke. Never persisted or logged. */
   token: string | null
+  /** From the last GitHub login on this page; null when there is none. */
+  identityTicket: IdentityTicket | null
 }
 
 export interface QuizSlice {

@@ -1,17 +1,17 @@
 // O5 /groups 社群卡 (storyboard §O5): join with a code, or create a group; at 10 members the
-// group card (K-G) replaces the progress. Both need a GitHub identity, which is a full-page
-// OAuth round trip: the action and the three upload fields ride in the returnTo hash (see
-// intent.ts), and after it the page stands on its own with the result.
+// group card (K-G) replaces the progress. Both need a GitHub identity: the identity ticket from
+// this page's GitHub login when there is one (the action runs in place), else a full-page OAuth
+// round trip where the action and the three upload fields ride in the returnTo hash (see
+// actions.ts and intent.ts), and after it the page stands on its own with the result.
 
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { optinCopy } from '@unwrapped/content/copy/optin'
 import { buildViewModel } from '@unwrapped/model'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence, m } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { canUseGithubLogin, whenBackendReady } from '@/api/backend'
-import { AuthError, reauthForIdentity } from '@/auth/github'
 import { store, useStore } from '@/data/store'
 import { frontendBase } from '@/data/uploads'
 import { homeScene } from '@/flow/scenes'
@@ -19,13 +19,20 @@ import { Enter, FlowFrame, useFlowScene } from '@/flow/ui'
 import { duration, ease, seconds, stagger } from '@/styles/motion'
 import { Button, Field, FieldError, FieldLabel, Input } from '@/ui'
 
+import {
+  GROUP_MIN,
+  type Outcome,
+  type Problem,
+  runIntent,
+  startGroupAction,
+  type View,
+} from './actions'
 import { GroupCard } from './group-card'
-import { createGroup, getGroup, type GroupAggregate, isNotFound, joinGroup } from './groups-api'
+import { getGroup } from './groups-api'
 import {
   cleanCode,
   cleanName,
   type GroupIntent,
-  intentHash,
   joinFields,
   type JoinFields,
   MAX_NAME,
@@ -33,64 +40,6 @@ import {
 } from './intent'
 
 const c = optinCopy
-/** Members a group needs before its card exists (PLAN 社群卡). */
-export const GROUP_MIN = 10
-
-type View =
-  | { kind: 'form' }
-  | { kind: 'working' }
-  /** Joined; the card appears at 10. */
-  | { kind: 'waiting'; code: string; members: number }
-  /** Created without year data to join with: share the code, make your year, then join. */
-  | { kind: 'created'; code: string }
-  | { kind: 'card'; group: GroupAggregate }
-
-type Problem = 'not-found' | 'failed' | null
-
-interface Outcome {
-  view: View
-  problem: Problem
-  /** Prefill for the form when the action could not finish. */
-  code?: string
-  name?: string
-}
-
-async function afterJoin(code: string, members: number): Promise<View> {
-  if (members >= GROUP_MIN) {
-    const group = await getGroup(code).catch(() => null)
-    if (group) return { kind: 'card', group }
-  }
-  return { kind: 'waiting', code, members }
-}
-
-/** Run the action that came back from GitHub. */
-async function runIntent(intent: GroupIntent): Promise<Outcome> {
-  const prefill = intent.action === 'join' ? { code: intent.code } : { name: intent.name }
-  try {
-    if (intent.action === 'join') {
-      const joined = await joinGroup(intent.code, intent.fields)
-      return { view: await afterJoin(joined.code, joined.members), problem: null }
-    }
-    const created = await createGroup(intent.name, intent.fields)
-    if (created.joined) {
-      return {
-        view: await afterJoin(created.joined.code, created.joined.members),
-        problem: null,
-      }
-    }
-    return { view: { kind: 'created', code: created.code }, problem: null }
-  } catch (error) {
-    // No token (a reload, or a hand-made link): just the form again, filled in.
-    if (error instanceof AuthError && error.code === 'no-token') {
-      return { view: { kind: 'form' }, problem: null, ...prefill }
-    }
-    return {
-      view: { kind: 'form' },
-      problem: intent.action === 'join' && isNotFound(error) ? 'not-found' : 'failed',
-      ...prefill,
-    }
-  }
-}
 
 /**
  * The intent of this page load, run once (StrictMode runs effects twice; the hash is read and
@@ -194,36 +143,46 @@ export function GroupsPage() {
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  const show = useCallback((outcome: Outcome) => {
+    setView(outcome.view)
+    setProblem(outcome.problem)
+    if (outcome.code) setCode(outcome.code)
+    if (outcome.name) {
+      setName(outcome.name)
+      setCreating(true)
+    }
+  }, [])
+
   useEffect(() => {
     const run = intentOnce()
     if (!run) return
     let live = true
     void run.then((outcome) => {
-      if (!live) return
-      setView(outcome.view)
-      setProblem(outcome.problem)
-      if (outcome.code) setCode(outcome.code)
-      if (outcome.name) {
-        setName(outcome.name)
-        setCreating(true)
-      }
+      if (live) show(outcome)
     })
     return () => {
       live = false
     }
-  }, [])
+  }, [show])
 
   const featureOff = backend.status !== 'unknown' && !backend.features.groups
   const loginReady = canUseGithubLogin(backend)
   const working = view.kind === 'working' || busy
 
+  /** Act with the identity ticket when there is one; else leave for the identity login. */
   const login = (intent: GroupIntent) => {
     setBusy(true)
     setProblem(null)
     whenBackendReady()
       .then(() => {
         if (!canUseGithubLogin(store.getState().backend)) throw new Error('No GitHub login')
-        return reauthForIdentity(`/groups${intentHash(intent)}`)
+        return startGroupAction(intent)
+      })
+      .then((outcome) => {
+        // null: the page is on its way to GitHub; stay busy.
+        if (!outcome) return
+        setBusy(false)
+        show(outcome)
       })
       .catch(() => {
         setBusy(false)

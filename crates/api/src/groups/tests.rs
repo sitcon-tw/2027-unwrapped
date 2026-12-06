@@ -2,7 +2,9 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::*;
-use crate::twins::test_support::{bearer, call, config, github, github_users, router};
+use crate::twins::test_support::{
+    bearer, call, config, github, github_users, router, ticket, ticket_at,
+};
 
 fn member(persona: &str, commits: u32, question: Option<u16>) -> Value {
     json!({ "persona": persona, "commits": commits, "top_question_type": question })
@@ -383,6 +385,108 @@ async fn leave_with_github_or_token(pool: PgPool) {
         StatusCode::NOT_FOUND
     );
 
+    let left: i64 = sqlx::query_scalar("select count(*) from group_members")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn identity_tickets_work_like_the_github_token(pool: PgPool) {
+    // GitHub knows nobody: every request below must be served from the ticket alone.
+    let gh = github_users([]).await;
+    let app = router(&pool, config(Some(&gh)));
+
+    // Create and join with a ticket.
+    let r = call(
+        &app,
+        "POST",
+        "/v1/groups",
+        Some(&ticket(7)),
+        Some(&json!({ "name": "SITCON" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.json);
+    let code = r.json["code"].as_str().unwrap().to_owned();
+    let members = format!("/v1/groups/{code}/members");
+    let r = call(
+        &app,
+        "POST",
+        &members,
+        Some(&ticket(7)),
+        Some(&member("HDMI", 3, None)),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.json);
+    // A ticket minted later for the same user is the same identity: an update, not a new member.
+    let r = call(
+        &app,
+        "POST",
+        &members,
+        Some(&ticket(7)),
+        Some(&member("LAFJ", 4, None)),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(r.json["members"], 1);
+
+    // Stored under the same HMAC a GitHub token for that user would give.
+    let who =
+        crate::github::identity_hmac(crate::config::Config::for_tests().hmac_secret.expose(), 7);
+    let stored: Vec<u8> = sqlx::query_scalar("select member_hmac from group_members")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, who.as_bytes());
+    let creator: Vec<u8> = sqlx::query_scalar("select creator_hmac from groups")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(creator, who.as_bytes());
+
+    // Expired, forged and malformed tickets are 401, like a bad GitHub token.
+    let expired = ticket_at(
+        7,
+        std::time::SystemTime::now() - crate::github::ticket::TICKET_TTL,
+    );
+    let valid = ticket(7);
+    let mut forged = valid.clone().into_bytes();
+    let i = "Ticket ".len() + 10;
+    forged[i] = if forged[i] == b'A' { b'B' } else { b'A' };
+    let forged = String::from_utf8(forged).unwrap();
+    for bad in [expired.as_str(), forged.as_str(), "Ticket nope", "Ticket "] {
+        let r = call(
+            &app,
+            "POST",
+            &members,
+            Some(bad),
+            Some(&member("HDMI", 1, None)),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{bad}");
+        assert_eq!(
+            call(&app, "DELETE", &format!("{members}/me"), Some(bad), None)
+                .await
+                .status,
+            StatusCode::UNAUTHORIZED,
+            "{bad}"
+        );
+    }
+
+    // Leave with a ticket.
+    assert_eq!(
+        call(
+            &app,
+            "DELETE",
+            &format!("{members}/me"),
+            Some(&ticket(7)),
+            None
+        )
+        .await
+        .status,
+        StatusCode::NO_CONTENT
+    );
     let left: i64 = sqlx::query_scalar("select count(*) from group_members")
         .fetch_one(&pool)
         .await

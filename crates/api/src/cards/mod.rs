@@ -38,7 +38,7 @@ use crate::core::delete_token::{
     DeleteToken, authorization_credentials, hash_presented, new_upload_id,
 };
 use crate::error::{ApiError, ApiJson, Problem, ProblemKind};
-use crate::github::{IdentityHmac, verify_github_identity};
+use crate::github::{IdentityCredential, IdentityHmac};
 use crate::middleware::rate_limited;
 
 use self::cache::{Format, ImageCache};
@@ -213,8 +213,9 @@ pub fn landing_target(frontend: &Url, utm_content: &str) -> String {
     url.into()
 }
 
-/// Optional `Authorization: GitHub <token>` on create. Any other credential is refused so a
-/// misdirected delete token never reaches GitHub.
+/// Optional GitHub identity on create: `Authorization: Ticket <identity ticket>` or
+/// `Authorization: GitHub <token>`. Any other credential is refused so a misdirected delete
+/// token never reaches GitHub.
 pub struct OptionalGithubIdentity(Option<IdentityHmac>);
 
 impl FromRequestParts<AppState> for OptionalGithubIdentity {
@@ -227,18 +228,19 @@ impl FromRequestParts<AppState> for OptionalGithubIdentity {
         if !parts.headers.contains_key(header::AUTHORIZATION) {
             return Ok(Self(None));
         }
-        let token =
-            authorization_credentials(parts, "GitHub").ok_or_else(ApiError::unauthorized)?;
-        verify_github_identity(state, &token)
+        IdentityCredential::from_parts(parts)
+            .ok_or_else(ApiError::unauthorized)?
+            .verify(state)
             .await
             .map(|who| Self(Some(who)))
     }
 }
 
-/// `Authorization: Bearer <delete token>` or `Authorization: GitHub <token>`.
+/// `Authorization: Bearer <delete token>`, or a GitHub identity (`Ticket <identity ticket>` or
+/// `GitHub <token>`).
 pub enum DeleteAuth {
     Token(String),
-    Github(String),
+    Identity(IdentityCredential),
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for DeleteAuth {
@@ -248,8 +250,8 @@ impl<S: Send + Sync> FromRequestParts<S> for DeleteAuth {
         if let Some(token) = authorization_credentials(parts, "Bearer") {
             return Ok(Self::Token(token));
         }
-        authorization_credentials(parts, "GitHub")
-            .map(Self::Github)
+        IdentityCredential::from_parts(parts)
+            .map(Self::Identity)
             .ok_or_else(ApiError::unauthorized)
     }
 }
@@ -360,7 +362,7 @@ fn header_value(v: &str) -> HeaderValue {
     operation_id = "createCard",
     tag = "cards",
     request_body = CardCreate,
-    security((), ("githubIdentity" = [])),
+    security((), ("githubIdentity" = []), ("identityTicket" = [])),
     responses(
         (status = 201, description = "Created. `delete_token` is returned only here.", body = CardCreated, headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 400, description = "Malformed request.", body = Problem, content_type = "application/problem+json"),
@@ -427,7 +429,7 @@ async fn create(
     operation_id = "deleteCard",
     tag = "cards",
     params(("id" = String, Path, description = "Random base64url id.", pattern = "^[A-Za-z0-9_-]{10,22}$")),
-    security(("deleteToken" = []), ("githubIdentity" = [])),
+    security(("deleteToken" = []), ("githubIdentity" = []), ("identityTicket" = [])),
     responses(
         (status = 204, description = "Deleted; cached images are invalidated.", headers(("x-request-id" = String, description = "Request id for support; also exposed via CORS."))),
         (status = 401, description = "Missing or invalid credentials.", body = Problem, content_type = "application/problem+json"),
@@ -460,14 +462,14 @@ async fn delete(
                 return Err(ApiError::unauthorized());
             }
         }
-        DeleteAuth::Github(token) => {
+        DeleteAuth::Identity(credential) => {
             // Check the binding before calling GitHub: an unbound card cannot be deleted this
             // way, and a tombstone has no owner left.
             let owner = owner.ok_or_else(|| {
                 ApiError::new(ProblemKind::Forbidden)
                     .with_detail("This card is not bound to a GitHub account.")
             })?;
-            let who = verify_github_identity(&state, &token).await?;
+            let who = credential.verify(&state).await?;
             if !ct_eq(who.as_bytes(), &owner) {
                 return Err(ApiError::new(ProblemKind::Forbidden)
                     .with_detail("This card belongs to another GitHub account."));

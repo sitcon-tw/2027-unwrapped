@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
 use axum::http::Request;
-use common::{github_config, json_post, send};
+use common::{body_json, github_config, json_post, send};
 use serde_json::json;
 use tracing_subscriber::fmt::MakeWriter;
 use wiremock::matchers::{method, path};
@@ -83,6 +83,7 @@ async fn tokens_and_codes_never_reach_the_logs() {
         "redirect_uri": "http://localhost:5173/auth/github",
     });
     // Success, then GitHub error, both with sensitive query parameters and an Authorization header.
+    let mut minted_ticket = None;
     for _ in 0..2 {
         let mut req = json_post(
             // T1 F-API-5: percent-encoded names (`co%64e`, `access%5Ftoken`) are masked too.
@@ -91,8 +92,21 @@ async fn tokens_and_codes_never_reach_the_logs() {
         );
         req.headers_mut()
             .insert("authorization", "Bearer CANARYAUTHHEADER".parse().unwrap());
-        send(&router, req).await;
+        let res = send(&router, req).await;
+        if res.status() == axum::http::StatusCode::OK {
+            minted_ticket = body_json(res).await["identity_ticket"]
+                .as_str()
+                .map(str::to_owned);
+        }
     }
+    let minted_ticket = minted_ticket.expect("the successful exchange minted a ticket");
+    // An identity ticket presented (and refused) on a groups call.
+    let mut req = json_post("/v1/groups", &json!({"name": "SITCON"}));
+    req.headers_mut().insert(
+        "authorization",
+        "Ticket CANARYTICKETHEADER".parse().unwrap(),
+    );
+    send(&router, req).await;
     // Revoke failing upstream (logs a warning).
     send(
         &router,
@@ -137,7 +151,10 @@ async fn tokens_and_codes_never_reach_the_logs() {
     );
     assert!(logs.contains("code=[redacted]"), "{logs}");
     assert!(logs.contains("github rejected the oauth code"), "{logs}");
-    let leaked: Vec<&str> = logs.lines().filter(|l| l.contains("CANARY")).collect();
+    let leaked: Vec<&str> = logs
+        .lines()
+        .filter(|l| l.contains("CANARY") || l.contains(&minted_ticket))
+        .collect();
     assert!(leaked.is_empty(), "secrets in logs:\n{}", leaked.join("\n"));
 }
 

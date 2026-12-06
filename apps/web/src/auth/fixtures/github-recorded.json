@@ -1,12 +1,11 @@
 {
-  "_note": "GitHub API responses for a synthetic user, in the exact shape GitHub returns for SNAPSHOT_QUERY, followUpQuery and GET /user/emails.",
+  "_note": "GitHub API responses for a synthetic user, in the exact shape GitHub returns for SNAPSHOT_QUERY and followUpQuery.",
   "graphqlSnapshot": {
     "data": {
       "viewer": {
         "login": "octo-cat",
         "name": "Octo Cat",
         "avatarUrl": "https://avatars.githubusercontent.com/u/583231?v=4",
-        "databaseId": 583231,
         "contributionsCollection": {
           "contributionYears": [2026, 2025, 2023, 2021],
           "totalPullRequestContributions": 48,
@@ -1768,25 +1767,5 @@
       }
     }
   },
-  "restEmails": [
-    {
-      "email": "octo@example.org",
-      "primary": false,
-      "verified": true,
-      "visibility": null
-    },
-    {
-      "email": "unverified@example.org",
-      "primary": false,
-      "verified": false,
-      "visibility": null
-    },
-    {
-      "email": "octo.cat@example.com",
-      "primary": true,
-      "verified": true,
-      "visibility": "private"
-    }
-  ],
   "expected2026Total": 1069
 }

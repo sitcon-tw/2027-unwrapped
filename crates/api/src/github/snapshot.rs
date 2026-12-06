@@ -1,9 +1,7 @@
 //! The public GitHub snapshot: the GraphQL queries and the mapping to `GitHubSnapshot`.
 //!
-//! A port of `apps/web/src/auth/snapshot.ts`. The only differences are that the root field is
-//! `user(login: $login)` instead of `viewer`, that `databaseId` is not asked for, and that
-//! `emails` is always empty: the server sees public data only, and the noreply address it would
-//! build is not needed by the web in the username flow. Field names follow `GitHubSnapshot` in
+//! A port of `apps/web/src/auth/snapshot.ts`. The only difference is that the root field is
+//! `user(login: $login)` instead of `viewer`. Field names follow `GitHubSnapshot` in
 //! `packages/model/src/types.ts`; they are the contract.
 
 use std::collections::{HashMap, HashSet};
@@ -286,9 +284,6 @@ pub struct GithubSnapshot {
     #[schema(required = true)]
     pub name: Option<String>,
     pub avatar_url: String,
-    /// Always empty: the lookup sees public data only.
-    #[schema(max_items = 0)]
-    pub emails: Vec<String>,
     pub year: i32,
     pub calendar: SnapshotCalendar,
     /// Sum of `calendar.counts`.
@@ -460,7 +455,6 @@ pub fn to_snapshot(
         login: user.login.clone(),
         name: user.name.clone().filter(|n| !n.is_empty()),
         avatar_url: user.avatar_url.clone(),
-        emails: Vec::new(),
         year,
         calendar: SnapshotCalendar {
             first_day: days

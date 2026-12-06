@@ -101,10 +101,10 @@ function GithubField({ labelledBy }: { labelledBy: string }) {
   return <SignIn />
 }
 
-/** Forget the signed-in account (and its token) so another one can sign in. */
+/** Forget the signed-in account (its token and identity ticket) so another one can sign in. */
 function signOut() {
   void revokeAndForget()
-  updateSlice('github', { status: 'idle', snapshot: null })
+  updateSlice('github', { status: 'idle', snapshot: null, identityTicket: null })
   setLogin('')
 }
 

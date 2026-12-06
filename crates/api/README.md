@@ -50,6 +50,17 @@ Limits sized for conference NAT (hundreds of people behind one address at the ve
 
 Every other operation uses the numbers in the contract's `x-rate-limit`.
 
+## Identity tickets
+
+After a successful `POST /v1/github/token` the server reads the user once (`GET /user` with the
+new token) and adds `identity_ticket` and `identity_ticket_expires_at` to GitHub's response. The
+ticket is `base64url(payload).base64url(signature)`: version 1, the 32-byte identity HMAC (what
+groups and cards store), and the expiry (2 hours); signed with HMAC-SHA256 under a key derived
+from `HMAC_SECRET` with its own label (`github::ticket`). `Authorization: Ticket <ticket>` is
+accepted wherever `Authorization: GitHub <token>` is (groups create, join and leave; cards bind
+and delete) and is checked without calling GitHub. When `/user` fails, the token response comes
+back without a ticket. Tickets are never stored or logged; rotating `HMAC_SECRET` voids them.
+
 ## Server-rendered cards (B6a)
 
 `POST /v1/cards` stores only the fields drawn on the card; celebrity and agent names are
@@ -63,7 +74,7 @@ on the server (length, control characters, secret-like strings, URLs, emails) an
 - `GET /v1/cards/{id}/og.png` (1200x630): rendered by resvg. `Cache-Control: public, max-age=86400`.
 - `GET /s/{id}`: HTML with OG and Twitter meta that redirects (meta refresh and JS) to
   `FRONTEND_URL?utm_source=share&utm_medium=card&utm_content=<utm_content or card-<kind>>`.
-- Deleting (delete token, or `Authorization: GitHub` when the card was bound on create) wipes
+- Deleting (delete token, or `Authorization: GitHub` / `Ticket` when the card was bound on create) wipes
   the content and keeps a tombstone, so all three URLs answer 410; `/s/{id}` then sends people
   to the frontend home.
 - Rendered images sit in a per-instance in-memory LRU (64 MB). Every request reads the row

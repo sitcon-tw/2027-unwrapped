@@ -21,9 +21,11 @@ export const GOLDEN = {
 
 const recorded = JSON.parse(
   readFileSync(join(import.meta.dirname, '..', 'src/auth/fixtures/github-recorded.json'), 'utf8'),
-) as { graphqlSnapshot: unknown; graphqlFollowUp: unknown; restEmails: unknown }
+) as { graphqlSnapshot: unknown; graphqlFollowUp: unknown }
 
 export const API = 'https://api.test'
+/** The identity ticket every mocked token exchange returns (shape only; nothing checks it). */
+export const E2E_TICKET = `${'p'.repeat(55)}.${'s'.repeat(43)}`
 export const SELF_HOSTED = 'https://self.example'
 
 const CORS = {
@@ -70,7 +72,13 @@ export async function mockWorld(page: Page, opts: MockOptions = {}) {
     )
     await page.route(`${base}/v1/events`, (route) => reply(route, null, 204))
     await page.route(`${base}/v1/github/token`, (route) =>
-      reply(route, { access_token: 'gho_e2e_token', token_type: 'bearer', scope: 'read:user' }),
+      reply(route, {
+        access_token: 'gho_e2e_token',
+        token_type: 'bearer',
+        scope: 'read:user,repo',
+        identity_ticket: E2E_TICKET,
+        identity_ticket_expires_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+      }),
     )
     await page.route(`${base}/v1/github/revoke`, (route) => reply(route, null, 204))
   }
@@ -93,7 +101,4 @@ export async function mockWorld(page: Page, opts: MockOptions = {}) {
       body.includes('UnwrappedSnapshot') ? recorded.graphqlSnapshot : recorded.graphqlFollowUp,
     )
   })
-  await page.route('https://api.github.com/user/emails', (route) =>
-    reply(route, recorded.restEmails),
-  )
 }

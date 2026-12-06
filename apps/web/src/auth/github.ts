@@ -3,7 +3,14 @@
 // The token lives in the store's github slice (memory) for as long as one task needs it,
 // is cleared from the store before revoke is even sent, and is never written to any storage.
 // revoke.ts keeps it until the backend confirmed the revoke (retries, pagehide).
-// Identity tokens (T1 F-WEB-3) are used once, only on pages where GTM never loads.
+//
+// The backend's exchange also returns an identity ticket: a signed, 2-hour proof of who logged
+// in, which community groups accept instead of a GitHub token. It stays in the store's github
+// slice (memory only) and is sent only from pages where GTM never loads (T1 F-WEB-3). A login
+// made only to prove identity asks for no scope, and its token is revoked right after the
+// exchange; only the ticket is kept.
+
+import type { IdentityTicket } from '@unwrapped/model'
 
 import { gtmLoaded, isGtmRoute } from '../analytics'
 import { canUseGithubLogin, getApi, whenBackendReady } from '../api/backend'
@@ -15,11 +22,19 @@ import { applyReferrerPolicy, scrubSensitiveUrl } from './scrub'
 import { fetchGitHubSnapshot, type GitHubProfilePreview } from './snapshot'
 
 export const GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
-// `repo` is the only scope that lets GitHub name the user's private repos (stories 1.5, 1.6, 1.9);
-// Unwrapped only ever reads with it.
-export const GITHUB_SCOPE = 'read:user user:email repo'
+// The year-data login. `read:user` reads the profile and contributions. `repo` is the only scope
+// that lets GitHub name the user's private repos (stories 1.5, 1.6, 1.9); keeping it is a
+// product decision, and Unwrapped only ever reads with it. No `user:email`: nothing uses the
+// user's addresses (the prompt's --emails are typed by the user).
+export const GITHUB_SCOPE = 'read:user repo'
+// The identity login (joining a group) asks for no scope at all: GitHub then grants read access
+// to public information only, which is enough for the backend to read the user id. GitHub would
+// reuse scopes from an earlier grant, but every token is revoked with its grant right after use.
+export const IDENTITY_SCOPE = ''
 /** An unanswered authorization expires after this long. */
 const PENDING_TTL_MS = 10 * 60_000
+/** A ticket this close to its expiry is not used: the request could reach the backend too late. */
+const TICKET_MARGIN_MS = 60_000
 
 export type AuthPurpose = 'snapshot' | 'identity'
 
@@ -32,7 +47,9 @@ export type AuthErrorCode =
   | 'exchange-failed'
   | 'snapshot-failed'
   | 'no-token'
-  /** Identity tokens are never used where GTM may run (/, or once it loaded). */
+  /** No identity ticket on this page (or it expired): log in again for identity. */
+  | 'no-ticket'
+  /** Identity tickets are never used where GTM may run (/, or once it loaded). */
   | 'gtm-page'
 
 export class AuthError extends Error {
@@ -139,7 +156,8 @@ export async function startGitHubLogin(options: StartOptions = {}): Promise<void
   const url = new URL(GITHUB_AUTHORIZE)
   url.searchParams.set('client_id', b.githubClientId)
   url.searchParams.set('redirect_uri', redirectUri())
-  url.searchParams.set('scope', GITHUB_SCOPE)
+  const scope = pending.purpose === 'identity' ? IDENTITY_SCOPE : GITHUB_SCOPE
+  if (scope) url.searchParams.set('scope', scope)
   url.searchParams.set('state', state)
   url.searchParams.set('code_challenge', challenge)
   url.searchParams.set('code_challenge_method', 'S256')
@@ -149,9 +167,10 @@ export async function startGitHubLogin(options: StartOptions = {}): Promise<void
 }
 
 /**
- * Log in again only to prove who the user is (delete uploads, join a community card). After
- * the callback, use the token through withIdentityToken on the `returnTo` page, which must be
- * a page where GTM never loads (anything but /).
+ * Log in again only to prove who the user is (join or create a community group), when there is
+ * no usable identity ticket. No scope is asked for. After the callback only the ticket is kept;
+ * use it through identityAuthorization on the `returnTo` page, which must be a page where GTM
+ * never loads (anything but /).
  */
 export function reauthForIdentity(
   returnTo: string,
@@ -202,10 +221,28 @@ export interface CompleteOptions {
   onProgress?: (progress: AuthProgress) => void
 }
 
+/** The ticket in a token response, or null when it is absent or malformed. */
+function ticketFrom(res: {
+  identity_ticket?: string
+  identity_ticket_expires_at?: string
+}): IdentityTicket | null {
+  const value = res.identity_ticket
+  const expiresAt = Date.parse(res.identity_ticket_expires_at ?? '')
+  if (
+    typeof value !== 'string' ||
+    value.length > 512 ||
+    !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)
+  )
+    return null
+  return Number.isFinite(expiresAt) ? { value, expiresAt } : null
+}
+
 /**
  * Handle `/auth/github?code=…&state=…`. The URL is scrubbed synchronously, before any await, so
  * nothing loaded later can read the code. For 'snapshot' the GitHub data is fetched into the
- * store and the token revoked; for 'identity' the token waits in memory for withIdentityToken.
+ * store and the token revoked; for 'identity' the token is revoked at once. Either way the
+ * identity ticket from the exchange replaces any earlier one; an identity login without a
+ * ticket fails with 'no-ticket'.
  */
 export async function completeGitHubLogin(options: CompleteOptions = {}): Promise<CompleteResult> {
   applyReferrerPolicy('/auth/github')
@@ -234,6 +271,7 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
     updateSlice('github', { status: 'fetching' })
     options.onProgress?.({ stage: 'exchanging' })
     let token: string | undefined
+    let ticket: IdentityTicket | null
     try {
       const res = await call(
         api.POST('/v1/github/token', {
@@ -241,6 +279,7 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
         }),
       )
       token = res.access_token
+      ticket = ticketFrom(res)
     } catch (cause) {
       throw new AuthError('exchange-failed', { cause })
     }
@@ -250,7 +289,14 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
     updateSlice('github', { token })
 
     if (pending.purpose === 'identity') {
-      updateSlice('github', { status: store.getState().github.snapshot ? 'ready' : 'idle' })
+      // The backend already read the user; the token has nothing left to do.
+      token = undefined
+      void revokeAndForget()
+      if (!ticket) throw new AuthError('no-ticket')
+      updateSlice('github', {
+        status: store.getState().github.snapshot ? 'ready' : 'idle',
+        identityTicket: ticket,
+      })
       return { purpose: 'identity', returnTo: pending.returnTo }
     }
 
@@ -259,7 +305,7 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
       const snapshot = await fetchGitHubSnapshot(token, {
         onProfile: (preview) => options.onProgress?.({ stage: 'history', preview }),
       })
-      updateSlice('github', { status: 'ready', snapshot })
+      updateSlice('github', { status: 'ready', snapshot, identityTicket: ticket })
     } catch (cause) {
       throw new AuthError('snapshot-failed', { cause })
     } finally {
@@ -275,25 +321,40 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
   }
 }
 
+// ---------------------------------------------------------------------------
+// Identity ticket
+
+/** Drop the identity ticket (sign-out, refused by the backend, or a page where GTM may run). */
+export function forgetIdentityTicket(): void {
+  if (store.getState().github.identityTicket) updateSlice('github', { identityTicket: null })
+}
+
 /**
- * Run `fn` once with the identity token from reauthForIdentity, as an `Authorization` header
- * value (`GitHub <token>`). The token leaves the store before `fn` runs and is revoked
- * afterwards whatever happens (in the background, see revoke.ts). Refused on pages where GTM
- * may run, and when there is no token: call reauthForIdentity again.
+ * The `Authorization` header value (`Ticket <ticket>`) that proves the identity of this page's
+ * last GitHub login. Throws AuthError 'no-ticket' when there is none or it expires within a
+ * minute (call reauthForIdentity), and 'gtm-page' on pages where GTM may run, dropping the
+ * ticket there.
  */
-export async function withIdentityToken<T>(fn: (authorization: string) => Promise<T>): Promise<T> {
+export function identityAuthorization(now: number = Date.now()): string {
   if (isGtmRoute() || gtmLoaded()) {
-    void revokeAndForget()
+    forgetIdentityTicket()
     throw new AuthError('gtm-page')
   }
-  const token = store.getState().github.token
-  if (token === null) throw new AuthError('no-token')
-  const base = tokenBase ?? store.getState().backend.base
-  tokenBase = null
-  updateSlice('github', { token: null })
+  const ticket = store.getState().github.identityTicket
+  if (!ticket) throw new AuthError('no-ticket')
+  if (ticket.expiresAt - TICKET_MARGIN_MS <= now) {
+    forgetIdentityTicket()
+    throw new AuthError('no-ticket')
+  }
+  return `Ticket ${ticket.value}`
+}
+
+/** True when identityAuthorization would succeed now. */
+export function hasIdentityTicket(now: number = Date.now()): boolean {
   try {
-    return await fn(`GitHub ${token}`)
-  } finally {
-    if (base !== null) void revokeToken(token, base)
+    identityAuthorization(now)
+    return true
+  } catch {
+    return false
   }
 }

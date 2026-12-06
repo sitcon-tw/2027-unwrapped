@@ -407,8 +407,8 @@ fn parse_year(raw: Option<&str>) -> Result<i32, ApiError> {
 
 /// A user's public GitHub year, looked up with the server's token.
 ///
-/// Returns the same `GitHubSnapshot` the web builds after OAuth, with `emails` empty. Answers
-/// are cached for 10 minutes per (login, year); the login is never logged or stored.
+/// Returns the same `GitHubSnapshot` the web builds after OAuth. Answers are cached for 10
+/// minutes per (login, year); the login is never logged or stored.
 #[utoipa::path(
     get,
     path = "/github/users/{login}/snapshot",

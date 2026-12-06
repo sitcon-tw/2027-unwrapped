@@ -14,7 +14,6 @@ function makeGithub(overrides: Partial<GitHubSnapshot> = {}): GitHubSnapshot {
     login: 'octo',
     name: 'Octo',
     avatarUrl: 'https://avatars.githubusercontent.com/u/1',
-    emails: [],
     year: 2026,
     calendar: { firstDay: '2026-01-01', counts: [1] },
     totalContributions: 1,

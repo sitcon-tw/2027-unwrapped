@@ -59,8 +59,8 @@ export function validateGitHubJson(value: unknown): Issue[] {
   const out: Issue[] = []
   const g = value as Record<string, unknown>
   if (typeof g !== 'object' || g === null) return [{ path: '', message: 'expected object' }]
-  if (!Array.isArray(g.emails) || g.emails.some((e) => typeof e !== 'string' || !e.includes('@')))
-    fail(out, '/emails', 'expected an array of emails')
+  // The web never asks GitHub for emails (no `user:email` scope); a fixture must not carry any.
+  if ('emails' in g) fail(out, '/emails', 'GitHubSnapshot has no emails')
   for (const k of ['login', 'avatarUrl', 'fetchedAt'])
     if (typeof g[k] !== 'string' || g[k].length === 0)
       fail(out, `/${k}`, 'expected non-empty string')

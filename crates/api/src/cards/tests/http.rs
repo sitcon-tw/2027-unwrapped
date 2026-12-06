@@ -8,7 +8,9 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 use crate::config::{Config, Features};
-use crate::twins::test_support::{Reply, bearer, call, config, github, github_users, router};
+use crate::twins::test_support::{
+    Reply, bearer, call, config, github, github_users, router, ticket, ticket_at,
+};
 
 fn body() -> Value {
     json!({
@@ -460,6 +462,51 @@ async fn delete_with_github_identity(pool: PgPool) {
     let (s, _, _) = get(&app, &format!("/v1/cards/{bound}/readme.svg")).await;
     assert_eq!(s, StatusCode::GONE);
     let (s, _, _) = get(&app, &format!("/s/{bound}")).await;
+    assert_eq!(s, StatusCode::GONE);
+}
+
+#[sqlx::test(migrator = "crate::MIGRATOR")]
+async fn bind_and_delete_with_an_identity_ticket(pool: PgPool) {
+    // GitHub knows nobody: tickets are checked without it.
+    let gh = github_users([]).await;
+    let app = router(&pool, config(Some(&gh)));
+
+    let r = create(&app, Some(&ticket(7)), &body()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.json);
+    let bound = r.json["id"].as_str().unwrap().to_owned();
+    let owner: Option<Vec<u8>> = sqlx::query_scalar("select owner_hmac from cards where id = $1")
+        .bind(&bound)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let expected = crate::github::identity_hmac(config(None).hmac_secret.expose(), 7);
+    assert_eq!(owner.as_deref(), Some(expected.as_bytes().as_slice()));
+
+    let expired = ticket_at(
+        7,
+        std::time::SystemTime::now() - crate::github::ticket::TICKET_TTL,
+    );
+    let r = create(&app, Some(&expired), &body()).await;
+    assert_eq!(
+        r.status,
+        StatusCode::UNAUTHORIZED,
+        "expired ticket on create"
+    );
+
+    let uri = format!("/v1/cards/{bound}");
+    for (auth, status) in [
+        (ticket(8), StatusCode::FORBIDDEN),
+        (expired, StatusCode::UNAUTHORIZED),
+        ("Ticket forged".to_owned(), StatusCode::UNAUTHORIZED),
+        (ticket(7), StatusCode::NO_CONTENT),
+    ] {
+        assert_eq!(
+            call(&app, "DELETE", &uri, Some(&auth), None).await.status,
+            status,
+            "{auth}"
+        );
+    }
+    let (s, _, _) = get(&app, &format!("/v1/cards/{bound}/readme.svg")).await;
     assert_eq!(s, StatusCode::GONE);
 }
 

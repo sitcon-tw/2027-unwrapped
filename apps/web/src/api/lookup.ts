@@ -46,7 +46,7 @@ export function safeAvatarUrl(value: unknown): string {
 
 /**
  * Check a 200 body against GitHubSnapshot and the login asked for. Returns a clean copy (only
- * known fields, emails always empty) or null. Display text is length-capped.
+ * known fields) or null. Display text is length-capped.
  */
 export function parseSnapshot(body: unknown, login: string, year: number): GitHubSnapshot | null {
   if (!isRecord(body)) return null
@@ -87,7 +87,6 @@ export function parseSnapshot(body: unknown, login: string, year: number): GitHu
     login: b.login,
     name: typeof b.name === 'string' ? b.name.slice(0, 64) : null,
     avatarUrl: safeAvatarUrl(b.avatarUrl),
-    emails: [],
     year,
     calendar: { firstDay: cal.firstDay, counts },
     totalContributions: b.totalContributions,
