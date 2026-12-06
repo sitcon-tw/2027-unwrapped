@@ -64,7 +64,7 @@ services:
     shm_size: 256m
 
   # Daily pg_dump into the `backups` volume. Retention follows the purge promise: see
-  # deploy/api/backup.sh.
+  # deploy/dokploy/backup.sh.
   backup:
     image: postgres:17
     restart: unless-stopped
@@ -77,7 +77,7 @@ services:
       PURGE_AFTER: ${PURGE_AFTER:-2027-03-13T23:59:59+08:00}
       TZ: Asia/Taipei
     volumes:
-      - ../api/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
       - backups:/backups
     networks:
       - data

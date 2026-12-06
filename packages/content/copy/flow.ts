@@ -170,6 +170,12 @@ export const flowCopy = defineCopy({
 
   // GitHub OAuth 回呼 /auth/github
   authLoading: { text: '正在向 GitHub 確認', max: 13 },
+  authStageExchange: { text: '正在確認 GitHub 授權…', max: 15 },
+  authStageProfile: { text: '正在讀取你的 2026 貢獻紀錄…', max: 18 },
+  authStageHistory: { text: '找到你了，正在翻過去 {years} 年的紀錄…', max: 24 },
+  authStageHistoryOne: { text: '找到你了，正在整理你的專案與 PR…', max: 20 },
+  authSlowHint: { text: '你的紀錄有點豐富，GitHub 正在翻箱倒櫃…', max: 24 },
+  authRevokeNote: { text: '讀完資料後，我們會立刻把授權權杖銷毀', max: 22 },
   authFailed: { text: '登入沒有成功', max: 6 },
   authRetry: { text: '再試一次', max: 4 },
   authSkip: { text: '先不登入', max: 4 },

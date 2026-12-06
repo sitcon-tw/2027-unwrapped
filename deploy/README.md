@@ -1,70 +1,35 @@
 # Deploying SITCON 2027 Unwrapped
 
-Three things ship. The API deploys itself: Dokploy rebuilds it on every push to `main` that
-touches the backend. The frontend deploys by hand; the collector publishes on a pushed
-`collector-v*` tag.
+| Piece                            | Where                                                    | How it ships                                                          |
+| -------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.party`       | `ci.yml`: every push to `main` that passes CI deploys to production   |
+| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup)   | Dokploy rebuilds on every push to `main` that touches the backend     |
+| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                  | `collector-release.yml`: Actions → Collector release → Run workflow   |
 
-| Piece                            | Where                                                                   | Workflow                                                                | Gate                                                                 |
-| -------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.party` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                               | environment `web-production` / `web-staging`, required reviewers     |
-| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik   | Dokploy builds and deploys on push (watch paths); `api-image.yml` is CI | push to `main`                                                       |
-| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                                 | `collector-release.yml` (tag push)                                      | `next`: none; `latest`: environment `npm-latest`, required reviewers |
+Workflows:
 
-Other workflows: `ci.yml` (lint, types, unit tests, build, bundle budget, Rust, contract
-checks), `e2e.yml` (Playwright iPhone 15 and Pixel 7, visual regression, Lighthouse),
-`security.yml` (CodeQL, dependency review, gitleaks, cargo audit, pnpm audit), `purge-check.yml`
-(daily check that the 2027-03-13 purge ran).
-
-Every action is pinned to a commit SHA, every workflow starts from `permissions: contents:
-read`, and deploy secrets live only in GitHub environments.
+- `ci.yml`: lint, typecheck, unit tests, generated-file drift, build and bundle budget for the
+  TS workspace; fmt, clippy and tests for the Rust API; then the web deploy on `main`.
+- `e2e.yml`: Playwright (iPhone 15, Pixel 7) with visual regression, and Lighthouse.
+- `security.yml`: CodeQL, dependency review, gitleaks, cargo audit, pnpm audit.
+- `collector-release.yml`: the npm release (§5).
 
 ---
 
-## 1. One-time setup checklist
+## 1. GitHub setup
 
-Do these once, in order. Names in `code` must match exactly.
+- **Environment `web-production`** (deployment branches: `main` only):
+  - secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`;
+  - variables `CF_PAGES_PROJECT` (`sitcon-2027-unwrapped`) and `WEB_URL`.
+- **Repository variables**, read by the web build:
 
-### GitHub repository
+  | Variable                    | Value                                | Used for                                |
+  | --------------------------- | ------------------------------------ | --------------------------------------- |
+  | `WEB_PRODUCTION_API_ORIGIN` | `https://api-unwrapped.sitcon.party` | `config.json`, CSP, `VITE_API_BASE`     |
+  | `WEB_PRODUCTION_GTM_ID`     | `GTM-M2MGGXVH`                       | analytics (§3.3); empty keeps it off    |
+  | `WEB_PRODUCTION_META_PIXEL` | `true`                               | CSP hosts for the Meta Pixel (§3.3)     |
 
-1. **Settings → Environments**, create:
-   - `web-production`, `web-staging`
-   - `npm-next`, `npm-latest`
-
-   For `web-production` and `npm-latest`: tick **Required reviewers** (at
-   least one person besides whoever triggers the run) and, under **Deployment branches and
-   tags**, allow only `main` (web) or branch `main` and tags `collector-v*` (npm). For
-   `npm-next` allow the same: branch `main` (the _Run workflow_ release runs on `main`) and
-   tags `collector-v*`. Staging environments may skip reviewers.
-
-2. **Environment secrets and variables** (per environment, never repository-wide secrets):
-
-   | Environment | Secrets                                         | Variables                                                                                            |
-   | ----------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-   | `web-*`     | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CF_PAGES_PROJECT`, `CF_PAGES_BRANCH` (`main` for production, e.g. `staging` for staging), `WEB_URL` |
-   | `npm-*`     | none (trusted publishing)                       | none                                                                                                 |
-
-3. **Repository variables** (not secret; read by the build job and the purge check):
-
-   | Variable                                      | Example                                      | Used by                                             |
-   | --------------------------------------------- | -------------------------------------------- | --------------------------------------------------- |
-   | `WEB_PRODUCTION_API_ORIGIN`                   | `https://api-unwrapped.sitcon.party`         | web build: CSP and `config.json`                    |
-   | `WEB_STAGING_API_ORIGIN`                      | `https://api-unwrapped-staging.sitcon.party` | same, staging                                       |
-   | `WEB_BASE_PATH`                               | `/`                                          | web build (only change for a sub-path deploy, §3.4) |
-   | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)         | `GTM-M2MGGXVH`                               | analytics (§3.3); empty keeps it off                |
-   | `META_PIXEL` (or `WEB_PRODUCTION_META_PIXEL`) | `true`                                       | CSP hosts for the Pixel the container fires (§3.3)  |
-   | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL`     | optional                                     | `config.json`                                       |
-   | `API_PUBLIC_URL`                              | `https://api-unwrapped.sitcon.party`         | `purge-check.yml`                                   |
-
-   Any build variable may be given unprefixed (applies to both targets) or with the
-   `WEB_PRODUCTION_` / `WEB_STAGING_` prefix (wins for that target).
-
-4. **Settings → Code security**: enable Dependabot alerts and security updates, secret
-   scanning with push protection, and CodeQL **advanced** setup (the workflow uploads its own
-   results; default setup would run twice).
-5. **Settings → Actions → General**: workflow permissions _Read repository contents_; allow
-   GitHub Actions to create pull requests: off.
-6. **Branch protection on `main`**: require `CI / Web`, `CI / Contracts`, `CI / Rust`,
-   `E2E / Playwright (iPhone 15)`, `E2E / Playwright (Pixel 7)` and the `Security` jobs.
+- **Branch protection on `main`**: require `CI / Web` and `CI / Rust`.
 
 ### Known gitleaks findings
 
@@ -94,7 +59,7 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
   app's deploy URL (Dokploy → the app → Deployments → Webhook URL). The app's **watch paths**
   limit rebuilds to pushes that touch `crates/**`, `Cargo.toml`, `Cargo.lock`,
   `rust-toolchain.toml`, the embedded `packages/content/data/*.json` and
-  `packages/codec/dict/agents.json`, and `deploy/dokploy/**`, `deploy/api/backup.sh`.
+  `packages/codec/dict/agents.json`, and `deploy/dokploy/**`.
 - Domain: `api-unwrapped.sitcon.party` → service `api`, port `8080`, HTTPS, certificate
   Let's Encrypt. The server accepts web traffic only through Cloudflare, so the DNS record in
   the `sitcon.party` zone is **proxied** (`A api-unwrapped` → the Dokploy server's IP) and
@@ -106,21 +71,9 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
 - Roll back: Dokploy → the app → Deployments → redeploy an earlier deployment, or revert the
   commit on `main`.
 
-`api-image.yml` still builds the same Dockerfile in CI (amd64 and arm64, SBOM, provenance) as
-the build check and a reference image in GHCR; production does not pull it. Verify one with
-`gh attestation verify oci://ghcr.io/sitcon-tw/unwrapped-api:<tag> -R sitcon-tw/2027-unwrapped`.
-Do not build the image on a laptop: a container Rust build is not limited by
-a plain `cargo` build.
+Dokploy deploys whether or not CI is green: keep `main` green.
 
-### 2.2 Plain VPS (alternative)
-
-`deploy/api/` is the same stack with Caddy in front, for a VPS without Dokploy: copy
-`compose.yaml`, `Caddyfile`, `backup.sh` and `env.example` (as `.env`, mode 600) to a
-directory, fill in `API_DOMAIN` and `ACME_EMAIL` too, and `docker compose up -d`.
-Set `API_IMAGE` in `.env` to a GHCR tag from `api-image.yml`; to update, change it and run
-`docker compose pull api && docker compose up -d`.
-
-### 2.3 Environment variables {#api-environment}
+### 2.2 Environment variables {#api-environment}
 
 All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `compose.yaml` sets
 `APP_ENV=production`, `PORT=8080` and `DATABASE_URL` itself.

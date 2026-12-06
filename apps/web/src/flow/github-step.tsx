@@ -11,6 +11,7 @@ import { countUpTransition } from '@/styles/motion'
 import { Button, Field, FieldDescription, Input } from '@/ui'
 
 import { StepBar } from './flow-steps'
+import { OrbitLoader } from './orbit-loader'
 import {
   canContinue,
   identityStore,
@@ -174,9 +175,14 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
         aria-live="polite"
         data-legible
         data-lookup={status}
-        className={alert ? 'text-sm font-medium text-signal' : 'text-sm text-cream-muted'}
+        className={
+          alert
+            ? 'flex items-center gap-2 text-sm font-medium text-signal'
+            : 'flex items-center gap-2 text-sm text-cream-muted'
+        }
       >
-        {line?.text ?? ''}
+        {status === 'checking' && <OrbitLoader size="sm" />}
+        <span>{line?.text ?? ''}</span>
       </p>
 
       {confirmed && <ConfirmCard snapshot={confirmed} onNotYou={editLogin} />}

@@ -5,7 +5,8 @@ import { FIXTURE_ROLES, fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { etaDoneText } from './copy'
 import { prologueStory } from './index'
-import { P0, prologueLit } from './prologue'
+import { P0, PROLOGUE_MS, prologueLit } from './prologue'
+import { prologueDiveScene } from './scene'
 
 describe('P0 prologue', () => {
   it.each([
@@ -56,5 +57,18 @@ describe('P0 prologue', () => {
     expect(scene.litRatio).toBe(0)
     expect(scene.camera.zoom).toBeLessThan(1)
     expect(scene.palette.primary).toBe('cream')
+  })
+
+  it('dives closer and shifts to Act 1 Orbit Blue before EXPLORE drops', () => {
+    const vm = fixtureViewModel('full')
+    const start = prologueStory.scene(vm)
+    const dive = prologueDiveScene(vm)
+    expect(dive.camera.zoom).toBeGreaterThan(start.camera.zoom)
+    expect(dive.palette.primary).toBe('orbit')
+    expect(dive.litRatio).toBe(1)
+    expect(P0.jump).toBeLessThan(P0.dive)
+    expect(P0.dive).toBeLessThan(P0.clear)
+    expect(P0.clear).toBeLessThan(P0.launch)
+    expect(P0.launchExit).toBeLessThan(PROLOGUE_MS)
   })
 })

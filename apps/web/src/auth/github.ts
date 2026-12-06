@@ -12,7 +12,7 @@ import { readJson, STORAGE_KEYS, writeJson } from '../data/storage'
 import { store, updateSlice } from '../data/store'
 import { holdToken, revokeToken } from './revoke'
 import { applyReferrerPolicy, scrubSensitiveUrl } from './scrub'
-import { fetchGitHubSnapshot } from './snapshot'
+import { fetchGitHubSnapshot, type GitHubProfilePreview } from './snapshot'
 
 export const GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
 // `repo` is the only scope that lets GitHub name the user's private repos (stories 1.5, 1.6, 1.9);
@@ -191,12 +191,23 @@ export interface CompleteResult {
   returnTo: string | null
 }
 
+export type AuthStage = 'exchanging' | 'profile' | 'history'
+
+export interface AuthProgress {
+  stage: AuthStage
+  preview?: GitHubProfilePreview
+}
+
+export interface CompleteOptions {
+  onProgress?: (progress: AuthProgress) => void
+}
+
 /**
  * Handle `/auth/github?code=…&state=…`. The URL is scrubbed synchronously, before any await, so
  * nothing loaded later can read the code. For 'snapshot' the GitHub data is fetched into the
  * store and the token revoked; for 'identity' the token waits in memory for withIdentityToken.
  */
-export async function completeGitHubLogin(): Promise<CompleteResult> {
+export async function completeGitHubLogin(options: CompleteOptions = {}): Promise<CompleteResult> {
   applyReferrerPolicy('/auth/github')
   const params = scrubSensitiveUrl()
   const pending = readPending()
@@ -221,6 +232,7 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
     if (!api) throw new AuthError('github-unavailable')
 
     updateSlice('github', { status: 'fetching' })
+    options.onProgress?.({ stage: 'exchanging' })
     let token: string | undefined
     try {
       const res = await call(
@@ -242,8 +254,11 @@ export async function completeGitHubLogin(): Promise<CompleteResult> {
       return { purpose: 'identity', returnTo: pending.returnTo }
     }
 
+    options.onProgress?.({ stage: 'profile' })
     try {
-      const snapshot = await fetchGitHubSnapshot(token)
+      const snapshot = await fetchGitHubSnapshot(token, {
+        onProfile: (preview) => options.onProgress?.({ stage: 'history', preview }),
+      })
       updateSlice('github', { status: 'ready', snapshot })
     } catch (cause) {
       throw new AuthError('snapshot-failed', { cause })

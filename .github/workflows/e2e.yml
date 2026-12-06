@@ -101,7 +101,7 @@ jobs:
           cache: pnpm
       - if: steps.config.outputs.present == 'true'
         run: pnpm install --frozen-lockfile
-      # Production build (no /lab), the same one web-deploy.yml ships.
+      # Production build (no /lab), the same one ci.yml deploys.
       - if: steps.config.outputs.present == 'true'
         run: pnpm --filter web... build
       # LHCI comes from the action, not from the repo's dependencies.

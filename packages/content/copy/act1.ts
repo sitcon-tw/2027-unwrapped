@@ -13,10 +13,14 @@ export const act1Copy = defineCopy({
   // P0 你的 Agent 們運算中
   etaLead: { text: '正在翻你的 2026 寫 code 紀錄…', max: 22 },
   etaLong: { text: '預計完成：750 萬年', max: 14 },
+  etaLog1: { text: '正在數你今年寫了幾個 commit…', max: 20 },
+  etaLog2: { text: '整理你跟 agent 的對話紀錄…', max: 18 },
+  etaLog3: { text: '正在校準宇宙座標 042°…', max: 16 },
   // {seconds}／{minutes} 來自 meta.collectSeconds；欄位不存在時才用 etaDoneFallback，不編造秒數
   etaDone: { text: '開玩笑的，{seconds} 秒就算好了！', max: 24 },
   etaDoneMinutes: { text: '開玩笑的，{minutes} 分鐘就算好了！', max: 24 },
   etaDoneFallback: { text: '開玩笑的，一下就算好了！', max: 16 },
+  etaLaunch: { text: '準備進入你的 2026', max: 12 },
 
   // 1.1 第一個答案：先是你問 agent 的第一句話，再是第一個 commit，最後是中間隔了幾天
   firstAskLabel: { text: '2026 年，你丟給 Agent 的第一句話', max: 24 },

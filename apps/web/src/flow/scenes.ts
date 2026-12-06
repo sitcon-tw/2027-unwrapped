@@ -3,6 +3,7 @@
 
 import type { UniverseScene } from '@unwrapped/model'
 
+import type { AuthStage } from '@/auth/github'
 import { HOST_FIRST_SCENE } from '@/universe/host'
 
 import type { ModuleSelection } from './modules'
@@ -102,6 +103,41 @@ export function fallInScene(from: UniverseScene): UniverseScene {
   }
 }
 
-export function authScene(): UniverseScene {
-  return closer('auth')
+export function authScene(stage: AuthStage = 'exchanging', contributions?: number): UniverseScene {
+  const base = closer('auth')
+  if (stage === 'history') {
+    return {
+      ...base,
+      camera: { ...base.camera, zoom: 0.8 },
+      nebula: [
+        ...base.nebula,
+        { center: { x: 0, y: -0.9 }, radius: 0.24, intensity: 1.3, color: 'celestial' },
+      ],
+      orbits: { ...base.orbits, count: 4 },
+      particles: Math.max(base.particles, contributions ?? 0),
+      litRatio: 0.25,
+      vortexSpeed: 1.8,
+    }
+  }
+  if (stage === 'profile') {
+    return {
+      ...base,
+      camera: { ...base.camera, zoom: 0.76 },
+      nebula: [
+        ...base.nebula,
+        { center: { x: 0, y: -0.9 }, radius: 0.16, intensity: 1.1, color: 'orbit' },
+      ],
+      orbits: { ...base.orbits, count: 3 },
+      vortexSpeed: 1.5,
+    }
+  }
+  return {
+    ...base,
+    nebula: [
+      ...base.nebula,
+      { center: { x: 0, y: -0.9 }, radius: 0.1, intensity: 0.9, color: 'celestial' },
+    ],
+    orbits: { ...base.orbits, count: 2 },
+    vortexSpeed: 1.3,
+  }
 }
