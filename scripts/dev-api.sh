@@ -20,6 +20,10 @@ set +a
 [[ -n "$cli_db_port" ]] && export DB_PORT="$cli_db_port"
 # Keep DATABASE_URL in step with DB_PORT (handy when 5432 is taken).
 export DATABASE_URL="postgres://unwrapped:unwrapped@localhost:${DB_PORT:-5432}/unwrapped"
+# Let the Vite dev server on this machine's LAN address (phones, other devices) call the API.
+if lan_ip="$(ipconfig getifaddr en0 2>/dev/null)" && [[ -n "$lan_ip" ]]; then
+  export CORS_ALLOWED_ORIGINS="${CORS_ALLOWED_ORIGINS:+$CORS_ALLOWED_ORIGINS,}http://$lan_ip:5173"
+fi
 
 docker compose up -d db
 echo "waiting for Postgres on port ${DB_PORT:-5432}..."
