@@ -100,7 +100,7 @@ export const optinCopy = defineCopy({
   },
   pTrackingTitle: { text: '不追蹤你的內容', max: 7 },
   pTrackingBody: {
-    text: '本站預設不載入任何分析或廣告工具。從哪張卡點進來、點了投稿或索票、分享與下載的次數，由 SITCON 伺服器以「日期、類別、次數」匿名累加，不記錄 IP 或任何識別資訊；年度回顧的內容不會送進任何分析或廣告工具。',
+    text: '只有首頁與本頁會載入 Google Analytics 與 Meta Pixel，只記錄瀏覽。卡片來源、投稿、索票、分享與下載次數由 SITCON 伺服器匿名累加，不記錄 IP；年度回顧內容不會送進任何分析或廣告工具。',
     max: 110,
   },
   pTwinTitle: { text: '宇宙雙胞胎只限 18 歲以上', max: 14 },
