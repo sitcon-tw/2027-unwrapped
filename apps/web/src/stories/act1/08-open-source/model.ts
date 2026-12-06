@@ -130,8 +130,8 @@ export function openSourceAnnounce(vm: ViewModel): string {
         ? o.externalRepos
             .slice(0, MAX_DISPLAY_REPOS)
             .map((r) => r.nameWithOwner)
-            .join('、')
-        : `${o.externalRepoCount} 個開源專案`
+            .join(act1Copy.langJoin.text)
+        : fill(act1Copy.ossAnnounceRepoCount.text, { count: formatNumber(o.externalRepoCount) })
     return fill(act1Copy.ossAnnounceMerged.text, {
       count: formatNumber(o.mergedExternalPrs),
       repos,

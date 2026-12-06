@@ -214,6 +214,24 @@
   }
 }
 
+/* ── Widths that follow a parent's custom property ─────────────────────── */
+/* The flow column (--col, set by the flow layout), 80% without one. */
+@utility w-col {
+  width: var(--col, 80%);
+}
+/* Carousel spacer: half the track left beside the centred slide (--slide), less its gap-3. */
+@utility w-carousel-spacer {
+  width: calc((100% - var(--slide)) / 2 - 0.75rem);
+}
+
+/* ── Scrollbar: hidden, the area still scrolls (carousels) ──────────────── */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* ── Focus: Celestial Blue ring on keyboard focus only ────────────────── */
 @utility focus-ring {
   outline: 2px solid transparent;

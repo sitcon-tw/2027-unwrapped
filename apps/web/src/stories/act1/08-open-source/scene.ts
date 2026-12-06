@@ -25,11 +25,11 @@ export function openSourceScene(vm: ViewModel): UniverseScene {
       halftone: 0.85,
       color: 'orbit',
     },
-    ...positions.slice(0, externalCount).map((center, i) => ({
+    ...positions.slice(0, externalCount).map((center, i): UniverseScene['planets'][number] => ({
       center,
       radius: i === 0 ? 0.2 : 0.13,
       halftone: i === 0 ? 0.75 : 0.45,
-      color: (i === 0 ? 'celestial' : 'cream') as 'celestial' | 'cream',
+      color: i === 0 ? 'celestial' : 'cream',
     })),
   ]
   return actScene(vm, {

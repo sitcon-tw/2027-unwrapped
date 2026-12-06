@@ -50,16 +50,12 @@ export function OpenSource({ vm, active }: StoryProps) {
             >
               <CountUp at={T18.hero} value={count} />
             </Reveal>
-            <Reveal
-              inline
-              at={T18.hero + 240}
-              className="text-xl font-black text-cream"
-            >
+            <Reveal inline at={T18.hero + 240} className="text-xl font-black text-cream">
               {unitText(o)}
             </Reveal>
           </div>
           {sub ? (
-            <Reveal at={T18.sub} className="text-xl font-bold text-cream-muted break-words">
+            <Reveal at={T18.sub} className="text-xl font-bold break-words text-cream-muted">
               <p>{sub}</p>
             </Reveal>
           ) : null}
@@ -79,7 +75,7 @@ export function OpenSource({ vm, active }: StoryProps) {
                       at={T18.repos + i * stagger.item}
                       className="flex items-center justify-between gap-2 rounded-lg border border-celestial/40 bg-navy/60 px-3 py-1.5 text-sm font-bold"
                     >
-                      <span className="truncate font-mono text-cream">{r.nameWithOwner}</span>
+                      <span className="truncate text-cream">{r.nameWithOwner}</span>
                       <span className="flex shrink-0 items-center gap-2 text-xs text-celestial tabular-nums">
                         {r.starsLabel ? <span>{r.starsLabel}</span> : null}
                         {r.prsLabel ? <span className="text-cream-muted">{r.prsLabel}</span> : null}

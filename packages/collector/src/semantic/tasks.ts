@@ -23,7 +23,6 @@ import {
   selectVerdictSamples,
   shuffle,
   summarize,
-  TARGET,
   type Rng,
   type Skeleton,
 } from './select'

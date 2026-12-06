@@ -99,8 +99,6 @@ function slideWidth(size: CardSize): string {
   return `min(80vw, max(12rem, calc((100dvh - (${CHROME})) * ${ratio})))`
 }
 
-const SPACER = 'w-[calc((100%-var(--slide))/2-0.75rem)] shrink-0'
-
 /** /cards: the three cards (plus the optional Leak card) to share or download. */
 export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
   const reduced = useReducedMotion()
@@ -222,10 +220,10 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
         tabIndex={0}
         aria-roledescription="carousel"
         data-testid="cards-carousel"
-        className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-ring [&::-webkit-scrollbar]:hidden"
+        className="scrollbar-none flex w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain focus-ring"
       >
         {/* Spacers let the first and last card snap to the centre (less the gap-3 beside them). */}
-        <div className={SPACER} aria-hidden="true" />
+        <div className="w-carousel-spacer shrink-0" aria-hidden="true" />
         {entries.map((e, i) => {
           const im = image(e.id)
           return (
@@ -260,7 +258,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
             </Slide>
           )
         })}
-        <div className={SPACER} aria-hidden="true" />
+        <div className="w-carousel-spacer shrink-0" aria-hidden="true" />
       </div>
 
       <div className="flex gap-2" aria-hidden="true">

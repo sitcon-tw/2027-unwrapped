@@ -123,7 +123,7 @@ export function ReadmeOptIn({ vm, card }: ReadmeOptInProps) {
         delay: 0.8,
         ease: ease.enter,
       }}
-      className="w-[var(--col,80%)]"
+      className="w-col"
       data-testid="readme-optin"
     >
       <Collapsible open={open} onOpenChange={setOpen}>

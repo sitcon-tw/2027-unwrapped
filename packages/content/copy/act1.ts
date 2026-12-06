@@ -142,6 +142,7 @@ export const act1Copy = defineCopy({
   ossStatIssues: { text: '{count} 個 Issue', max: 18 },
   ossStarMilestone: { text: '其中 {repo} 有 {stars} 顆星，全世界都在用你的改動', max: 72 },
   ossAnnounceMerged: { text: '今年共有 {count} 個外部 PR 被 merge，送進 {repos}', max: 96 },
+  ossAnnounceRepoCount: { text: '{count} 個開源專案', max: 16 },
   ossAnnounceCommunity: { text: '今年在開源社群留下 {count} 次互動', max: 32 },
   ossAnnouncePublisher: { text: '今年公開了 {count} 個自己的專案', max: 32 },
 
