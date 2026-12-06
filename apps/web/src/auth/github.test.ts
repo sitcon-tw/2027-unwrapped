@@ -316,11 +316,10 @@ describe('identity re-auth (F-WEB-3)', () => {
   it('refuses to use the token once GTM is in the document', async () => {
     mockFetch(routes())
     await initBackend(false)
-    await roundTrip({ purpose: 'identity' })
-    const callback = location.pathname + location.search
+    // GTM loads on / before the flow starts; once the OAuth round trip holds state, it would not.
     history.replaceState(null, '', '/')
     expect(loadGtm('GTM-ABC1234')).toBe(true)
-    history.replaceState(null, '', callback)
+    await roundTrip({ purpose: 'identity' })
     await completeGitHubLogin()
     history.replaceState(null, '', '/me')
     const fn = vi.fn(() => Promise.resolve(1))
