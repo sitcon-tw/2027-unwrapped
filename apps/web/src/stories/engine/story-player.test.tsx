@@ -33,9 +33,9 @@ async function settle() {
   })
 }
 
-/** The hidden next page mounts once a switch has settled (P3): wait until it is there. */
+/** The hidden next page is laid out once a switch has settled (P3): wait until it is. */
 async function afterSwitchSettles() {
-  await waitFor(() => expect(document.querySelector('[data-preload]')).not.toBeNull(), {
+  await waitFor(() => expect(document.querySelector('[data-preload-laid-out]')).not.toBeNull(), {
     timeout: SHARE_SETTLE_MS + 2000,
   })
   await settle()
@@ -243,9 +243,10 @@ describe('StoryPlayer', () => {
     const activeOf = (selector: string) =>
       doc.querySelector(`${selector} [data-active]`)?.getAttribute('data-active') ?? null
 
-    // Not during the switch (P3): the next page mounts once it has settled.
-    expect(doc.querySelector('[data-preload]')).toBeNull()
+    // Mounted with the switch, out of layout until it has settled (P3).
+    expect(doc.querySelector('[data-preload="first-answer"]')?.classList).toContain('hidden')
     await afterSwitchSettles()
+    expect(doc.querySelector('[data-preload="first-answer"]')?.classList).toContain('invisible')
     // On the act card, the first story is mounted invisibly but is not active.
     expect(doc.querySelector('[data-preload="first-answer"]')).not.toBeNull()
     expect(activeOf('[data-preload="first-answer"]')).toBe('false')
@@ -253,7 +254,7 @@ describe('StoryPlayer', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     await settle()
     expect(activeOf('[data-page="first-answer"]')).toBe('true')
-    expect(doc.querySelector('[data-preload]')).toBeNull()
+    expect(doc.querySelector('[data-preload-laid-out]')).toBeNull()
     await afterSwitchSettles()
     // The story after it is now the pre-mounted one, still inactive.
     expect(activeOf('[data-preload="tech-age"]')).toBe('false')

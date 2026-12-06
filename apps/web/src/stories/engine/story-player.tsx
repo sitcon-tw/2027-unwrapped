@@ -32,7 +32,7 @@ import { useReducedMotion } from '@/app'
 import { shareNow } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
 import { exitY, transition, universe as universeTiming } from '@/styles/motion'
-import { Button, CloseIcon } from '@/ui'
+import { Button, CloseIcon, cn } from '@/ui'
 
 import { ActCard, actAnnouncement } from './act-card'
 import { StoryClock, type PauseReason } from './clock'
@@ -254,8 +254,10 @@ function PageContent({
  */
 export function StoryPlayer(props: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false)
+  // Who had focus when the player was asked for: by the time the body is up, it may not any more.
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
   useEffect(() => startTransition(() => setMounted(true)), [])
-  return mounted ? <PlayerBody {...props} /> : null
+  return mounted ? <PlayerBody {...props} opener={opener} /> : null
 }
 
 function PlayerBody({
@@ -267,7 +269,8 @@ function PlayerBody({
   onEnd,
   initialIndex = 0,
   shareOptions,
-}: StoryPlayerProps) {
+  opener,
+}: StoryPlayerProps & { opener: Element | null }) {
   const reducedMotion = useReducedMotion()
   // Services are a snapshot from mount (see buildPlaylist): a decline or a
   // backend change mid-play never reshuffles the list under the player.
@@ -485,9 +488,9 @@ function PlayerBody({
     }
   }, [index, items, vm, universe, reducedMotion, clock, opened])
 
-  // The hidden next page mounts once this switch has settled (P3): mounting it with the switch
-  // would double the work of the switch's frame. It only warms the next story up, so a second
-  // later is early enough.
+  // The hidden next page mounts with the switch but stays out of layout (display: none) until the
+  // switch has settled (P3): laying it out with the switch doubled the work of the switch's
+  // frame. Mounted at once, a next story that throws is still known before anyone taps on.
   const [settledKey, setSettledKey] = useState<string | null>(null)
   useEffect(() => {
     const key = items[index]?.key
@@ -706,12 +709,12 @@ function PlayerBody({
 
   // ── Focus: into the player on open, back where it was on close ───────────
   useEffect(() => {
-    const previous = document.activeElement
+    const previous = opener ?? document.activeElement
     rootRef.current?.focus({ preventScroll: true })
     return () => {
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
-  }, [])
+  }, [opener])
 
   // ── Render ───────────────────────────────────────────────────────────────
   const item = items[index]
@@ -750,8 +753,8 @@ function PlayerBody({
   const breathing = waiting && breathingKey === item.key
   const announcement = useMemo(() => announcementFor(item, vm), [item, vm])
   const nextItemIndex = nextIndex(items, index)
-  const preload =
-    nextItemIndex === null || settledKey !== item?.key ? undefined : items[nextItemIndex]
+  const preload = nextItemIndex === null ? undefined : items[nextItemIndex]
+  const preloadLaidOut = settledKey === item?.key
   const currentSegment =
     item?.kind === 'story' ? item.segment : (sceneSource(items, index)?.segment ?? segments.length)
 
@@ -835,10 +838,14 @@ function PlayerBody({
         {preload?.kind === 'story' && !failedKeys.has(preload.key) ? (
           <div
             key={`preload-${preload.key}`}
-            className="pointer-events-none invisible absolute inset-0 will-change-transform"
+            className={cn(
+              'pointer-events-none absolute inset-0',
+              preloadLaidOut ? 'invisible will-change-transform' : 'hidden',
+            )}
             aria-hidden="true"
             inert
             data-preload={preload.key}
+            data-preload-laid-out={preloadLaidOut || undefined}
           >
             <PageContent
               item={preload}

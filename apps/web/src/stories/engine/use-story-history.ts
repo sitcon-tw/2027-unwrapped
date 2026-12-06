@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 const KEY = 'unwrappedStoryPlayer'
 
@@ -26,7 +26,10 @@ export function useStoryHistory(onClose: () => void): () => void {
     onCloseRef.current()
   }, [])
 
-  useEffect(() => {
+  // A layout effect: the entry exists by the time the player is on screen (it opens in a
+  // transition, whose passive effects can run after a first paint; a back press in between
+  // would leave the page).
+  useLayoutEffect(() => {
     // Refs survive StrictMode's effect replay, so this pushes exactly once.
     if (!pushed.current) {
       pushed.current = true
