@@ -4,9 +4,26 @@
  * their content in this one shape so a single template can lay out any of
  * them; the template adds brand, act tag, footer, URL and 042°.
  */
-import type { Act, CardSpec, StoryId, UniverseScene } from '@unwrapped/model'
+import { act1Copy } from '@unwrapped/content/copy/act1'
+import type { Act, CardSpec, ShareFrameOptions, StoryId, UniverseScene } from '@unwrapped/model'
 
 import type { IllustrationName } from '@/assets/illustrations'
+
+/**
+ * A repo's name in a share frame. A private repo's name (OAuth `repo` scope) is drawn only when
+ * the user turned on 「在分享圖顯示私人 repo 名稱」; otherwise it reads 「一個私人 repo」, as a
+ * repo GitHub could not name (`name: null`) always does. On screen a story shows the name as
+ * is: only the user sees the page. `format` shapes a name that is drawn (e.g. without owner).
+ */
+export function sharedRepoName(
+  repo: { name: string | null; isPrivate: boolean },
+  opts: ShareFrameOptions = {},
+  format: (name: string) => string = (name) => name,
+): string {
+  if (repo.name === null || (repo.isPrivate && opts.revealPrivate !== true))
+    return act1Copy.privateRepo.text
+  return format(repo.name)
+}
 
 export interface StoryFrameContent {
   /** Z1: the page's kicker / label. */

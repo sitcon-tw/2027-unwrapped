@@ -1,7 +1,12 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
-import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/model'
+import {
+  availableFor,
+  type ShareFrameOptions,
+  type StoryDefinition,
+  type ViewModel,
+} from '@unwrapped/model'
 
-import { actScene, preloadStoryText, storyFrame } from '@/stories/common'
+import { actScene, preloadStoryText, sharedRepoName, storyFrame } from '@/stories/common'
 
 import { nameText, shareText, sinceText, stats, topProjectAnnounce, topProjectValue } from './model'
 import { TopProject, TOP_PROJECT_MS } from './top-project'
@@ -17,13 +22,14 @@ function topProjectScene(vm: ViewModel) {
   })
 }
 
-function shareFrame(vm: ViewModel) {
+/** A private repo's name only when the user asked for it (`opts.revealPrivate`). */
+function shareFrame(vm: ViewModel, opts?: ShareFrameOptions) {
   const t = topProjectValue(vm)
   const scene = topProjectScene(vm)
   if (!t) return storyFrame('top-project', 1, scene, { kicker: null, hero: '' })
   return storyFrame('top-project', 1, scene, {
     kicker: act1Copy.topProjectLabel.text,
-    hero: nameText(t),
+    hero: sharedRepoName(t, opts),
     support: [shareText(t), ...stats(t).map((s) => `${s.value}${s.unit}`)],
     clue: sinceText(t),
   })

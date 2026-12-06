@@ -107,6 +107,21 @@ function UniverseTwin({ active, vm, services, setShareFrame }: StoryProps) {
 
 3.2 uses the same call after the pick, so the shared card carries the chosen verdict.
 
+### Private repo names: `shareFrame(vm, { revealPrivate })`
+
+With the OAuth `repo` scope, repo names in the view-model may be private (`isPrivate` on
+`TopProjectVM`, `RepoJourneyVM` and `TimeMachineVM.topRepos`). The story shows them on screen (only
+the user sees it), but a share image draws them only when the user asks:
+
+- A share frame that names repos builds each name with `sharedRepoName(repo, opts)`
+  (`stories/common`): without `opts.revealPrivate`, a private name reads `act1.privateRepo`.
+- The player offers the switch `cards.sharePrivateRepos` under the share button only when
+  `shareFrame(vm, { revealPrivate: true })` differs from `shareFrame(vm)` (`sharesPrivateNames`),
+  and never on a live frame. It is off by default and kept in the player's memory only (never
+  stored), so it carries to the next story that offers it.
+- Flipping it makes the other PNG at once (each version once per visit); until it is ready the
+  share button is disabled, so the image never goes out with the other setting.
+
 ## `active`: when a story may have side effects
 
 The player mounts the next story ahead of time, invisibly and `inert`, so its fonts, images and code

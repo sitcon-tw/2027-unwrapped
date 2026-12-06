@@ -1,22 +1,28 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
-import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/model'
+import {
+  availableFor,
+  type ShareFrameOptions,
+  type StoryDefinition,
+  type ViewModel,
+} from '@unwrapped/model'
 
-import { preloadStoryText, storyFrame } from '@/stories/common'
+import { preloadStoryText, sharedRepoName, storyFrame } from '@/stories/common'
 
 import { Journey, JOURNEY_MS } from './journey'
 import { journeyAnnounce, journeyRepos, journeyValue, repoName, streakText } from './model'
 import { journeyScene } from './scene'
 
-function shareFrame(vm: ViewModel) {
+/** Private repo names only when the user asked for them (`opts.revealPrivate`). */
+function shareFrame(vm: ViewModel, opts?: ShareFrameOptions) {
   const j = journeyValue(vm)
   const scene = journeyScene(vm)
   if (!j) return storyFrame('answer-journeys', 1, scene, { kicker: null, hero: '' })
   const [top, ...rest] = journeyRepos(j)
   const line = (r: NonNullable<typeof top>) =>
-    [repoName(r), streakText(r)].filter((x): x is string => x !== null).join(' · ')
+    [sharedRepoName(r, opts), streakText(r)].filter((x): x is string => x !== null).join(' · ')
   return storyFrame('answer-journeys', 1, scene, {
     kicker: act1Copy.journeyLabel.text,
-    hero: top ? repoName(top) : '',
+    hero: top ? sharedRepoName(top, opts) : '',
     support: [...(top && streakText(top) ? [streakText(top)!] : []), ...rest.map(line)],
   })
 }

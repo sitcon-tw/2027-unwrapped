@@ -62,6 +62,7 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
       ) {
         nodes {
           nameWithOwner
+          isPrivate
         }
       }
     }
@@ -73,7 +74,7 @@ export function followUpQuery(years: number[]): string {
   const aliases = years
     .map(
       (y) =>
-        `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { contributionCalendar { totalContributions } commitContributionsByRepository(maxRepositories: 25) { repository { nameWithOwner primaryLanguage { name } } contributions { totalCount } } }`,
+        `y${y}: contributionsCollection(from: "${y}-01-01T00:00:00Z", to: "${y}-12-31T23:59:59Z") { contributionCalendar { totalContributions } commitContributionsByRepository(maxRepositories: 25) { repository { nameWithOwner isPrivate primaryLanguage { name } } contributions { totalCount } } }`,
     )
     .join('\n      ')
   return /* GraphQL */ `
@@ -154,12 +155,16 @@ export interface SnapshotResponse {
     }
     firstRepo: Nodes<{ createdAt: string }>
     repositories: Nodes<RepoNode>
-    repositoriesContributedTo: Nodes<{ nameWithOwner: string }>
+    repositoriesContributedTo: Nodes<{ nameWithOwner: string; isPrivate?: boolean }>
   }
 }
 
 export interface RepoContributions {
-  repository: { nameWithOwner: string; primaryLanguage: { name: string } | null } | null
+  repository: {
+    nameWithOwner: string
+    isPrivate?: boolean
+    primaryLanguage: { name: string } | null
+  } | null
   contributions: { totalCount: number }
 }
 
@@ -203,12 +208,16 @@ function repoHistory(
   for (const y of yearsToQuery(contributionYears, year).sort((a, b) => a - b)) {
     const repos = followUp.viewer[`y${y}`]?.commitContributionsByRepository
     if (!repos) continue
-    let best: { nameWithOwner: string; commits: number } | null = null
+    let best: { nameWithOwner: string; commits: number; isPrivate?: true } | null = null
     for (const r of repos) {
       if (!r.repository) continue
       const commits = r.contributions.totalCount
       if (commits > 0 && (!best || commits > best.commits))
-        best = { nameWithOwner: r.repository.nameWithOwner, commits }
+        best = {
+          nameWithOwner: r.repository.nameWithOwner,
+          commits,
+          ...(r.repository.isPrivate ? { isPrivate: true as const } : {}),
+        }
       const lang = r.repository.primaryLanguage?.name
       if (lang && commits > 0 && !firstYear.has(lang)) firstYear.set(lang, y)
     }
@@ -269,10 +278,12 @@ export function toGitHubSnapshot(
     .sort((a, b) => a.year - b.year)
   const { yearTopRepos, languageFirstYear } = repoHistory(rec.followUp, contributionYears, year)
   const firstCreated = v.firstRepo.nodes?.[0]?.createdAt
-  const repoNames = [
-    ...(v.repositories.nodes ?? []),
-    ...(v.repositoriesContributedTo.nodes ?? []),
-  ].flatMap((n) => (n ? [n.nameWithOwner] : []))
+  // Name -> private. A repo seen in both lists is private if either says so; private names are
+  // shown in the stories but kept out of share images unless the user asks (story-share).
+  const repoPrivacy = new Map<string, boolean>()
+  for (const n of [...(v.repositories.nodes ?? []), ...(v.repositoriesContributedTo.nodes ?? [])])
+    if (n)
+      repoPrivacy.set(n.nameWithOwner, (repoPrivacy.get(n.nameWithOwner) ?? false) || !!n.isPrivate)
   const ownerPrefix = `${v.login.toLowerCase()}/`
   let ownPublicRepos = 0
   let ownPublicStars = 0
@@ -302,7 +313,9 @@ export function toGitHubSnapshot(
     externalOpenedRepos: aggregateExternalRepos(rec.followUp.external),
     ownPublicRepos,
     ownPublicStars,
-    publicRepos: [...new Set(repoNames)].map((nameWithOwner) => ({ nameWithOwner })),
+    publicRepos: [...repoPrivacy].map(([nameWithOwner, isPrivate]) =>
+      isPrivate ? { nameWithOwner, isPrivate } : { nameWithOwner },
+    ),
     yearTopRepos,
     languageFirstYear,
     fetchedAt: now.toISOString(),

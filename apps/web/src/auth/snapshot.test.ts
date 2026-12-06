@@ -63,6 +63,57 @@ describe('toGitHubSnapshot (recorded responses)', () => {
   it('never contains a token', () => {
     expect(JSON.stringify(snap)).not.toMatch(/gho_|token/i)
   })
+
+  it('flags private repos so share images can hide their names', () => {
+    const viewer = snapshotData.viewer
+    const withPrivate: SnapshotResponse = {
+      viewer: {
+        ...viewer,
+        repositories: {
+          nodes: [
+            ...(viewer.repositories.nodes ?? []),
+            { nameWithOwner: 'octo-cat/secret', isPrivate: true },
+          ],
+        },
+        repositoriesContributedTo: {
+          nodes: [
+            { nameWithOwner: 'acme/internal', isPrivate: true },
+            { nameWithOwner: 'octo-cat/secret', isPrivate: false },
+          ],
+        },
+      },
+    }
+    const y = 'y2026'
+    const followUp: FollowUpResponse = {
+      ...followUpData,
+      viewer: {
+        ...followUpData.viewer,
+        [y]: {
+          contributionCalendar: { totalContributions: 1 },
+          commitContributionsByRepository: [
+            {
+              repository: {
+                nameWithOwner: 'acme/internal',
+                isPrivate: true,
+                primaryLanguage: null,
+              },
+              contributions: { totalCount: 999 },
+            },
+          ],
+        },
+      },
+    }
+    const s = toGitHubSnapshot({ snapshot: withPrivate, followUp }, 2026, NOW)
+    expect(s.publicRepos).toContainEqual({ nameWithOwner: 'octo-cat/secret', isPrivate: true })
+    expect(s.publicRepos).toContainEqual({ nameWithOwner: 'acme/internal', isPrivate: true })
+    expect(s.publicRepos).toContainEqual({ nameWithOwner: 'octo-cat/dotfiles' })
+    expect(s.yearTopRepos?.find((r) => r.year === 2026)).toEqual({
+      year: 2026,
+      nameWithOwner: 'acme/internal',
+      commits: 999,
+      isPrivate: true,
+    })
+  })
 })
 
 describe('fetchGitHubSnapshot', () => {

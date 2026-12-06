@@ -325,13 +325,31 @@ export function relationshipStatus(p: Payload): Section<RelationshipVM> {
 
 // ---------------------------------------------------------------- 1.5 top project
 
-/** Repo hash -> "owner/name" for every repo the GitHub snapshot knows. */
-function repoNames(p: Payload, gh: GitHubSnapshot | null): Map<number, string> {
+interface RepoName {
+  name: string | null
+  isPrivate: boolean
+}
+
+const UNNAMED: RepoName = { name: null, isPrivate: false }
+
+/**
+ * Repo hash -> "owner/name" for every repo the GitHub snapshot knows, and whether it is private
+ * (OAuth `repo` scope). A repo listed twice is private if either entry says so.
+ */
+function repoNames(p: Payload, gh: GitHubSnapshot | null): Map<number, RepoName> {
   const nonce = p[0][MetaKey.nonce]
-  const names = new Map<number, string>()
-  for (const r of gh?.publicRepos ?? [])
-    names.set(repoHashSync(nonce, r.nameWithOwner), r.nameWithOwner)
+  const names = new Map<number, RepoName>()
+  for (const r of gh?.publicRepos ?? []) {
+    const hash = repoHashSync(nonce, r.nameWithOwner)
+    const isPrivate = r.isPrivate === true || names.get(hash)?.isPrivate === true
+    names.set(hash, { name: r.nameWithOwner, isPrivate })
+  }
   return names
+}
+
+/** Names of the snapshot's private repos (`publicRepos` entries marked `isPrivate`). */
+function privateRepoNames(gh: GitHubSnapshot): Set<string> {
+  return new Set(gh.publicRepos.filter((r) => r.isPrivate === true).map((r) => r.nameWithOwner))
 }
 
 export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopProjectVM> {
@@ -343,7 +361,7 @@ export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopPr
   const [hash, firstDay, hottestMonth, longestStreak, , repoCommits] = top
   const stats = git[GitKey.topRepoStats]?.[0]
   return ok({
-    name: repoNames(p, gh).get(hash) ?? null,
+    ...(repoNames(p, gh).get(hash) ?? UNNAMED),
     commits: repoCommits,
     share: Math.round((100 * repoCommits) / commits),
     lines: stats ? stats[0] : null,
@@ -365,7 +383,7 @@ export function answerJourneys(p: Payload, gh: GitHubSnapshot | null): Section<A
   const names = repoNames(p, gh)
   return ok({
     repos: top.map(([hash, firstDay, hottestMonth, longestStreak, streakStart, commits]) => ({
-      name: names.get(hash) ?? null,
+      ...(names.get(hash) ?? UNNAMED),
       firstDay: dayToIso(firstDay),
       hottestMonth,
       longestStreak,
@@ -406,11 +424,20 @@ export function commandPlaylist(p: Payload, seed: number): Section<CommandPlayli
 
 // ---------------------------------------------------------------- 1.8
 
-/** Fallback external repo list from `publicRepos` when the snapshot predates `external*Repos`. */
+/**
+ * Fallback external repo list from `publicRepos` when the snapshot predates `external*Repos`.
+ * Public repos only, like `external*Repos`: a private repo is not open source, and its name would
+ * reach story 1.8's share frame and card A.
+ */
 function fallbackExternalRepos(gh: GitHubSnapshot): ExternalRepo[] {
   const ownerPrefix = `${gh.login.toLowerCase()}/`
   return gh.publicRepos
-    .filter((r) => r.nameWithOwner && !r.nameWithOwner.toLowerCase().startsWith(ownerPrefix))
+    .filter(
+      (r) =>
+        r.nameWithOwner &&
+        r.isPrivate !== true &&
+        !r.nameWithOwner.toLowerCase().startsWith(ownerPrefix),
+    )
     .map((r) => ({ nameWithOwner: r.nameWithOwner, stars: 0, prs: 0 }))
 }
 
@@ -436,12 +463,12 @@ export function openSource(gh: GitHubSnapshot | null): Section<OpenSourceVM> {
 
   const rawRepos =
     tier === 'merged-pr'
-      ? (gh.externalMergedRepos?.length ? gh.externalMergedRepos : null) ??
+      ? ((gh.externalMergedRepos?.length ? gh.externalMergedRepos : null) ??
         (gh.externalOpenedRepos?.length ? gh.externalOpenedRepos : null) ??
-        fallbackExternalRepos(gh)
+        fallbackExternalRepos(gh))
       : tier === 'community'
-        ? (gh.externalOpenedRepos?.length ? gh.externalOpenedRepos : null) ??
-          fallbackExternalRepos(gh)
+        ? ((gh.externalOpenedRepos?.length ? gh.externalOpenedRepos : null) ??
+          fallbackExternalRepos(gh))
         : []
 
   const dedup = new Map<string, ExternalRepo>()
@@ -453,8 +480,7 @@ export function openSource(gh: GitHubSnapshot | null): Section<OpenSourceVM> {
     }
   }
   const sorted = [...dedup.values()].sort(
-    (a, b) =>
-      b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner),
+    (a, b) => b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner),
   )
 
   return ok({
@@ -476,6 +502,7 @@ export function timeMachine(gh: GitHubSnapshot | null): Section<TimeMachineVM> {
   if (!gh) return missing('no-github')
   const y = gh.firstRepoYear
   if (y === null || y >= YEAR) return missing('too-little-data')
+  const privateNames = privateRepoNames(gh)
   return ok({
     firstRepoYear: y,
     yearsCoding: YEAR - y + 1,
@@ -483,6 +510,11 @@ export function timeMachine(gh: GitHubSnapshot | null): Section<TimeMachineVM> {
     topRepos: (gh.yearTopRepos ?? [])
       .filter((r) => r.commits > 0)
       .sort((a, b) => a.year - b.year)
-      .map((r) => ({ year: r.year, name: r.nameWithOwner, commits: r.commits })),
+      .map((r) => ({
+        year: r.year,
+        name: r.nameWithOwner,
+        commits: r.commits,
+        isPrivate: r.isPrivate === true || privateNames.has(r.nameWithOwner),
+      })),
   })
 }

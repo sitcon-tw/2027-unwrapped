@@ -13,8 +13,14 @@
  * separate idle slots, so no step is a long task in the story's frames. The share button
  * appears at 70% of the story, well after that.
  */
-import type { CardSpec, StoryDefinition, StoryId, ViewModel } from '@unwrapped/model'
-import { useEffect, useState } from 'react'
+import type {
+  CardSpec,
+  ShareFrameOptions,
+  StoryDefinition,
+  StoryId,
+  ViewModel,
+} from '@unwrapped/model'
+import { useEffect, useRef, useState } from 'react'
 
 import { withUtm } from '@/analytics'
 import {
@@ -82,12 +88,23 @@ const defaultIdle: Idle = (cb) => {
   }
 }
 
+/** Runs `cb` at once: a PNG asked for long after the switch has settled needs no wait. */
+const immediately: Idle = (cb) => {
+  cb()
+  return () => {}
+}
+
 export interface StoryShare {
   /** Player item key the PNG belongs to. */
   key: string
   id: StoryId
   prepared: PreparedShare
   url: string
+  /**
+   * The PNG was made with private repo names drawn (`ShareFrameOptions.revealPrivate`). The
+   * player shares it only while this matches its switch.
+   */
+  revealPrivate: boolean
 }
 
 /**
@@ -104,9 +121,26 @@ export interface LiveShareFrame {
 export function initialShareFrame(
   story: StoryDefinition,
   vm: ViewModel,
+  opts: ShareFrameOptions = {},
 ): (() => CardSpec<'story'>) | null {
   if (!story.shareFrame || story.shareable?.(vm) === false) return null
-  return () => story.shareFrame!(vm)
+  return () => story.shareFrame!(vm, opts)
+}
+
+/**
+ * Whether the story's starting share frame names a private repo: drawing private names
+ * (`revealPrivate`) changes it. Only then does the player offer 「在分享圖顯示私人 repo 名稱」.
+ */
+export function sharesPrivateNames(story: StoryDefinition, vm: ViewModel): boolean {
+  const hidden = initialShareFrame(story, vm)
+  const revealed = initialShareFrame(story, vm, { revealPrivate: true })
+  if (!hidden || !revealed) return false
+  try {
+    return JSON.stringify(revealed()) !== JSON.stringify(hidden())
+  } catch (error) {
+    console.error(`[story-player] share frame failed for "${story.id}"`, error)
+    return false
+  }
 }
 
 export interface StoryShareOptions {
@@ -122,6 +156,13 @@ export interface StoryShareOptions {
  * and stops when the story changes. `live` (the story's `setShareFrame`)
  * replaces the frame for its item: each new value cancels the pending render
  * and makes the PNG again (latest wins); a null spec hides the button.
+ *
+ * `revealPrivate` picks the frame with private repo names drawn or hidden
+ * (`ShareFrameOptions`). A visit makes each version at most once; the second
+ * one is made when the user flips the switch, at once (the switch shows long
+ * after the page switch has settled). Until it is ready the hook keeps
+ * returning the version already made, whose `revealPrivate` then differs: the
+ * player must not share it.
  */
 export function useStoryShare(
   key: string | null,
@@ -129,31 +170,50 @@ export function useStoryShare(
   vm: ViewModel,
   opts: StoryShareOptions = {},
   live: LiveShareFrame | null = null,
+  revealPrivate = false,
 ): StoryShare | null {
-  const [share, setShare] = useState<StoryShare | null>(null)
+  const [shares, setShares] = useState<readonly StoryShare[]>([])
   const { render = renderStoryShare, idle = defaultIdle, env } = opts
+  /** PNGs the current visit has made; all freed when it ends. */
+  const visit = useRef<StoryShare[] | null>(null)
 
   const override = live !== null && live.key === key ? live : null
+  // A visit: one item and what it may share. Ending it frees every PNG it made.
   useEffect(() => {
     if (key === null || !story) return
+    const made: StoryShare[] = []
+    visit.current = made
+    return () => {
+      if (visit.current === made) visit.current = null
+      for (const s of made) releaseShare(s.prepared)
+      setShares([])
+    }
+  }, [key, story, vm, render, env, override])
+
+  // The PNG for the switch's setting, unless this visit has made it already. Its dependencies
+  // include the visit's, so a new visit always cancels a pending render first.
+  useEffect(() => {
+    const made = visit.current
+    if (key === null || !story || !made) return
+    if (made.some((s) => s.revealPrivate === revealPrivate)) return
     let frame: (() => CardSpec<'story'>) | null
     if (override) {
       const { spec } = override
       frame = spec ? () => spec : null
-    } else frame = initialShareFrame(story, vm)
+    } else frame = initialShareFrame(story, vm, { revealPrivate })
     if (!frame) return
     const make = frame
     let cancelled = false
     const abort = new AbortController()
-    let made: PreparedShare | null = null
-    const cancelIdle = idle(() => {
+    const cancelWait = (made.length === 0 ? idle : immediately)(() => {
       if (cancelled) return
       void (async () => {
         try {
           const blob = await render(make(), { signal: abort.signal })
           if (cancelled) return
-          made = prepareShare(blob, `sitcon-2027-unwrapped-${story.id}.png`, env)
-          setShare({ key, id: story.id, prepared: made, url: storyShareUrl(story.id) })
+          const prepared = prepareShare(blob, `sitcon-2027-unwrapped-${story.id}.png`, env)
+          made.push({ key, id: story.id, prepared, url: storyShareUrl(story.id), revealPrivate })
+          setShares([...made])
         } catch (error) {
           if (!cancelled)
             console.error(`[story-player] share frame failed for "${story.id}"`, error)
@@ -163,11 +223,10 @@ export function useStoryShare(
     return () => {
       cancelled = true
       abort.abort()
-      cancelIdle()
-      if (made) releaseShare(made)
-      setShare(null)
+      cancelWait()
     }
-  }, [key, story, vm, render, idle, env, override])
+  }, [key, story, vm, render, idle, env, override, revealPrivate])
 
-  return share !== null && share.key === key ? share : null
+  const mine = shares.filter((s) => s.key === key)
+  return mine.find((s) => s.revealPrivate === revealPrivate) ?? mine[0] ?? null
 }

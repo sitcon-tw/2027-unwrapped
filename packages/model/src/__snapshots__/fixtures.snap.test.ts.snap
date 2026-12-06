@@ -320,6 +320,7 @@ exports[`fixture snapshots > full 1`] = `
           "commits": 512,
           "firstDay": "2026-01-02",
           "hottestMonth": 11,
+          "isPrivate": false,
           "longestStreak": 23,
           "name": "nat1an/unwrapped-demo",
           "streak": {
@@ -331,6 +332,7 @@ exports[`fixture snapshots > full 1`] = `
           "commits": 301,
           "firstDay": "2026-02-17",
           "hottestMonth": 5,
+          "isPrivate": false,
           "longestStreak": 9,
           "name": "nat1an/sitcon-2027-site",
           "streak": {
@@ -342,6 +344,7 @@ exports[`fixture snapshots > full 1`] = `
           "commits": 188,
           "firstDay": "2026-06-01",
           "hottestMonth": 9,
+          "isPrivate": false,
           "longestStreak": 14,
           "name": "nat1an/thesis-notes",
           "streak": {
@@ -1087,41 +1090,49 @@ exports[`fixture snapshots > full 1`] = `
       "topRepos": [
         {
           "commits": 23,
+          "isPrivate": false,
           "name": "nat1an/hello-world",
           "year": 2019,
         },
         {
           "commits": 141,
+          "isPrivate": false,
           "name": "nat1an/discord-bot",
           "year": 2020,
         },
         {
           "commits": 230,
+          "isPrivate": false,
           "name": "nat1an/hackmd-to-slides",
           "year": 2021,
         },
         {
           "commits": 318,
+          "isPrivate": false,
           "name": "nat1an/dotfiles",
           "year": 2022,
         },
         {
           "commits": 402,
+          "isPrivate": false,
           "name": "nat1an/aoc-2023",
           "year": 2023,
         },
         {
           "commits": 515,
+          "isPrivate": false,
           "name": "nat1an/thesis-notes",
           "year": 2024,
         },
         {
           "commits": 690,
+          "isPrivate": false,
           "name": "nat1an/sitcon-2026-site",
           "year": 2025,
         },
         {
           "commits": 512,
+          "isPrivate": false,
           "name": "nat1an/unwrapped-demo",
           "year": 2026,
         },
@@ -1136,6 +1147,7 @@ exports[`fixture snapshots > full 1`] = `
       "commits": 512,
       "firstDay": "2026-01-02",
       "hottestMonth": 11,
+      "isPrivate": false,
       "language": "TypeScript",
       "lines": 71240,
       "longestStreak": 23,
@@ -1317,6 +1329,7 @@ exports[`fixture snapshots > no-agent 1`] = `
           "commits": 140,
           "firstDay": "2026-02-20",
           "hottestMonth": 4,
+          "isPrivate": false,
           "longestStreak": 6,
           "name": null,
           "streak": {
@@ -1328,6 +1341,7 @@ exports[`fixture snapshots > no-agent 1`] = `
           "commits": 99,
           "firstDay": "2026-01-04",
           "hottestMonth": 7,
+          "isPrivate": false,
           "longestStreak": 12,
           "name": "mei-lin/leetcode-2026",
           "streak": {
@@ -1339,6 +1353,7 @@ exports[`fixture snapshots > no-agent 1`] = `
           "commits": 60,
           "firstDay": "2026-09-10",
           "hottestMonth": 10,
+          "isPrivate": false,
           "longestStreak": 5,
           "name": null,
           "streak": {
@@ -1822,6 +1837,7 @@ exports[`fixture snapshots > no-agent 1`] = `
       "commits": 140,
       "firstDay": "2026-02-20",
       "hottestMonth": 4,
+      "isPrivate": false,
       "language": "Python",
       "lines": 14020,
       "longestStreak": 6,
@@ -2234,6 +2250,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "commits": 420,
           "firstDay": "2026-03-02",
           "hottestMonth": 4,
+          "isPrivate": false,
           "longestStreak": 8,
           "name": null,
           "streak": {
@@ -2245,6 +2262,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "commits": 390,
           "firstDay": "2026-01-06",
           "hottestMonth": 6,
+          "isPrivate": false,
           "longestStreak": 19,
           "name": null,
           "streak": {
@@ -2256,6 +2274,7 @@ exports[`fixture snapshots > no-github 1`] = `
           "commits": 77,
           "firstDay": "2026-01-02",
           "hottestMonth": 1,
+          "isPrivate": false,
           "longestStreak": 3,
           "name": null,
           "streak": {
@@ -2957,6 +2976,7 @@ exports[`fixture snapshots > no-github 1`] = `
       "commits": 420,
       "firstDay": "2026-03-02",
       "hottestMonth": 4,
+      "isPrivate": false,
       "language": "TypeScript",
       "lines": 71240,
       "longestStreak": 8,
@@ -3445,6 +3465,7 @@ exports[`fixture snapshots > sparse 1`] = `
           "commits": 12,
           "firstDay": "2026-11-20",
           "hottestMonth": 11,
+          "isPrivate": false,
           "longestStreak": 3,
           "name": null,
           "streak": {

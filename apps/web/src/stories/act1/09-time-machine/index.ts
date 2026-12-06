@@ -1,14 +1,22 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
-import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/model'
+import {
+  availableFor,
+  type ShareFrameOptions,
+  type StoryDefinition,
+  type ViewModel,
+} from '@unwrapped/model'
 
-import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
+import { formatNumber, preloadStoryText, sharedRepoName, storyFrame } from '@/stories/common'
 
 import { repoShort, timeMachineAnnounce, timeMachineValue, yearRows } from './model'
 import { timeMachineScene } from './scene'
 import { TimeMachine, TIME_MACHINE_MS } from './time-machine'
 
-/** The template draws text only: the line becomes year totals, oldest and newest. */
-function shareFrame(vm: ViewModel) {
+/**
+ * The template draws text only: the line becomes year totals, oldest and newest. Private repo
+ * names only when the user asked for them (`opts.revealPrivate`).
+ */
+function shareFrame(vm: ViewModel, opts?: ShareFrameOptions) {
   const t = timeMachineValue(vm)
   const scene = timeMachineScene(vm)
   if (!t) return storyFrame('time-machine', 1, scene, { kicker: null, hero: '' })
@@ -20,7 +28,7 @@ function shareFrame(vm: ViewModel) {
     kicker: act1Copy.timeMachineLabel.text,
     hero: String(t.firstRepoYear),
     support: rows.length
-      ? rows.slice(-4).map((r) => `${r.year}  ${repoShort(r.name)}`)
+      ? rows.slice(-4).map((r) => `${r.year}  ${sharedRepoName(r, opts, repoShort)}`)
       : ends.map((p) => `${p.year}  ${formatNumber(p.total)}`),
   })
 }

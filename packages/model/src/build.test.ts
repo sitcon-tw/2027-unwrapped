@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { clone, load } from './__tests__/load'
 import { angerPeak } from './act2'
-import { relationshipStatus, techAge } from './act1'
+import { openSource, relationshipStatus, techAge, timeMachine } from './act1'
 import { buildViewModel, type BuildOptions } from './build'
 import type { Section, ViewModel } from './types'
 
@@ -199,6 +199,64 @@ describe('act 1', () => {
     expect(buildViewModel(full(), g, null)['time-machine']).toEqual({
       ok: false,
       reason: 'too-little-data',
+    })
+  })
+  describe('private repos (OAuth repo scope)', () => {
+    /** The full fixture with `names` marked private in `publicRepos`. */
+    const withPrivate = (...names: string[]) => ({
+      ...gh,
+      publicRepos: gh.publicRepos.map((r) =>
+        names.includes(r.nameWithOwner) ? { ...r, isPrivate: true } : r,
+      ),
+    })
+    it('names stay, flagged, so the screen shows them and share frames can hide them', () => {
+      const vm = buildViewModel(full(), withPrivate('nat1an/unwrapped-demo'), null)
+      expect(value(vm['top-project'])).toMatchObject({
+        name: 'nat1an/unwrapped-demo',
+        isPrivate: true,
+      })
+      expect(value(vm['answer-journeys']).repos.map((r) => [r.name, r.isPrivate] as const)).toEqual(
+        [
+          ['nat1an/unwrapped-demo', true],
+          ['nat1an/sitcon-2027-site', false],
+          ['nat1an/thesis-notes', false],
+        ],
+      )
+      // 1.9: by the publicRepos flag, or by the yearTopRepos entry's own.
+      const g = withPrivate('nat1an/unwrapped-demo')
+      g.yearTopRepos = g.yearTopRepos!.map((r) =>
+        r.nameWithOwner === 'nat1an/dotfiles' ? { ...r, isPrivate: true } : r,
+      )
+      const rows = value(timeMachine(g)).topRepos
+      expect(rows.filter((r) => r.isPrivate).map((r) => r.name)).toEqual([
+        'nat1an/dotfiles',
+        'nat1an/unwrapped-demo',
+      ])
+    })
+    it('nothing is private without the flag; an unmatched repo has no name to hide', () => {
+      const vm = vmOf('full')
+      expect(value(vm['top-project']).isPrivate).toBe(false)
+      expect(value(vm['answer-journeys']).repos.some((r) => r.isPrivate)).toBe(false)
+      expect(value(vm['time-machine']).topRepos.some((r) => r.isPrivate)).toBe(false)
+      const none = value(vmOf('no-github')['answer-journeys']).repos
+      expect(none.every((r) => r.name === null && !r.isPrivate)).toBe(true)
+    })
+    it('1.8 falls back to public repos only: a private repo is not open source', () => {
+      const g = {
+        ...gh,
+        login: 'nat1an',
+        mergedExternalPullRequests: 2,
+        externalMergedRepos: [],
+        externalOpenedRepos: [],
+        publicRepos: [
+          { nameWithOwner: 'acme/internal-api', isPrivate: true },
+          { nameWithOwner: 'sitcon-tw/2027' },
+          { nameWithOwner: 'nat1an/dotfiles' },
+        ],
+      }
+      const o = value(openSource(g))
+      expect(o.externalRepos.map((r) => r.nameWithOwner)).toEqual(['sitcon-tw/2027'])
+      expect(o.externalRepoCount).toBe(1)
     })
   })
 })

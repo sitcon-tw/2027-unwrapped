@@ -22,6 +22,7 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -35,7 +36,7 @@ import { storyMusic, TRACK } from '@/audio/story-music'
 import { shareNow } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
 import { exitY, transition, universe as universeTiming } from '@/styles/motion'
-import { Button, CloseIcon, cn } from '@/ui'
+import { Button, Checkbox, CloseIcon, cn } from '@/ui'
 
 import { ActCard, actAnnouncement } from './act-card'
 import { StoryClock, type PauseReason } from './clock'
@@ -57,6 +58,7 @@ import { StoryBoundary } from './story-boundary'
 import {
   type LiveShareFrame,
   SHARE_SETTLE_MS,
+  sharesPrivateNames,
   storyShareCard,
   type StoryShareOptions,
   useStoryShare,
@@ -308,6 +310,12 @@ function PlayerBody({
   const shareReadyKeyRef = useRef<string | null>(null)
   /** Object URL shown in the long-press save sheet (iOS without file sharing). */
   const [saveSheet, setSaveSheet] = useState<string | null>(null)
+  /**
+   * 「在分享圖顯示私人 repo 名稱」: off by default. Kept for this player only (memory, never
+   * stored); it carries to the next story whose share frame names a private repo.
+   */
+  const [revealPrivate, setRevealPrivate] = useState(false)
+  const revealPrivateId = useId()
 
   const rootRef = useRef<HTMLDivElement>(null)
   const itemsRef = useRef(items)
@@ -786,18 +794,29 @@ function PlayerBody({
 
   // ── Render ───────────────────────────────────────────────────────────────
   const item = items[index]
+  const storyItem = item?.kind === 'story' ? item : null
+  const liveOverride = storyItem !== null && liveShare?.key === storyItem.key
+  // The switch only where it changes the image: the visit's own frame names a private repo.
+  const offerPrivate = useMemo(
+    () => storyItem !== null && !liveOverride && sharesPrivateNames(storyItem.story, vm),
+    [storyItem, liveOverride, vm],
+  )
+  const reveal = offerPrivate && revealPrivate
   const share = useStoryShare(
-    item?.kind === 'story' ? item.key : null,
-    item?.kind === 'story' ? item.story : null,
+    storyItem?.key ?? null,
+    storyItem?.story ?? null,
     vm,
     shareOptions,
     liveShare,
+    reveal,
   )
   const shareVisible = share !== null && shareReadyKey === share.key && !uiHidden
+  /** The PNG matches the switch; right after a flip the other one is still being made. */
+  const shareCurrent = share !== null && share.revealPrivate === reveal
 
   // Synchronous in the tap: the PNG was made while the story played (iOS needs it).
   const onShare = () => {
-    if (!share) return
+    if (!share || !shareCurrent) return
     setReason('share', true)
     const outcome = shareNow(share.prepared, shareOptions?.env, { url: share.url })
     track({ name: 'share_click', card: storyShareCard(share.id) })
@@ -947,6 +966,8 @@ function PlayerBody({
                 transition: reducedMotion ? transition.crossfade : transition.enter,
               }}
               exit={{ opacity: 0, transition: transition.exitFast }}
+              // A tap on the button while it waits for the switch's PNG never navigates.
+              data-no-tap
               data-player-share-slot
             >
               <Button
@@ -954,10 +975,39 @@ function PlayerBody({
                 variant="ghost"
                 aria-label={flowCopy.playerShare.text}
                 onClick={onShare}
+                disabled={!shareCurrent}
                 data-player-share={share.prepared.route}
               >
                 <ShareGlyph />
               </Button>
+            </m.div>
+          ) : null}
+          {/* Under the share button, in the frame's empty bottom band (below Z4): only when the
+              image would name a private repo. Unchecked, each reads act1.privateRepo. */}
+          {shareVisible && offerPrivate ? (
+            <m.div
+              key={`share-private-${share.key}`}
+              className="absolute top-86/100 right-4 mt-2"
+              initial={{ opacity: 0 }}
+              animate={{
+                opacity: 1,
+                transition: reducedMotion ? transition.crossfade : transition.enter,
+              }}
+              exit={{ opacity: 0, transition: transition.exitFast }}
+              data-no-tap
+              data-player-share-private
+            >
+              <label
+                htmlFor={revealPrivateId}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-hairline bg-surface ps-3 pe-4 text-sm font-medium text-cream"
+              >
+                <Checkbox
+                  id={revealPrivateId}
+                  checked={revealPrivate}
+                  onCheckedChange={(on) => setRevealPrivate(on === true)}
+                />
+                {cardsCopy.sharePrivateRepos.text}
+              </label>
             </m.div>
           ) : null}
         </AnimatePresence>

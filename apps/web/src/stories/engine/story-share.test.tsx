@@ -5,6 +5,7 @@ import type {
   StoryProps,
   StoryServices,
 } from '@unwrapped/model'
+import { cardsCopy } from '@unwrapped/content/copy/cards'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -375,6 +376,146 @@ describe('StoryPlayer share button', () => {
       await settle()
       expect(p.root().getAttribute('data-item')).toBe('first-answer')
       expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(FRAME, SIGNAL)
+    })
+  })
+
+  describe('private repo names in the share image (the switch under the share button)', () => {
+    const HIDDEN = {
+      kind: 'story',
+      scene: {},
+      data: { hero: 'private' },
+    } as unknown as CardSpec<'story'>
+    const REVEALED = {
+      kind: 'story',
+      scene: {},
+      data: { hero: 'acme/secret-sauce' },
+    } as unknown as CardSpec<'story'>
+
+    /** A story whose frame names a private repo: drawn only with `revealPrivate`. */
+    function privateStory(id: StoryId): StoryDefinition {
+      return {
+        ...story(id, true),
+        shareFrame: (_vm, opts) => (opts?.revealPrivate ? REVEALED : HIDDEN),
+      }
+    }
+    /** PNG bytes per frame, so a test can tell which one was shared. */
+    const png = (spec: CardSpec<'story'>) =>
+      new Blob([new Uint8Array(spec === REVEALED ? 8 : 4)], { type: 'image/png' })
+    const toggle = () => screen.queryByRole('checkbox', { name: cardsCopy.sharePrivateRepos.text })
+    const sharedSize = (p: ReturnType<typeof setup>, call = 0) =>
+      p.share.mock.calls[call]![0].files?.[0]?.size
+
+    it('hidden by default: the switch is off and the shared PNG has no private name', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [privateStory('top-project')] })
+      p.renderPng.mockImplementation((spec) => Promise.resolve(png(spec)))
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(HIDDEN, SIGNAL)
+      expect(toggle()?.getAttribute('aria-checked')).toBe('false')
+      fireEvent.click(p.button()!)
+      expect(sharedSize(p)).toBe(4)
+    })
+
+    it('revealed when toggled: the button waits for the new PNG, then shares it', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [privateStory('top-project')] })
+      const revealed = deferred()
+      p.renderPng.mockImplementation((spec) =>
+        spec === REVEALED ? revealed.promise.then(() => png(spec)) : Promise.resolve(png(spec)),
+      )
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      fireEvent.click(toggle()!)
+      await settle()
+      expect(toggle()?.getAttribute('aria-checked')).toBe('true')
+      expect(p.renderPng).toHaveBeenLastCalledWith(REVEALED, SIGNAL)
+      // The PNG without names must not go out once the user asked for them, nor the reverse.
+      expect(p.button()?.disabled).toBe(true)
+      fireEvent.click(p.button()!)
+      expect(p.share).not.toHaveBeenCalled()
+      revealed.resolve()
+      await settle()
+      expect(p.button()?.disabled).toBe(false)
+      fireEvent.click(p.button()!)
+      expect(sharedSize(p)).toBe(8)
+    })
+
+    it('makes each version once per visit: switching back off is instant', async () => {
+      const p = setup({ ua: ANDROID, share: true, list: [privateStory('top-project')] })
+      p.renderPng.mockImplementation((spec) => Promise.resolve(png(spec)))
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      fireEvent.click(toggle()!)
+      await settle()
+      fireEvent.click(toggle()!)
+      await settle()
+      expect(p.renderPng).toHaveBeenCalledTimes(2)
+      expect(toggle()?.getAttribute('aria-checked')).toBe('false')
+      expect(p.button()?.disabled).toBe(false)
+      fireEvent.click(p.button()!)
+      expect(sharedSize(p)).toBe(4)
+    })
+
+    it('no switch when the image names no private repo', async () => {
+      const p = setup({ ua: ANDROID, share: true })
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(p.button()).not.toBeNull()
+      expect(toggle()).toBeNull()
+      expect(document.querySelector('[data-player-share-private]')).toBeNull()
+      expect(p.renderPng).toHaveBeenCalledTimes(1)
+    })
+
+    it('no switch on a live frame: the story fixed what it shares', async () => {
+      const LIVE = {
+        kind: 'story',
+        scene: {},
+        data: { hero: 'live' },
+      } as unknown as CardSpec<'story'>
+      const live: StoryDefinition = {
+        ...privateStory('top-project'),
+        Component: ({ setShareFrame }: StoryProps) => (
+          <button type="button" data-set-live onClick={() => setShareFrame?.(LIVE)}>
+            set
+          </button>
+        ),
+      }
+      const p = setup({ ua: ANDROID, share: true, list: [live] })
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      expect(toggle()).not.toBeNull()
+      fireEvent.click(document.querySelector('[data-set-live]')!)
+      await settle()
+      expect(p.renderPng).toHaveBeenLastCalledWith(LIVE, SIGNAL)
+      expect(p.button()).not.toBeNull()
+      expect(toggle()).toBeNull()
+    })
+
+    it('the choice is never stored; it lasts for this player, into the next story', async () => {
+      const p = setup({
+        ua: ANDROID,
+        share: true,
+        list: [privateStory('top-project'), privateStory('answer-journeys')],
+      })
+      p.renderPng.mockImplementation((spec) => Promise.resolve(png(spec)))
+      await toFirstStory()
+      frames(4300)
+      await settle()
+      fireEvent.click(toggle()!)
+      await settle()
+      expect(localStorage.length + sessionStorage.length).toBe(0)
+      p.renderPng.mockClear()
+      frames(2000)
+      await settle()
+      expect(p.root().getAttribute('data-item')).toBe('answer-journeys')
+      frames(4300)
+      await settle()
+      expect(toggle()?.getAttribute('aria-checked')).toBe('true')
+      expect(p.renderPng).toHaveBeenCalledExactlyOnceWith(REVEALED, SIGNAL)
     })
   })
 })

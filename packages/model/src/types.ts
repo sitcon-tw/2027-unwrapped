@@ -125,14 +125,17 @@ export interface GitHubSnapshot {
   ownPublicStars?: number
   /**
    * Repos the user owns or contributed to, for repo-hash matching. With the OAuth `repo` scope
-   * this includes private repos; the public lookup only ever fills in public ones.
+   * this includes private repos, marked `isPrivate: true`; the public lookup only ever fills in
+   * public ones. Absent `isPrivate` means public. A private repo's name shows on screen (only
+   * the user sees it) but not in a share image unless the user asks for it.
    */
-  publicRepos: { nameWithOwner: string }[]
+  publicRepos: { nameWithOwner: string; isPrivate?: boolean }[]
   /**
    * Per contribution year, the repo with the most commit contributions (time machine).
-   * Absent from snapshots made before it existed and from the public lookup.
+   * Absent from snapshots made before it existed and from the public lookup. `isPrivate` as in
+   * `publicRepos`.
    */
-  yearTopRepos?: { year: number; nameWithOwner: string; commits: number }[]
+  yearTopRepos?: { year: number; nameWithOwner: string; commits: number; isPrivate?: boolean }[]
   /**
    * First year each language (repository primary language, GitHub's name) shows up among the
    * repos the user committed to. Story 1.3 "今年新學的語言". Absent like `yearTopRepos`.
@@ -315,6 +318,8 @@ export interface UniverseCompositionVM {
 export interface TopProjectVM {
   /** Repo name when GitHub (with the repo scope) knows it; null = "一個私人 repo". */
   name: string | null
+  /** `name` is a private repo's: shown on screen, hidden in share images by default. */
+  isPrivate: boolean
   commits: number
   /** Share of the year's commits, percent. */
   share: number
@@ -361,8 +366,10 @@ export interface RelationshipVM {
 }
 
 export interface RepoJourneyVM {
-  /** Public repo name when the hash matched GitHub's public repos; null = "一個私人 repo". */
+  /** Repo name when the hash matched `GitHubSnapshot.publicRepos`; null = "一個私人 repo". */
   name: string | null
+  /** `name` is a private repo's: shown on screen, hidden in share images by default. */
+  isPrivate: boolean
   firstDay: IsoDate
   hottestMonth: number
   /** Longest run of consecutive days with commits; the bold segment on the timeline. */
@@ -420,8 +427,11 @@ export interface TimeMachineVM {
   yearsCoding: number
   /** Sparkline points, ascending by year. */
   byYear: { year: number; total: number }[]
-  /** The repo with the most commits in each year, ascending by year; empty when unknown. */
-  topRepos: { year: number; name: string; commits: number }[]
+  /**
+   * The repo with the most commits in each year, ascending by year; empty when unknown.
+   * `isPrivate`: shown on screen, hidden in share images by default.
+   */
+  topRepos: { year: number; name: string; commits: number; isPrivate: boolean }[]
 }
 
 /** The six celebrity features; names match packages/content/data/celebrities.json `scores`. */
@@ -970,6 +980,16 @@ export interface StoryServices {
 
 export type StoryDuration = number | 'interactive'
 
+/** How a story's share frame is drawn (`StoryDefinition.shareFrame`). */
+export interface ShareFrameOptions {
+  /**
+   * Draw private repo names as they are (the user turned on 「在分享圖顯示私人 repo 名稱」).
+   * Default false: each one reads 「一個私人 repo」, like a repo GitHub could not name. The
+   * player offers the switch only on frames it changes.
+   */
+  revealPrivate?: boolean
+}
+
 /** Phase lengths of an interactive story; omitted fields keep the engine defaults. */
 export interface InteractiveTiming {
   /** Main phase: progress runs 0 → 0.5 over this long, then waits for the answer. Default 2000. */
@@ -995,8 +1015,11 @@ export interface StoryDefinition {
   /** Preload fonts (document.fonts.load) and images (img.decode). */
   prepare(vm: ViewModel): Promise<void>
   Component: ComponentType<StoryProps>
-  /** Share frame for this story; absent when the story has none. */
-  shareFrame?(vm: ViewModel): CardSpec<'story'>
+  /**
+   * Share frame for this story; absent when the story has none. A frame that names private
+   * repos honours `opts.revealPrivate` (see `ShareFrameOptions`).
+   */
+  shareFrame?(vm: ViewModel, opts?: ShareFrameOptions): CardSpec<'story'>
   /**
    * Whether this view-model may be shared at all (absent = true). False: no share button when
    * the visit starts (2.6 before a match); the story may still offer one later through

@@ -35,7 +35,10 @@ export function journeyValue(vm: ViewModel): AnswerJourneysVM | null {
 /** At most three tracks, descending by commits (the VM's order). */
 export const journeyRepos = (j: AnswerJourneysVM) => j.repos.slice(0, 3)
 
-/** Private repos never show a name (PLAN). */
+/**
+ * On screen: a repo GitHub could not name reads 「一個私人 repo」 (PLAN); a named private repo
+ * shows its name (only the user sees the page). Share frames use `sharedRepoName`.
+ */
 export const repoName = (r: RepoJourneyVM) => r.name ?? act1Copy.privateRepo.text
 
 const DAY_MS = 86_400_000
