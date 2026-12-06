@@ -25,7 +25,7 @@
 | gti              | 31 次                                                                                                       | shell 2              |
 | 技術年齡凶手     | make、vim 在前 10 名指令內                                                                                  | shell 1              |
 | 感情狀態         | 三角戀（alternation 640‰）                                                                                  | git 18               |
-| 旅程             | #1 `nat1an/unwrapped-demo`（公開，比對成功顯示名稱）；#2、#3 顯示「一個私人 repo」                          | git 19 + github      |
+| 旅程             | #1 `nat1an/unwrapped-demo`（公開，比對成功顯示名稱）；#2、#3 顯示「你的某個 repo」                          | git 19 + github      |
 | 時光機           | 第一個 repo 2019 → 第 8 年                                                                                  | github               |
 | 資料期間（B 卡） | Claude transcripts 11/05–12/05                                                                              | meta 6               |
 | 名人相似度 87%   | 由 B3 的名人表與 μ/σ 決定，fixture 無法固定；snapshot 只檢查 6 個原始特徵                                   | —                    |

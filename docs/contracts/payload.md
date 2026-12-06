@@ -74,7 +74,7 @@ identity = 小寫的 "owner/name"         （remote 是 github.com 時）
 hash     = HMAC-SHA256(key = salt, msg = identity) 的前 6 bytes，big-endian 轉成整數
 ```
 
-網站拿 meta 的 nonce 算出同一個 salt，對 `GitHubSnapshot.publicRepos` 的每個 `nameWithOwner` 算雜湊，比對到的才顯示名稱，其他一律「一個私人 repo」。參考實作：`packages/model/fixtures/repo-hash.ts`（WebCrypto，瀏覽器與 Node 通用）。
+網站拿 meta 的 nonce 算出同一個 salt，對 `GitHubSnapshot.publicRepos` 的每個 `nameWithOwner` 算雜湊，比對到的才顯示名稱，其他一律「你的某個 repo」。有用 GitHub 登入時，故事改用 `GitHubSnapshot.git`（瀏覽器從 GitHub 讀今年的 commit 算出的 git 模組，名稱直接附上），這裡的比對只剩本機 git 的備援用途。參考實作：`packages/model/fixtures/repo-hash.ts`（WebCrypto，瀏覽器與 Node 通用）。
 
 salt 依 nonce 而變，所以不同人、不同次產生的字串無法互相比對同一個 repo。
 

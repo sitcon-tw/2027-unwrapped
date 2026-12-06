@@ -193,7 +193,7 @@ git 與 GitHub 涵蓋 2026 全年。Claude Code 的 transcript [預設只保留 
 | 你的語言 | 「你今年寫的 code 有 48% 是 TypeScript」配一句依語言寫的評語（「型別比你的人生還嚴格」），下面是前五名語言的長條；GitHub 歷年 commit 第一次出現的語言列為「今年新學會」；五種以上語言拿「巴別魚」徽章。 | git、GitHub | Top Genres |
 | 技術年齡 | 「你的技術年齡：1987 年生。你寫的 C 和你用的 make 都來自 1970 年代。」 | shell、git | Listening Age |
 | 你花最多心力的專案 | commit 最多的 repo，顯示真名（GitHub OAuth `repo` scope 比對私人 repo）、主要語言、占全年 commit 的比例、碰它的天數與改動行數、從哪天開始、哪個月最熱。感情狀態徽章只留在分享卡 A。 | git、GitHub | Top Song |
-| 三個答案的旅程 | 前三名 repo 各從哪天開始、哪個月最熱、最長連續幾天。GitHub 認得的 repo（含私人）顯示名稱，認不得的才顯示「一個私人 repo」。 | git、GitHub | Top Song Journey |
+| 三個答案的旅程 | 前三名 repo 各從哪天開始、哪個月最熱、最長連續幾天。有用 GitHub 登入時直接用 GitHub 上的 commit 算，名稱（含私人）照實顯示；只有本機 git、對不上名稱的顯示「你的某個 repo」。 | git、GitHub | Top Song Journey |
 | 你最常用的指令 | 先玩小測驗「猜猜你最常打的指令」，再揭曉前 10 名，外加「你打錯 gti 31 次」。 | shell | Top Song Playlist、Top Song Quiz |
 | 時光機 | 「你的第一個 repo 開在 2019 年」配上歷年貢獻的小折線，再列出近六年每一年 commit 最多的 repo。 | GitHub | Time Machine |
 | 最像你的名人 | 三張名人卡（Linus Torvalds、宮崎駿、Taylor Swift 這類和現代生活有感的人，一律用英文名），附相似度與兩個理由，接到分享卡 A。 | git、GitHub | Top Artist Cards |
@@ -357,7 +357,7 @@ Leak Receipts 的「最危險一則」原句（已遮罩）只印在使用者自
 
 ### 顯示規則
 
-- 私人 repo 的名稱只在用 `repo` scope 登入時出現在故事裡；分享圖預設換成「一個私人 repo」，分享時由使用者決定要不要顯示。
+- 私人 repo 的名稱只在用 `repo` scope 登入時出現在故事裡，畫面上不另外標「私人」；分享圖預設只放公開 repo（換成最常 commit 的公開 repo，沒有可換的才寫「一個私人 repo」），勾選「分享圖包含私人 repo」才放私人的。
 - commit message 只統計白名單內的常見字。對話原文只顯示兩句遮罩過的句子（1.1、2.2），不進分享圖。
 - 名人配對註明「不代表當事人的觀點，也不是背書」。
 

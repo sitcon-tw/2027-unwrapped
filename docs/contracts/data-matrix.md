@@ -152,7 +152,7 @@
 | `universe-composition`（1.3） | 語言佔比、語言數、巴別魚 | M-G7、M-G8 | 行星最多 8 顆，其餘合併；巴別魚 = 語言數 ≥ 5 | 沒有可辨識的語言 → `too-little-data` |
 | `tech-age`（1.4） | 語言與工具的誕生年 | M-G7 ＋ `languages.json` `born`；M-S2 ＋ A4a 工具年表 | 加權誕生年；兩個凶手 = 拉低最多的兩項 | 可對到誕生年的項目 < 3 → `too-little-data` |
 | `relationship-status`（1.5） | 六型判定特徵與證據值 | 見下方〈感情狀態〉 | | commit < 30 或沒有類型達門檻 → `too-little-data` |
-| `answer-journeys`（1.6） | 前三名 repo 的開始日、最熱的月、最長連續天數與位置（開始日；結束日 = 開始日 + 天數 − 1） | M-G19 | 依 payload.md「Repo 雜湊」比對 M-H7 → 名稱，比不到顯示「一個私人 repo」；最長連續 < 3 天不標 | repo < 1 → `too-little-data` |
+| `answer-journeys`（1.6） | 前三名 repo 的開始日、最熱的月、最長連續天數與位置（開始日；結束日 = 開始日 + 天數 − 1） | M-G19 | 有 `GitHubSnapshot.git` 時名稱直接來自 GitHub；否則依 payload.md「Repo 雜湊」比對 M-H7 → 名稱，比不到顯示「你的某個 repo」；最長連續 < 3 天不標 | repo < 1 → `too-little-data` |
 | `command-playlist`（1.7） | 前 10 名、四個選項、打錯字 | M-S2、M-S3、M-S4 | 選項 = 第 1 名加前 10 名中的 3 個，依 seed 洗牌；打錯 < 3 次不顯示 | shell 關閉 → `module-off`；不同指令 < 4 → `too-little-data` |
 | `coding-place`（1.8） | 地點特徵 | 見下方〈寫 code 地點〉 | 取分數最高的一個 | 沒有地點達 A4a 門檻 → `weak-signal` |
 | `time-machine`（1.9） | 第一個 repo 年份、歷年貢獻 | M-H4、M-H3 | 第幾年 = 2026 − 年份 + 1 | 沒有 GitHub → `no-github`；年份是 2026 或 null → `too-little-data` |
