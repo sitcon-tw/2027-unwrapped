@@ -6,7 +6,7 @@ storyboard（`docs/design/storyboard.md`）、動態文法與 copy deck 已核�
 | --- | --- | --- |
 | 1 | 第三幕換幕卡 | 放入主題的轉折句，換幕卡延長為 3.2 秒 |
 | 2 | force push | **不計數**。「一言難盡」只用 revert 判定，shell 模組維持「參數一律丟掉」的承諾。證據句只引用 revert 次數；data-needs 的 G-3 採方案 (b) |
-| 3 | 真人 MBTI | 只在卡片頁填寫。story 2.5 只有在使用者已經填過（例如做過問卷）時，才顯示對照 |
+| 3 | 真人 MBTI | ~~只在卡片頁填寫~~ 已移除：卡片頁不再提供 MBTI 自填，story 2.5 與 B 卡也不顯示真人 MBTI |
 | 4 | 宇宙雙胞胎邀請 | 放在 story 2.6，是一頁互動式 opt-in，含 18+ 勾選 |
 | 5 | 地點 | 8 個全部採用：PLAN 原本的 4 個，加上教室最後一排、圖書館靠窗座位、機場登機門、週末的咖啡廳 |
 | 6 | 序幕耗時 | 顯示 collector 的實際秒數。meta 新增 `collectSeconds`（data-needs 的 G-1） |

@@ -127,7 +127,6 @@
 | 欄位 | 用在 |
 | --- | --- |
 | `local.nickname` | 沒有 GitHub 時卡片上的名字、宇宙種子 |
-| `local.mbti` | 2.5、B 卡 |
 | `local.quizResult` | 2.5 對照、問卷版卡片 |
 | `local.question` | 3.3、C 卡（沒有評語時）、問題牆 |
 | `local.verdictIndex` | 3.2 → C 卡 |

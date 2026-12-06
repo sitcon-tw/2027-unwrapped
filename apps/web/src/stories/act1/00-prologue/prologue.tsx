@@ -115,13 +115,6 @@ export function Prologue({ vm, progress, active, reducedMotion }: StoryProps) {
             <Reveal
               at={P0.launch}
               exitAt={P0.launchExit}
-              className="text-xs font-bold tracking-display text-celestial"
-            >
-              <p aria-hidden="true">042° · 2026</p>
-            </Reveal>
-            <Reveal
-              at={P0.launch + 80}
-              exitAt={P0.launchExit}
               variant="hero"
               className="text-3xl font-black text-cream"
             >

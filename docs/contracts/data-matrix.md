@@ -129,7 +129,6 @@
 | M-U1 | 暱稱（沒有 GitHub 時） | store `payload.nickname` |
 | M-U2 | 選了哪句評語 | `sel.verdictIndex` |
 | M-U3 | 寫下的問題、是否上牆 | `sel.question`、`sel.questionToWall` |
-| M-U4 | 自填 MBTI（只在卡片頁填） | `sel.selfMbti` |
 | M-B1 | 後端功能旗標 | store `backend.features`（`/v1/meta`）；story 透過 `svc.features` |
 | M-B2 | 雙胞胎狀態與配對結果（含「已拒絕」） | store `twin.state`；story 透過 `svc.twin`、`svc.joinTwin`、`svc.declineTwin`、`svc.refreshTwin`；後端 `POST/GET /v1/twins` |
 | M-B3 | 群組人數與彙總 | `POST /v1/groups/{code}/members`（`members`）、`GET /v1/groups/{code}` |
@@ -211,7 +210,6 @@
 | | 只有範例 key | M-L2 | `leaks 1` 為 true 且 `leaks 2` = 0 → 「安全，但我們看見了你的努力」 | |
 | `agent-persona`（2.5） | 四軸 | M-A15、M-A11、M-A12、M-X6 | 位置 `AxisPosition`：資料 = `kind: 'data'` 千分比；問卷 = `kind: 'quiz'` 四段（高字母票數 0–3） | 沒有 agent → `module-off`；transcript 訊息（M-A19）< 30 → `too-little-data` |
 | | 問卷對照 | M-Q1、M-Q2 | 不同的字母清單 | 沒做問卷時省略 |
-| | 真人 MBTI | M-U4 | 只在卡片頁填，story 只在已填過時顯示 | 沒填時省略 |
 | `universe-twin`（2.6） | 上傳向量 | M-G4、M-G7、M-A15、M-S2 等，B3 定義成 32 維 i16 | | 沒有 agent → `module-off`；`svc.features.twins` 為 false 或離線 → `backend-unavailable`；`svc.twin.status` 是 `declined` → 跳過（player 在播放時判斷） |
 | | 互動 opt-in 與狀態 | M-B1、M-B2 | 狀態一 `not-joined`（邀請、18+ 勾選、城市）→ `svc.joinTwin`；狀態二 `matched`（城市、禮物指令）；狀態三 `waiting` | |
 
@@ -242,7 +240,7 @@
 | | 感情狀態徽章 | `relationship-status` | 不可用時省略徽章 | |
 | B Agent 人格 | 類型、暱稱、一句話、四軸位置 | `agent-persona` | 問卷版的位置用四段 | `agent-persona` 不可用時不產生；只有問卷時標「問卷版」 |
 | | 最常生氣、最常合作 | M-X1、M-X3 第一筆 | `bAnger {reason}{pct}`、`bCollab {type}{pct}` | 沒有 semantic 或問卷版時省略該行 |
-| | 資料期間、真人 MBTI | M-M7、M-U4 | `bRange {from}{to}`、`bMbti {mbti}` | 問卷版不顯示期間；沒填不顯示 MBTI |
+| | 資料期間 | M-M7 | `bRange {from}{to}` | 問卷版不顯示期間 |
 | C Agent 評語 | 問題數、三個為什麼 | `three-whys` | | 問卷版沒有數字 |
 | | agent、評語 | M-M2、M-X5[M-U2] | `cFrom {agent}` | 沒有評語時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
 | | 行動呼籲、日期、場地、短網址、QR | 固定 + 日期 | `utm_content=card-c` | |
@@ -281,7 +279,7 @@
 | `act2.angerQuote`、`act2.angerPeak`、`act2.angerLoop` | `{reason}{from}{to}{ratio}{rounds}` | M-X1、M-X2 ＋ M-A8、M-A13 |
 | `act2.collabTypeSuffix`、`act2.collabAnnounce` | `{type}{pct}` | M-X3 |
 | `act2.leakAnnounce` | `{total}{pasted}{read}` | M-L1 |
-| `act2.personaVsQuiz`、`act2.personaDiff`、`act2.personaMbti` | `{quizCode}{code}{count}{mbti}` | M-Q2、`agent-persona`、M-U4 |
+| `act2.personaVsQuiz`、`act2.personaDiff` | `{quizCode}{code}{count}` | M-Q2、`agent-persona` |
 | `act2.twinFrom` | `{city}` | M-B2 |
 | `act3.*`（三個為什麼） | `{questions}{pct}{doubt}{override}` | 見〈三個為什麼〉 |
 | `act3.verdictAnswers`、`act3.verdictFrom`、`act3.verdictQuote` | `{count}{agent}{verdict}` | M-A7／M-G1、M-M2、M-X5 |
@@ -335,7 +333,7 @@
 | M-L1、M-L2 | `leaks` key 0–2 | ✓ |
 | M-H1 … M-H7 | `GitHubSnapshot` 全部欄位（M-H8 退役） | ✓ |
 | M-Q1 … M-Q3 | `QuizResult` | ✓ |
-| M-U1 … M-U4 | `PayloadSlice.nickname`、`SelectionsSlice` | ✓ |
+| M-U1 … M-U3 | `PayloadSlice.nickname`、`SelectionsSlice` | ✓ |
 | M-B1 … M-B3 | `BackendSlice.features`、`TwinSlice`／`StoryServices`、OpenAPI `/v1/twins`、`/v1/groups` | ✓ |
 
 `packages/model/fixtures/cddl-sync.test.ts` 會檢查 CDDL 的 key 和 TS 常數一致。`docs/design/data-needs.md` 的「A0 矩陣」欄逐列對到本檔與契約路徑。

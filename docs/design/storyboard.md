@@ -147,9 +147,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 副標 | `flow.homeSubtitle` | 字標下方 | PLAN 指定的開場副標；把 42 的典故留給懂的人，不解釋 | 360ms | 整頁 |
 | 主按鈕 | `flow.homeStart` | Z3 下緣，滿寬，Orbit Blue | 唯一主要行動；「拆開」呼應名稱 | 600ms | `scale.press` 後整頁 |
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
-| 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
 | 隱私連結、音樂授權 | `flow.homePrivacy` → 隱私 sheet；`flow.homeMusicCredit` → 音樂 sheet | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮；背景音樂的 Uppbeat credit | 800ms | 手機 bottom sheet，桌面 dialog |
-| 三步驟條（精簡） | `FlowSteps variant="home"`：①`flow.step1`（@）②`flow.step2`（筆電）③`flow.step3`（禮物盒）；② 下掛鎖頭 + `flow.step2Note` | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：給 GitHub 帳號、貼給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私承諾掛在「貼給 agent」那一步，疑慮出現的地方。用和下方隱私連結不同的字，避免同一句出現兩次 | 760ms | 整頁 |
+| 三步驟條（精簡） | `FlowSteps variant="home"`：①`flow.step1`（@）②`flow.step2`（筆電）③`flow.step3`（禮物盒）；② 下掛鎖頭 + `flow.step2Note` | 主按鈕下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：給 GitHub 帳號、貼給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私承諾掛在「貼給 agent」那一步，疑慮出現的地方。用和下方隱私連結不同的字，避免同一句出現兩次 | 760ms | 整頁 |
 
 - **跳過規則**：無。
 - **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
@@ -191,7 +190,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 步驟指示 | `FlowSteps variant="compact" current=2` | Z1 上緣 | 同 F2 | 0ms | 整頁 |
 | 標題 | `flow.promptTitle` | Z1 | 和步驟 ② 同一句：這一頁就是「貼給你的 agent」 | 80ms | 整頁 |
-| agent 選擇器 | 小標 `flow.promptPick`；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），從首頁「我沒有 agent」進來預選終端機 | 160ms | 整頁 |
+| agent 選擇器 | 小標 `flow.promptPick`；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），網址帶 `?mode=no-agent` 進來預選終端機 | 160ms | 整頁 |
+| 跳過按鈕 | `flow.promptSkip` → 確認 sheet（`flow.skipTitle`、`flow.skipBody`、`flow.skipAdvice`；`flow.skipCancel` 是預設，`flow.skipConfirm` 才跳過）→ `/story`，只用 GitHub 資料 | 選「沒有 agent」時，步驟 2 的「貼上這行指令」與指令之間；只要選了「沒有 agent」就出現 | 首頁不再放「我沒有 agent」。發現自己沒有 agent 的那一刻，指令照樣可以跑，也能看到跳過；跳過前先說清楚會錯過 Act 2 與 agent 的卡片，建議到電腦上用 agent | 跟著選擇出現 | sheet 收起 |
 | 三步驟 | ① 標誌 + `flow.promptOpen`（未選時 `{agent}` = `flow.agentYours`；終端機 `flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste` ③ 沙漏 + `flow.promptWait` | 選擇器下方，直列 | 一開始就出現（通用步驟），選 agent 後只有文字交叉淡入 | 240ms | 整頁 |
 | 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角；一進頁就能按 | 隨三步驟 | — |
 | agent 提示 | `flow.hint*`；未選時 `flow.hintOther` | 複製鈕下方，Celestial | 只寫會卡住的權限流程 | 隨三步驟 | — |
@@ -620,10 +620,9 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 一句話 | `act2.type{CODE}Line` | 暱稱下方 | 為什麼是這個暱稱 | 暱稱 +200ms | 整頁 |
 | 四軸 ×4 | 左右兩端標 `act2.axis*`，中間的點表示位置；首字母以 Lavender 強調 | Z3 | 揭露組成，讓人看見自己離另一邊多近 | 2800ms 起，`stagger.item`，點從中央滑到位置 | 整頁 |
 | 問卷對照（條件） | 只有 `selections.quizResult` 有值時才渲染：類型不同時 `act2.personaVsQuiz`，不同的字母用 Signal Pink 底線；完全相同時改用 `act2.personaSame` | Z4 | PLAN：最容易被截圖的反差，呼應「又為什麼相信？」；錯幾個字母由底線表達，不另外寫 | 5600ms | 整頁 |
-| 真人 MBTI（條件） | 只有 `selections.mbti` 有值時才渲染：`act2.personaMbti` | Z4 右，小字 | 「真人 INFP，對 agent 卻是 HDMI」的對比 | 5600ms | 整頁 |
 
 - **跳過規則**：人類訊息 < 30 時跳過整頁。
-- **條件元素**（G1 決議）：真人 MBTI 只在卡片頁（§K）填寫，story 裡沒有輸入框。2.5 播放時只讀 store 的 `selections` slice：`selections.mbti` 有值才渲染「真人 MBTI」，`selections.quizResult` 有值才渲染「問卷對照」。沒有值時這兩個元素**不存在**：不渲染空殼、不保留空位、不顯示占位文字，Z4 就是空的。第一次播放的人通常兩者都沒有；先做過問卷、或看完卡片頁再按 `cards.replay` 重看的人才會看到。
+- **條件元素**：2.5 播放時只讀 store 的 `selections` slice：`selections.quizResult` 有值才渲染「問卷對照」。沒有值時這個元素**不存在**：不渲染空殼、不保留空位、不顯示占位文字，Z4 就是空的。（真人 MBTI 自填已移除，全站沒有 MBTI 輸入處。）
 - **分享框**：代碼、暱稱、一句話、四軸；條件元素有渲染時一併保留。
 - **無障礙**：announce「{personaLabel}：{code}，{name}，{line}」；條件元素有渲染時，接著 announce 它們的文字。
 
@@ -802,7 +801,6 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 下載 | `cards.download` | 底部右 | 不支援 share 時的主要出口 | 600ms | — |
 | 存圖提示 | `cards.savedHint` | 只在兩者都不支援時，按鈕位置 | iOS 舊版的最後手段 | — | — |
 | 比例切換 | `cards.formatStory` / `cards.formatPost` | 輪播上方，segmented | IG 限動與貼文兩種格式 | 400ms | — |
-| 真人 MBTI | `cards.mbtiLabel` Select（16 型 + `cards.mbtiNone`），寫入 `selections.mbti` | 只在 B 卡被選中時，卡片下方 | 全站唯一的 MBTI 輸入處（G1 決議）；改了 B 卡即時重畫，重看時 2.5 也會出現對照 | 輪播到 B 時 `duration.ui` | 離開 B 時 `duration.exitFast` |
 | README 勾選 | `optin.readmeToggle`；展開後 `optin.uploads` 包 `optin.readmeFields`、`optin.readmeVerdict`、`optin.keepUntilDelete`；確認鈕 `optin.agree`／`optin.decline`；完成後 `optin.readmeCopy`、`optin.readmeShortLink`、`optin.deleteLinkLabel` + `optin.deleteLinkHint` | 卡片下方，Collapsible，預設收合 | 長期曝光（PLAN）；預設收合，不打擾只想分享的人 | 800ms | — |
 | Leak 小卡入口 | 第四張卡片（有 Leak 資料且總數 > 0 時） | 輪播最後 | 可選的小卡，不放進三張主卡 | 同輪播 | — |
 | 社群入口 | `cards.toGroups` → `/groups` | 頁尾文字連結 | 跨社群擴散的槓桿；放最後不搶主卡 | 1000ms | — |
@@ -837,7 +835,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 四軸 | `act2.axis*` + 點 | Z3 上 | 組成 |
 | 最常生氣 | `cards.bAnger` | Z3 | 最好笑的一行；問卷版沒有，整行省略 |
 | 最常合作 | `cards.bCollab` | Z3 | 同上 |
-| 真人 MBTI + 資料期間 | `cards.bMbti`（有填才出現）· `cards.bRange` | Z4 | 可比較；誠實標出資料期間 |
+| 資料期間 | `cards.bRange` | Z4 | 誠實標出資料期間 |
 | 底框 | 同 A | `foot` | 共用框 |
 | 主體 | 環繞星球的軌道 | 右側 | VI 指定 B 卡主體 |
 
@@ -853,7 +851,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 評語 | 選中的評語（或使用者的問題），粗體大字 | Z3 | 最好回的內容（PLAN） |
 | 行動呼籲 | `cards.cInvite`，Signal Pink | Z3 下緣 | PLAN 指定 |
 | 日期場地 | `cards.footerDateFull`、`cards.footerVenue` | `foot` 左 | C 卡要放完整場地，因為它導向投稿／索票 |
-| 網址、hashtag、QR | `cards.url`、`cards.hashtag`、QR（帶 `utm_content=card-c`） | `foot` 右 | 唯一有 QR 的卡：它是 campaign 主角 |
+| 網址、hashtag、QR | `cards.url`、`cards.hashtag`、QR（帶 `utm_content=card-c`） | `foot` 右 | 每張卡都有 QR，各帶自己的 `utm_content` |
 | 主體 | 黑洞漩渦 | Z2 | VI 指定 C 卡主體 |
 
 ### K-L Leak 小卡（可選）
