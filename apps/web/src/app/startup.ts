@@ -18,7 +18,7 @@ interface GtmMode {
 }
 
 /**
- * Opt-in GTM mode, only when config.json sets `gtmId`. Loads GTM on / or /privacy and counts
+ * Opt-in GTM mode, only when config.json sets `gtmId`. Loads GTM on / and counts
  * page_view there. Its cost: GTM cannot be removed from a document, so once it is loaded,
  * every navigation to another route becomes a full page load (router history is patched to
  * reload instead of pushState, and back/forward reloads at once). That breaks the smooth

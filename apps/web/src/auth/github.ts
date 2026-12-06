@@ -32,7 +32,7 @@ export type AuthErrorCode =
   | 'exchange-failed'
   | 'snapshot-failed'
   | 'no-token'
-  /** Identity tokens are never used where GTM may run (/, /privacy, or once it loaded). */
+  /** Identity tokens are never used where GTM may run (/, or once it loaded). */
   | 'gtm-page'
 
 export class AuthError extends Error {
@@ -151,7 +151,7 @@ export async function startGitHubLogin(options: StartOptions = {}): Promise<void
 /**
  * Log in again only to prove who the user is (delete uploads, join a community card). After
  * the callback, use the token through withIdentityToken on the `returnTo` page, which must be
- * a page where GTM never loads (anything but / and /privacy).
+ * a page where GTM never loads (anything but /).
  */
 export function reauthForIdentity(
   returnTo: string,

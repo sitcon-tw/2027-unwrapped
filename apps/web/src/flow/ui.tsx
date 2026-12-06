@@ -83,7 +83,6 @@ const ROUTE_COMPOSITION: Record<string, Composition['kind']> = {
   start: 'calm',
   auth: 'calm',
   settings: 'calm',
-  privacy: 'calm',
 }
 
 interface FrameLayout {

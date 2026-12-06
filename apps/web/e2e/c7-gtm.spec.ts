@@ -7,7 +7,7 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 import { API, mockWorld } from './c1-mocks'
 
 /*
- * C7 GTM rules (after T1): GTM may load only on / and /privacy, and only when config.json opts
+ * C7 GTM rules (after T1): GTM may load only on / (privacy is a sheet there), and only when config.json opts
  * in with gtmId. Every other route never requests it and keeps an empty dataLayer. Counted
  * events go to our own POST /v1/events with {name, card} from the allowlist only.
  * A per-route report is written to <worktree>/evidence/C7/gtm-<project>.json.
@@ -26,9 +26,8 @@ const ROUTES = [
   '/wall',
   '/admin/questions',
   '/groups',
-  '/privacy',
 ] as const
-const GTM_PATHS = new Set(['/', '/privacy'])
+const GTM_PATHS = new Set(['/'])
 const EVENT_NAMES = new Set(['landing', 'share_click', 'card_download', 'cta_click'])
 
 interface Seen {

@@ -7,7 +7,6 @@ import { groupsRoute } from '../routes/groups/route'
 import { indexRoute } from '../routes/index/route'
 import { LAB_ENABLED, labRouteTree } from '../routes/lab/route'
 import { meRoute } from '../routes/me/route'
-import { privacyRoute } from '../routes/privacy/route'
 import { quizRoute } from '../routes/quiz/route'
 import { settingsRoute } from '../routes/settings/route'
 import { startRoute } from '../routes/start/route'
@@ -28,7 +27,6 @@ const routeTree = rootRoute.addChildren([
   wallRoute,
   adminRoute,
   groupsRoute,
-  privacyRoute,
   ...(LAB_ENABLED ? [labRouteTree] : []),
 ])
 

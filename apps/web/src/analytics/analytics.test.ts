@@ -33,6 +33,7 @@ const NON_GTM = [
   '/auth/github',
   '/settings',
   '/admin',
+  '/privacy',
   '/privacy-policy',
   '/privacy/x',
 ]
@@ -50,7 +51,7 @@ afterEach(() => {
 })
 
 describe('GTM allowlist', () => {
-  it.each(['/', '/privacy', '/privacy/'])('%s is a GTM route', (p) => {
+  it.each(['/', ''])('%s is a GTM route', (p) => {
     expect(isGtmRoute(p)).toBe(true)
   })
   it.each(NON_GTM)('%s is not', (p) => {
@@ -107,11 +108,9 @@ describe('track', () => {
     return m
   }
 
-  it('page_view goes to the dataLayer on / and /privacy only', () => {
+  it('page_view goes to the dataLayer on / only', () => {
     expect(track({ name: 'page_view' })).toBe(true)
-    history.replaceState(null, '', '/privacy')
-    expect(track({ name: 'page_view' })).toBe(true)
-    expect(window.dataLayer).toEqual([{ event: 'page_view' }, { event: 'page_view' }])
+    expect(window.dataLayer).toEqual([{ event: 'page_view' }])
   })
 
   it.each(NON_GTM)('the dataLayer receives nothing on %s', async (path) => {

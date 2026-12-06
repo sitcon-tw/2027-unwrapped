@@ -297,7 +297,7 @@ describe('identity re-auth (F-WEB-3)', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it.each(['/', '/privacy'])('refuses to use the token on %s, where GTM may load', async (path) => {
+  it.each(['/'])('refuses to use the token on %s, where GTM may load', async (path) => {
     const { calls } = mockFetch(routes())
     await initBackend(false)
     await roundTrip({ purpose: 'identity' })
@@ -328,7 +328,7 @@ describe('identity re-auth (F-WEB-3)', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
-  it.each(['/', '/privacy', '/?x=1'])('refuses an identity login returning to %s', async (path) => {
+  it.each(['/', '/?x=1'])('refuses an identity login returning to %s', async (path) => {
     mockFetch(routes())
     await initBackend(false)
     const navigate = vi.fn()

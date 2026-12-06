@@ -6,10 +6,10 @@
 // (keepalive, text/plain JSON body). Conversions after a CTA are measured by sitcon.org's
 // own GTM on its own pages, through the UTM parameters withUtm() adds.
 //
-// Opt-in GTM mode (config.json `gtmId`): GTM loads ONLY on / and /privacy, never while the
+// Opt-in GTM mode (config.json `gtmId`): GTM loads ONLY on / (home; privacy is a sheet on it), never while the
 // page holds personal data in memory, and after the URL was scrubbed; it only ever receives
 // page_view. Its cost: GTM cannot be removed from a document, so once it loaded, leaving
-// / or /privacy for any other route is a full page load (app/startup.ts). That breaks the
+// / for any other route is a full page load (app/startup.ts). That breaks the
 // smooth landing -> start transition, which is why the mode is off by default.
 
 import type { AnalyticsEvent, CardKind, CtaKind } from '@unwrapped/model'
@@ -21,7 +21,7 @@ import { hasSensitiveUrl, scrubSensitiveUrl } from '../auth/scrub'
 import { holdsPersonalData } from '../data/store'
 
 /** App paths where GTM may load (opt-in mode). Everything else never sees it. */
-export const GTM_ROUTES: ReadonlySet<string> = new Set(['/', '/privacy'])
+export const GTM_ROUTES: ReadonlySet<string> = new Set(['/'])
 
 type DataLayerEntry = Record<string, unknown>
 
@@ -40,7 +40,7 @@ export function appPath(pathname: string): string {
   return trimmed === '' ? '/' : trimmed
 }
 
-/** True only on / and /privacy. */
+/** True only on /. */
 export function isGtmRoute(pathname: string = globalThis.location.pathname): boolean {
   return GTM_ROUTES.has(appPath(pathname))
 }

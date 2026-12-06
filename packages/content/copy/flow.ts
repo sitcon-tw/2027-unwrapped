@@ -14,6 +14,12 @@ export const flowCopy = defineCopy({
   homeNoAgent: { text: '我沒有 agent', max: 9 },
   homeQuizOnly: { text: '只玩心理測驗', max: 6 },
   homePrivacy: { text: '隱私權聲明', max: 11 },
+  // 背景音樂的 Uppbeat 授權標示（credit 信：A Fresh Beginning / Torus），首頁連結開 sheet
+  homeMusicCredit: { text: '音樂：Torus〈A Fresh Beginning〉', max: 27 },
+  musicTitle: { text: '背景音樂', max: 4 },
+  musicTrack: { text: 'Torus〈A Fresh Beginning〉，來自 Uppbeat', max: 36 },
+  homeMusicCreditLead: { text: 'Music from #Uppbeat (free for Creators!):', max: 41 },
+  homeMusicLicense: { text: 'License code: XUB5N7IWGVNAH44J', max: 30 },
 
   // F1–F4 三步驟：首頁的說明條與 F2–F4 的步驟指示，共用同一組標籤
   stepsLabel: { text: '三個步驟', max: 4 },

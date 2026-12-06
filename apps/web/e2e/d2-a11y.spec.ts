@@ -104,7 +104,15 @@ const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'wall', open: (p) => p.goto('/wall').then(() => undefined) },
   { name: 'admin', open: (p) => p.goto('/admin/questions').then(() => undefined) },
   { name: 'groups', open: (p) => p.goto('/groups').then(() => undefined) },
-  { name: 'privacy', open: (p) => p.goto('/privacy').then(() => undefined) },
+  {
+    // The privacy statement is a sheet on home (a dialog on desktop), not a route.
+    name: 'privacy',
+    open: async (p) => {
+      await p.goto('/')
+      await p.getByRole('button', { name: c.homePrivacy.text }).click()
+      await expect(p.locator('[data-sheet="privacy"]')).toBeVisible()
+    },
+  },
 ]
 
 test('axe: no serious or critical violations on any route', async ({ page }, info) => {

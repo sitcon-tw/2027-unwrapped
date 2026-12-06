@@ -7,9 +7,12 @@ import { Button } from '@/ui'
 
 import { Wordmark } from './wordmark'
 
-/** The privacy link's look, shared by the router Link and the pre-rendered shell's anchor. */
-export const PRIVACY_LINK_CLASS =
-  'inline-flex min-h-11 items-center text-xs text-cream-muted underline underline-offset-4 focus-ring'
+/**
+ * The look of the links at the foot of home (privacy, music credit): buttons that open a sheet
+ * on the page, inert stand-ins in the pre-rendered shell.
+ */
+export const HOME_LINK_CLASS =
+  'inline-flex min-h-11 cursor-pointer items-center text-xs text-cream-muted underline underline-offset-4 focus-ring'
 
 /**
  * The storyboard time of every enter on the page in ms, in page order (the wordmark, first, is
@@ -23,8 +26,8 @@ export interface HomeViewProps {
   onStart: () => void
   onNoAgent: () => void
   onQuiz: () => void
-  /** The privacy link (a router Link on the page). */
-  privacy: ReactNode
+  /** The links at the foot of the page: privacy and the music's credit (sheet triggers). */
+  links: ReactNode
 }
 
 /**
@@ -32,7 +35,7 @@ export interface HomeViewProps {
  * Rendered by the page and, at build time, into index.html as the shell that paints before the
  * app's JavaScript has loaded (P3, home LCP).
  */
-export function HomeView({ Enter, onStart, onNoAgent, onQuiz, privacy }: HomeViewProps) {
+export function HomeView({ Enter, onStart, onNoAgent, onQuiz, links }: HomeViewProps) {
   return (
     <div className="flex flex-1 flex-col">
       <Enter at={HOME_ENTERS[0]} hero className="mt-4">
@@ -67,8 +70,8 @@ export function HomeView({ Enter, onStart, onNoAgent, onQuiz, privacy }: HomeVie
       <Enter at={HOME_ENTERS[5]} className="mt-6">
         <FlowSteps variant="home" />
       </Enter>
-      <Enter at={HOME_ENTERS[6]} className="mt-4">
-        {privacy}
+      <Enter at={HOME_ENTERS[6]} className="mt-4 flex flex-wrap gap-x-4">
+        {links}
       </Enter>
     </div>
   )

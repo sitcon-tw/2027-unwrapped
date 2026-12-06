@@ -78,8 +78,8 @@ describe('startApp, opt-in GTM mode (gtmId set)', () => {
     }
   })
 
-  it.each(['/', '/privacy'])('loads GTM and counts a page view on %s', async (path) => {
-    await boot(path)
+  it('loads GTM and counts a page view on /', async () => {
+    await boot('/')
     expect(gtmScripts()).toHaveLength(1)
     expect(pageViews()).toHaveLength(1)
   })
@@ -91,11 +91,6 @@ describe('startApp, opt-in GTM mode (gtmId set)', () => {
     expect(hardNavigate).toHaveBeenCalledWith(`${location.origin}/story`)
     expect(location.pathname).toBe('/')
     expect(window.dataLayer).toHaveLength(before)
-    // between GTM routes it stays a normal SPA navigation
-    await router.navigate({ to: '/privacy' })
-    expect(location.pathname).toBe('/privacy')
-    expect(pageViews()).toHaveLength(2)
-    expect(hardNavigate).toHaveBeenCalledTimes(1)
   })
 
   it('back/forward onto a non-GTM route after GTM loaded reloads at once', async () => {

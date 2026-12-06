@@ -97,7 +97,6 @@ const STATES: State[] = [
   },
   { name: 'auth', open: goto('/auth/github?code=x&state=forged') },
   { name: 'settings', open: goto('/settings') },
-  { name: 'privacy', open: goto('/privacy') },
   { name: 'me', open: goto('/me') },
 ]
 

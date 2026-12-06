@@ -15,7 +15,7 @@ import { VARIABLE_FAMILY } from '@/cards/compositor/fonts'
 import { FlowFrame } from '@/flow/ui'
 import { duration, ease, offset, scale } from '@/styles/motion'
 
-import { HomeView, PRIVACY_LINK_CLASS } from './home-view'
+import { HOME_LINK_CLASS, HomeView } from './home-view'
 import { SHELL_ID } from './shell-handoff'
 import { WORDMARK_SIZES } from './wordmark'
 
@@ -51,7 +51,7 @@ function ShellEnter({
 const PAGE_ONLY_ATTRS = /\s(?:data-route|data-legible-scope|data-legible|data-flow-steps)="[^"]*"/g
 
 /** The home view as static markup, inside the page's frame. */
-export function shellMarkup(base: string): string {
+export function shellMarkup(): string {
   const html = renderToStaticMarkup(
     <FlowFrame route="index">
       <HomeView
@@ -59,10 +59,15 @@ export function shellMarkup(base: string): string {
         onStart={noop}
         onNoAgent={noop}
         onQuiz={noop}
-        privacy={
-          <a href={`${base}privacy`} className={PRIVACY_LINK_CLASS} tabIndex={-1}>
-            {flowCopy.homePrivacy.text}
-          </a>
+        links={
+          <>
+            <button type="button" className={HOME_LINK_CLASS} tabIndex={-1}>
+              {flowCopy.homePrivacy.text}
+            </button>
+            <button type="button" className={HOME_LINK_CLASS} tabIndex={-1}>
+              {flowCopy.homeMusicCredit.text}
+            </button>
+          </>
         }
       />
     </FlowFrame>,
@@ -124,7 +129,7 @@ export function shellFitScript(): string {
 /** Everything vite.config.ts puts into index.html. */
 export function renderHomeShell(base: string) {
   return {
-    html: `<div id="${SHELL_ID}" aria-hidden="true" inert>${shellMarkup(base)}</div>`,
+    html: `<div id="${SHELL_ID}" aria-hidden="true" inert>${shellMarkup()}</div>`,
     css: shellCss(),
     headScript: shellHeadScript(base),
     fitScript: shellFitScript(),

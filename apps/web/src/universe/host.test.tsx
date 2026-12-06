@@ -48,7 +48,7 @@ describe('UniverseHost', () => {
     expect(canvases()).toHaveLength(1)
     const first = canvases()[0]
 
-    for (const to of ['/start', '/settings', '/quiz', '/privacy', '/'] as const) {
+    for (const to of ['/start', '/settings', '/quiz', '/me', '/'] as const) {
       await act(() => router.navigate({ to }))
       expect(canvases(), to).toHaveLength(1)
       expect(canvases()[0], to).toBe(first)
