@@ -59,8 +59,10 @@ export interface PromptInput {
 }
 
 /**
- * `npx … collect --modules … [--github …] [--emails …] --nonce …`. The login and the extra
- * addresses only tell the user's commits apart, so they ride along only when git is read.
+ * `npx … collect --modules … [--github …] [--emails …] --nonce … [--agent]`. The login and the
+ * extra addresses only tell the user's commits apart, so they ride along only when git is read.
+ * `--agent` swaps the animated, decorated terminal screen for the plain text an agent needs;
+ * people running the line themselves get the decorated one.
  * Every value is validated here: nothing typed reaches the command unchecked.
  */
 export function collectCommand({
@@ -68,7 +70,8 @@ export function collectCommand({
   github,
   emails,
   nonce,
-}: Omit<PromptInput, 'noAgent'>): string {
+  noAgent = false,
+}: Omit<PromptInput, 'noAgent'> & { noAgent?: boolean }): string {
   const parts = [`npx ${COLLECTOR_SPEC} collect`]
   const local = enabledLocalModules(modules)
   parts.push(`--modules ${local.join(',')}`)
@@ -76,11 +79,12 @@ export function collectCommand({
   const list = normalizeEmails(emails)
   if (modules.git && list.length > 0) parts.push(`--emails ${list.join(',')}`)
   parts.push(`--nonce ${nonce}`)
+  if (!noAgent) parts.push('--agent')
   return parts.join(' ')
 }
 
-export function finalizeCommand(): string {
-  return `npx ${COLLECTOR_SPEC} finalize`
+export function finalizeCommand(noAgent = false): string {
+  return `npx ${COLLECTOR_SPEC} finalize${noAgent ? '' : ' --agent'}`
 }
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -95,7 +99,7 @@ function fill(template: string, values: Record<string, string | number>): string
  */
 export function buildPromptLines(input: PromptInput): string[] {
   const collect = collectCommand(input)
-  if (input.noAgent) return [`${collect} && ${finalizeCommand()}`]
+  if (input.noAgent) return [`${collect} && ${finalizeCommand(true)}`]
   const lines: string[] = [flowCopy.promptIntro.text]
   let step = 1
   lines.push(fill(flowCopy.promptRun.text, { step: step++, command: collect }))
