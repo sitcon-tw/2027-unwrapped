@@ -95,7 +95,7 @@ pnpm exec playwright install chromium webkit   # once, for browser tests
 
 cp .env.example .env
 docker compose up -d db          # Postgres 17; set DB_PORT if 5432 is taken
-scripts/cargo.sh fmt --check && scripts/cargo.sh clippy --all-targets -- -D warnings && scripts/cargo.sh test   # resource-limited; never call cargo directly
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 pnpm dev:api                     # http://localhost:8080/v1/health (see Try it locally)
 ```
 

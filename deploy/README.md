@@ -109,7 +109,7 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
 the build check and a reference image in GHCR; production does not pull it. Verify one with
 `gh attestation verify oci://ghcr.io/sitcon-tw/unwrapped-api:<tag> -R sitcon-tw/2027-unwrapped`.
 Do not build the image on a laptop: a container Rust build is not limited by
-`scripts/cargo.sh`.
+a plain `cargo` build.
 
 ### 2.2 Plain VPS (alternative)
 

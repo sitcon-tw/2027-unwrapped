@@ -7,7 +7,7 @@ name: API image
 #
 # Pull requests build both architectures without pushing. Pushes to main publish
 # ghcr.io/<owner>/unwrapped-api:main and :sha-<short>; tags api-v1.2.3 publish :1.2.3 and :1.2.
-# Do not build it on a laptop: a local container build bypasses scripts/cargo.sh's limits.
+# Do not build it on a laptop: a local container build is not limited the way a host build is.
 #
 # Production does not run these images: Dokploy builds its own from the same Dockerfile on push
 # (deploy/README.md#dokploy). This workflow is the build check and the attested reference image.

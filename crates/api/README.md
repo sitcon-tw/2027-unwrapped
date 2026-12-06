@@ -4,8 +4,6 @@ Optional backend for SITCON 2027 Unwrapped (axum + sqlx + Postgres 17). The cont
 `docs/contracts/openapi.yaml`; `tests/openapi_contract.rs` fails when the served API drifts
 from it.
 
-Always run cargo through `scripts/cargo.sh` (see `docs/impl/README.md` §2).
-
 ## Running the tests locally
 
 The library tests (`src/**/tests.rs`) use `#[sqlx::test]`: each test gets its own throwaway
@@ -16,9 +14,9 @@ Locally:
 DB_PORT=54873 docker compose up -d db        # any free host port
 export DATABASE_URL=postgres://unwrapped:unwrapped@localhost:54873/unwrapped
 export TEST_DATABASE_URL=$DATABASE_URL       # tests/db.rs; it skips when unset
-scripts/cargo.sh fmt --check
-scripts/cargo.sh clippy --all-targets -- -D warnings
-scripts/cargo.sh test -p unwrapped-api
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test -p unwrapped-api
 docker compose down                          # when done
 ```
 

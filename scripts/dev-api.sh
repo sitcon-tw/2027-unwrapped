@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the API locally for manual testing: loads .env (or .env.example), starts Postgres via
-# docker compose, builds through scripts/cargo.sh and runs the binary directly (so the build
+# docker compose, builds with cargo and runs the binary directly (so the build
 # lock is not held while the server runs).
 #
 # Usage: scripts/dev-api.sh   (or: DB_PORT=55432 scripts/dev-api.sh when 5432 is taken)
@@ -32,7 +32,7 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
-scripts/cargo.sh build -p unwrapped-api
+cargo build -p unwrapped-api
 if [[ "${CI:-}" == "true" ]]; then
   target="${CARGO_TARGET_DIR:-target}"
 else

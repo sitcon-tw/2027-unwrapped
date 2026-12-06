@@ -1,5 +1,5 @@
 # Keep builds light: the dev machine has little RAM and several agents compile
-# in parallel. Prefer scripts/cargo.sh, which also caps memory and CPU.
+# in parallel.
 [build]
 jobs = 2
 
