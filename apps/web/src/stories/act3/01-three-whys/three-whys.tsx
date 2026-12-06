@@ -37,7 +37,7 @@ export function ThreeWhys({ vm, active }: StoryProps) {
         </div>
       }
       z2={
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex h-full min-h-0 w-full flex-col items-center gap-2">
           <Cheese holes={holeCount(w)} />
           <Reveal at={T31.questions + 300} className="text-center text-xs font-bold text-cream-muted">
             <p>{act3Copy.whyCheeseHint.text}</p>

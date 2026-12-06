@@ -14,7 +14,6 @@ import {
   LOOKUP_DEBOUNCE_MS,
   resetIdentityForTests,
   setLogin,
-  setNoGithub,
   useLoginLookup,
 } from './identity'
 
@@ -82,15 +81,6 @@ describe('login field', () => {
     setLogin('Octo-Cat')
     resetIdentityForTests()
     expect(identityStore.getState().login).toBe('Octo-Cat')
-  })
-
-  it('lets people without GitHub go on, with no login in the command', () => {
-    setLogin('octo-cat')
-    setNoGithub(true)
-    expect(canContinue(identityStore.getState())).toBe(true)
-    expect(commandLogin()).toBeNull()
-    setNoGithub(false)
-    expect(commandLogin()).toBe('octo-cat')
   })
 })
 

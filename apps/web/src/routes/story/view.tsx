@@ -3,13 +3,14 @@ import { buildViewModel, type ViewModel } from '@unwrapped/model'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 
 import { useStoryServices } from '@/data/services'
-import { store, useStore } from '@/data/store'
+import { hasYear, store, useStore } from '@/data/store'
 import { cardsNavigation } from '@/routes/cards/morph'
 
 import { StoryPage } from './story-page'
 
 /**
- * The stories' ViewModel from payload + GitHub + quiz, null without a payload. Never rebuilt
+ * The stories' ViewModel from payload + GitHub, or from GitHub alone after the F3 skip; null
+ * when there is neither. Never rebuilt
  * on `selections`: stories write those while they play (3.2 verdict, 3.3 question), and a new
  * VM would make the player reload the current story. Selections are read once, at the start
  * (a replay keeps an earlier draft); the cards page reads them live.
@@ -19,24 +20,24 @@ export function useStoryViewModel(): ViewModel | null {
   const nickname = useStore((s) => s.payload.nickname)
   const expectedNonce = useStore((s) => s.payload.expectedNonce)
   const github = useStore((s) => s.github.snapshot)
-  const quiz = useStore((s) => s.quiz.result)
+  const githubOnly = useStore((s) => s.payload.githubOnly)
   // The CTA date switch (3.3) is decided once per visit.
   const [now] = useState(() => Date.now())
   return useMemo(
     () =>
-      payload
-        ? buildViewModel(payload, github, quiz, {
+      hasYear(payload, githubOnly, github)
+        ? buildViewModel(payload, github, {
             nickname,
             expectedNonce,
             now,
             selections: store.getState().selections,
           })
         : null,
-    [payload, github, quiz, nickname, expectedNonce, now],
+    [payload, github, githubOnly, nickname, expectedNonce, now],
   )
 }
 
-/** The stories from the store. No payload: home. */
+/** The stories from the store. Nothing to show: home. */
 function StoryFromStore() {
   const vm = useStoryViewModel()
   const services = useStoryServices()

@@ -9,7 +9,6 @@ import { stagger } from '@/styles/motion'
 import { ACT2_DIM, DrawnPath, Fade, PlanetOverlay, polar, usePlanetRect } from '../common'
 import {
   didText,
-  isSolo,
   lineupRangeText,
   lineupTimes,
   lineupValue,
@@ -19,7 +18,6 @@ import {
   T21,
   topModels,
 } from './model'
-import { Solo } from './solo'
 
 /** Orbit radii in the overlay's 1000-unit space; the planet sits inside the first. */
 const RADII = [200, 260, 320, 380] as const
@@ -75,13 +73,8 @@ function OrbitLabel({
   )
 }
 
-/** 2.1 你的 Agent 陣容 (or 2.0 when there is no agent: same slot). */
-export function AgentLineup(props: StoryProps) {
-  if (isSolo(props.vm)) return <Solo {...props} />
-  return <Lineup {...props} />
-}
-
-function Lineup({ vm, active }: StoryProps) {
+/** 2.1 你的 Agent 陣容. */
+export function AgentLineup({ vm, active }: StoryProps) {
   const stage = useRef<HTMLDivElement>(null)
   const rect = usePlanetRect(stage, active)
   useTextDim(active, [ACT2_DIM.z1, ACT2_DIM.z2, ACT2_DIM.z4])

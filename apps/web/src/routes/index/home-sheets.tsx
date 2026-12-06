@@ -10,17 +10,12 @@
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { privacyCopy } from '@unwrapped/content/copy/privacy'
 import { Link } from '@tanstack/react-router'
-import {
-  type ComponentType,
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { type ComponentType, type ReactNode, useEffect, useState } from 'react'
 
 import { contactEmail, whenDeployConfigLoaded } from '@/api/backend'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/ui/drawer'
+import { useDesktop } from '@/ui/use-desktop'
 
 const c = privacyCopy
 type Key = keyof typeof c
@@ -77,23 +72,6 @@ export const NOTICE = [
 export const MUSIC_CREDIT_URL = 'https://uppbeat.io/t/torus/a-fresh-beginning'
 
 export type HomeSheet = 'privacy' | 'music'
-
-/** Tailwind's md breakpoint: a dialog from here up, a bottom sheet below. */
-const DESKTOP = '(min-width: 48rem)'
-
-function subscribeDesktop(onChange: () => void): () => void {
-  const media = window.matchMedia(DESKTOP)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
-function useDesktop(): boolean {
-  return useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  )
-}
 
 /** The title and description of whichever overlay holds the content. */
 interface Parts {

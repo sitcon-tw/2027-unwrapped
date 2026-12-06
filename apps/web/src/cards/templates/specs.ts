@@ -22,16 +22,17 @@ import type { CardLeakData } from './card-leak'
 import { cardLeakTemplate } from './card-leak'
 import { toData } from './data'
 import { fill, formatCount, percent, rangeParts } from './format'
+import { campaignUrl } from './frame'
 import {
   angerText,
   collabText,
-  leakLevelText,
   leakTypeLabel,
   personaLine,
   personaName,
   relationEvidenceText,
   relationText,
 } from './labels'
+import { lockedCards, PREVIEW } from './preview'
 import { cardScene, type SceneInputs, sceneInputs } from './scenes'
 
 // ViewModel -> what each card draws. All text is resolved here so the
@@ -39,15 +40,7 @@ import { cardScene, type SceneInputs, sceneInputs } from './scenes'
 
 type Ok<S> = S extends { ok: true; value: infer V } ? V : never
 
-/** Campaign URL on the cards (QR on C): no personal data, only which card. */
-export function campaignUrl(utmContent: string): string {
-  const q = new URLSearchParams({
-    utm_source: 'unwrapped',
-    utm_medium: 'card',
-    utm_content: utmContent,
-  })
-  return `https://${cardsCopy.url.text}?${q.toString()}`
-}
+export { campaignUrl }
 
 // ---------------------------------------------------------------------- A
 
@@ -189,11 +182,9 @@ const POLES: Record<AxisVM['axis'], { low: string; high: string; highLetter: str
   process: { low: act2Copy.axisIterative.text, high: act2Copy.axisJudging.text, highLetter: 'J' },
 }
 
-/** 0..1 from the low letter to the high letter; quiz steps at 125/375/625/875‰. */
+/** 0..1 from the low letter to the high letter. */
 export function axisFraction(a: AxisVM): number {
-  const p = a.position
-  const permille = p.kind === 'data' ? p.permille : 125 + 250 * p.highVotes
-  return Math.min(1, Math.max(0, permille / 1000))
+  return Math.min(1, Math.max(0, a.position.permille / 1000))
 }
 
 export function cardBData(b: Ok<CardsVM['B']>): CardBData {
@@ -209,15 +200,6 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
     values.push(high ? 1 - f : f)
   }
 
-  let kicker: string = cardsCopy.bKicker.text
-  let contrast = false
-  if (b.selfMbti) {
-    kicker = fill(cardsCopy.bKickerMbti.text, { mbti: b.selfMbti })
-    contrast = true
-  } else if (b.quizCode) {
-    kicker = fill(cardsCopy.bKickerQuizDiff.text, { quiz: b.quizCode })
-    contrast = true
-  }
 
   let lineup: string | null = null
   if (b.primaryAgent) {
@@ -237,8 +219,7 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
   const anger = b.topAnger ? angerText(b.topAnger.code) : null
   const footnote = b.range ? fill(cardsCopy.bRange.text, rangeParts(b.range)) : null
   return {
-    kicker,
-    contrast,
+    kicker: cardsCopy.bKicker.text,
     code: b.code,
     name: personaName(b.code),
     line: personaLine(b.code),
@@ -256,7 +237,6 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
         })
       : null,
     footnote,
-    quiz: b.basis === 'quiz',
   }
 }
 
@@ -281,20 +261,6 @@ function warmthLineOf(w: { thanks: number; swears: number } | null): string | nu
 
 export function cardCData(c: Ok<CardsVM['C']>): CardCData {
   const url = campaignUrl('card-c')
-  if (c.basis === 'quiz') {
-    return {
-      mode: 'quiz',
-      tag: `${cardsCopy.tagQuestion.text} · ${cardsCopy.quizEdition.text}`,
-      title: cardsCopy.cOwnQuestion.text,
-      text: c.text,
-      statValues: [],
-      statUnits: [],
-      statLabels: [],
-      warmthLine: null,
-      invite: cardsCopy.cInvite.text,
-      url,
-    }
-  }
   const agent = c.basis === 'agent'
   const whys = c.whys
   const times = act3Copy.timesUnit.text
@@ -342,11 +308,6 @@ export function cardCData(c: Ok<CardsVM['C']>): CardCData {
       : cardsCopy.cFromGeneric.text
     : cardsCopy.cOwnQuestion.text
 
-  const invite =
-    c.answers !== null && c.answers > 0
-      ? fill(cardsCopy.cInviteWithAnswers.text, { answers: formatCount(c.answers) })
-      : cardsCopy.cInvite.text
-
   return {
     mode: c.basis,
     tag: agent ? cardsCopy.tagC.text : cardsCopy.tagQuestion.text,
@@ -356,35 +317,101 @@ export function cardCData(c: Ok<CardsVM['C']>): CardCData {
     statUnits,
     statLabels,
     warmthLine: agent ? warmthLineOf(c.warmth) : null,
-    invite,
     url,
   }
 }
 
 // ------------------------------------------------------------------- Leak
 
+/** Playful estimated blast-radius cost (NTD per key) & damage copy per leakType code. */
+const LEAK_IMPACT: Record<string, { cost: number; damage: string }> = {
+  AWS: { cost: 300_000, damage: cardsCopy.leakDamageAWS.text },
+  GCP: { cost: 300_000, damage: cardsCopy.leakDamageGCP.text },
+  AZURE: { cost: 300_000, damage: cardsCopy.leakDamageAZURE.text },
+  STRIPE: { cost: 500_000, damage: cardsCopy.leakDamageSTRIPE.text },
+  DB_URL: { cost: 200_000, damage: cardsCopy.leakDamageDB_URL.text },
+  PRIVATE_KEY: { cost: 150_000, damage: cardsCopy.leakDamagePRIVATE_KEY.text },
+  NPM: { cost: 100_000, damage: cardsCopy.leakDamageNPM.text },
+  GITHUB: { cost: 80_000, damage: cardsCopy.leakDamageGITHUB.text },
+  GITLAB: { cost: 80_000, damage: cardsCopy.leakDamageGITLAB.text },
+  OPENAI: { cost: 30_000, damage: cardsCopy.leakDamageOPENAI.text },
+  ANTHROPIC: { cost: 30_000, damage: cardsCopy.leakDamageANTHROPIC.text },
+  GOOGLE_AI: { cost: 20_000, damage: cardsCopy.leakDamageGOOGLE_AI.text },
+  SLACK: { cost: 20_000, damage: cardsCopy.leakDamageSLACK.text },
+  DISCORD: { cost: 15_000, damage: cardsCopy.leakDamageDISCORD.text },
+  TELEGRAM: { cost: 15_000, damage: cardsCopy.leakDamageTELEGRAM.text },
+  HUGGINGFACE: { cost: 15_000, damage: cardsCopy.leakDamageHUGGINGFACE.text },
+  JWT: { cost: 15_000, damage: cardsCopy.leakDamageJWT.text },
+  GENERIC: { cost: 10_000, damage: cardsCopy.leakDamageGENERIC.text },
+  OTHER: { cost: 10_000, damage: cardsCopy.leakDamageOTHER.text },
+}
+
+const DEFAULT_IMPACT = { cost: 10_000, damage: cardsCopy.leakDamageOTHER.text }
+
+function formatNtd(amount: number): string {
+  return `NT$ ${formatCount(Math.min(amount, 9_999_000))}`
+}
+
 export function cardLeakData(l: Ok<CardsVM['LEAK']>): CardLeakData {
-  if (l.byType.some((t) => t.count > 0)) {
-    const items = l.byType
-      .filter((t) => t.count > 0)
-      .slice(0, 3)
-      .map((t) =>
-        fill(cardsCopy.leakCardItem.text, {
-          count: formatCount(t.count),
-          type: leakTypeLabel(t.code),
-        }),
+  const active = l.byType.filter((t) => t.count > 0)
+  if (active.length > 0 && l.total > 0) {
+    const scored = active
+      .map((t) => {
+        const impact = LEAK_IMPACT[t.code] ?? DEFAULT_IMPACT
+        const cost = impact.cost * Math.min(t.count, 5)
+        return { code: t.code, count: t.count, cost, damage: impact.damage }
+      })
+      .sort((a, b) => b.cost - a.cost || b.count - a.count)
+
+    const totalCost = scored.reduce((s, r) => s + r.cost, 0)
+    const top = scored.slice(0, 4)
+
+    const sources: string[] = []
+    if (l.bySource.pasted > 0)
+      sources.push(fill(cardsCopy.leakSourcePasted.text, { count: formatCount(l.bySource.pasted) }))
+    if (l.bySource.agentRead > 0)
+      sources.push(
+        fill(cardsCopy.leakSourceRead.text, { count: formatCount(l.bySource.agentRead) }),
       )
-    const list = new Intl.ListFormat('zh-TW', { type: 'conjunction' }).format(items)
+    if (l.bySource.shell > 0)
+      sources.push(fill(cardsCopy.leakSourceShell.text, { count: formatCount(l.bySource.shell) }))
+
+    const summary = [
+      fill(cardsCopy.leakTotalSummary.text, { total: formatCount(l.total) }),
+      ...sources.slice(0, 2),
+    ].join(' · ')
+
+    const altItems = top.slice(0, 3).map((t) =>
+      fill(cardsCopy.leakCardItem.text, {
+        count: formatCount(t.count),
+        type: leakTypeLabel(t.code),
+      }),
+    )
+    const altList = new Intl.ListFormat('zh-TW', { type: 'conjunction' }).format(altItems)
+
     return {
-      line: fill(cardsCopy.leakCardLine.text, { list }),
-      level: leakLevelText(l.maxLevel),
+      kicker: cardsCopy.leakKickerRisk.text,
+      totalCost: formatNtd(totalCost),
+      summary,
+      itemTitles: top.map((r) => `${leakTypeLabel(r.code)} × ${formatCount(r.count)}`),
+      itemDamages: top.map((r) => r.damage),
+      itemCosts: top.map((r) => formatNtd(r.cost)),
       harmless: l.maxLevel === 'MOSTLY_HARMLESS',
+      alt: fill(cardsCopy.leakCardLine.text, { list: altList }),
     }
   }
+  const safeLine = l.onlyExampleKeys
+    ? cardsCopy.leakCardExampleOnly.text
+    : cardsCopy.leakCardZero.text
   return {
-    line: l.onlyExampleKeys ? cardsCopy.leakCardExampleOnly.text : cardsCopy.leakCardZero.text,
-    level: cardsCopy.leakCardSafeBadge.text,
+    kicker: cardsCopy.leakKickerSafe.text,
+    totalCost: 'NT$ 0',
+    summary: safeLine,
+    itemTitles: [],
+    itemDamages: [],
+    itemCosts: [],
     harmless: true,
+    alt: safeLine,
   }
 }
 
@@ -420,6 +447,11 @@ export interface CardEntry<K extends CardKind = CardKind> {
   specs: Record<CardSize, CardSpec<K>>
   /** Alt text for the card image. */
   alt: string
+  /**
+   * A preview with sample data, for a card that needs an agent run: the page covers it with a
+   * lock and offers no share or download. Absent on the person's own cards.
+   */
+  locked?: boolean
 }
 
 const SIZES: readonly CardSize[] = ['9x16', '4x5']
@@ -447,71 +479,64 @@ function entry<K extends CardKind>(
   return { id, template, specs, alt }
 }
 
+/** One main card from its data: the person's own, or the preview sample when locked. */
+function mainEntry(id: MainCardId, vm: ViewModel, input: SceneInputs, locked: boolean): CardEntry {
+  const { A, B, C, LEAK } = vm.cards
+  const made = ((): CardEntry => {
+    switch (id) {
+      case 'C': {
+        const c = cardCData(locked || !C.ok ? PREVIEW.C : C.value)
+        const questions = locked || !C.ok ? PREVIEW.C.questions : C.value.questions
+        return entry(
+          'C',
+          'C',
+          cardCTemplate,
+          toData(c),
+          input,
+          'card-c',
+          fill(cardsCopy.cardCAlt.text, {
+            questions: questions !== null ? formatCount(questions) : '',
+            verdict: c.text ?? '',
+          }),
+        )
+      }
+      case 'B': {
+        const b = cardBData(locked || !B.ok ? PREVIEW.B : B.value)
+        const alt = fill(cardsCopy.cardBAlt.text, { code: b.code, nickname: b.name })
+        return entry('B', 'B', cardBTemplate, toData(b), input, 'card-b', alt)
+      }
+      case 'A': {
+        const a = cardAData(locked || !A.ok ? PREVIEW.A : A.value)
+        const alt = fill(cardsCopy.cardAAlt.text, {
+          commits: formatCount(a.commits),
+          lang: a.langNames[0] ?? '',
+        })
+        return entry('A', 'A', cardATemplate, toData(a), input, 'card-a', alt)
+      }
+      case 'LEAK': {
+        const l = cardLeakData(locked || !LEAK.ok ? PREVIEW.LEAK : LEAK.value)
+        return entry('LEAK', 'LEAK', cardLeakTemplate, toData(l), input, 'card-leak', l.alt)
+      }
+    }
+  })()
+  return locked
+    ? { ...made, locked, alt: fill(cardsCopy.lockedAlt.text, { card: made.alt }) }
+    : made
+}
+
 /**
- * The card page's carousel, in storyboard order: C, B, A (quiz users: B, C), then the
- * Leak card (both findings and the 0-leak safe badge).
+ * The card page's carousel, in storyboard order: C, B, A, then the Leak card (both findings
+ * and the 0-leak safe badge). Cards the person would have had with an agent follow as locked
+ * previews with sample data (see `lockedCards`), so the first card is always a real one when
+ * there is one.
  */
 export function cardEntries(vm: ViewModel): CardEntry[] {
   const input = sceneInputs(vm)
-  const { A, B, C, LEAK } = vm.cards
-  const out: CardEntry[] = []
-  const quizOnly = !vm.meta.has.payload
-
-  const c = C.ok ? cardCData(C.value) : null
-  const cEntry = c
-    ? entry(
-        'C',
-        'C',
-        cardCTemplate,
-        toData(c),
-        input,
-        'card-c',
-        fill(cardsCopy.cardCAlt.text, {
-          questions: C.ok && C.value.questions !== null ? formatCount(C.value.questions) : '',
-          verdict: c.text ?? '',
-        }),
-      )
-    : null
-  const b = B.ok ? cardBData(B.value) : null
-  const bEntry = b
-    ? entry(
-        'B',
-        'B',
-        cardBTemplate,
-        toData(b),
-        input,
-        'card-b',
-        fill(cardsCopy.cardBAlt.text, { code: b.code, nickname: b.name }),
-      )
-    : null
-
-  if (quizOnly) {
-    if (bEntry) out.push(bEntry)
-    if (cEntry) out.push(cEntry)
-  } else {
-    if (cEntry) out.push(cEntry)
-    if (bEntry) out.push(bEntry)
-  }
-  if (A.ok) {
-    const a = cardAData(A.value)
-    out.push(
-      entry(
-        'A',
-        'A',
-        cardATemplate,
-        toData(a),
-        input,
-        'card-a',
-        fill(cardsCopy.cardAAlt.text, {
-          commits: formatCount(a.commits),
-          lang: a.langNames[0] ?? '',
-        }),
-      ),
-    )
-  }
-  if (LEAK.ok) {
-    const l = cardLeakData(LEAK.value)
-    out.push(entry('LEAK', 'LEAK', cardLeakTemplate, toData(l), input, 'card-leak', l.line))
-  }
-  return out
+  const order: readonly MainCardId[] = ['C', 'B', 'A', 'LEAK']
+  const locked = new Set(lockedCards(vm))
+  const own = order.filter((id) => vm.cards[id].ok)
+  return [
+    ...own.map((id) => mainEntry(id, vm, input, false)),
+    ...order.filter((id) => locked.has(id)).map((id) => mainEntry(id, vm, input, true)),
+  ]
 }

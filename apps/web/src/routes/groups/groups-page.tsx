@@ -12,7 +12,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { canUseGithubLogin, whenBackendReady } from '@/api/backend'
-import { store, useStore } from '@/data/store'
+import { hasYear, store, useStore } from '@/data/store'
 import { frontendBase } from '@/data/uploads'
 import { homeScene } from '@/flow/scenes'
 import { Enter, FlowFrame, useFlowScene } from '@/flow/ui'
@@ -125,14 +125,15 @@ export function GroupsPage() {
   const payload = useStore((s) => s.payload.payload)
   const nickname = useStore((s) => s.payload.nickname)
   const github = useStore((s) => s.github.snapshot)
-  const quiz = useStore((s) => s.quiz.result)
+  const githubOnly = useStore((s) => s.payload.githubOnly)
   const selections = useStore((s) => s.selections)
   const backend = useStore((s) => s.backend)
   const fields: JoinFields | null = useMemo(() => {
-    const vm =
-      payload || quiz ? buildViewModel(payload, github, quiz, { nickname, selections }) : null
-    return joinFields(vm, payload, quiz)
-  }, [payload, github, quiz, nickname, selections])
+    const vm = hasYear(payload, githubOnly, github)
+      ? buildViewModel(payload, github, { nickname, selections })
+      : null
+    return joinFields(vm, payload)
+  }, [payload, github, githubOnly, nickname, selections])
 
   const [view, setView] = useState<View>(() =>
     intentOnce() ? { kind: 'working' } : { kind: 'form' },

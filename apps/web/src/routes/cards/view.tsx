@@ -2,26 +2,26 @@ import { Navigate } from '@tanstack/react-router'
 import { buildViewModel } from '@unwrapped/model'
 import { lazy, Suspense, useMemo } from 'react'
 
-import { updateSlice, useStore } from '@/data/store'
+import { hasYear, useStore } from '@/data/store'
 
 import { CardsPage } from './cards-page'
 
-const setSelfMbti = (selfMbti: string | null): void => updateSlice('selections', { selfMbti })
-
-/** Cards from the store: payload + GitHub + quiz + selections. Nothing to show: home. */
+/** Cards from the store: payload (or GitHub alone) + selections. Nothing to show: home. */
 function CardsFromStore() {
   const payload = useStore((s) => s.payload.payload)
   const nickname = useStore((s) => s.payload.nickname)
   const github = useStore((s) => s.github.snapshot)
-  const quiz = useStore((s) => s.quiz.result)
+  const githubOnly = useStore((s) => s.payload.githubOnly)
   const selections = useStore((s) => s.selections)
   const vm = useMemo(
     () =>
-      payload || quiz ? buildViewModel(payload, github, quiz, { nickname, selections }) : null,
-    [payload, github, quiz, nickname, selections],
+      hasYear(payload, githubOnly, github)
+        ? buildViewModel(payload, github, { nickname, selections })
+        : null,
+    [payload, github, githubOnly, nickname, selections],
   )
   if (!vm) return <Navigate to="/" replace />
-  return <CardsPage vm={vm} selfMbti={selections.selfMbti} onSelfMbti={setSelfMbti} />
+  return <CardsPage vm={vm} />
 }
 
 // Lab flag (?fixture=…) exists only in lab builds: __LAB__ inline so production drops it.

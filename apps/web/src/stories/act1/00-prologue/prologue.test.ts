@@ -14,7 +14,7 @@ describe('P0 prologue', () => {
     ['no-agent', true],
     ['no-github', true],
     // Quiz-only users get no stories, so no prologue.
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', true],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(prologueStory.available(fixtureViewModel(role))).toBe(expected)

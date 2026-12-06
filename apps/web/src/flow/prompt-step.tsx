@@ -16,6 +16,7 @@ import { commandLogin, useConfirmed, useIdentity } from './identity'
 import { OptionsPanel } from './options-panel'
 import { buildPrompt, buildPromptLines, lineSegments } from './prompt'
 import { promptScene } from './scenes'
+import { SkipSheet } from './skip-sheet'
 import { ensureNonce, markCopied, useFlow } from './state'
 import { Enter, useFlowScene } from './ui'
 
@@ -65,8 +66,19 @@ const fill = (text: string, key: string, value: string) => text.replace(`{${key}
  * F3 (storyboard §F3): the prompt is ready at once, with every module on. Three steps around one
  * big copy button; picking an agent only tailors the steps and the hint. The prompt is the same
  * for every agent; the terminal gets the one npx line instead. Options stay folded away.
+ * Picking 「沒有 agent」 is the moment someone finds out they have none: the one-line command is
+ * still there to run, and right above it a way to skip it and see the year from GitHub alone.
+ * Skipping asks first, in a sheet that says what is lost.
  */
-export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+export function PromptStep({
+  onBack,
+  onDone,
+  onSkip,
+}: {
+  onBack: () => void
+  onDone: () => void
+  onSkip: () => void
+}) {
   const modules = useFlow((s) => s.modules)
   const extras = useFlow((s) => s.emails)
   const nonce = useFlow((s) => s.nonce)
@@ -74,6 +86,7 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
   const confirmed = useConfirmed()
   const agent = useAgent()
   const [copiedText, setCopiedText] = useState<string | null>(null)
+  const [skipping, setSkipping] = useState(false)
   const pickId = useId()
   // Normally issued when leaving F2; a direct visit (or a reload) issues it here.
   useEffect(() => {
@@ -128,7 +141,13 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
 
       {nonce !== null && (
         <Enter at={240} className="mt-8">
-          <AgentSteps agent={agent} lines={lines} copied={copied} onCopy={() => void copy()} />
+          <AgentSteps
+            agent={agent}
+            lines={lines}
+            copied={copied}
+            onCopy={() => void copy()}
+            onSkip={() => setSkipping(true)}
+          />
         </Enter>
       )}
       <Enter at={320} className="mt-4">
@@ -140,6 +159,15 @@ export function PromptStep({ onBack, onDone }: { onBack: () => void; onDone: () 
       </Enter>
 
       <div className="flex-1" />
+
+      <SkipSheet
+        open={skipping}
+        onCancel={() => setSkipping(false)}
+        onConfirm={() => {
+          setSkipping(false)
+          onSkip()
+        }}
+      />
 
       <StepBar at={480}>
         <Button variant="secondary" size="lg" onClick={onBack}>
@@ -162,11 +190,14 @@ function AgentSteps({
   lines,
   copied,
   onCopy,
+  onSkip,
 }: {
   agent: AgentId | null
   lines: string[]
   copied: boolean
   onCopy: () => void
+  /** The terminal path's skip: opens the sheet. */
+  onSkip: () => void
 }) {
   const terminal = agent === 'terminal'
   const key = agent ?? 'none'
@@ -185,6 +216,11 @@ function AgentSteps({
         </StepItem>
         <StepItem icon={<ClipboardIcon />}>
           <span>{terminal ? flowCopy.promptPasteTerminal.text : flowCopy.promptPaste.text}</span>
+          {terminal && (
+            <Button variant="ghost" onClick={onSkip} data-skip>
+              {flowCopy.promptSkip.text}
+            </Button>
+          )}
           {terminal && <PromptBlock lines={lines} />}
           <CopyButton copied={copied} onCopy={onCopy} />
           {!terminal && <PromptPreview lines={lines} />}

@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect } from 'react'
 
-import { useStore } from '@/data/store'
+import { updateSlice, useStore } from '@/data/store'
 import { enterFlow } from '@/flow/agents'
 import { DataStep } from '@/flow/data-step'
 import { FlowSteps } from '@/flow/flow-steps'
@@ -25,7 +25,8 @@ export function StartPage() {
   const noAgent = search.mode === 'no-agent'
   useEffect(() => {
     setNoAgent(noAgent)
-    // 「我沒有 agent」 preselects the terminal on F3; the normal entry keeps the session's pick.
+    // ?mode=no-agent (a direct link; home no longer has the button) preselects the terminal on
+    // F3; the normal entry keeps the session's pick.
     enterFlow(noAgent)
   }, [noAgent])
 
@@ -68,7 +69,15 @@ export function StartPage() {
             />
           )}
           {step === 'prompt' && (
-            <PromptStep onBack={() => go('github')} onDone={() => go('paste')} />
+            <PromptStep
+              onBack={() => go('github')}
+              onDone={() => go('paste')}
+              onSkip={() => {
+                // No payload: the stories play from the GitHub snapshot alone (story view).
+                updateSlice('payload', { githubOnly: true })
+                void navigate({ to: '/story' })
+              }}
+            />
           )}
           {step === 'paste' && (
             <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />

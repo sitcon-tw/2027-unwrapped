@@ -8,45 +8,45 @@ import { ACT2_DIM } from './common'
 
 import { act2Stories } from './index'
 
-const ROLES: FixtureRole[] = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse']
+const ROLES: FixtureRole[] = ['full', 'no-agent', 'no-github', 'github-only', 'sparse']
 
 /** available() per story id, per fixture. */
 const EXPECTED: Record<string, Record<FixtureRole, boolean>> = {
-  // 2.0 plays in this slot under no-agent.
+  // Without agent data (no-agent, github-only) none of act 2 plays.
   'agent-lineup': {
     full: true,
-    'no-agent': true,
+    'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: true,
   },
   'anger-reasons': {
     full: true,
     'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: false,
   },
   'collab-styles': {
     full: true,
     'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: false,
   },
-  // no-agent has a leaks module, but act 2 is the single 2.0 page there.
+  // no-agent has a leaks module, but act 2 is skipped there.
   'mostly-harmless': {
     full: true,
     'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: false,
   },
   'agent-persona': {
     full: true,
     'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: true,
   },
   // sparse has no shell module: no command to gift.
@@ -54,7 +54,7 @@ const EXPECTED: Record<string, Record<FixtureRole, boolean>> = {
     full: true,
     'no-agent': false,
     'no-github': true,
-    'quiz-only': false,
+    'github-only': false,
     sparse: false,
   },
 }
@@ -66,11 +66,9 @@ describe('act 2 availability', () => {
     })
   }
 
-  it('is the single 2.0 page without agent data, then straight on to act 3', () => {
-    const items = buildPlaylist(act2Stories, fixtureViewModel('no-agent'))
-    expect(items.map((i) => i.key)).toEqual(['act-2', 'agent-lineup'])
-    const [solo] = storyItems(items)
-    expect(solo?.duration).toBe(5000)
+  it('is skipped whole without agent data: no stories, no act card', () => {
+    expect(buildPlaylist(act2Stories, fixtureViewModel('no-agent'))).toEqual([])
+    expect(buildPlaylist(act2Stories, fixtureViewModel('github-only'))).toEqual([])
   })
 
   it('runs 2.1 for 8s with agent data', () => {

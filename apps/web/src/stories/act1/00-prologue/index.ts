@@ -14,7 +14,11 @@ export const prologueStory: StoryDefinition = {
   available: availableFor('prologue-computing'),
   scene: prologueScene,
   prepare: (vm) =>
-    preloadStoryText([act1Copy.etaLong.text, etaDoneText(prologueSeconds(vm)), act1Copy.etaLaunch.text]),
+    preloadStoryText([
+      act1Copy.etaLong.text,
+      etaDoneText(prologueSeconds(vm)),
+      act1Copy.etaLaunch.text,
+    ]),
   Component: Prologue,
   shareFrame: (vm) =>
     storyFrame('prologue-computing', 0, prologueScene(vm), {

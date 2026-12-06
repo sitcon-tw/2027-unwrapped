@@ -3,7 +3,7 @@
  * for C2a's evidence. Never shipped.
  *
  * Flags:
- * - `fixture=<role>`   full | no-agent | no-github | quiz-only | sparse
+ * - `fixture=<role>`   full | no-agent | no-github | github-only | sparse
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion

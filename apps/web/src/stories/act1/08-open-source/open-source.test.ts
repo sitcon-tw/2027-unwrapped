@@ -40,15 +40,15 @@ describe('story 1.8 open-source', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', false],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', false],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(openSourceStory.available(fixtureViewModel(role))).toBe(expected)
   })
 
   it('skips without GitHub or with zero public activity', () => {
-    expect(openSourceStory.available(buildViewModel(fullFixture, null, null))).toBe(false)
-    expect(openSourceStory.available(buildViewModel(fullFixture, makeGithub(), null))).toBe(false)
+    expect(openSourceStory.available(buildViewModel(fullFixture, null))).toBe(false)
+    expect(openSourceStory.available(buildViewModel(fullFixture, makeGithub()))).toBe(false)
   })
 
   it('plays tier A (merged-pr) with external repo names and star milestone clue', () => {
@@ -62,7 +62,7 @@ describe('story 1.8 open-source', () => {
         { nameWithOwner: 'sitcon-tw/2027', stars: 42, prs: 3 },
       ],
     })
-    const vm = buildViewModel(fullFixture, gh, null)
+    const vm = buildViewModel(fullFixture, gh)
     expect(openSourceStory.available(vm)).toBe(true)
     const section = vm['open-source']
     expect(section.ok).toBe(true)
@@ -98,7 +98,7 @@ describe('story 1.8 open-source', () => {
       issues: 2,
       externalOpenedRepos: [{ nameWithOwner: 'sitcon-tw/camp', stars: 15, prs: 1 }],
     })
-    const vm = buildViewModel(fullFixture, gh, null)
+    const vm = buildViewModel(fullFixture, gh)
     expect(openSourceStory.available(vm)).toBe(true)
     const section = vm['open-source']
     expect(section.ok).toBe(true)
@@ -114,7 +114,7 @@ describe('story 1.8 open-source', () => {
       ownPublicRepos: 3,
       ownPublicStars: 25,
     })
-    const vm = buildViewModel(fullFixture, gh, null)
+    const vm = buildViewModel(fullFixture, gh)
     expect(openSourceStory.available(vm)).toBe(true)
     const section = vm['open-source']
     expect(section.ok).toBe(true)

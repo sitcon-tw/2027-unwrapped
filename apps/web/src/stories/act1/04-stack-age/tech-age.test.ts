@@ -11,7 +11,7 @@ describe('1.4 tech age', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     // Fewer than three scored tools and languages.
     ['sparse', false],
   ] as const)('available under %s: %s', (role, expected) => {

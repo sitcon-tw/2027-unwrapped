@@ -29,7 +29,7 @@ export function DataStep() {
   const [leaving, setLeaving] = useState(false)
 
   const seed = useMemo(
-    () => (payload ? buildViewModel(payload, github, null, { nickname }).meta.seed : 0),
+    () => (payload ? buildViewModel(payload, github, { nickname }).meta.seed : 0),
     [payload, github, nickname],
   )
   const commits = payload?.[PayloadKey.git]?.[GitKey.commits] ?? 0

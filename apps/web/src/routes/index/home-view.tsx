@@ -18,24 +18,23 @@ export const HOME_LINK_CLASS =
  * The storyboard time of every enter on the page in ms, in page order (the wordmark, first, is
  * the hero). The pre-rendered shell (shell.tsx) and the page's hand-over from it use them.
  */
-export const HOME_ENTERS = [120, 360, 640, 600, 720, 760, 800] as const
+export const HOME_ENTERS = [120, 360, 640, 600, 760, 800] as const
 
 export interface HomeViewProps {
   /** The timed enter: flow/ui's Enter on the page, a CSS-animated stand-in in the shell. */
   Enter: ComponentType<Pick<EnterProps, 'at' | 'hero' | 'className' | 'children'>>
   onStart: () => void
-  onNoAgent: () => void
-  onQuiz: () => void
   /** The links at the foot of the page: privacy and the music's credit (sheet triggers). */
   links: ReactNode
 }
 
 /**
- * F1 首頁 (storyboard §F1): the wordmark, one way in, two side doors and the privacy promise.
+ * F1 首頁 (storyboard §F1): the wordmark, one way in and the privacy promise. Without an agent
+ * you find the way out on F3, where the terminal pick offers the quiz instead.
  * Rendered by the page and, at build time, into index.html as the shell that paints before the
  * app's JavaScript has loaded (P3, home LCP).
  */
-export function HomeView({ Enter, onStart, onNoAgent, onQuiz, links }: HomeViewProps) {
+export function HomeView({ Enter, onStart, links }: HomeViewProps) {
   return (
     <div className="flex flex-1 flex-col">
       <Enter at={HOME_ENTERS[0]} hero className="mt-4">
@@ -55,21 +54,11 @@ export function HomeView({ Enter, onStart, onNoAgent, onQuiz, links }: HomeViewP
           {flowCopy.homeStart.text}
         </Button>
       </Enter>
-      {/* The two ghost buttons split the column's full width, so their outer edges line up
-          with the start button above. */}
-      <Enter at={HOME_ENTERS[4]} className="mt-3 grid grid-cols-2 gap-2">
-        <Button variant="ghost" onClick={onNoAgent}>
-          {flowCopy.homeNoAgent.text}
-        </Button>
-        <Button variant="ghost" onClick={onQuiz}>
-          {flowCopy.homeQuizOnly.text}
-        </Button>
-      </Enter>
       {/* The deal in three steps, before anyone has to ask (U1b, storyboard §F1). */}
-      <Enter at={HOME_ENTERS[5]} className="mt-6">
+      <Enter at={HOME_ENTERS[4]} className="mt-6">
         <FlowSteps variant="home" />
       </Enter>
-      <Enter at={HOME_ENTERS[6]} className="mt-4 flex flex-wrap gap-x-4">
+      <Enter at={HOME_ENTERS[5]} className="mt-4 flex flex-wrap gap-x-4">
         {links}
       </Enter>
     </div>

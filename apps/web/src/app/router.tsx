@@ -7,7 +7,6 @@ import { groupsRoute } from '../routes/groups/route'
 import { indexRoute } from '../routes/index/route'
 import { LAB_ENABLED, labRouteTree } from '../routes/lab/route'
 import { meRoute } from '../routes/me/route'
-import { quizRoute } from '../routes/quiz/route'
 import { settingsRoute } from '../routes/settings/route'
 import { startRoute } from '../routes/start/route'
 import { storyRoute } from '../routes/story/route'
@@ -21,7 +20,6 @@ const routeTree = rootRoute.addChildren([
   authRoute,
   settingsRoute,
   storyRoute,
-  quizRoute,
   cardsRoute,
   meRoute,
   wallRoute,

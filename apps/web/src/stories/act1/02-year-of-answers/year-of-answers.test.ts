@@ -11,7 +11,7 @@ describe('1.2b your year', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', true],
   ] as const)('under %s: available %s', (role, expected) => {
     expect(yearOfAnswersStory.available(fixtureViewModel(role))).toBe(expected)

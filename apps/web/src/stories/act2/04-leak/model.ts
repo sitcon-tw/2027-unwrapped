@@ -25,7 +25,7 @@ export const ROTATE_URL =
 
 export function leakValue(vm: ViewModel): MostlyHarmlessVM | null {
   const s = vm['mostly-harmless']
-  // Without agent data act 2 is the single 2.0 page (the section still feeds the Leak card).
+  // Without agent data the whole of act 2 is skipped, this story and the Leak card with it.
   return s.ok && vm.meta.has.agent ? s.value : null
 }
 

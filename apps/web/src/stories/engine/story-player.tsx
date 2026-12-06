@@ -493,7 +493,7 @@ function PlayerBody({
     else storyMusic.ensurePlaying(TRACK.dropS)
   }, [])
   // Start the audio now if the page may (it had a gesture: F5's start button), else on the
-  // first gesture in the player; the music then comes in where the stories are. Fade out on close.
+  // first gesture in the player; the music then comes in where the stories are.
   useAudioUnlock()
   useEffect(() => {
     // The recap always opens with its music: a mute from the flow (the agent's long wait) does not
@@ -502,10 +502,9 @@ function PlayerBody({
       storyMusic.stopAmbient(0.05)
       storyMusic.setMuted(false)
     }
-    return () => {
-      storyMusic.stop()
-      storyMusic.hold(false)
-    }
+    // On close the music is left to the page that follows (SiteMusic): the cards keep the band,
+    // home fades it into the quiet loop, anything else fades it out.
+    return () => storyMusic.hold(false)
   }, [])
 
   // Load the item whenever the index commits.

@@ -49,7 +49,7 @@ describe('3.2 agent verdict', () => {
     ['full', true],
     ['no-agent', false],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     ['sparse', false],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(verdictStory.available(fixtureViewModel(role))).toBe(expected)

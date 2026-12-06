@@ -60,10 +60,6 @@ export function addEmail(): void {
   flowStore.setState((s) => ({ emails: [...s.emails, ''] }))
 }
 
-export function setNickname(nickname: string): void {
-  updateSlice('payload', { nickname: nickname.slice(0, 24) })
-}
-
 /** The nonce for this page lifetime, issued on first use and published for the warning check. */
 export function ensureNonce(): number {
   const s = flowStore.getState()

@@ -32,8 +32,6 @@ export type LookupStatus =
   'idle' | 'invalid' | 'checking' | 'ok' | 'not-found' | 'unavailable' | 'off'
 
 export interface IdentityState {
-  /** 「我沒有 GitHub」: a nickname for the cards instead of a login. */
-  noGithub: boolean
   /** What is in the field, as typed. */
   login: string
   status: LookupStatus
@@ -67,7 +65,7 @@ function writeStoredLogin(login: string): void {
 
 function fresh(): IdentityState {
   const login = readStoredLogin()
-  return { noGithub: false, login, status: login ? 'checking' : 'idle' }
+  return { login, status: login ? 'checking' : 'idle' }
 }
 
 export const identityStore = createStore<IdentityState>(fresh())
@@ -109,31 +107,22 @@ export function setLogin(raw: string): void {
   dropOtherSnapshot(isGithubLogin(login) ? login : null)
 }
 
-export function setNoGithub(noGithub: boolean): void {
-  identityStore.setState({ noGithub })
-  // Without GitHub the GitHub stories are unavailable, as with no sign-in.
-  if (noGithub) dropOtherSnapshot(null)
-  else setLogin(identityStore.getState().login)
-}
-
-/** The login that goes into the command: validated, or null (no GitHub, nothing typed, 404). */
+/** The login that goes into the command: validated, or null (nothing typed, 404). */
 export function commandLogin(s: IdentityState = identityStore.getState()): string | null {
-  if (s.noGithub || !isGithubLogin(s.login)) return null
+  if (!isGithubLogin(s.login)) return null
   return s.status === 'not-found' ? null : s.login
 }
 
 /** May the person go on from F2? */
 export function canContinue(s: IdentityState): boolean {
-  if (s.noGithub) return true
   return isGithubLogin(s.login) && s.status !== 'not-found'
 }
 
 /** The confirmed snapshot for the typed login, if any. */
 export function useConfirmed(): GitHubSnapshot | null {
   const login = useIdentity((s) => s.login)
-  const noGithub = useIdentity((s) => s.noGithub)
   const snapshot = useStore((s) => s.github.snapshot)
-  if (noGithub || !snapshot || !sameLogin(snapshot.login, login)) return null
+  if (!snapshot || !sameLogin(snapshot.login, login)) return null
   return snapshot
 }
 
@@ -151,10 +140,9 @@ async function lookupBase(): Promise<string | null> {
  */
 export function useLoginLookup(): void {
   const login = useIdentity((s) => s.login)
-  const noGithub = useIdentity((s) => s.noGithub)
 
   useEffect(() => {
-    if (noGithub || !isGithubLogin(login)) return
+    if (!isGithubLogin(login)) return
     const settle = (status: LookupStatus) => {
       if (sameLogin(identityStore.getState().login, login)) identityStore.setState({ status })
     }
@@ -192,7 +180,7 @@ export function useLoginLookup(): void {
       clearTimeout(timer)
       abort.abort()
     }
-  }, [login, noGithub])
+  }, [login])
 }
 
 /** Test hook: as a fresh page with an empty session. */

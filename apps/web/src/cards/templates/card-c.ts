@@ -9,8 +9,8 @@ import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from
 
 /** C AI 真心話卡, the main card (verdict promoted to visual hero + concrete stats + AI-rebellion line). */
 export interface CardCData {
-  /** 'agent': a verdict; 'own-question': no agent, the user's question; 'quiz': quiz only. */
-  mode: 'agent' | 'own-question' | 'quiz'
+  /** 'agent': a verdict; 'own-question': no agent, the user's question. */
+  mode: 'agent' | 'own-question'
   tag: string
   /** "{agent} 憋了一年的真心話" or "我想帶來的問題". */
   title: string
@@ -22,8 +22,6 @@ export interface CardCData {
   statLabels: string[]
   /** Optional one-line AI-rebellion survival quip from thanks/swears. */
   warmthLine: string | null
-  /** Closing invite line ("它給了你 N 個答案。那麼，就由你帶著問題來吧。" or short version). */
-  invite: string
   /** Campaign URL with `utm_content=card-c`, for the QR. */
   url: string
 }
@@ -90,7 +88,14 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
       })
     }
 
-    scrims.push(scrimPx(g, titleY - 40, quoteBottom - titleY + 70, 0.62))
+    // The quote scrim feathers over ~35% of its height, so on its own the
+    // title would sit in the near-transparent top edge. A short band of its
+    // own keeps the title at full strength.
+    const titleH = by(g, 34, 30) * 1.4
+    scrims.push(
+      scrimPx(g, titleY - 70, titleH + 140, 0.85),
+      scrimPx(g, titleY - 40, quoteBottom - titleY + 70, 0.62),
+    )
 
     if (hasStats) {
       const colW = (W - 80) / d.statValues.length - 20
@@ -148,25 +153,11 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
       )
     }
 
-    const inviteSize = fitSize(d.invite, INNER, by(g, 32, 29), 22)
     nodes.push(
-      {
-        type: 'text',
-        x: MX,
-        y: inviteY,
-        width: INNER,
-        text: d.invite,
-        size: inviteSize,
-        weight: 700,
-        letterSpacing: 1,
-        maxLines: 1,
-        align: 'center',
-        color: 'signal',
-      },
       { type: 'divider', x: MX, y: g.footY - 34, width: INNER },
-      ...footer(g, 'full', d.url),
+      ...footer(g, 'full', spec.utmContent),
     )
-    scrims.push(scrimPx(g, inviteY - 30, 100, 0.55), footerScrim(g))
+    scrims.push(footerScrim(g))
     return { scrims, nodes }
   },
 })

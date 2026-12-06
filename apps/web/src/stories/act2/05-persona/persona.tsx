@@ -1,7 +1,6 @@
 import { act2Copy } from '@unwrapped/content/copy/act2'
-import type { AxisVM, PersonaCode, StoryProps } from '@unwrapped/model'
+import type { AxisVM, StoryProps } from '@unwrapped/model'
 import { cubicBezier, m, useTransform } from 'motion/react'
-import { Fragment } from 'react'
 
 import { personaLine, personaName } from '@/cards/templates/labels'
 import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
@@ -14,10 +13,8 @@ import {
   AXIS_ORDER,
   axisFraction,
   codeTimes,
-  compareLine,
   evidenceText,
   isHigh,
-  mbtiText,
   PERSONA_MS,
   personaValue,
   T25,
@@ -89,23 +86,6 @@ function Axis({ axis, at, evidence }: { axis: AxisVM; at: number; evidence: stri
 }
 
 /** A code with the letters that differ from the other code underlined in Signal Pink. */
-function MarkedCode({ code, differing }: { code: PersonaCode; differing: boolean[] }) {
-  return (
-    <span className="font-black tabular-nums">
-      {[...code].map((letter, i) => (
-        <span
-          key={i}
-          className={
-            differing[i] ? 'underline decoration-signal decoration-2 underline-offset-4' : undefined
-          }
-        >
-          {letter}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 /** 2.5 你的 Agent 人格: the four-letter type, celebrated, with the four axes behind it. */
 export function AgentPersona({ vm, progress, active, reducedMotion }: StoryProps) {
   const universe = useStoryUniverse()
@@ -116,8 +96,6 @@ export function AgentPersona({ vm, progress, active, reducedMotion }: StoryProps
   })
   if (!p) return null
   const times = codeTimes()
-  const compare = compareLine(p)
-  const mbti = mbtiText(p)
   const axes = AXIS_ORDER.map((k) => p.axes.find((a) => a.axis === k)!)
 
   return (
@@ -161,30 +139,6 @@ export function AgentPersona({ vm, progress, active, reducedMotion }: StoryProps
             />
           ))}
         </div>
-      }
-      z4={
-        compare || mbti ? (
-          <Reveal at={T25.compare} className="flex items-baseline justify-between gap-3">
-            {compare ? (
-              <p className="text-base font-bold" data-compare={compare.kind}>
-                {compare.kind === 'same'
-                  ? compare.text
-                  : compare.parts.map((part, i) => (
-                      <Fragment key={i}>
-                        {'text' in part ? part.text : <MarkedCode {...part} />}
-                      </Fragment>
-                    ))}
-              </p>
-            ) : (
-              <span />
-            )}
-            {mbti ? (
-              <p className="text-sm whitespace-nowrap text-cream-muted" data-mbti>
-                {mbti}
-              </p>
-            ) : null}
-          </Reveal>
-        ) : null
       }
     />
   )

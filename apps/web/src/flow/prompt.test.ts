@@ -42,7 +42,7 @@ const GOLDEN_FULL = [
   '1. 執行：npx @sitcon/unwrapped@latest collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613 --agent',
   '2. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔，先讀檔案裡 rubric 指向的判讀規則，再照任務檔的 output 格式把結果寫進 ~/.sitcon-unwrapped/labels/<任務>.json。只輸出規定的代碼與 3 句評語，不要引用原文，也不要寫進任何密鑰、路徑、repo 名稱或個資。',
   '3. 執行：npx @sitcon/unwrapped@latest finalize --agent',
-  '4. 告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。結果先別看也別跟我說，我想自己在網站上拆。',
+  '4. 把最後拿到的字串原封不動放進一個程式碼區塊給我，讓我直接複製；再告訴我它有沒有複製到剪貼簿，並提醒我它也存在 sc42.txt（給我完整路徑）。結果先別看也別跟我說，我想自己在網站上拆。',
   '如果指令被拒絕或在等我確認，請告訴我要按同意（Allow／核准）才能繼續，並一步一步教我在目前的 agent 裡怎麼做。遇到其他問題（Node 版本、網路、權限、找不到檔案等），請自己想辦法解決、盡量幫我處理好，真的需要我動手時再告訴我具體該做什麼。',
 ].join('\n')
 

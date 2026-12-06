@@ -6,12 +6,10 @@ import { readData } from './data'
 import { fitSize } from './format'
 import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
-/** B Agent 人格反差卡 (MBTI contrast promoted to top kicker + lineup & anger proof). */
+/** B Agent 人格卡 (kicker, code, axes, plus lineup & anger proof). */
 export interface CardBData {
-  /** Top kicker: "真人是 INFP，對 AI 卻是" / "你以為你是 LDMJ，紀錄說你是" / "你對 Agent 的真實嘴臉". */
+  /** Top kicker: "我對 Agent 的真實嘴臉". */
   kicker: string
-  /** True when the kicker highlights a contrast (self MBTI or quiz mismatch). */
-  contrast: boolean
   code: string
   name: string
   line: string
@@ -22,15 +20,14 @@ export interface CardBData {
   axisLabels: string[]
   /** Dot position per row, 0 = the user's (left) pole, 1 = the other pole. */
   axisValues: number[]
-  /** e.g. "主力 Claude Code · 今年敲了 18.4 萬字"; null on quiz edition. */
+  /** e.g. "主力 Claude Code · 今年敲了 18.4 萬字"; null when unknown. */
   lineup: string | null
-  /** Full "最常破防" line; null on the quiz edition or without semantic data. */
+  /** Full "最常破防" line; null without semantic data. */
   anger: string | null
   /** Fallback "最常的合作" line when anger is absent. */
   collab: string | null
   /** Z4: "資料期間 11/05–12/05"; null when absent. */
   footnote: string | null
-  quiz: boolean
 }
 
 /** Track from the end of the left labels to the start of the right ones (CONCEPT: 349..733). */
@@ -90,9 +87,7 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
   layout(spec, size) {
     const d = readData<CardBData>(spec)
     const g = geometry(size)
-    const tag = d.quiz
-      ? `${cardsCopy.tagB.text} · ${cardsCopy.quizEdition.text}`
-      : cardsCopy.tagB.text
+    const tag = cardsCopy.tagB.text
     const axesTop = by(g, 921, 604)
     const step = by(g, 56, 50)
     const lines = [d.lineup, d.anger ?? d.collab].filter((l): l is string => !!l)
@@ -100,7 +95,12 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
     const lineStep = by(g, 60, 52)
     const footnoteY = linesTop + lines.length * lineStep + (lines.length ? by(g, 18, 10) : 0)
 
-    const kickerSize = fitSize(d.kicker, INNER, by(g, d.contrast ? 42 : 36, d.contrast ? 36 : 32), 26)
+    const kickerSize = fitSize(
+      d.kicker,
+      INNER,
+      by(g, 36, 32),
+      26,
+    )
     const nodes: LayoutNode[] = [
       ...header(g, tag, 'lavender'),
       {
@@ -110,9 +110,9 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
         width: INNER,
         text: d.kicker,
         size: kickerSize,
-        weight: d.contrast ? 900 : 500,
+        weight: 500,
         maxLines: 1,
-        color: d.contrast ? 'celestial' : { color: 'cream', alpha: 0.85 },
+        color: { color: 'cream', alpha: 0.85 },
       },
       {
         type: 'bigNumber',
@@ -179,7 +179,7 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
         width: INNER,
         color: { color: 'cream', alpha: 0.3 },
       },
-      ...footer(g, 'short'),
+      ...footer(g, 'short', spec.utmContent),
     ]
     return {
       scrims: [

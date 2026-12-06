@@ -10,7 +10,7 @@ describe('1.2 month guess', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', false],
   ] as const)('under %s: available %s', (role, expected) => {
     expect(monthGuessStory.available(fixtureViewModel(role))).toBe(expected)

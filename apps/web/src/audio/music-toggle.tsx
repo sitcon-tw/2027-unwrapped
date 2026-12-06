@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { Button } from '@/ui'
 
-import { storyMusic } from './story-music'
+import { storyMusic, TRACK } from './story-music'
 
 function SoundGlyph({ muted }: { muted: boolean }) {
   return (
@@ -28,27 +28,41 @@ function SoundGlyph({ muted }: { muted: boolean }) {
   )
 }
 
-/** The music's mute setting, kept in sync across every toggle. */
-export function useMusicMuted(): boolean {
+/**
+ * Whether the music is silent: muted, or not unlocked yet (no gesture so far, so the browser
+ * plays nothing). Kept in sync across every toggle.
+ */
+export function useMusicSilent(): boolean {
   return useSyncExternalStore(
     storyMusic.subscribe,
-    () => storyMusic.isMuted(),
-    () => false,
+    () => storyMusic.isMuted() || !storyMusic.isUnlocked(),
+    () => true,
   )
 }
 
-/** The music on/off icon button (the player's chrome and the flow). */
+/**
+ * The music on/off icon button (the player's chrome and the flow). It shows what is heard: before
+ * the first gesture it reads "off", and a tap on it turns the music on (that tap unlocks the
+ * audio) rather than muting a track no one could hear yet.
+ */
 export function MusicToggle() {
-  const muted = useMusicMuted()
+  const silent = useMusicSilent()
   return (
     <Button
       size="icon"
       variant="ghost"
-      aria-label={muted ? flowCopy.musicOn.text : flowCopy.musicOff.text}
-      onClick={() => storyMusic.setMuted(!muted)}
+      aria-label={silent ? flowCopy.musicOn.text : flowCopy.musicOff.text}
+      onClick={() => {
+        if (silent) {
+          storyMusic.unlock()
+          storyMusic.setMuted(false)
+        } else {
+          storyMusic.setMuted(true)
+        }
+      }}
       data-music-toggle
     >
-      <SoundGlyph muted={muted} />
+      <SoundGlyph muted={silent} />
     </Button>
   )
 }
@@ -70,24 +84,38 @@ export function useAudioUnlock(): void {
 
 /** Routes before the recap: the home page and the flow (F2–F5). The quiet outro loops there. */
 const AMBIENT_ROUTES: ReadonlySet<string> = new Set(['/', '/start'])
+/** Routes after the recap: the cards. The band plays on there from the stories. */
+const BAND_ROUTES: ReadonlySet<string> = new Set(['/cards'])
+/** The stories: the player runs the music itself. */
+const STORY_ROUTE = '/story'
 
 /**
  * The site's music, mounted once in the root layout so it never restarts between pages. Before
  * the recap the quiet outro loops from the first gesture on (browsers allow no sound before
- * one), paused while the tab is hidden, with a toggle in the top corner. Going on to /story it
- * keeps playing: the prologue fades it out under its silence (story-music.ts). Leaving for any
+ * one); on the cards the band plays on from the stories without a break (from the drop if the
+ * page is opened on its own). Both pause while the tab is hidden, with a toggle in the top
+ * corner. Going on to /story the music keeps playing: the prologue fades the quiet loop out under
+ * its silence (story-music.ts). Back home, the band fades into the quiet loop. Leaving for any
  * other page fades it out.
  */
 export function SiteMusic() {
   const routeId: string | undefined = useRouterState({
     select: (s) => s.matches.at(-1)?.routeId as string | undefined,
   })
-  const ambient = routeId !== undefined && AMBIENT_ROUTES.has(routeId)
+  const mode =
+    routeId === undefined
+      ? null
+      : AMBIENT_ROUTES.has(routeId)
+        ? 'ambient'
+        : BAND_ROUTES.has(routeId)
+          ? 'band'
+          : null
   useEffect(() => {
-    if (!ambient) return
+    if (mode === null) return
     const unlock = () => {
       storyMusic.unlock()
-      storyMusic.playAmbient()
+      if (mode === 'ambient') storyMusic.playAmbient()
+      else storyMusic.ensurePlaying(TRACK.dropS)
     }
     unlock()
     for (const e of ACTIVATION_EVENTS) window.addEventListener(e, unlock, true)
@@ -99,12 +127,12 @@ export function SiteMusic() {
       document.removeEventListener('visibilitychange', onVisibility)
       storyMusic.hold(false)
     }
-  }, [ambient])
-  // Off the pre-recap pages (and not into the stories, which take the music over): fade out.
+  }, [mode])
+  // Off the music's pages (and not into the stories, which take the music over): fade out.
   useEffect(() => {
-    if (!ambient && routeId !== undefined && routeId !== '/story') storyMusic.stopAmbient()
-  }, [ambient, routeId])
-  if (!ambient) return null
+    if (mode === null && routeId !== undefined && routeId !== STORY_ROUTE) storyMusic.stop()
+  }, [mode, routeId])
+  if (mode === null) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-end pt-safe-2 px-safe-3">
       <div className="pointer-events-auto">

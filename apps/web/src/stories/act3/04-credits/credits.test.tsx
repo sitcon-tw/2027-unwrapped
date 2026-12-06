@@ -41,7 +41,7 @@ describe('3.4 credits', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', true],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(creditsStory.available(fixtureViewModel(role))).toBe(expected)

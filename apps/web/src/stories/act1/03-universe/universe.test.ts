@@ -11,7 +11,7 @@ describe('1.3 your languages', () => {
     ['full', true, true],
     ['no-agent', true, true],
     ['no-github', true, true],
-    ['quiz-only', false, false],
+    ['github-only', false, false],
     ['sparse', true, false],
   ] as const)('under %s: available %s, babel fish %s', (role, expected, babel) => {
     const vm = fixtureViewModel(role)

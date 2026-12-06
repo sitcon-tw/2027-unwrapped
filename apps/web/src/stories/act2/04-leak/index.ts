@@ -44,7 +44,7 @@ function shareFrame(vm: ViewModel) {
   })
 }
 
-/** 2.4 Mostly Harmless?. Skipped with the Leak module off (or without agent data: 2.0 instead). */
+/** 2.4 Mostly Harmless?. Skipped with the Leak module off or without agent data. */
 export const mostlyHarmlessStory: StoryDefinition = {
   id: 'mostly-harmless',
   act: 2,

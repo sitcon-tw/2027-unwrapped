@@ -2,6 +2,7 @@ import codesDict from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import { act2Copy } from '@unwrapped/content/copy/act2'
 import { act3Copy } from '@unwrapped/content/copy/act3'
+import { cardsCopy } from '@unwrapped/content/copy/cards'
 import angerCopy from '@unwrapped/content/data/anger-copy.json' with { type: 'json' }
 import type {
   Act,
@@ -31,7 +32,7 @@ const REASON_KEYS: Record<CelebrityReason['feature'], { high: Act1Key; low: Act1
   collab: { high: 'reasonSoloLow', low: 'reasonSoloHigh' },
 }
 
-/** "你們都在深夜趕工" for a shared high night score. */
+/** "都在深夜趕工" for a shared high night score. */
 export function reasonText(r: Pick<CelebrityReason, 'feature' | 'direction'>): string {
   return act1Copy[REASON_KEYS[r.feature][r.direction]].text
 }
@@ -118,8 +119,8 @@ export function leakTypeLabel(code: string): string {
 
 const ACT_NAMES: Record<Act, string | null> = {
   0: null,
-  1: act1Copy.actName.text,
-  2: act2Copy.actName.text,
+  1: cardsCopy.frameAct1.text,
+  2: cardsCopy.frameAct2.text,
   3: act3Copy.actName.text,
 }
 

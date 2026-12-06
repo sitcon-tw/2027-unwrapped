@@ -7,11 +7,11 @@ import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { renderStory } from '../test-utils'
 import { agentLineupStory } from './index'
 import { AgentLineup } from './lineup'
-import { isSolo, lineup42Text, lineupRangeText, lineupValue, orbitAgents, topModels } from './model'
+import { lineup42Text, lineupRangeText, lineupValue, orbitAgents, topModels } from './model'
 
 afterEach(cleanup)
 
-describe('2.1 agent lineup / 2.0 solo', () => {
+describe('2.1 agent lineup', () => {
   it('lists agents busiest first, the top three models and the data range', () => {
     const l = lineupValue(fixtureViewModel('no-github'))!
     expect(orbitAgents(l).map((a) => a.name)).toEqual(['Codex', 'Claude Code'])
@@ -34,14 +34,9 @@ describe('2.1 agent lineup / 2.0 solo', () => {
     expect(screen.getByText(act2Copy.lineupLabel.text)).toBeTruthy()
   })
 
-  it('renders the solo sentence and no orbits without agent data', () => {
-    const vm = fixtureViewModel('no-agent')
-    expect(isSolo(vm)).toBe(true)
-    const { container } = renderStory(AgentLineup, vm)
-    expect(container.textContent).toContain(act2Copy.soloTitle.text)
-    expect(container.querySelector('[data-orbit]')).toBeNull()
-    expect(agentLineupStory.announce(vm)).toBe(act2Copy.soloTitle.text)
-    expect(agentLineupStory.shareFrame!(vm).data.hero).toBe(act2Copy.soloTitle.text)
+  it('does not play without agent data (act 2 is skipped)', () => {
+    expect(agentLineupStory.available(fixtureViewModel('no-agent'))).toBe(false)
+    expect(agentLineupStory.available(fixtureViewModel('github-only'))).toBe(false)
   })
 
   it('announces the agents and the session count', () => {

@@ -8,7 +8,7 @@
 // once, validated, and scrubbed from the address bar at once.
 
 import { type Payload, PayloadKey, SemanticKey } from '@unwrapped/codec'
-import type { QuizResult, ViewModel } from '@unwrapped/model'
+import type { ViewModel } from '@unwrapped/model'
 
 export interface JoinFields {
   /** Persona code, e.g. HDMI. */
@@ -69,15 +69,11 @@ export function topQuestionType(payload: Payload | null): number | null {
 }
 
 /**
- * The three fields to upload, from the year data (or the quiz alone: commits 0, no question
- * type). Null when there is nothing to join with.
+ * The three fields to upload, from the year data. Null when there is nothing to join with:
+ * the persona comes from agent data, so GitHub alone cannot join.
  */
-export function joinFields(
-  vm: ViewModel | null,
-  payload: Payload | null,
-  quiz: QuizResult | null,
-): JoinFields | null {
-  const persona = vm?.['agent-persona'].ok ? vm['agent-persona'].value.code : (quiz?.type ?? null)
+export function joinFields(vm: ViewModel | null, payload: Payload | null): JoinFields | null {
+  const persona = vm?.['agent-persona'].ok ? vm['agent-persona'].value.code : null
   if (!persona) return null
   const year = vm?.['year-in-answers']
   const commits = year?.ok ? Math.min(MAX_COMMITS, Math.max(0, Math.round(year.value.commits))) : 0

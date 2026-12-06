@@ -22,7 +22,7 @@ export const VERDICT_MAX = 40
 /** What would be uploaded; null when the cards have no persona to put on the README card. */
 export interface ReadmeFields {
   persona: string
-  basis: 'data' | 'quiz'
+  basis: 'data'
   celebrityId: string | null
   /** The agent verdict chosen for card C; null when there is none (own question, quiz). */
   verdict: string | null

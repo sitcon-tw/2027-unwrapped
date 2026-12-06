@@ -44,7 +44,12 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
     if (id !== seq.current) return // a newer paste won
     setStatus(result)
     if (result.kind === 'ok') {
-      updateSlice('payload', { raw: result.framed, payload: result.payload, error: null })
+      updateSlice('payload', {
+        raw: result.framed,
+        payload: result.payload,
+        error: null,
+        githubOnly: false,
+      })
     } else if (result.kind === 'error') {
       updateSlice('payload', { raw: null, payload: null, error: result.error })
     }

@@ -11,7 +11,7 @@ describe('1.9 time machine', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', false],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', false],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(timeMachineStory.available(fixtureViewModel(role))).toBe(expected)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { CardsPage } from '../cards-page'
 import { type FixtureRole, fixtureViewModel, isFixtureRole } from './fixtures'
@@ -8,8 +8,7 @@ import { installHarness } from './harness'
 export function CardsLab() {
   const param = new URLSearchParams(window.location.search).get('fixture')
   const role: FixtureRole = isFixtureRole(param) ? param : 'full'
-  const [selfMbti, setSelfMbti] = useState<string | null>(null)
-  const vm = useMemo(() => fixtureViewModel(role, { selfMbti }), [role, selfMbti])
+  const vm = useMemo(() => fixtureViewModel(role), [role])
   useEffect(() => installHarness(), [])
-  return <CardsPage vm={vm} selfMbti={selfMbti} onSelfMbti={setSelfMbti} />
+  return <CardsPage vm={vm} />
 }

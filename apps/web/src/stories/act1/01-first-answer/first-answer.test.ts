@@ -18,7 +18,7 @@ describe('1.1 first answer', () => {
     ['full', true, 'both'],
     ['no-agent', true, 'commit'],
     ['no-github', true, 'both'],
-    ['quiz-only', false, null],
+    ['github-only', false, null],
     ['sparse', true, 'both'],
   ] as const)('under %s: available %s, layout %s', (role, expected, layout) => {
     const vm = fixtureViewModel(role)

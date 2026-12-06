@@ -18,7 +18,7 @@ describe('1.6 three journeys', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     ['sparse', true],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(journeyStory.available(fixtureViewModel(role))).toBe(expected)

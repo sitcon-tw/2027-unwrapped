@@ -49,7 +49,7 @@ export function Cheese({ holes }: { holes: number }) {
   }, [svg, progress, reducedMotion, holes, total])
 
   return (
-    <Reveal at={T31.cheese} variant="hero" className="flex h-full w-full items-center">
+    <Reveal at={T31.cheese} variant="hero" className="flex min-h-0 w-full flex-1 items-center justify-center">
       <div
         ref={box}
         className="aspect-27/22 h-full max-w-full *:size-full"

@@ -25,11 +25,9 @@ export const demoViewModel = {
       semantic: true,
       leaks: true,
       github: true,
-      quiz: true,
     },
     // full: 4,213 answers (3,500 Claude Code + 713 Codex).
     answers: { count: 4213, source: 'agent' },
-    soloInterlude: false,
   },
   'prologue-computing': unused,
   'first-answer': unused,

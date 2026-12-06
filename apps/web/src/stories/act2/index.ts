@@ -1,6 +1,6 @@
 import type { StoryDefinition } from '@unwrapped/model'
 
-// ── C3: act 2 (2.1–2.6; 2.0 plays in 2.1's slot when there is no agent data) ──
+// ── C3: act 2 (2.1–2.6; the whole act is skipped without agent data) ──
 import { agentLineupStory } from './01-lineup'
 import { angerReasonsStory } from './02-anger'
 import { collabStylesStory } from './03-collab'

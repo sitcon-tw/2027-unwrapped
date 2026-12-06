@@ -8,7 +8,7 @@ import { canUseGithubLogin } from '@/api/backend'
 import { revokeAndForget, startGitHubLogin } from '@/auth/github'
 import { updateSlice, useStore } from '@/data/store'
 import { countUpTransition } from '@/styles/motion'
-import { Button, Field, FieldDescription, Input } from '@/ui'
+import { Button, Field } from '@/ui'
 
 import { StepBar } from './flow-steps'
 import { OrbitLoader } from './orbit-loader'
@@ -17,13 +17,12 @@ import {
   identityStore,
   type LookupStatus,
   setLogin,
-  setNoGithub,
   useConfirmed,
   useIdentity,
   useLoginLookup,
 } from './identity'
 import { modulesScene } from './scenes'
-import { setNickname, useFlow } from './state'
+import { useFlow } from './state'
 import { Enter, useFlowScene } from './ui'
 
 const thousands = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 })
@@ -38,11 +37,17 @@ const STATUS_LINE: Partial<Record<LookupStatus, { text: string; tone: 'quiet' | 
 /**
  * F2 (storyboard §F2): sign in with GitHub. Back from OAuth, a card confirms who it is (avatar,
  * name, this year's contributions). Only when this backend cannot do the sign-in does the step
- * fall back to typing a username for the public lookup. No GitHub: a nickname for the cards.
+ * fall back to typing a username for the public lookup. There is no way past it without a
+ * GitHub account: the recap is built on it, and F3's skip leaves GitHub alone.
  */
 export function GithubStep({ onNext }: { onNext: () => void }) {
-  const noGithub = useIdentity((s) => s.noGithub)
-  const ready = useIdentity(canContinue)
+  const backend = useStore((s) => s.backend)
+  const confirmed = useConfirmed()
+  // With sign-in on this backend, only a signed-in account goes on: a login remembered from an
+  // earlier visit is not one. The typed-login fallback keeps its own rule (canContinue).
+  const signInOnly = canUseGithubLogin(backend)
+  const typedReady = useIdentity(canContinue)
+  const ready = signInOnly ? confirmed !== null : typedReady
   const modules = useFlow((s) => s.modules)
   const scene = useMemo(() => modulesScene(modules), [modules])
   useFlowScene(scene)
@@ -63,7 +68,7 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
     <div className="flex flex-1 flex-col">
       <Enter at={80} className="mt-8">
         <h1 id={titleId} data-legible className="text-2xl font-black text-cream">
-          {noGithub ? flowCopy.nicknameTitle.text : flowCopy.githubTitle.text}
+          {flowCopy.githubTitle.text}
         </h1>
       </Enter>
       <Enter at={160} className="mt-4">
@@ -74,16 +79,13 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
             submit()
           }}
         >
-          {noGithub ? <NicknameField labelledBy={titleId} /> : <GithubField labelledBy={titleId} />}
+          <GithubField labelledBy={titleId} />
         </form>
       </Enter>
 
       <div className="flex-1" />
 
       <StepBar at={400}>
-        <Button variant="secondary" size="lg" onClick={() => setNoGithub(!noGithub)} data-no-github>
-          {noGithub ? flowCopy.haveGithub.text : flowCopy.noGithub.text}
-        </Button>
         <Button variant="accent" size="lg" disabled={!ready} onClick={submit}>
           {flowCopy.next.text}
         </Button>
@@ -296,24 +298,5 @@ function OAuthFallback({ status }: { status: 'unavailable' | 'off' }) {
         {flowCopy.githubLogin.text}
       </Button>
     </div>
-  )
-}
-
-/** No GitHub: the name printed on the cards. */
-function NicknameField({ labelledBy }: { labelledBy: string }) {
-  const nickname = useStore((s) => s.payload.nickname)
-  return (
-    <Field data-legible>
-      <Input
-        value={nickname ?? ''}
-        maxLength={24}
-        autoComplete="nickname"
-        enterKeyHint="next"
-        aria-labelledby={labelledBy}
-        onValueChange={(value) => setNickname(value)}
-        data-nickname
-      />
-      <FieldDescription>{flowCopy.nicknameHint.text}</FieldDescription>
-    </Field>
   )
 }

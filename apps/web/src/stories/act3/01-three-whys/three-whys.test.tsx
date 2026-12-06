@@ -37,7 +37,7 @@ describe('3.1 three whys', () => {
     ['full', true],
     ['no-agent', false],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     ['sparse', true],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(threeWhysStory.available(fixtureViewModel(role))).toBe(expected)

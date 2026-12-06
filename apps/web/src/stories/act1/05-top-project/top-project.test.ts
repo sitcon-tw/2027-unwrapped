@@ -11,7 +11,7 @@ describe('1.5 your top project', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     ['sparse', false],
   ] as const)('under %s: available %s', (role, expected) => {
     expect(topProjectStory.available(fixtureViewModel(role))).toBe(expected)

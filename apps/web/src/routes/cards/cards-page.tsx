@@ -2,7 +2,6 @@ import { cardsCopy } from '@unwrapped/content/copy/cards'
 import type { CardSize, ViewModel } from '@unwrapped/model'
 import { Link } from '@tanstack/react-router'
 import {
-  AnimatePresence,
   m,
   type MotionValue,
   useMotionValue,
@@ -23,15 +22,8 @@ import { Button, cn, Toggle } from '@/ui'
 import { useMorphTarget } from './morph'
 import { useCardImages } from './use-card-images'
 
-/** Real MBTI types for the optional "真人 MBTI" on card B (G1 decision 3). */
-export const MBTI_TYPES = ['E', 'I'].flatMap((a) =>
-  ['S', 'N'].flatMap((b) => ['T', 'F'].flatMap((c) => ['J', 'P'].map((d) => a + b + c + d))),
-)
-
 export interface CardsPageProps {
   vm: ViewModel
-  selfMbti: string | null
-  onSelfMbti: (mbti: string | null) => void
 }
 
 /** Enter after `delay` ms (storyboard K timings); reduced motion only fades. */
@@ -71,16 +63,19 @@ function Slide({
     step > 0 ? Math.min(1, Math.abs(x / step - index)) : 0,
   )
   const scale = useTransform(distance, [0, 1], [1, 0.88])
-  const opacity = useTransform(distance, [0, 1], [1, 0.55])
+  // Dim, not fade: a translucent card lets the universe's dots through and muddies both.
+  const dim = useTransform(distance, (d) => 1 - 0.5 * d)
+  // Motion animates CSS variables; brightness-(--dim) reads it (no inline filter).
+  const motionStyle = { scale, '--dim': dim }
   return (
     <m.div
       ref={ref}
       role="group"
       aria-roledescription="slide"
       aria-label={label}
-      className="w-(--slide) shrink-0 snap-center"
+      className="relative w-(--slide) shrink-0 snap-center brightness-(--dim)"
       data-slide
-      style={reduced ? undefined : { scale, opacity }}
+      style={reduced ? undefined : motionStyle}
     >
       {children}
     </m.div>
@@ -100,7 +95,7 @@ function slideWidth(size: CardSize): string {
 }
 
 /** /cards: the three cards (plus the optional Leak card) to share or download. */
-export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
+export function CardsPage({ vm }: CardsPageProps) {
   const reduced = useReducedMotion()
   const entries = useMemo(() => cardEntries(vm), [vm])
   const [size, setSize] = useState<CardSize>('9x16')
@@ -150,7 +145,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
   // ←→ flip cards (storyboard K accessibility), unless a form control has focus.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLInputElement) return
       if (e.key === 'ArrowRight') goTo(active + 1)
       else if (e.key === 'ArrowLeft') goTo(active - 1)
       else return
@@ -186,7 +181,9 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
   return (
     <main
       data-route="cards"
-      className="flex min-h-dvh flex-col items-center gap-4 pt-safe-4 pb-safe-6"
+      // Every word and control here gets a quiet floor in the universe behind it (universe/legible.ts).
+      data-legible-text
+      className="flex min-h-dvh flex-col items-center gap-4 pt-safe-4 pb-safe-6 text-halo"
       style={
         {
           '--slide': slideWidth(size),
@@ -243,6 +240,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
                 )}
                 data-testid={`card-${e.id}`}
                 data-ready={im ? 'true' : 'false'}
+                data-locked={e.locked || undefined}
               >
                 {im ? (
                   <img
@@ -250,11 +248,12 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
                     alt={e.alt}
                     width={1080}
                     height={size === '9x16' ? 1920 : 1350}
-                    className="h-full w-full"
+                    className={cn('h-full w-full', e.locked && 'opacity-35')}
                     draggable={false}
                   />
                 ) : null}
               </div>
+              {e.locked ? <LockedBadge /> : null}
             </Slide>
           )
         })}
@@ -273,35 +272,12 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
         ))}
       </div>
 
-      <AnimatePresence initial={false}>
-        {current?.id === 'B' ? (
-          <m.label
-            key="mbti"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: seconds(duration.ui) } }}
-            exit={{ opacity: 0, transition: { duration: seconds(duration.exitFast) } }}
-            className="flex min-h-11 items-center gap-3 text-sm text-cream-muted"
-          >
-            {cardsCopy.mbtiLabel.text}
-            <select
-              value={selfMbti ?? ''}
-              onChange={(ev) => onSelfMbti(ev.target.value || null)}
-              data-testid="mbti-select"
-              className="min-h-11 rounded-full border border-cream-line bg-navy px-4 text-base text-cream focus-ring"
-            >
-              <option value="">{cardsCopy.mbtiNone.text}</option>
-              {MBTI_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </m.label>
-        ) : null}
-      </AnimatePresence>
-
       <m.div {...enter(600, reduced)} className="grid w-(--col) grid-cols-2 gap-3">
-        {shown ? (
+        {current?.locked ? (
+          <p className="col-span-2 text-center text-sm text-cream-muted" data-testid="locked-hint">
+            {cardsCopy.lockedBody.text}
+          </p>
+        ) : shown ? (
           <p className="col-span-2 text-center text-sm text-cream-muted">
             {cardsCopy.savedHint.text}
           </p>

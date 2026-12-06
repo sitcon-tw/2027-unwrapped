@@ -57,8 +57,6 @@ export function shellMarkup(): string {
       <HomeView
         Enter={ShellEnter}
         onStart={noop}
-        onNoAgent={noop}
-        onQuiz={noop}
         links={
           <>
             <button type="button" className={HOME_LINK_CLASS} tabIndex={-1}>

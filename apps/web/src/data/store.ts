@@ -1,4 +1,4 @@
-import type { BackendFeatures, StoreState } from '@unwrapped/model'
+import type { BackendFeatures, GitHubSnapshot, Payload, StoreState } from '@unwrapped/model'
 import { useSyncExternalStore } from 'react'
 
 type Listener = () => void
@@ -43,10 +43,16 @@ export const NO_FEATURES: BackendFeatures = {
  */
 export function initialState(): StoreState {
   return {
-    payload: { raw: null, payload: null, error: null, expectedNonce: null, nickname: null },
+    payload: {
+      raw: null,
+      payload: null,
+      error: null,
+      expectedNonce: null,
+      nickname: null,
+      githubOnly: false,
+    },
     github: { status: 'idle', snapshot: null, token: null, identityTicket: null },
-    quiz: { answers: {}, result: null },
-    selections: { verdictIndex: null, question: null, questionToWall: false, selfMbti: null },
+    selections: { verdictIndex: null, question: null, questionToWall: false },
     backend: {
       base: null,
       origin: 'build',
@@ -97,8 +103,21 @@ export function declineTwin(): void {
 }
 
 /**
+ * Whether there is a year to show: a decoded payload, or the GitHub snapshot alone when the
+ * person skipped the collector on F3 (`githubOnly`). Story, cards, groups and the card
+ * pre-render all ask this, so they agree on when to send someone home.
+ */
+export function hasYear(
+  payload: Payload | null,
+  githubOnly: boolean,
+  github: GitHubSnapshot | null,
+): boolean {
+  return payload !== null || (githubOnly && github !== null)
+}
+
+/**
  * True while the page holds personal data in memory (year data, GitHub data, token or identity
- * ticket, upload credentials, a joined twin, quiz answers, a typed question). GTM must not load
+ * ticket, upload credentials, a joined twin, a typed question). GTM must not load
  * then, even on an allowlisted route. Web Storage is checked separately (sessionHoldsFlowData).
  */
 export function holdsPersonalData(state: StoreState = store.getState()): boolean {
@@ -110,8 +129,6 @@ export function holdsPersonalData(state: StoreState = store.getState()): boolean
     state.github.identityTicket !== null ||
     state.uploads.items.length > 0 ||
     'id' in state.twin.state ||
-    Object.keys(state.quiz.answers).length > 0 ||
-    state.quiz.result !== null ||
     state.selections.question !== null
   )
 }

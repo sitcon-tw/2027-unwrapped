@@ -17,7 +17,7 @@ describe('1.10 celebrity match', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', false],
     // Fewer than 30 commits.
     ['sparse', false],
   ] as const)('available under %s: %s', (role, expected) => {

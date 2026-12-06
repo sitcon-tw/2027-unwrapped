@@ -8,8 +8,6 @@ import { act2Scene } from '../common'
 import {
   AXIS_ENDS,
   AXIS_ORDER,
-  compareText,
-  mbtiText,
   PERSONA_MS,
   personaAnnounce,
   personaValue,
@@ -43,13 +41,11 @@ function shareFrame(vm: ViewModel) {
     const ends = AXIS_ENDS[k]
     return `${ends.low} ${Math.round(axisFraction(a) * 100)} ${ends.high}`
   })
-  const conditional = [compareText(p), mbtiText(p)].filter((x): x is string => x !== null)
   return storyFrame('agent-persona', 2, scene, {
     kicker: act2Copy.personaLabel.text,
     hero: p.code,
     heroUnit: personaName(p.code),
     support: [personaLine(p.code), ...axisLines],
-    clue: conditional.length ? conditional.join(' · ') : null,
   })
 }
 
@@ -68,8 +64,6 @@ export const agentPersonaStory: StoryDefinition = {
       p?.code,
       p ? personaName(p.code) : null,
       p ? personaLine(p.code) : null,
-      p ? compareText(p) : null,
-      p ? mbtiText(p) : null,
     ])
   },
   Component: AgentPersona,

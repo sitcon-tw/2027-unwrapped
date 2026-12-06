@@ -29,7 +29,6 @@ const NON_GTM = [
   '/me',
   '/groups/orbit-lavender-42',
   '/wall',
-  '/quiz',
   '/start',
   '/auth/github',
   '/settings',
@@ -75,14 +74,14 @@ describe('GTM loader', () => {
     expect(gtmScripts()).toHaveLength(0)
   })
 
-  it.each([
-    ['quiz answers', () => updateSlice('quiz', { answers: { 0: 'A' } })],
-    ['a typed question', () => updateSlice('selections', { question: '為什麼？' })],
-  ])('never loads while the page holds %s, even on /', (_, hold) => {
-    hold()
-    expect(loadGtm(GTM)).toBe(false)
-    expect(gtmScripts()).toHaveLength(0)
-  })
+  it.each([['a typed question', () => updateSlice('selections', { question: '為什麼？' })]])(
+    'never loads while the page holds %s, even on /',
+    (_, hold) => {
+      hold()
+      expect(loadGtm(GTM)).toBe(false)
+      expect(gtmScripts()).toHaveLength(0)
+    },
+  )
 
   it.each([STORAGE_KEYS.githubLogin, STORAGE_KEYS.oauthPending, STORAGE_KEYS.agentPick])(
     'never loads while sessionStorage holds %s, even on /',

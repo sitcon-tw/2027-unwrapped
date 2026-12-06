@@ -93,15 +93,29 @@ const footLine = (
   align: opts.align ?? 'left',
 })
 
+/** Campaign URL on the cards (the footer QR): no personal data, only which card. */
+export function campaignUrl(utmContent: string): string {
+  const q = new URLSearchParams({
+    utm_source: 'unwrapped',
+    utm_medium: 'card',
+    utm_content: utmContent,
+  })
+  return `https://${cardsCopy.url.text}?${q.toString()}`
+}
+
+const QR = 108
+const QR_GAP = 22
+
 /**
- * Footer. `short` (A, B, Leak, group, story frames): date · venue and the invite.
- * `full` (C): event, full venue name and a QR to the campaign URL.
+ * Footer on every card: date and venue (or the invite) on the left; the URL and hashtag on
+ * the right, beside a QR to the card's campaign URL.
+ * `short` (A, B, Leak, group, story frames): date · venue and the invite.
+ * `full` (C): event and the full venue name.
  */
-export function footer(g: Geometry, variant: 'short' | 'full', qrUrl?: string): LayoutNode[] {
-  const qr = variant === 'full' && qrUrl ? 108 : 0
-  const right = W - MX - (qr ? qr + 22 : 0)
+export function footer(g: Geometry, variant: 'short' | 'full', utmContent: string): LayoutNode[] {
+  const right = W - MX - QR - QR_GAP
   const rightCol = { x: right - 400, width: 400, align: 'right' as const }
-  const nodes: LayoutNode[] = [
+  return [
     footLine(g, variant === 'full' ? cardsCopy.footerDateFull.text : cardsCopy.footerDate.text, 0, {
       x: MX,
       width: 560,
@@ -112,11 +126,15 @@ export function footer(g: Geometry, variant: 'short' | 'full', qrUrl?: string): 
     }),
     footLine(g, cardsCopy.url.text, 0, { ...rightCol, weight: 500 }),
     footLine(g, cardsCopy.hashtag.text, 1, rightCol),
+    {
+      type: 'qr',
+      x: W - MX - QR,
+      y: g.footY - 8,
+      size: QR,
+      data: campaignUrl(utmContent),
+      margin: 1.5,
+    },
   ]
-  if (qr && qrUrl) {
-    nodes.push({ type: 'qr', x: W - MX - qr, y: g.footY - 8, size: qr, data: qrUrl, margin: 1.5 })
-  }
-  return nodes
 }
 
 /** Scrim under the footer, as fractions of the card. */

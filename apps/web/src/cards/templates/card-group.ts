@@ -123,7 +123,7 @@ export const cardGroupTemplate = defineLayoutTemplate<'GROUP'>({
             } satisfies LayoutNode,
           ]
         : []),
-      ...footer(g, 'short'),
+      ...footer(g, 'short', spec.utmContent),
     ]
     return {
       scrims: [scrimPx(g, g.top - 20, statsTop + 220 - g.top, 0.55), footerScrim(g)],

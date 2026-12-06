@@ -37,10 +37,7 @@ function HomePage() {
     shell.handOver()
     leave(then)
   }
-  const start = (noAgent: boolean) =>
-    // /start applies the mode from the URL; importing the flow state here would put the prompt
-    // builder and the lookup client in the home page's bundle (D2: home JS budget).
-    go(() => void navigate({ to: '/start', search: noAgent ? { mode: 'no-agent' } : {} }))
+  const start = () => go(() => void navigate({ to: '/start' }))
 
   return (
     <FlowFrame route="index" className={shell.waiting ? 'opacity-0' : undefined}>
@@ -49,9 +46,7 @@ function HomePage() {
           <HomeView
             key="home"
             Enter={Enter}
-            onStart={() => start(false)}
-            onNoAgent={() => start(true)}
-            onQuiz={() => go(() => void navigate({ to: '/quiz' }))}
+            onStart={start}
             links={
               <>
                 <button

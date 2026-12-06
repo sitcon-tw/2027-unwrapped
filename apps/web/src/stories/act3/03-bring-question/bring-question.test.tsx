@@ -66,14 +66,16 @@ afterEach(() => {
 })
 
 const at = (iso: string): ViewModel =>
-  buildViewModel(FIXTURES.full.payload, FIXTURES.full.github, FIXTURES.full.quiz, {
+  buildViewModel(FIXTURES.full.payload, FIXTURES.full.github, {
     now: new Date(iso),
   })
 const full = at('2026-12-20T12:00:00+08:00')
 
 const lengths = interactiveLengths({ kind: 'interactive', ...bringQuestionStory.interactive })
 
-async function mountQuestion(vm: ViewModel = full, wall = true) {
+/** A draft question in selections before mounting, as a replay would have; null for none. */
+async function mountQuestion(vm: ViewModel = full, wall = true, draft: string | null = '為什麼？') {
+  updateSlice('selections', { question: draft })
   const p = await mountAct3([bringQuestionStory], vm, services({ questions: wall }))
   expect(p.item()).toBe('bring-your-question')
   frames(lengths.introMs)
@@ -89,15 +91,15 @@ describe('3.3 bring your question', () => {
     ['full', true],
     ['no-agent', true],
     ['no-github', true],
-    ['quiz-only', false],
+    ['github-only', true],
     ['sparse', true],
   ] as const)('available under %s: %s', (role, expected) => {
     expect(bringQuestionStory.available(fixtureViewModel(role))).toBe(expected)
   })
 
-  it('starts from the quiz question and writes what is typed to selections, capped at 80', async () => {
-    await mountQuestion()
-    expect((input() as HTMLInputElement).value).toBe(FIXTURES.full.quiz!.question)
+  it('starts empty and writes what is typed to selections, capped at 80', async () => {
+    await mountQuestion(full, true, null)
+    expect((input() as HTMLInputElement).value).toBe('')
     fireEvent.change(input(), { target: { value: '為什麼？' } })
     expect(store.getState().selections.question).toBe('為什麼？')
     fireEvent.change(input(), { target: { value: '問'.repeat(100) } })

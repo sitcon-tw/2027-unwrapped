@@ -7,9 +7,8 @@ import { stagger } from '@/styles/motion'
 
 import { rangeText } from '../common'
 
-/** 2.1 runs 8s; as 2.0 (no agent) the same slot runs 5s (storyboard 0.6). */
+/** 2.1 runs 8s. */
 export const LINEUP_MS = 8000
-export const SOLO_MS = 5000
 
 /** Storyboard 2.1 timeline (ms). */
 export const T21 = {
@@ -23,9 +22,6 @@ export const T21 = {
   clue: 5200,
 } as const
 
-/** Storyboard 2.0: the lone planet shows first, the sentence after. */
-export const T20 = { sentence: 600 } as const
-
 /** Orbits drawn: one per agent, at most four (the rest would crowd the planet). */
 export const MAX_ORBITS = 4
 /** Session dots per orbit before switching to density (a dotted ring). */
@@ -36,17 +32,9 @@ export function lineupValue(vm: ViewModel): AgentLineupVM | null {
   return s.ok && vm.meta.has.agent && s.value.agents.length > 0 ? s.value : null
 }
 
-/** 2.0 plays in this slot: a payload with no agent module (meta.soloInterlude). */
-export function isSolo(vm: ViewModel): boolean {
-  return vm.meta.soloInterlude && lineupValue(vm) === null
-}
-
+/** Without agent data the whole of act 2 is skipped (model `available`), this story first. */
 export function lineupAvailable(vm: ViewModel): boolean {
-  return lineupValue(vm) !== null || vm.meta.soloInterlude
-}
-
-export function lineupDuration(vm: ViewModel): number {
-  return isSolo(vm) ? SOLO_MS : LINEUP_MS
+  return lineupValue(vm) !== null
 }
 
 /** Agents with orbits, busiest first. */
@@ -83,7 +71,6 @@ export function lineupTimes(l: AgentLineupVM) {
 const list = new Intl.ListFormat('zh-TW', { type: 'conjunction', style: 'short' })
 
 export function lineupAnnounce(vm: ViewModel): string {
-  if (isSolo(vm)) return act2Copy.soloTitle.text
   const l = lineupValue(vm)
   if (!l) return ''
   return fill(act2Copy.lineupAnnounce.text, {

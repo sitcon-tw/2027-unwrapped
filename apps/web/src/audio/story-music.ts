@@ -160,6 +160,7 @@ export class StoryMusic {
         // playhead once the context runs again.
         if (this.ctx?.state === 'running') this.startIfIdle()
         else this.stopSource(0)
+        this.notify()
       })
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
@@ -286,6 +287,14 @@ export class StoryMusic {
     return this.muted
   }
 
+  /**
+   * Whether the browser lets the page play sound yet: the context exists and runs. Before the
+   * first gesture it does not (autoplay policy), and nothing can be heard whatever the setting.
+   */
+  isUnlocked(): boolean {
+    return this.ctx?.state === 'running'
+  }
+
   setMuted(muted: boolean): void {
     if (muted === this.muted) return
     this.muted = muted
@@ -293,10 +302,14 @@ export class StoryMusic {
     if (this.ctx && this.master) {
       glide(this.master.gain, muted ? 0 : GAIN, MUTE_S, this.ctx.currentTime)
     }
+    this.notify()
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) listener()
   }
 
-  /** For useSyncExternalStore: the mute setting changed. */
+  /** For useSyncExternalStore: the mute setting or the unlock changed. */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
@@ -311,14 +324,17 @@ export class StoryMusic {
     // The drop itself starts on its first sample, so the hit keeps its attack.
     const onDrop =
       this.mode === 'band' && position !== null && Math.abs(position - TRACK.dropS) < 0.01
-    // Out of the quiet loop the hand-over is slow; into the drop a cut (an early card: the last
-    // of the riser goes, the hit comes now); anything else a short crossfade.
+    // Out of the quiet loop the hand-over is slow, and so is the band's into it (leaving the
+    // stories or the cards for home); into the drop a cut (an early card: the last of the riser
+    // goes, the hit comes now); anything else a short crossfade.
     this.stopSource(
       this.sourceMode === 'ambient' && this.mode !== 'ambient'
         ? AMBIENT_OUT_S
-        : onDrop
-          ? CUT_S
-          : XFADE_S,
+        : this.sourceMode !== 'ambient' && this.mode === 'ambient'
+          ? CLOSE_FADE_S
+          : onDrop
+            ? CUT_S
+            : XFADE_S,
     )
     const { ctx, master, buffer } = this
     if (!ctx || !master || !buffer || this.held || ctx.state !== 'running') return

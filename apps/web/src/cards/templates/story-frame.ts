@@ -167,7 +167,7 @@ const layoutTemplate = defineLayoutTemplate<'story'>({
         maxLines: 1,
         color: { color: 'cream', alpha: 0.4 },
       })
-    nodes.push(...footer(g, 'short'))
+    nodes.push(...footer(g, 'short', spec.utmContent))
     return {
       scrims: [
         scrimPx(g, z1 - 30, z3Top + support.length * supportStep + 30 - (z1 - 30), 0.45),

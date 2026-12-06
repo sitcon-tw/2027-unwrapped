@@ -7,7 +7,6 @@ import {
   CARD_PIXELS,
   type CardSize,
   type GitHubSnapshot,
-  type QuizResult,
   type ViewModel,
 } from '@unwrapped/model'
 import { describe, expect, it } from 'vitest'
@@ -22,7 +21,7 @@ import { markIn } from './mark'
 import { campaignUrl, cardEntries, groupCardSpec } from './specs'
 import { artSlot, storyFrameTemplate } from './story-frame'
 
-const ROLES = ['full', 'no-agent', 'no-github', 'quiz-only', 'sparse'] as const
+const ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 const FIXTURES = join(import.meta.dirname, '../../../../../packages/model/fixtures')
 const read = <T>(role: string, file: string): T | null => {
   const p = join(FIXTURES, role, file)
@@ -33,7 +32,6 @@ function vmOf(role: string, question: string | null = null): ViewModel {
   return buildViewModel(
     read<Payload>(role, 'payload.json'),
     read<GitHubSnapshot>(role, 'github.json'),
-    read<QuizResult>(role, 'quiz.json'),
     { now: NOW, nickname: 'nat', selections: { question } },
   )
 }
@@ -82,12 +80,39 @@ describe('card specs from the fixtures', () => {
       expect(e.specs['9x16'].utmContent).toBe(`card-${e.id.toLowerCase()}`)
   })
 
-  it('quiz-only: B then C, both marked as the quiz edition; no A, no Leak', () => {
-    const entries = cardEntries(vmOf('quiz-only', 'Why is the sky blue?'))
-    expect(entries.map((e) => e.id)).toEqual(['B', 'C'])
-    expect((entries[0]!.specs['9x16'].data as unknown as CardBData).quiz).toBe(true)
-    const c = entries[1]!.specs['9x16'].data as unknown as CardCData
-    expect(c).toMatchObject({ mode: 'quiz', statValues: [] })
+  it('github-only: the own question first, every other card a locked preview', () => {
+    const entries = cardEntries(vmOf('github-only', 'Why is the sky blue?'))
+    expect(entries.map((e) => [e.id, !!e.locked])).toEqual([
+      ['C', false],
+      ['B', true],
+      ['A', true],
+      ['LEAK', true],
+    ])
+    const c = entries[0]!.specs['9x16'].data as unknown as CardCData
+    expect(c).toMatchObject({ mode: 'own-question', text: 'Why is the sky blue?', statValues: [] })
+    // The previews carry sample data and say so in their alt text.
+    expect((entries[1]!.specs['9x16'].data as unknown as CardBData).code).toBe('HDMI')
+    expect(entries[1]!.alt).toContain('範例')
+  })
+
+  it('github-only without a question: nothing of their own, all four locked', () => {
+    const entries = cardEntries(vmOf('github-only'))
+    expect(entries.map((e) => e.id)).toEqual(['C', 'B', 'A', 'LEAK'])
+    expect(entries.every((e) => e.locked)).toBe(true)
+  })
+
+  it('no-agent: A is theirs; B, C and the Leak card are locked previews', () => {
+    const entries = cardEntries(vmOf('no-agent'))
+    expect(entries.map((e) => [e.id, !!e.locked])).toEqual([
+      ['A', false],
+      ['C', true],
+      ['B', true],
+      ['LEAK', true],
+    ])
+  })
+
+  it('full: nothing locked', () => {
+    expect(cardEntries(vmOf('full')).some((e) => e.locked)).toBe(false)
   })
 
   it('no-agent: C shows the own question and the commit count, no whys', () => {

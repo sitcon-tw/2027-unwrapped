@@ -4,10 +4,21 @@ import type { ViColor } from '@unwrapped/model'
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
-import { fitSize, formatCount } from './format'
-import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
+import { fill, fitSize, formatCount } from './format'
+import {
+  backedPill,
+  by,
+  footer,
+  footerScrim,
+  geometry,
+  header,
+  INNER,
+  MX,
+  scrimPx,
+  W,
+} from './frame'
 
-/** A 2026 寫扣體質卡 (git-wrapped bento + spicy Threads badges). Strings resolved by specs.ts. */
+/** A 2026 寫扣體質卡 (commit hero, months, stats, languages, spicy lines). Strings resolved by specs.ts. */
 export interface CardAData {
   /** "@handle · 2026" or "MY 2026". */
   title: string
@@ -40,30 +51,17 @@ export interface CardAData {
 
 const LANG_COLORS: readonly ViColor[] = ['orbit', 'signal', 'lavender', 'celestial', 'cream']
 
-function bentoTile(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  accent: ViColor,
-  radius = 28,
-): LayoutNode[] {
-  return [
-    { type: 'box', x, y, width: w, height: h, radius, fill: { color: 'navy', alpha: 0.88 } },
-    {
-      type: 'box',
-      x,
-      y,
-      width: w,
-      height: h,
-      radius,
-      fill: { color: accent, alpha: 0.16 },
-      stroke: { color: accent, alpha: 0.7 },
-      lineWidth: 2,
-    },
-  ]
+/** "12 月" -> value "12", unit "月"; "週五" and "28%" stay whole. */
+function splitUnit(text: string): { value: string; unit?: string } {
+  const m = /^([\d,.]+)\s+(\S+)$/.exec(text)
+  return m ? { value: m[1]!, unit: m[2]! } : { value: text }
 }
 
+/**
+ * Same language as B, C and the story frames: one hero (commits) on the universe, plain
+ * type and thin rules, no boxed tiles. Top to bottom: name + tech-age pill, the commit
+ * count with its twelve months under it, a stat row, languages, then the spicy lines.
+ */
 export const cardATemplate = defineLayoutTemplate<'A'>({
   kind: 'A',
   sizes: ['9x16', '4x5'],
@@ -71,15 +69,17 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
     const d = readData<CardAData>(spec)
     const g = geometry(size)
     const nodes: LayoutNode[] = [...header(g, cardsCopy.tagA.text, 'orbit')]
+    const faint = { color: 'cream', alpha: 0.6 } as const
+    const rule = { color: 'cream', alpha: 0.18 } as const
 
-    // Top identity row: "@handle · 2026" on left, tech-age pill on right
-    const titleY = g.top
-    const titleMaxW = d.techAgePill ? INNER - 340 : INNER
-    const titleSize = fitSize(d.title, titleMaxW, by(g, 56, 48), 32)
+    // Kicker row: "@handle · 2026" on the left, tech-age pill on the right.
+    const pillH = by(g, 58, 52)
+    const titleMaxW = d.techAgePill ? INNER - 360 : INNER
+    const titleSize = fitSize(d.title, titleMaxW, by(g, 40, 36), 26)
     nodes.push({
       type: 'text',
       x: MX,
-      y: titleY + (by(g, 64, 58) - titleSize * 1.2) / 2,
+      y: g.top + (pillH - titleSize * 1.25) / 2,
       width: titleMaxW,
       text: d.title,
       size: titleSize,
@@ -91,168 +91,126 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
       nodes.push(
         ...backedPill({
           x: W - MX,
-          y: titleY,
+          y: g.top,
           align: 'right',
           text: d.techAgePill,
-          size: by(g, 28, 25),
-          height: by(g, 62, 54),
+          size: by(g, 26, 24),
+          height: pillH,
           color: 'celestial',
         }),
       )
     }
 
-    // Bento Row 1: COMMITS (+ 12-month mini bars) + STREAK / ACTIVE DAYS
-    const row1Y = titleY + by(g, 88, 74)
-    const row1H = by(g, 310, 252)
-    const gap1 = 20
-    const leftW = 516
-    const rightW = INNER - leftW - gap1
-    const padX = 28
-    const padY = by(g, 26, 20)
-
+    // Hero: the commit count, unit on the baseline (as in the story frames).
+    const heroY = g.top + by(g, 96, 76)
     const commitsStr = formatCount(d.commits)
-    const commitSize = fitSize(commitsStr, leftW - padX * 2, by(g, 102, 84), 48)
-    nodes.push(
-      ...bentoTile(MX, row1Y, leftW, row1H, 'orbit'),
-      {
-        type: 'text',
-        x: MX + padX,
-        y: row1Y + padY,
-        width: leftW - padX * 2,
+    const unitSize = by(g, 40, 34)
+    const heroSize = fitSize(commitsStr, INNER - unitSize * 6, by(g, 200, 156), 80)
+    nodes.push({
+      type: 'bigNumber',
+      x: MX - 6,
+      y: heroY,
+      width: INNER,
+      value: commitsStr,
+      size: heroSize,
+      letterSpacing: -4,
+      color: 'orbit',
+      unit: {
         text: cardsCopy.aCommits.text,
-        size: by(g, 24, 22),
-        weight: 700,
-        letterSpacing: 2,
-        maxLines: 1,
-        color: 'celestial',
-      },
-      {
-        type: 'bigNumber',
-        x: MX + padX,
-        y: row1Y + padY + by(g, 36, 30),
-        width: leftW - padX * 2,
-        value: commitsStr,
-        size: commitSize,
-        letterSpacing: -2,
+        size: unitSize,
+        weight: 900,
         color: 'cream',
+        placement: 'after',
       },
-    )
+    })
+    let y = heroY + heroSize * 1.02
+
+    // Twelve months, peak lit, with the first and last month under the ends.
     if (d.monthly.length > 0) {
-      const barsH = by(g, 84, 68)
+      y += by(g, 44, 26)
+      const barsH = by(g, 120, 84)
+      const capSize = by(g, 24, 22)
       nodes.push({
         type: 'miniBars',
-        x: MX + padX,
-        y: row1Y + row1H - padY - barsH,
-        width: leftW - padX * 2,
+        x: MX,
+        y,
+        width: INNER,
         height: barsH,
         values: d.monthly,
         highlight: d.peakMonthIdx >= 0 ? d.peakMonthIdx : undefined,
-        color: { color: 'celestial', alpha: 0.4 },
-        highlightColor: 'celestial',
-        gap: 8,
+        color: { color: 'orbit', alpha: 0.35 },
+        highlightColor: 'orbit',
+        gap: 10,
+        radius: 6,
       })
-    }
-
-    // Right tile (Streak or Active Days)
-    const rightX = MX + leftW + gap1
-    const rightNumSize = fitSize(d.rightValue, rightW - padX * 2 - 44, by(g, 102, 84), 44)
-    nodes.push(
-      ...bentoTile(rightX, row1Y, rightW, row1H, 'signal'),
-      {
+      y += barsH + by(g, 12, 8)
+      const cap = (text: string, align: 'left' | 'right'): LayoutNode => ({
         type: 'text',
-        x: rightX + padX,
-        y: row1Y + padY,
-        width: rightW - padX * 2,
-        text: d.rightLabel,
-        size: by(g, 24, 22),
-        weight: 700,
-        letterSpacing: 1,
+        x: MX,
+        y,
+        width: INNER,
+        text,
+        size: capSize,
+        weight: 500,
         maxLines: 1,
-        color: 'signal',
-      },
-      {
-        type: 'bigNumber',
-        x: rightX + padX,
-        y: row1Y + padY + by(g, 42, 34),
-        width: rightW - padX * 2,
-        value: d.rightValue,
-        size: rightNumSize,
-        letterSpacing: -2,
-        color: 'cream',
-        unit: d.rightUnit
-          ? {
-              text: d.rightUnit,
-              size: by(g, 34, 28),
-              weight: 700,
-              color: { color: 'cream', alpha: 0.85 },
-              placement: 'after',
-            }
-          : undefined,
-      },
-      ...(d.rightSub
-        ? [
-            {
-              type: 'text',
-              x: rightX + padX,
-              y: row1Y + row1H - padY - by(g, 36, 30),
-              width: rightW - padX * 2,
-              text: d.rightSub,
-              size: by(g, 26, 23),
-              weight: 500,
-              maxLines: 1,
-              color: { color: 'cream', alpha: 0.85 },
-            } satisfies LayoutNode,
-          ]
-        : []),
-    )
-
-    // Bento Row 2: 3 compact stat tiles (最爆月份, 最肝星期, 半夜寫的 / 外部 PR)
-    const row2Y = row1Y + row1H + by(g, 20, 16)
-    const row2H = by(g, 174, 146)
-    const gap2 = 18
-    const tileCount = Math.min(3, d.row2Labels.length)
-    const tileW = (INNER - gap2 * (tileCount - 1)) / Math.max(1, tileCount)
-    const row2Accents: readonly ViColor[] = ['lavender', 'celestial', 'orbit']
-    for (let i = 0; i < tileCount; i++) {
-      const tx = MX + i * (tileW + gap2)
-      const accent = row2Accents[i % row2Accents.length]!
-      const val = d.row2Values[i] ?? ''
-      const vs = fitSize(val, tileW - 44, by(g, 56, 48), 30)
+        align,
+        color: faint,
+      })
       nodes.push(
-        ...bentoTile(tx, row2Y, tileW, row2H, accent, 24),
-        {
-          type: 'text',
-          x: tx + 22,
-          y: row2Y + by(g, 22, 18),
-          width: tileW - 44,
-          text: d.row2Labels[i] ?? '',
-          size: by(g, 23, 21),
-          weight: 700,
-          maxLines: 1,
-          color: accent,
-        },
-        {
-          type: 'text',
-          x: tx + 22,
-          y: row2Y + row2H - by(g, 24, 20) - vs * 1.15,
-          width: tileW - 44,
-          text: val,
-          size: vs,
-          weight: 900,
-          lineHeight: 1.15,
-          maxLines: 1,
-          color: 'cream',
-        },
+        cap(fill(cardsCopy.aMonthVal.text, { month: 1 }), 'left'),
+        cap(fill(cardsCopy.aMonthVal.text, { month: 12 }), 'right'),
       )
+      y += capSize * 1.3
     }
 
-    // Languages segmented bar + legend
-    const langY = row2Y + row2H + by(g, 28, 22)
-    let afterLangY = langY
+    // Stat row: streak (or active days) plus the compact stats, centred columns like C.
+    const stats = [
+      { value: d.rightValue, unit: d.rightUnit || undefined, label: d.rightLabel },
+      ...d.row2Labels
+        .slice(0, 3)
+        .map((label, i) => ({ ...splitUnit(d.row2Values[i] ?? ''), label })),
+    ]
+    y += by(g, 60, 32)
+    const statW = W - 80
+    const colW = statW / stats.length - 20
+    const valueSize = Math.min(
+      ...stats.map((s) =>
+        fitSize(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, colW, by(g, 72, 58), 32),
+      ),
+    )
+    const statLabel = by(g, 26, 23)
+    nodes.push({
+      type: 'statRow',
+      x: 40,
+      y,
+      width: statW,
+      valueSize,
+      labelSize: statLabel,
+      items: stats.map((s, i) => ({ ...s, color: i === 0 ? 'orbit' : 'cream' })),
+    })
+    y += valueSize * 0.86 + statLabel * 0.6 + statLabel * 1.3
+    if (d.rightSub) {
+      y += by(g, 14, 8)
+      nodes.push({
+        type: 'text',
+        x: MX,
+        y,
+        width: INNER,
+        text: d.rightSub,
+        size: statLabel,
+        weight: 500,
+        maxLines: 1,
+        align: 'center',
+        color: faint,
+      })
+      y += statLabel * 1.3
+    }
+
+    // Languages: heading, segmented bar, legend.
     if (d.langNames.length > 0) {
-      const barY = langY + by(g, 36, 30)
-      const barH = by(g, 22, 18)
-      const legendY = barY + barH + by(g, 16, 12)
+      y += by(g, 64, 32)
+      const headSize = by(g, 23, 21)
+      const barH = by(g, 16, 14)
       const legendText = d.langNames
         .slice(0, 4)
         .map((name, i) => `${name} ${d.langShares[i] ?? 0}%`)
@@ -261,19 +219,19 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
         {
           type: 'text',
           x: MX,
-          y: langY,
+          y,
           width: INNER,
           text: cardsCopy.aLanguagesHeading.text,
-          size: by(g, 23, 21),
+          size: headSize,
           weight: 700,
           letterSpacing: 2,
           maxLines: 1,
-          color: { color: 'cream', alpha: 0.75 },
+          color: faint,
         },
         {
           type: 'segmentBar',
           x: MX,
-          y: barY,
+          y: y + headSize * 1.3 + by(g, 12, 10),
           width: INNER,
           height: barH,
           segments: d.langShares.slice(0, 5).map((w, i) => ({
@@ -281,62 +239,53 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
             color: LANG_COLORS[i % LANG_COLORS.length]!,
           })),
         },
-        {
-          type: 'text',
-          x: MX,
-          y: legendY,
-          width: INNER,
-          text: legendText,
-          size: fitSize(legendText, INNER, by(g, 26, 24), 20),
-          weight: 500,
-          maxLines: 1,
-          color: { color: 'cream', alpha: 0.9 },
-        },
       )
-      afterLangY = legendY + by(g, 48, 40)
+      y += headSize * 1.3 + by(g, 12, 10) + barH + by(g, 14, 10)
+      const legendSize = fitSize(legendText, INNER, by(g, 26, 24), 20)
+      nodes.push({
+        type: 'text',
+        x: MX,
+        y,
+        width: INNER,
+        text: legendText,
+        size: legendSize,
+        weight: 500,
+        maxLines: 1,
+        color: { color: 'cream', alpha: 0.9 },
+      })
+      y += legendSize * 1.3
     }
 
-    // Spicy bottom status rows (感情狀態 + 證據, 年度手殘王, 開源貢獻 / 技術骨齡)
-    const badgeStartY = afterLangY + by(g, 18, 12)
-    const badgeH = by(g, 68, 58)
-    const badgeGap = by(g, 14, 10)
+    // Spicy lines (感情狀態, 年度手殘王, 開源貢獻 / 技術骨齡): label left, value right, ruled.
     const badgeCount = Math.min(3, d.badgeLabels.length)
+    if (badgeCount > 0) y += by(g, 44, 22)
+    const badgeTop = y
+    const rowH = by(g, 72, 60)
+    const labelSize = by(g, 26, 23)
+    const labelW = 190
+    const valW = INNER - labelW - 16
     for (let i = 0; i < badgeCount; i++) {
-      const y = badgeStartY + i * (badgeH + badgeGap)
+      const top = y + i * rowH
       const accent = (d.badgeColors[i] ?? 'orbit') as ViColor
-      const label = d.badgeLabels[i] ?? ''
       const value = d.badgeValues[i] ?? ''
-      const labelW = 190
-      const valX = MX + 24 + labelW + 12
-      const valW = INNER - 48 - labelW - 12
-      const valSize = fitSize(value, valW, by(g, 30, 26), 21)
+      const valSize = fitSize(value, valW, by(g, 30, 27), 21)
       nodes.push(
-        {
-          type: 'box',
-          x: MX,
-          y,
-          width: INNER,
-          height: badgeH,
-          radius: 18,
-          fill: { color: 'navy', alpha: 0.9 },
-          stroke: { color: accent, alpha: 0.75 },
-          lineWidth: 2,
-        },
+        { type: 'divider', x: MX, y: top, width: INNER, color: rule },
         {
           type: 'text',
-          x: MX + 24,
-          y: y + (badgeH - by(g, 26, 23) * 1.25) / 2,
+          x: MX,
+          y: top + (rowH - labelSize * 1.25) / 2,
           width: labelW,
-          text: label,
-          size: by(g, 26, 23),
+          text: d.badgeLabels[i] ?? '',
+          size: labelSize,
           weight: 700,
           maxLines: 1,
           color: accent,
         },
         {
           type: 'text',
-          x: valX,
-          y: y + (badgeH - valSize * 1.25) / 2,
+          x: W - MX - valW,
+          y: top + (rowH - valSize * 1.25) / 2,
           width: valW,
           text: value,
           size: valSize,
@@ -347,12 +296,24 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
         },
       )
     }
+    const contentEnd = y + badgeCount * rowH
 
-    const contentEnd =
-      badgeCount > 0 ? badgeStartY + badgeCount * (badgeH + badgeGap) : afterLangY + 20
-    nodes.push(...footer(g, 'short'))
+    nodes.push(
+      {
+        type: 'divider',
+        x: MX,
+        y: g.footY - 34,
+        width: INNER,
+        color: { color: 'cream', alpha: 0.3 },
+      },
+      ...footer(g, 'short', spec.utmContent),
+    )
     return {
-      scrims: [scrimPx(g, g.top - 30, contentEnd - g.top + 50, 0.55), footerScrim(g)],
+      scrims: [
+        scrimPx(g, g.top - 30, contentEnd - g.top + 50, 0.6),
+        ...(badgeCount > 0 ? [scrimPx(g, badgeTop - 30, contentEnd - badgeTop + 60, 0.8)] : []),
+        footerScrim(g),
+      ],
       nodes,
     }
   },
