@@ -5,13 +5,13 @@ import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 import { readData } from './data'
 import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
 
-/** Leak Receipts mini card (storyboard K-L): only secret types and counts. */
+/** Leak Receipts mini card: secret types & counts, OR the 0-leak safe badge. */
 export interface CardLeakData {
-  /** "我今年把 1 把 AWS access key、3 把 OpenAI key 交給了 AI" (at most three types). */
+  /** "我今年把 1 把 AWS access key、3 把 OpenAI key 交給了 AI" or "我今年一把金鑰都沒交給 AI". */
   line: string
-  /** Level stamp (act2.leakLevel*); null when unknown. */
+  /** Level stamp (act2.leakLevel* or "大致安全 · 資安模範生"); null when unknown. */
   level: string | null
-  /** True for the harmless level: the stamp is Celestial instead of Signal Pink. */
+  /** True for the harmless / 0-leak level: the stamp is Celestial instead of Signal Pink. */
   harmless: boolean
 }
 
@@ -23,7 +23,7 @@ export const cardLeakTemplate = defineLayoutTemplate<'LEAK'>({
     const g = geometry(size)
     const top = by(g, 620, 360)
     const nodes: LayoutNode[] = [
-      ...header(g, cardsCopy.tagLeak.text, 'signal'),
+      ...header(g, cardsCopy.tagLeak.text, d.harmless ? 'celestial' : 'signal'),
       {
         type: 'text',
         x: MX,

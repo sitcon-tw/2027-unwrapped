@@ -131,6 +131,41 @@ export interface SafeAreaGuideNode {
   color?: Paint
 }
 
+/** Rounded rectangle bento tile (fill and/or stroke). */
+export interface BoxNode extends Positioned {
+  type: 'box'
+  width: number
+  height: number
+  radius?: number
+  fill?: Paint
+  stroke?: Paint
+  lineWidth?: number
+}
+
+/** Mini vertical bar chart (e.g. 12 months inside the COMMITS bento tile). */
+export interface MiniBarsNode extends Positioned {
+  type: 'miniBars'
+  width: number
+  height: number
+  values: readonly number[]
+  /** Index of the peak bar to highlight (0-based). */
+  highlight?: number
+  color?: Paint
+  highlightColor?: Paint
+  gap?: number
+  radius?: number
+}
+
+/** Horizontal stacked bar (e.g. language breakdown). */
+export interface SegmentBarNode extends Positioned {
+  type: 'segmentBar'
+  width: number
+  height: number
+  segments: readonly { weight: number; color: Paint }[]
+  radius?: number
+  gap?: number
+}
+
 /** Children laid out top to bottom; each child's y is the gap before it. */
 export interface StackNode extends Positioned {
   type: 'stack'
@@ -147,6 +182,9 @@ export type LayoutNode =
   | DividerNode
   | LogoNode
   | SafeAreaGuideNode
+  | BoxNode
+  | MiniBarsNode
+  | SegmentBarNode
   | StackNode
 
 /** A dark, feathered scrim under a text block (fractions of the card). */
@@ -439,6 +477,66 @@ function drawNode(env: DrawEnv, n: LayoutNode, top: number): number {
       }
       ctx.restore()
       return top
+    }
+    case 'box': {
+      const r = n.radius ?? 24
+      ctx.beginPath()
+      ctx.roundRect(n.x, top, n.width, n.height, r)
+      if (n.fill) {
+        ctx.fillStyle = paintCss(n.fill)
+        ctx.fill()
+      }
+      if (n.stroke) {
+        ctx.lineWidth = n.lineWidth ?? 2
+        ctx.strokeStyle = paintCss(n.stroke)
+        ctx.stroke()
+      }
+      return top + n.height
+    }
+    case 'miniBars': {
+      const count = n.values.length
+      if (count === 0) return top + n.height
+      const gap = n.gap ?? 8
+      const barW = Math.max(4, (n.width - gap * (count - 1)) / count)
+      const max = Math.max(1, ...n.values)
+      const r = n.radius ?? Math.min(6, barW / 2)
+      for (let i = 0; i < count; i++) {
+        const v = Math.max(0, n.values[i] ?? 0)
+        const h = Math.max(v > 0 ? 8 : 4, (v / max) * n.height)
+        const x = n.x + i * (barW + gap)
+        const y = top + n.height - h
+        ctx.fillStyle = paintCss(
+          i === n.highlight ? (n.highlightColor ?? 'cream') : (n.color ?? { color: 'cream', alpha: 0.4 }),
+        )
+        ctx.beginPath()
+        ctx.roundRect(x, y, barW, h, r)
+        ctx.fill()
+      }
+      return top + n.height
+    }
+    case 'segmentBar': {
+      const total = n.segments.reduce((s, seg) => s + Math.max(0, seg.weight), 0)
+      if (total <= 0) return top + n.height
+      const gap = n.gap ?? 4
+      const r = n.radius ?? n.height / 2
+      const avail = Math.max(1, n.width - gap * Math.max(0, n.segments.length - 1))
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(n.x, top, n.width, n.height, r)
+      ctx.clip()
+      let x = n.x
+      for (let i = 0; i < n.segments.length; i++) {
+        const seg = n.segments[i]!
+        const w =
+          i === n.segments.length - 1
+            ? Math.max(0, n.x + n.width - x)
+            : Math.max(4, (Math.max(0, seg.weight) / total) * avail)
+        ctx.fillStyle = paintCss(seg.color)
+        ctx.fillRect(x, top, w, n.height)
+        x += w + gap
+      }
+      ctx.restore()
+      return top + n.height
     }
     case 'stack': {
       let y = top

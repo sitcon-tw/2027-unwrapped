@@ -1,4 +1,5 @@
 import { act2Copy } from '@unwrapped/content/copy/act2'
+import { act3Copy } from '@unwrapped/content/copy/act3'
 import { cardsCopy } from '@unwrapped/content/copy/cards'
 import type {
   AxisVM,
@@ -28,7 +29,7 @@ import {
   leakTypeLabel,
   personaLine,
   personaName,
-  reasonText,
+  relationEvidenceText,
   relationText,
 } from './labels'
 import { cardScene, type SceneInputs, sceneInputs } from './scenes'
@@ -50,7 +51,7 @@ export function campaignUrl(utmContent: string): string {
 
 // ---------------------------------------------------------------------- A
 
-/** Short names for languages too long for a stat column; others are shown as is. */
+/** Short names for languages too long for a legend; others are shown as is. */
 const LANGUAGE_SHORT: Record<string, string> = {
   TypeScript: 'TS',
   JavaScript: 'JS',
@@ -59,18 +60,122 @@ const LANGUAGE_SHORT: Record<string, string> = {
   PowerShell: 'PS',
 }
 
+const WEEKDAY_LABELS = [
+  cardsCopy.aWeekdayMon.text,
+  cardsCopy.aWeekdayTue.text,
+  cardsCopy.aWeekdayWed.text,
+  cardsCopy.aWeekdayThu.text,
+  cardsCopy.aWeekdayFri.text,
+  cardsCopy.aWeekdaySat.text,
+  cardsCopy.aWeekdaySun.text,
+] as const
+
+function trimRepo(name: string, max = 26): string {
+  return name.length <= max ? name : `${name.slice(0, max - 1)}…`
+}
+
 export function cardAData(a: Ok<CardsVM['A']>): CardAData {
+  const title = a.displayName ? `${a.displayName} · 2026` : cardsCopy.aYearTitle.text
+  const techAgePill = a.techAge
+    ? fill(cardsCopy.aTechAgePill.text, { year: a.techAge.birthYear })
+    : null
+
+  const hasStreak = a.longestStreak !== null && a.longestStreak > 0
+  const rightLabel = hasStreak ? cardsCopy.aStreak.text : cardsCopy.aActiveDays.text
+  const rightValue = formatCount(hasStreak ? a.longestStreak! : a.activeDays)
+  const rightUnit = cardsCopy.aStreakUnit.text
+  const rightSub = hasStreak
+    ? `${cardsCopy.aActiveDays.text} ${formatCount(a.activeDays)} ${cardsCopy.aStreakUnit.text}`
+    : ''
+
+  const os = a.openSource
+  const osLabel = os
+    ? os.tier === 'merged-pr'
+      ? cardsCopy.aOpenSourcePrs.text
+      : os.tier === 'community'
+        ? cardsCopy.aOpenSourceActivity.text
+        : cardsCopy.aOpenSourceRepos.text
+    : null
+
+  const row2Labels: string[] = []
+  const row2Values: string[] = []
+  if (a.peakMonth !== null) {
+    row2Labels.push(cardsCopy.aBestMonth.text)
+    row2Values.push(fill(cardsCopy.aMonthVal.text, { month: a.peakMonth }))
+  }
+  if (a.peakWeekday !== null) {
+    row2Labels.push(cardsCopy.aBestDay.text)
+    row2Values.push(WEEKDAY_LABELS[a.peakWeekday] ?? '')
+  }
+  row2Labels.push(cardsCopy.aAfterMidnight.text)
+  row2Values.push(`${percent(a.lateNight)}%`)
+  if (row2Labels.length < 3 && os && osLabel) {
+    row2Labels.push(osLabel)
+    row2Values.push(formatCount(os.count))
+  }
+
+  const langs = a.languages.slice(0, 5)
+  const langNames = langs.map((l) => LANGUAGE_SHORT[l.name] ?? l.name)
+  const langShares = langs.map((l) => percent(l.share))
+
+  const badgeLabels: string[] = []
+  const badgeValues: string[] = []
+  const badgeColors: string[] = []
+
+  if (a.relationship) {
+    const label = relationText(a.relationship.code)
+    const why = relationEvidenceText(a.relationship.evidence)
+    badgeLabels.push(cardsCopy.aRelation.text)
+    badgeValues.push(`${label} · ${why}`)
+    badgeColors.push('orbit')
+  }
+  if (a.topTypo) {
+    badgeLabels.push(cardsCopy.aTypoBadge.text)
+    badgeValues.push(
+      fill(cardsCopy.aTypoDetail.text, {
+        intended: a.topTypo.intended,
+        typed: a.topTypo.typed,
+        count: formatCount(a.topTypo.count),
+      }),
+    )
+    badgeColors.push('signal')
+  }
+  if (os && osLabel) {
+    const osText = os.topRepo
+      ? `${formatCount(os.count)} ${osLabel} · ${trimRepo(os.topRepo, 20)}`
+      : `${formatCount(os.count)} ${osLabel}`
+    badgeLabels.push(cardsCopy.aOpenSourcePill.text)
+    badgeValues.push(osText)
+    badgeColors.push('celestial')
+  } else if (a.techAge && badgeLabels.length < 3) {
+    badgeLabels.push(cardsCopy.aTechCulprits.text)
+    badgeValues.push(
+      fill(cardsCopy.aTechCulpritsDetail.text, {
+        year: a.techAge.birthYear,
+        a: a.techAge.culprits[0].name,
+        b: a.techAge.culprits[1].name,
+      }),
+    )
+    badgeColors.push('lavender')
+  }
+
   return {
-    name: a.celebrity.name,
-    meta: `${a.celebrity.discipline} · ${a.celebrity.era}`,
-    similarity: percent(a.similarity),
-    reasons: a.reasons.slice(0, 2).map(reasonText),
+    title,
+    techAgePill,
     commits: a.commits,
-    language: a.topLanguage
-      ? `${LANGUAGE_SHORT[a.topLanguage.name] ?? a.topLanguage.name} ${percent(a.topLanguage.share)}%`
-      : null,
-    lateNight: percent(a.lateNight),
-    relation: a.relationship ? relationText(a.relationship) : null,
+    monthly: a.monthly ?? [],
+    peakMonthIdx: a.peakMonth !== null ? a.peakMonth - 1 : -1,
+    rightLabel,
+    rightValue,
+    rightUnit,
+    rightSub,
+    row2Labels,
+    row2Values,
+    langNames,
+    langShares,
+    badgeLabels,
+    badgeValues,
+    badgeColors,
   }
 }
 
@@ -103,17 +208,43 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
     const f = axisFraction(a)
     values.push(high ? 1 - f : f)
   }
+
+  let kicker: string = cardsCopy.bKicker.text
+  let contrast = false
+  if (b.selfMbti) {
+    kicker = fill(cardsCopy.bKickerMbti.text, { mbti: b.selfMbti })
+    contrast = true
+  } else if (b.quizCode) {
+    kicker = fill(cardsCopy.bKickerQuizDiff.text, { quiz: b.quizCode })
+    contrast = true
+  }
+
+  let lineup: string | null = null
+  if (b.primaryAgent) {
+    if (b.charsTyped !== null && b.charsTyped > 0) {
+      lineup = fill(cardsCopy.bLineup.text, {
+        agent: b.primaryAgent,
+        chars: formatCount(b.charsTyped),
+      })
+    } else if (b.sessions !== null && b.sessions > 0) {
+      lineup = fill(cardsCopy.bLineupShort.text, {
+        agent: b.primaryAgent,
+        sessions: formatCount(b.sessions),
+      })
+    }
+  }
+
   const anger = b.topAnger ? angerText(b.topAnger.code) : null
-  const footnote = [
-    b.selfMbti ? fill(cardsCopy.bMbti.text, { mbti: b.selfMbti }) : null,
-    b.range ? fill(cardsCopy.bRange.text, rangeParts(b.range)) : null,
-  ].filter((s): s is string => !!s)
+  const footnote = b.range ? fill(cardsCopy.bRange.text, rangeParts(b.range)) : null
   return {
+    kicker,
+    contrast,
     code: b.code,
     name: personaName(b.code),
     line: personaLine(b.code),
     axisLabels: [...left, ...right],
     axisValues: values,
+    lineup,
     anger:
       anger && b.topAnger
         ? fill(cardsCopy.bAnger.text, { reason: anger, pct: percent(b.topAnger.share) })
@@ -124,12 +255,29 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
           pct: percent(b.topCollab.share),
         })
       : null,
-    footnote: footnote.length ? footnote.join(' · ') : null,
+    footnote,
     quiz: b.basis === 'quiz',
   }
 }
 
 // ---------------------------------------------------------------------- C
+
+function warmthLineOf(w: { thanks: number; swears: number } | null): string | null {
+  if (!w) return null
+  if (w.thanks > 0 && w.swears > 0) {
+    return fill(cardsCopy.cWarmthBoth.text, {
+      thanks: formatCount(w.thanks),
+      swears: formatCount(w.swears),
+    })
+  }
+  if (w.thanks > 0 && w.swears === 0) {
+    return fill(cardsCopy.cWarmthSaint.text, { thanks: formatCount(w.thanks) })
+  }
+  if (w.swears > 0 && w.thanks === 0) {
+    return fill(cardsCopy.cWarmthDoomed.text, { swears: formatCount(w.swears) })
+  }
+  return null
+}
 
 export function cardCData(c: Ok<CardsVM['C']>): CardCData {
   const url = campaignUrl('card-c')
@@ -137,58 +285,106 @@ export function cardCData(c: Ok<CardsVM['C']>): CardCData {
     return {
       mode: 'quiz',
       tag: `${cardsCopy.tagQuestion.text} · ${cardsCopy.quizEdition.text}`,
-      kicker: null,
-      number: null,
-      unit: null,
-      whys: [],
       title: cardsCopy.cOwnQuestion.text,
       text: c.text,
+      statValues: [],
+      statUnits: [],
+      statLabels: [],
+      warmthLine: null,
+      invite: cardsCopy.cInvite.text,
       url,
     }
   }
   const agent = c.basis === 'agent'
   const whys = c.whys
+  const times = act3Copy.timesUnit.text
+  const statValues: string[] = []
+  const statUnits: string[] = []
+  const statLabels: string[] = []
+
+  if (whys && c.questions !== null) {
+    statValues.push(formatCount(c.questions))
+    statUnits.push('')
+    statLabels.push(cardsCopy.cStatQuestions.text)
+
+    if (whys.confirms > 0) {
+      statValues.push(formatCount(whys.confirms))
+      statUnits.push(times)
+      statLabels.push(cardsCopy.cStatConfirm.text)
+    } else {
+      statValues.push(`${percent(whys.why.share)}%`)
+      statUnits.push('')
+      statLabels.push(cardsCopy.cStatWhy.text)
+    }
+
+    if (c.longestLoop !== null && c.longestLoop >= 4) {
+      statValues.push(formatCount(c.longestLoop))
+      statUnits.push(cardsCopy.cLoopUnit.text)
+      statLabels.push(cardsCopy.cStatLoop.text)
+    } else if (whys.overrides > 0) {
+      statValues.push(formatCount(whys.overrides))
+      statUnits.push(times)
+      statLabels.push(cardsCopy.cStatOverride.text)
+    } else {
+      statValues.push(`${percent(whys.why.share)}%`)
+      statUnits.push('')
+      statLabels.push(cardsCopy.cStatWhy.text)
+    }
+  } else if (c.questions !== null) {
+    statValues.push(formatCount(c.questions))
+    statUnits.push('')
+    statLabels.push(cardsCopy.cAnswersUnit.text)
+  }
+
+  const title = agent
+    ? c.agentName
+      ? fill(cardsCopy.cFrom.text, { agent: c.agentName })
+      : cardsCopy.cFromGeneric.text
+    : cardsCopy.cOwnQuestion.text
+
+  const invite =
+    c.answers !== null && c.answers > 0
+      ? fill(cardsCopy.cInviteWithAnswers.text, { answers: formatCount(c.answers) })
+      : cardsCopy.cInvite.text
+
   return {
     mode: c.basis,
     tag: agent ? cardsCopy.tagC.text : cardsCopy.tagQuestion.text,
-    // With whys the number is questions asked; without an agent it is answers (commits).
-    kicker:
-      c.questions === null ? null : whys ? cardsCopy.cKicker.text : cardsCopy.cAnswersKicker.text,
-    number: c.questions,
-    unit:
-      c.questions === null
-        ? null
-        : whys
-          ? cardsCopy.cQuestionsUnit.text
-          : cardsCopy.cAnswersUnit.text,
-    whys: whys ? [percent(whys.why.share), whys.confirms, whys.overrides] : [],
-    title:
-      agent && c.agentName
-        ? fill(cardsCopy.cFrom.text, { agent: c.agentName })
-        : cardsCopy.cOwnQuestion.text,
+    title,
     text: c.text,
+    statValues,
+    statUnits,
+    statLabels,
+    warmthLine: agent ? warmthLineOf(c.warmth) : null,
+    invite,
     url,
   }
 }
 
 // ------------------------------------------------------------------- Leak
 
-export function cardLeakData(
-  l: Ok<CardsVM['LEAK']>,
-  level: { code: Parameters<typeof leakLevelText>[0] } | null,
-): CardLeakData {
-  const items = l.byType.slice(0, 3).map((t) =>
-    fill(cardsCopy.leakCardItem.text, {
-      count: formatCount(t.count),
-      type: leakTypeLabel(t.code),
-    }),
-  )
-  // Locale list format joins with 、 and 和 (no hand-written CJK in code).
-  const list = new Intl.ListFormat('zh-TW', { type: 'conjunction' }).format(items)
+export function cardLeakData(l: Ok<CardsVM['LEAK']>): CardLeakData {
+  if (l.byType.some((t) => t.count > 0)) {
+    const items = l.byType
+      .filter((t) => t.count > 0)
+      .slice(0, 3)
+      .map((t) =>
+        fill(cardsCopy.leakCardItem.text, {
+          count: formatCount(t.count),
+          type: leakTypeLabel(t.code),
+        }),
+      )
+    const list = new Intl.ListFormat('zh-TW', { type: 'conjunction' }).format(items)
+    return {
+      line: fill(cardsCopy.leakCardLine.text, { list }),
+      level: leakLevelText(l.maxLevel),
+      harmless: l.maxLevel === 'MOSTLY_HARMLESS',
+    }
+  }
   return {
-    line: fill(cardsCopy.leakCardLine.text, { list }),
-    level: level ? leakLevelText(level.code) : null,
-    harmless: level?.code === 'MOSTLY_HARMLESS',
+    line: l.onlyExampleKeys ? cardsCopy.leakCardExampleOnly.text : cardsCopy.leakCardZero.text,
+    level: cardsCopy.leakCardSafeBadge.text,
+    harmless: true,
   }
 }
 
@@ -253,7 +449,7 @@ function entry<K extends CardKind>(
 
 /**
  * The card page's carousel, in storyboard order: C, B, A (quiz users: B, C), then the
- * optional Leak card when there are pasted findings.
+ * Leak card (both findings and the 0-leak safe badge).
  */
 export function cardEntries(vm: ViewModel): CardEntry[] {
   const input = sceneInputs(vm)
@@ -271,7 +467,7 @@ export function cardEntries(vm: ViewModel): CardEntry[] {
         input,
         'card-c',
         fill(cardsCopy.cardCAlt.text, {
-          questions: c.number === null ? '' : formatCount(c.number),
+          questions: C.ok && C.value.questions !== null ? formatCount(C.value.questions) : '',
           verdict: c.text ?? '',
         }),
       )
@@ -306,13 +502,15 @@ export function cardEntries(vm: ViewModel): CardEntry[] {
         toData(a),
         input,
         'card-a',
-        fill(cardsCopy.cardAAlt.text, { name: a.name, pct: a.similarity }),
+        fill(cardsCopy.cardAAlt.text, {
+          commits: formatCount(a.commits),
+          lang: a.langNames[0] ?? '',
+        }),
       ),
     )
   }
-  if (LEAK.ok && LEAK.value.byType.some((t) => t.count > 0)) {
-    const harmless = vm['mostly-harmless']
-    const l = cardLeakData(LEAK.value, harmless.ok ? { code: harmless.value.maxLevel } : null)
+  if (LEAK.ok) {
+    const l = cardLeakData(LEAK.value)
     out.push(entry('LEAK', 'LEAK', cardLeakTemplate, toData(l), input, 'card-leak', l.line))
   }
   return out

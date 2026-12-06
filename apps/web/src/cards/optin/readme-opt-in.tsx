@@ -91,7 +91,9 @@ export function ReadmeOptIn({ vm, card }: ReadmeOptInProps) {
   const toast = useToast()
   const online = useStore((s) => s.backend.status === 'online' && s.backend.features.cards)
   const fields = useMemo(() => readmeFields(vm), [vm])
-  const celebrity = vm.cards.A.ok ? vm.cards.A.value.celebrity.name : null
+  const celebrity = vm['celebrity-match'].ok
+    ? (vm['celebrity-match'].value.matches[0]?.name ?? null)
+    : null
   const [open, setOpen] = useState(false)
   const [withVerdict, setWithVerdict] = useState(false)
   const [phase, setPhase] = useState<Phase>({ kind: 'ask' })
@@ -121,7 +123,7 @@ export function ReadmeOptIn({ vm, card }: ReadmeOptInProps) {
         delay: 0.8,
         ease: ease.enter,
       }}
-      className="w-4/5"
+      className="w-[var(--col,80%)]"
       data-testid="readme-optin"
     >
       <Collapsible open={open} onOpenChange={setOpen}>

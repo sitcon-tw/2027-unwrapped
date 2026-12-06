@@ -1,35 +1,68 @@
 import { cardsCopy } from '@unwrapped/content/copy/cards'
+import type { ViColor } from '@unwrapped/model'
 
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
-import { fitText, sizeSteps } from './fit'
 import { fitSize, formatCount } from './format'
-import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx } from './frame'
+import { backedPill, by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
-/** A 程式人格卡 (storyboard K-A, CONCEPT.jpg A). Every string is resolved by specs.ts. */
+/** A 2026 寫扣體質卡 (git-wrapped bento + spicy Threads badges). Strings resolved by specs.ts. */
 export interface CardAData {
-  name: string
-  /** `discipline · era`; country and region are never on the card. */
-  meta: string
-  /** Whole percent. */
-  similarity: number
-  /** 0..2 reason sentences. */
-  reasons: string[]
+  /** "@handle · 2026" or "MY 2026". */
+  title: string
+  /** e.g. "技術骨齡 1991 年生"; null when tech-age is unavailable. */
+  techAgePill: string | null
   commits: number
-  /** e.g. "TS 48%"; null without languages. */
-  language: string | null
-  /** Whole percent of commits after midnight. */
-  lateNight: number
-  /** Relationship status name; null when the story had too little data. */
-  relation: string | null
+  /** Twelve monthly totals for the mini bar chart; empty when unavailable. */
+  monthly: number[]
+  /** 0..11 peak month index; -1 when none. */
+  peakMonthIdx: number
+  /** Top-right tile label ("最長連衝" or "活躍天數"). */
+  rightLabel: string
+  /** Top-right tile value (e.g. "104"). */
+  rightValue: string
+  /** Top-right tile unit (e.g. "天"). */
+  rightUnit: string
+  /** Top-right tile subtitle (e.g. "活躍 218 天"). */
+  rightSub: string
+  /** Row 2: three mini bento tiles: [label0, val0, label1, val1, label2, val2]. */
+  row2Labels: string[]
+  row2Values: string[]
+  /** Languages (up to 5): parallel arrays for plain JSON CardSpec.data. */
+  langNames: string[]
+  langShares: number[]
+  /** Spicy bottom status rows (up to 3): parallel arrays of [label, value, color]. */
+  badgeLabels: string[]
+  badgeValues: string[]
+  badgeColors: string[]
 }
 
-const STAT_COLS = [
-  { dx: 0, width: 230 },
-  { dx: 250, width: 300 },
-  { dx: 570, width: 300 },
-] as const
+const LANG_COLORS: readonly ViColor[] = ['orbit', 'signal', 'lavender', 'celestial', 'cream']
+
+function bentoTile(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  accent: ViColor,
+  radius = 28,
+): LayoutNode[] {
+  return [
+    { type: 'box', x, y, width: w, height: h, radius, fill: { color: 'navy', alpha: 0.88 } },
+    {
+      type: 'box',
+      x,
+      y,
+      width: w,
+      height: h,
+      radius,
+      fill: { color: accent, alpha: 0.16 },
+      stroke: { color: accent, alpha: 0.7 },
+      lineWidth: 2,
+    },
+  ]
+}
 
 export const cardATemplate = defineLayoutTemplate<'A'>({
   kind: 'A',
@@ -37,144 +70,289 @@ export const cardATemplate = defineLayoutTemplate<'A'>({
   layout(spec, size) {
     const d = readData<CardAData>(spec)
     const g = geometry(size)
-    // Long names step down to the format's minimum on up to two lines, never cut (fit.ts).
-    const name = fitText(d.name, {
-      sizes: sizeSteps(by(g, 96, 84), by(g, 56, 50)),
-      width: INNER,
-      height: by(g, 160, 140),
-      maxLines: 2,
+    const nodes: LayoutNode[] = [...header(g, cardsCopy.tagA.text, 'orbit')]
+
+    // Top identity row: "@handle · 2026" on left, tech-age pill on right
+    const titleY = g.top
+    const titleMaxW = d.techAgePill ? INNER - 340 : INNER
+    const titleSize = fitSize(d.title, titleMaxW, by(g, 56, 48), 32)
+    nodes.push({
+      type: 'text',
+      x: MX,
+      y: titleY + (by(g, 64, 58) - titleSize * 1.2) / 2,
+      width: titleMaxW,
+      text: d.title,
+      size: titleSize,
       weight: 900,
-      lineHeight: 1.2,
+      maxLines: 1,
+      color: 'cream',
     })
-    const statsY = by(g, 1040, 700)
-    const valueSize = by(g, 72, 64)
+    if (d.techAgePill) {
+      nodes.push(
+        ...backedPill({
+          x: W - MX,
+          y: titleY,
+          align: 'right',
+          text: d.techAgePill,
+          size: by(g, 28, 25),
+          height: by(g, 62, 54),
+          color: 'celestial',
+        }),
+      )
+    }
 
-    const stats: { value: string; label: string }[] = [
-      { value: formatCount(d.commits), label: cardsCopy.aCommits.text },
-      ...(d.language ? [{ value: d.language, label: cardsCopy.aTopLanguage.text }] : []),
-      { value: `${d.lateNight}%`, label: cardsCopy.aAfterMidnight.text },
-    ]
-    const statNodes: LayoutNode[] = stats.flatMap((s, i) => {
-      const col = STAT_COLS[i]!
-      const vs = fitSize(s.value, col.width, valueSize, 28)
-      return [
-        {
-          type: 'text',
-          x: MX + col.dx,
-          // Same baseline for every column whatever its fitted size.
-          y: statsY + (valueSize - vs) * 0.98,
-          width: col.width,
-          text: s.value,
-          size: vs,
-          weight: 900,
-          lineHeight: 1.2,
-          maxLines: 1,
-        },
-        {
-          type: 'text',
-          x: MX + col.dx,
-          y: statsY + valueSize * 1.2 + 4,
-          width: col.width,
-          text: s.label,
-          size: 27,
-          maxLines: 1,
-          color: { color: 'cream', alpha: 0.85 },
-        },
-      ]
-    })
+    // Bento Row 1: COMMITS (+ 12-month mini bars) + STREAK / ACTIVE DAYS
+    const row1Y = titleY + by(g, 88, 74)
+    const row1H = by(g, 310, 252)
+    const gap1 = 20
+    const leftW = 516
+    const rightW = INNER - leftW - gap1
+    const padX = 28
+    const padY = by(g, 26, 20)
 
-    const relationY = by(g, 1215, 860)
-    const nodes: LayoutNode[] = [
-      ...header(g, cardsCopy.tagA.text, 'orbit'),
-      {
-        type: 'stack',
-        x: MX,
-        y: g.top,
-        children: [
-          {
-            type: 'text',
-            x: 0,
-            y: 0,
-            width: INNER,
-            text: cardsCopy.aKicker.text,
-            size: 36,
-            maxLines: 1,
-            color: { color: 'cream', alpha: 0.85 },
-          },
-          {
-            type: 'text',
-            x: 0,
-            y: by(g, 18, 10),
-            width: INNER,
-            text: d.name,
-            size: name.size,
-            weight: 900,
-            lineHeight: 1.2,
-            maxLines: name.maxLines,
-          },
-          {
-            type: 'text',
-            x: 0,
-            y: 10,
-            width: INNER,
-            text: d.meta,
-            size: 32,
-            maxLines: 1,
-            color: { color: 'cream', alpha: 0.8 },
-          },
-          {
-            type: 'bigNumber',
-            x: 0,
-            y: by(g, 36, 22),
-            width: INNER,
-            value: `${d.similarity}%`,
-            size: by(g, 160, 128),
-            letterSpacing: -2,
-            color: 'celestial',
-            unit: {
-              text: cardsCopy.aSimilarity.text,
-              size: 34,
-              weight: 500,
-              color: 'cream',
-              placement: 'after',
-            },
-          },
-          ...d.reasons.slice(0, 2).map((r, i): LayoutNode => ({
-            type: 'text',
-            x: 0,
-            y: i === 0 ? by(g, 30, 20) : 8,
-            width: INNER,
-            text: `· ${r}`,
-            size: by(g, 38, 34),
-            maxLines: 1,
-          })),
-        ],
-      },
-      ...statNodes,
-      ...(d.relation
-        ? backedPill({
-            x: MX,
-            y: relationY,
-            text: `${cardsCopy.aRelation.text} | ${d.relation}`,
-            size: 32,
-            height: 68,
-            color: 'orbit',
-          })
-        : []),
+    const commitsStr = formatCount(d.commits)
+    const commitSize = fitSize(commitsStr, leftW - padX * 2, by(g, 102, 84), 48)
+    nodes.push(
+      ...bentoTile(MX, row1Y, leftW, row1H, 'orbit'),
       {
         type: 'text',
-        x: MX,
-        y: relationY + by(g, 104, 92),
-        width: INNER,
-        text: cardsCopy.aDisclaimer.text,
-        size: 22,
+        x: MX + padX,
+        y: row1Y + padY,
+        width: leftW - padX * 2,
+        text: cardsCopy.aCommits.text,
+        size: by(g, 24, 22),
+        weight: 700,
+        letterSpacing: 2,
         maxLines: 1,
-        color: { color: 'cream', alpha: 0.6 },
+        color: 'celestial',
       },
-      ...footer(g, 'short'),
-    ]
+      {
+        type: 'bigNumber',
+        x: MX + padX,
+        y: row1Y + padY + by(g, 36, 30),
+        width: leftW - padX * 2,
+        value: commitsStr,
+        size: commitSize,
+        letterSpacing: -2,
+        color: 'cream',
+      },
+    )
+    if (d.monthly.length > 0) {
+      const barsH = by(g, 84, 68)
+      nodes.push({
+        type: 'miniBars',
+        x: MX + padX,
+        y: row1Y + row1H - padY - barsH,
+        width: leftW - padX * 2,
+        height: barsH,
+        values: d.monthly,
+        highlight: d.peakMonthIdx >= 0 ? d.peakMonthIdx : undefined,
+        color: { color: 'celestial', alpha: 0.4 },
+        highlightColor: 'celestial',
+        gap: 8,
+      })
+    }
+
+    // Right tile (Streak or Active Days)
+    const rightX = MX + leftW + gap1
+    const rightNumSize = fitSize(d.rightValue, rightW - padX * 2 - 44, by(g, 102, 84), 44)
+    nodes.push(
+      ...bentoTile(rightX, row1Y, rightW, row1H, 'signal'),
+      {
+        type: 'text',
+        x: rightX + padX,
+        y: row1Y + padY,
+        width: rightW - padX * 2,
+        text: d.rightLabel,
+        size: by(g, 24, 22),
+        weight: 700,
+        letterSpacing: 1,
+        maxLines: 1,
+        color: 'signal',
+      },
+      {
+        type: 'bigNumber',
+        x: rightX + padX,
+        y: row1Y + padY + by(g, 42, 34),
+        width: rightW - padX * 2,
+        value: d.rightValue,
+        size: rightNumSize,
+        letterSpacing: -2,
+        color: 'cream',
+        unit: d.rightUnit
+          ? {
+              text: d.rightUnit,
+              size: by(g, 34, 28),
+              weight: 700,
+              color: { color: 'cream', alpha: 0.85 },
+              placement: 'after',
+            }
+          : undefined,
+      },
+      ...(d.rightSub
+        ? [
+            {
+              type: 'text',
+              x: rightX + padX,
+              y: row1Y + row1H - padY - by(g, 36, 30),
+              width: rightW - padX * 2,
+              text: d.rightSub,
+              size: by(g, 26, 23),
+              weight: 500,
+              maxLines: 1,
+              color: { color: 'cream', alpha: 0.85 },
+            } satisfies LayoutNode,
+          ]
+        : []),
+    )
+
+    // Bento Row 2: 3 compact stat tiles (最爆月份, 最肝星期, 半夜寫的 / 外部 PR)
+    const row2Y = row1Y + row1H + by(g, 20, 16)
+    const row2H = by(g, 174, 146)
+    const gap2 = 18
+    const tileCount = Math.min(3, d.row2Labels.length)
+    const tileW = (INNER - gap2 * (tileCount - 1)) / Math.max(1, tileCount)
+    const row2Accents: readonly ViColor[] = ['lavender', 'celestial', 'orbit']
+    for (let i = 0; i < tileCount; i++) {
+      const tx = MX + i * (tileW + gap2)
+      const accent = row2Accents[i % row2Accents.length]!
+      const val = d.row2Values[i] ?? ''
+      const vs = fitSize(val, tileW - 44, by(g, 56, 48), 30)
+      nodes.push(
+        ...bentoTile(tx, row2Y, tileW, row2H, accent, 24),
+        {
+          type: 'text',
+          x: tx + 22,
+          y: row2Y + by(g, 22, 18),
+          width: tileW - 44,
+          text: d.row2Labels[i] ?? '',
+          size: by(g, 23, 21),
+          weight: 700,
+          maxLines: 1,
+          color: accent,
+        },
+        {
+          type: 'text',
+          x: tx + 22,
+          y: row2Y + row2H - by(g, 24, 20) - vs * 1.15,
+          width: tileW - 44,
+          text: val,
+          size: vs,
+          weight: 900,
+          lineHeight: 1.15,
+          maxLines: 1,
+          color: 'cream',
+        },
+      )
+    }
+
+    // Languages segmented bar + legend
+    const langY = row2Y + row2H + by(g, 28, 22)
+    let afterLangY = langY
+    if (d.langNames.length > 0) {
+      const barY = langY + by(g, 36, 30)
+      const barH = by(g, 22, 18)
+      const legendY = barY + barH + by(g, 16, 12)
+      const legendText = d.langNames
+        .slice(0, 4)
+        .map((name, i) => `${name} ${d.langShares[i] ?? 0}%`)
+        .join('  ·  ')
+      nodes.push(
+        {
+          type: 'text',
+          x: MX,
+          y: langY,
+          width: INNER,
+          text: cardsCopy.aLanguagesHeading.text,
+          size: by(g, 23, 21),
+          weight: 700,
+          letterSpacing: 2,
+          maxLines: 1,
+          color: { color: 'cream', alpha: 0.75 },
+        },
+        {
+          type: 'segmentBar',
+          x: MX,
+          y: barY,
+          width: INNER,
+          height: barH,
+          segments: d.langShares.slice(0, 5).map((w, i) => ({
+            weight: Math.max(1, w),
+            color: LANG_COLORS[i % LANG_COLORS.length]!,
+          })),
+        },
+        {
+          type: 'text',
+          x: MX,
+          y: legendY,
+          width: INNER,
+          text: legendText,
+          size: fitSize(legendText, INNER, by(g, 26, 24), 20),
+          weight: 500,
+          maxLines: 1,
+          color: { color: 'cream', alpha: 0.9 },
+        },
+      )
+      afterLangY = legendY + by(g, 48, 40)
+    }
+
+    // Spicy bottom status rows (感情狀態 + 證據, 年度手殘王, 開源貢獻 / 技術骨齡)
+    const badgeStartY = afterLangY + by(g, 18, 12)
+    const badgeH = by(g, 68, 58)
+    const badgeGap = by(g, 14, 10)
+    const badgeCount = Math.min(3, d.badgeLabels.length)
+    for (let i = 0; i < badgeCount; i++) {
+      const y = badgeStartY + i * (badgeH + badgeGap)
+      const accent = (d.badgeColors[i] ?? 'orbit') as ViColor
+      const label = d.badgeLabels[i] ?? ''
+      const value = d.badgeValues[i] ?? ''
+      const labelW = 190
+      const valX = MX + 24 + labelW + 12
+      const valW = INNER - 48 - labelW - 12
+      const valSize = fitSize(value, valW, by(g, 30, 26), 21)
+      nodes.push(
+        {
+          type: 'box',
+          x: MX,
+          y,
+          width: INNER,
+          height: badgeH,
+          radius: 18,
+          fill: { color: 'navy', alpha: 0.9 },
+          stroke: { color: accent, alpha: 0.75 },
+          lineWidth: 2,
+        },
+        {
+          type: 'text',
+          x: MX + 24,
+          y: y + (badgeH - by(g, 26, 23) * 1.25) / 2,
+          width: labelW,
+          text: label,
+          size: by(g, 26, 23),
+          weight: 700,
+          maxLines: 1,
+          color: accent,
+        },
+        {
+          type: 'text',
+          x: valX,
+          y: y + (badgeH - valSize * 1.25) / 2,
+          width: valW,
+          text: value,
+          size: valSize,
+          weight: 700,
+          maxLines: 1,
+          align: 'right',
+          color: 'cream',
+        },
+      )
+    }
+
+    const contentEnd =
+      badgeCount > 0 ? badgeStartY + badgeCount * (badgeH + badgeGap) : afterLangY + 20
+    nodes.push(...footer(g, 'short'))
     return {
-      scrims: [scrimPx(g, g.top - 30, relationY + 150 - g.top, 0.6, 0, 940), footerScrim(g)],
+      scrims: [scrimPx(g, g.top - 30, contentEnd - g.top + 50, 0.55), footerScrim(g)],
       nodes,
     }
   },

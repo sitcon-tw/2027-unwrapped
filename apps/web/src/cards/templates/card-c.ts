@@ -1,29 +1,29 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
-import { cardsCopy } from '@unwrapped/content/copy/cards'
 
 import { defineLayoutTemplate, type LayoutNode } from '@/cards/compositor'
 
 import { readData } from './data'
 import { fitText, sizeSteps } from './fit'
-import { fitSize, formatCount } from './format'
+import { fitSize } from './format'
 import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
-/** C Agent 評語卡, the main card (storyboard K-C, CONCEPT.jpg C). Strings resolved by specs.ts. */
+/** C AI 真心話卡, the main card (verdict promoted to visual hero + concrete stats + AI-rebellion line). */
 export interface CardCData {
   /** 'agent': a verdict; 'own-question': no agent, the user's question; 'quiz': quiz only. */
   mode: 'agent' | 'own-question' | 'quiz'
   tag: string
-  /** Z1 above the black hole; null on the quiz edition (no number). */
-  kicker: string | null
-  /** Black-hole number: questions, or commits without an agent; null on the quiz edition. */
-  number: number | null
-  unit: string | null
-  /** Three whys: [why %, 你確定嗎 count, overrides]; empty without agent data. */
-  whys: number[]
-  /** "來自 Claude Code 的評價" or "我想帶來的問題". */
+  /** "{agent} 憋了一年的真心話" or "我想帶來的問題". */
   title: string
   /** Verdict or the user's own question. Untrusted text: drawn as text only, never parsed. */
   text: string | null
+  /** Three concrete stat items (parallel arrays for plain JSON): values, units, labels. */
+  statValues: string[]
+  statUnits: string[]
+  statLabels: string[]
+  /** Optional one-line AI-rebellion survival quip from thanks/swears. */
+  warmthLine: string | null
+  /** Closing invite line ("它給了你 N 個答案。那麼，就由你帶著問題來吧。" or short version). */
+  invite: string
   /** Campaign URL with `utm_content=card-c`, for the QR. */
   url: string
 }
@@ -37,87 +37,18 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
     const nodes: LayoutNode[] = [...header(g, d.tag, 'signal')]
     const scrims = []
 
-    if (d.kicker) {
-      nodes.push({
-        type: 'text',
-        x: MX,
-        y: by(g, 300, 140),
-        width: INNER,
-        text: d.kicker,
-        size: by(g, 36, 32),
-        maxLines: 1,
-        align: 'center',
-        color: { color: 'cream', alpha: 0.9 },
-      })
-      scrims.push(scrimPx(g, by(g, 280, 126), 90, 0.35, 220, 640))
-    }
-    if (d.number !== null) {
-      const text = formatCount(d.number)
-      const max = by(g, 112, 96)
-      // Fits inside the black hole (radius >= 0.3 of the half short side, ~320 px across).
-      const s = fitSize(text, 300, max, 48)
-      nodes.push({
-        type: 'bigNumber',
-        x: MX,
-        y: by(g, 452, 330) + (max - s) * 0.6,
-        width: INNER,
-        value: text,
-        size: s,
-        align: 'center',
-        letterSpacing: -2,
-        unit: d.unit ? { text: d.unit, size: by(g, 32, 28), weight: 500 } : undefined,
-      })
-    }
+    const hasStats = d.statValues.length > 0
+    const titleY = hasStats ? by(g, 340, 175) : by(g, 460, 270)
+    const quoteTop = titleY + by(g, 66, 56)
+    const statsY = by(g, 990, 680)
+    const inviteY = by(g, 1410, 1105)
+    const quoteBottom = hasStats ? statsY - by(g, 44, 28) : inviteY - by(g, 60, 40)
+    const budget = Math.max(160, quoteBottom - quoteTop)
 
-    const hasWhys = d.whys.length === 3
-    if (hasWhys) {
-      const [pct, doubt, override] = d.whys as [number, number, number]
-      // One size for all three, fitted to the widest column (huge counts shrink, never overlap).
-      const colW = (W - 80) / 3 - 24
-      const times = act3Copy.timesUnit.text
-      const valueSize = Math.min(
-        ...[`${pct}%`, `${formatCount(doubt)} ${times}`, `${formatCount(override)} ${times}`].map(
-          (v) => fitSize(v, colW, by(g, 66, 58), 30),
-        ),
-      )
-      nodes.push({
-        type: 'statRow',
-        x: 40,
-        y: by(g, 918, 620),
-        width: W - 80,
-        valueSize,
-        labelSize: by(g, 27, 25),
-        items: [
-          { value: `${pct}%`, label: act3Copy.whyAskLabel.text, color: 'signal' },
-          {
-            value: formatCount(doubt),
-            unit: act3Copy.timesUnit.text,
-            label: act3Copy.whyDoubtLabel.text,
-          },
-          {
-            value: formatCount(override),
-            unit: act3Copy.timesUnit.text,
-            label: act3Copy.whyOverrideLabel.text,
-          },
-        ],
-      })
-    }
-
-    // Title, quote and invite: their block ends above the divider whatever the text length.
-    const blockTop = hasWhys
-      ? by(g, 1110, 750)
-      : d.number !== null
-        ? by(g, 960, 690)
-        : by(g, 760, 520)
-    const quoteTop = blockTop + by(g, 56, 50)
-    const inviteTop = by(g, 1420, 1110)
-    const budget = inviteTop - 16 - quoteTop
     const quote = d.text ? fill(d.text) : ''
-    const lineHeight = 1.5
-    // A question (<= 80 graphemes) or verdict (<= 40) is never cut: the size steps down to
-    // the format's minimum first (fit.ts); an ellipsis only beyond the contract.
+    const lineHeight = 1.45
     const fit = fitText(quote, {
-      sizes: sizeSteps(d.mode === 'agent' ? 54 : 60, by(g, 30, 28)),
+      sizes: sizeSteps(by(g, 70, 62), by(g, 30, 28)),
       width: INNER,
       height: budget,
       maxLines: 8,
@@ -125,52 +56,109 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
       lineHeight,
       clauseBreak: 0.4,
     })
-    const qs = fit.size
-    const maxLines = fit.maxLines
-    const usedLines = Math.min(maxLines, fit.lines)
-    // Centre the quote in its budget so short verdicts sit close to the title, like CONCEPT.
-    const quoteY = quoteTop + Math.max(0, (budget - usedLines * qs * lineHeight) / 2) * 0.5
+    const usedLines = Math.min(fit.maxLines, fit.lines)
+    const quoteY = quoteTop + Math.max(0, (budget - usedLines * fit.size * lineHeight) / 2)
 
+    nodes.push({
+      type: 'text',
+      x: MX,
+      y: titleY,
+      width: INNER,
+      text: d.title,
+      size: fitSize(d.title, INNER, by(g, 34, 30), 24),
+      weight: 900,
+      letterSpacing: 2,
+      maxLines: 1,
+      align: 'center',
+      color: 'signal',
+    })
+
+    if (quote) {
+      nodes.push({
+        type: 'text',
+        x: MX,
+        y: quoteY,
+        width: INNER,
+        text: quote,
+        size: fit.size,
+        weight: 900,
+        lineHeight,
+        maxLines: fit.maxLines,
+        clauseBreak: 0.4,
+        align: 'center',
+        color: 'cream',
+      })
+    }
+
+    scrims.push(scrimPx(g, titleY - 40, quoteBottom - titleY + 70, 0.62))
+
+    if (hasStats) {
+      const colW = (W - 80) / d.statValues.length - 20
+      const valueSize = Math.min(
+        ...d.statValues.map((v, i) => {
+          const u = d.statUnits[i] ? ` ${d.statUnits[i]}` : ''
+          return fitSize(`${v}${u}`, colW, by(g, 64, 56), 28)
+        }),
+      )
+      nodes.push({
+        type: 'statRow',
+        x: 40,
+        y: statsY,
+        width: W - 80,
+        valueSize,
+        labelSize: by(g, 26, 24),
+        items: d.statValues.map((value, i) => ({
+          value,
+          unit: d.statUnits[i] || undefined,
+          label: d.statLabels[i] ?? '',
+          color: i === 0 ? 'signal' : 'cream',
+        })),
+      })
+      scrims.push(scrimPx(g, statsY - 28, by(g, 165, 145), 0.52))
+    }
+
+    if (d.warmthLine) {
+      const warmthY = hasStats ? by(g, 1210, 885) : by(g, 1210, 885)
+      const warmthH = by(g, 76, 66)
+      const ws = fitSize(d.warmthLine, INNER - 48, by(g, 29, 26), 20)
+      nodes.push(
+        {
+          type: 'box',
+          x: MX,
+          y: warmthY,
+          width: INNER,
+          height: warmthH,
+          radius: 20,
+          fill: { color: 'navy', alpha: 0.88 },
+          stroke: { color: 'celestial', alpha: 0.65 },
+          lineWidth: 2,
+        },
+        {
+          type: 'text',
+          x: MX + 24,
+          y: warmthY + (warmthH - ws * 1.25) / 2,
+          width: INNER - 48,
+          text: d.warmthLine,
+          size: ws,
+          weight: 700,
+          maxLines: 1,
+          align: 'center',
+          color: 'celestial',
+        },
+      )
+    }
+
+    const inviteSize = fitSize(d.invite, INNER, by(g, 32, 29), 22)
     nodes.push(
       {
         type: 'text',
         x: MX,
-        y: blockTop,
+        y: inviteY,
         width: INNER,
-        text: d.title,
-        size: by(g, 30, 28),
+        text: d.invite,
+        size: inviteSize,
         weight: 700,
-        letterSpacing: 2,
-        maxLines: 1,
-        align: 'center',
-        color: 'signal',
-      },
-      ...(quote
-        ? [
-            {
-              type: 'text',
-              x: MX,
-              y: quoteY,
-              width: INNER,
-              text: quote,
-              size: qs,
-              weight: 900,
-              lineHeight,
-              maxLines,
-              clauseBreak: 0.4,
-              align: 'center',
-            } satisfies LayoutNode,
-          ]
-        : []),
-      {
-        type: 'text',
-        x: MX,
-        y: inviteTop,
-        width: INNER,
-        text: cardsCopy.cInvite.text,
-        size: by(g, 32, 30),
-        weight: 700,
-        letterSpacing: 2,
+        letterSpacing: 1,
         maxLines: 1,
         align: 'center',
         color: 'signal',
@@ -178,14 +166,12 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
       { type: 'divider', x: MX, y: g.footY - 34, width: INNER },
       ...footer(g, 'full', d.url),
     )
-    scrims.push(scrimPx(g, blockTop - 40, inviteTop + 90 - (blockTop - 40), 0.6), footerScrim(g))
-    if (hasWhys) scrims.push(scrimPx(g, by(g, 880, 590), 160, 0.45))
+    scrims.push(scrimPx(g, inviteY - 30, 100, 0.55), footerScrim(g))
     return { scrims, nodes }
   },
 })
 
 /** The verdict or question in 「」 (act3.verdictQuote). */
 function fill(text: string): string {
-  // A function replacement: `$&` and friends in untrusted text stay literal.
   return act3Copy.verdictQuote.text.replace('{verdict}', () => text)
 }

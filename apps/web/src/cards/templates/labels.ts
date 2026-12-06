@@ -10,7 +10,10 @@ import type {
   LeakLevelCode,
   PersonaCode,
   RelationshipCode,
+  RelationshipVM,
 } from '@unwrapped/model'
+
+import { fill, formatCount } from './format'
 
 // Codes in the view-model -> display text. Sentences come from the copy deck;
 // data labels (secret types) come from the codec dictionaries.
@@ -44,6 +47,24 @@ const RELATION_KEYS: Record<RelationshipCode, Act1Key> = {
 
 export function relationText(code: RelationshipCode): string {
   return act1Copy[RELATION_KEYS[code]].text
+}
+
+/** One-line evidence for Card A's relationship badge, e.g. "兩個 repo 輪流切，換了 84 次". */
+export function relationEvidenceText(ev: RelationshipVM['evidence']): string {
+  switch (ev.kind) {
+    case 'created':
+      return fill(act1Copy.relationSingleWhy.text, { count: formatCount(ev.count) })
+    case 'top-repo-share':
+      return fill(act1Copy.relationSteadyWhy.text, { pct: ev.pct })
+    case 'switches':
+      return fill(act1Copy.relationTriangleWhy.text, { count: formatCount(ev.count) })
+    case 'languages':
+      return fill(act1Copy.relationLongDistanceWhy.text, { count: formatCount(ev.count) })
+    case 'revived':
+      return fill(act1Copy.relationLingeringWhy.text, { count: formatCount(ev.count) })
+    case 'reverts':
+      return fill(act1Copy.relationComplicatedWhy.text, { revert: formatCount(ev.revert) })
+  }
 }
 
 const COLLAB_KEYS: Record<CollabCode, Act2Key> = {

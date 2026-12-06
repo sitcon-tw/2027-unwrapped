@@ -55,13 +55,12 @@ describe('card specs from the fixtures', () => {
     expect(cardEntries(vmOf('full')).map((e) => e.id)).toEqual(['C', 'B', 'A', 'LEAK'])
   })
 
-  it('full: the numbers of CONCEPT.jpg', () => {
+  it('full: bento A, contrast B, emotional C', () => {
     const entries = cardEntries(vmOf('full'))
     const c = entries.find((e) => e.id === 'C')!.specs['9x16'].data as unknown as CardCData
     expect(c).toMatchObject({
       mode: 'agent',
-      number: 1208,
-      whys: [6, 23, 58],
+      statValues: ['1,208', '23', '11'],
       url: 'https://sitcon.org/2027?utm_source=unwrapped&utm_medium=card&utm_content=card-c',
     })
     expect(c.title).toContain('Claude Code')
@@ -69,12 +68,13 @@ describe('card specs from the fixtures', () => {
     expect(b.code).toBe('HDMI')
     // The left column spells the code: H, D, M, I.
     expect(b.axisLabels.slice(0, 4).map((l) => l[0])).toEqual(['H', 'D', 'M', 'I'])
+    expect(b.lineup).toContain('Claude Code')
     expect(b.anger).toContain('34%')
-    expect(b.collab).toContain('41%')
     expect(b.footnote).toContain('11/05')
     const a = entries.find((e) => e.id === 'A')!.specs['9x16'].data
-    expect(a).toMatchObject({ commits: 1337, language: 'TS 48%', lateNight: 58 })
-    expect(String(a.meta)).not.toMatch(/programming/)
+    expect(a).toMatchObject({ commits: 1337 })
+    expect(a.langNames).toContain('TS')
+    expect(a.row2Values).toContain('58%')
   })
 
   it('every card carries its own utm_content', () => {
@@ -87,14 +87,14 @@ describe('card specs from the fixtures', () => {
     expect(entries.map((e) => e.id)).toEqual(['B', 'C'])
     expect((entries[0]!.specs['9x16'].data as unknown as CardBData).quiz).toBe(true)
     const c = entries[1]!.specs['9x16'].data as unknown as CardCData
-    expect(c).toMatchObject({ mode: 'quiz', number: null, whys: [] })
+    expect(c).toMatchObject({ mode: 'quiz', statValues: [] })
   })
 
   it('no-agent: C shows the own question and the commit count, no whys', () => {
     const entries = cardEntries(vmOf('no-agent', 'How do compilers work?'))
     const c = entries.find((e) => e.id === 'C')!.specs['9x16'].data as unknown as CardCData
-    expect(c).toMatchObject({ mode: 'own-question', whys: [], text: 'How do compilers work?' })
-    expect(c.number).toBeGreaterThan(0)
+    expect(c).toMatchObject({ mode: 'own-question', text: 'How do compilers work?' })
+    expect(c.statValues.length).toBe(1)
   })
 
   it('scenes are seeded per person and framed per size', () => {

@@ -143,9 +143,7 @@ export function FinalStep({ dir, initial, onDone }: FinalStepProps) {
               {act3Copy.wallOptIn.text}
             </label>
             {toWall ? (
-              <p className="text-sm text-cream-muted">
-                {optinCopy.wallReviewed.text}
-              </p>
+              <p className="text-sm text-cream-muted">{optinCopy.wallReviewed.text}</p>
             ) : null}
           </m.div>
         ) : null}

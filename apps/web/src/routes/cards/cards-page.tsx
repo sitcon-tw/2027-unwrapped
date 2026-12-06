@@ -78,7 +78,7 @@ function Slide({
       role="group"
       aria-roledescription="slide"
       aria-label={label}
-      className="w-4/5 shrink-0 snap-center"
+      className="w-(--slide) shrink-0 snap-center"
       data-slide
       style={reduced ? undefined : { scale, opacity }}
     >
@@ -86,6 +86,20 @@ function Slide({
     </m.div>
   )
 }
+
+/**
+ * Room the page keeps for everything but the card (format toggle, dots, share buttons, opt-in,
+ * links, gaps and padding), so the card, its buttons and links fit in one screen.
+ */
+const CHROME = '22rem + env(safe-area-inset-top) + env(safe-area-inset-bottom)'
+
+/** Card width: 80% of the screen, unless the screen is too short for a card that wide. */
+function slideWidth(size: CardSize): string {
+  const ratio = size === '9x16' ? '9 / 16' : '4 / 5'
+  return `min(80vw, max(12rem, calc((100dvh - (${CHROME})) * ${ratio})))`
+}
+
+const SPACER = 'w-[calc((100%-var(--slide))/2-0.75rem)] shrink-0'
 
 /** /cards: the three cards (plus the optional Leak card) to share or download. */
 export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
@@ -115,7 +129,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [entries.length])
+  }, [entries.length, size])
 
   useEffect(
     () =>
@@ -175,6 +189,13 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
     <main
       data-route="cards"
       className="flex min-h-dvh flex-col items-center gap-4 pt-safe-4 pb-safe-6"
+      style={
+        {
+          '--slide': slideWidth(size),
+          // The controls keep one width whatever the format, close to the 9:16 card's.
+          '--col': 'min(80vw, 24rem)',
+        } as React.CSSProperties
+      }
     >
       <m.div
         {...enter(400, reduced)}
@@ -201,10 +222,10 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
         tabIndex={0}
         aria-roledescription="carousel"
         data-testid="cards-carousel"
-        className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain focus-ring"
+        className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-ring [&::-webkit-scrollbar]:hidden"
       >
-        {/* Spacers let the first and last card snap to the centre. */}
-        <div className="w-1/10 shrink-0" aria-hidden="true" />
+        {/* Spacers let the first and last card snap to the centre (less the gap-3 beside them). */}
+        <div className={SPACER} aria-hidden="true" />
         {entries.map((e, i) => {
           const im = image(e.id)
           return (
@@ -239,7 +260,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
             </Slide>
           )
         })}
-        <div className="w-1/10 shrink-0" aria-hidden="true" />
+        <div className={SPACER} aria-hidden="true" />
       </div>
 
       <div className="flex gap-2" aria-hidden="true">
@@ -281,7 +302,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
         ) : null}
       </AnimatePresence>
 
-      <m.div {...enter(600, reduced)} className="grid w-4/5 grid-cols-2 gap-3">
+      <m.div {...enter(600, reduced)} className="grid w-(--col) grid-cols-2 gap-3">
         {shown ? (
           <p className="col-span-2 text-center text-sm text-cream-muted">
             {cardsCopy.savedHint.text}
@@ -300,7 +321,7 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
       </m.div>
 
       {shown ? (
-        <figure className="flex w-4/5 flex-col items-center gap-2">
+        <figure className="flex w-(--col) flex-col items-center gap-2">
           <img src={shown} alt={current?.alt ?? ''} className="h-auto w-full rounded-xl" />
         </figure>
       ) : null}

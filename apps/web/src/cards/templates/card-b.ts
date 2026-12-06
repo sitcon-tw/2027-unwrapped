@@ -6,23 +6,29 @@ import { readData } from './data'
 import { fitSize } from './format'
 import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
-/** B Agent 人格卡 (storyboard K-B, CONCEPT.jpg B). Every string is resolved by specs.ts. */
+/** B Agent 人格反差卡 (MBTI contrast promoted to top kicker + lineup & anger proof). */
 export interface CardBData {
+  /** Top kicker: "真人是 INFP，對 AI 卻是" / "你以為你是 LDMJ，紀錄說你是" / "你對 Agent 的真實嘴臉". */
+  kicker: string
+  /** True when the kicker highlights a contrast (self MBTI or quiz mismatch). */
+  contrast: boolean
   code: string
   name: string
   line: string
   /**
    * Left labels then right labels, four rows: [l0..l3, r0..r3]. The left label is always the
-   * user's letter, so the left column spells the code top to bottom (CONCEPT.jpg B).
+   * user's letter, so the left column spells the code top to bottom.
    */
   axisLabels: string[]
   /** Dot position per row, 0 = the user's (left) pole, 1 = the other pole. */
   axisValues: number[]
-  /** Full "最常生氣" line; null on the quiz edition or without semantic data. */
+  /** e.g. "主力 Claude Code · 今年敲了 18.4 萬字"; null on quiz edition. */
+  lineup: string | null
+  /** Full "最常破防" line; null on the quiz edition or without semantic data. */
   anger: string | null
-  /** Full "最常的合作" line; null likewise. */
+  /** Fallback "最常的合作" line when anger is absent. */
   collab: string | null
-  /** Z4: "真人 INFP · 資料期間 11/05–12/05", either part optional; null when both are absent. */
+  /** Z4: "資料期間 11/05–12/05"; null when absent. */
   footnote: string | null
   quiz: boolean
 }
@@ -49,7 +55,6 @@ function axisRows(d: CardBData, top: number, step: number, labelSize: number): L
       align: side,
       color: { color: 'cream', alpha: side === 'left' ? 0.95 : 0.7 },
     })
-    // The user's letter starts the left label: drawn again on top in Lavender.
     const letter: TextNode = { ...label(left.slice(0, 1), 'left'), color: 'lavender' }
     nodes.push(
       label(left, 'left'),
@@ -64,7 +69,6 @@ function axisRows(d: CardBData, top: number, step: number, labelSize: number): L
         color: { color: 'cream', alpha: 0.3 },
       },
       {
-        // A filled pill with no label and equal padding is a dot.
         type: 'pill',
         x: TRACK_X + Math.min(1, Math.max(0, d.axisValues[i] ?? 0.5)) * TRACK_W - 13,
         y: mid - 13,
@@ -91,11 +95,12 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
       : cardsCopy.tagB.text
     const axesTop = by(g, 921, 604)
     const step = by(g, 56, 50)
-    const lines = [d.anger, d.collab].filter((l): l is string => !!l)
-    const linesTop = axesTop + step * 4 + by(g, 50, 30)
+    const lines = [d.lineup, d.anger ?? d.collab].filter((l): l is string => !!l)
+    const linesTop = axesTop + step * 4 + by(g, 48, 28)
     const lineStep = by(g, 60, 52)
     const footnoteY = linesTop + lines.length * lineStep + (lines.length ? by(g, 18, 10) : 0)
 
+    const kickerSize = fitSize(d.kicker, INNER, by(g, d.contrast ? 42 : 36, d.contrast ? 36 : 32), 26)
     const nodes: LayoutNode[] = [
       ...header(g, tag, 'lavender'),
       {
@@ -103,10 +108,11 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
         x: MX,
         y: g.top + 5,
         width: INNER,
-        text: cardsCopy.bKicker.text,
-        size: by(g, 36, 34),
+        text: d.kicker,
+        size: kickerSize,
+        weight: d.contrast ? 900 : 500,
         maxLines: 1,
-        color: { color: 'cream', alpha: 0.85 },
+        color: d.contrast ? 'celestial' : { color: 'cream', alpha: 0.85 },
       },
       {
         type: 'bigNumber',
@@ -147,9 +153,10 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
         y: linesTop + i * lineStep,
         width: INNER,
         text,
-        size: by(g, 34, 30),
-        weight: 500,
+        size: fitSize(text, INNER, by(g, 34, 30), 24),
+        weight: 700,
         maxLines: 1,
+        color: i === 0 && d.lineup ? 'celestial' : 'cream',
       })),
       ...(d.footnote
         ? [
@@ -175,7 +182,11 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
       ...footer(g, 'short'),
     ]
     return {
-      scrims: [scrimPx(g, axesTop - 30, footnoteY + 60 - (axesTop - 30), 0.65), footerScrim(g)],
+      scrims: [
+        scrimPx(g, g.top - 20, 120, 0.45),
+        scrimPx(g, axesTop - 30, footnoteY + 60 - (axesTop - 30), 0.65),
+        footerScrim(g),
+      ],
       nodes,
     }
   },
