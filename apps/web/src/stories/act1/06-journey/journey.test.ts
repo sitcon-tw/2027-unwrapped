@@ -60,6 +60,7 @@ describe('1.6 three journeys', () => {
     expect(full).toContain('nat1an/unwrapped-demo')
     expect(full).toContain('nat1an/thesis-notes')
     const unnamed = journeyStory.announce(fixtureViewModel('no-github'))
-    expect(unnamed.split(act1Copy.privateRepo.text)).toHaveLength(4)
+    expect(unnamed.split(act1Copy.unnamedRepo.text)).toHaveLength(4)
+    expect(unnamed).not.toContain(act1Copy.privateRepo.text)
   })
 })

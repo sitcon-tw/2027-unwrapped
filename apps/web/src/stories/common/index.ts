@@ -11,7 +11,7 @@ export {
   planetRadius,
   type SceneOptions,
 } from './scene'
-export { sharedRepoName, storyFrame, type StoryFrameContent } from './share'
+export { publicFirst, sharedRepoName, storyFrame, type StoryFrameContent } from './share'
 export { StoryStage, type StoryStageProps } from './stage'
 export { useProgressEffect } from './use-progress-effect'
 export { useTextDim, ZONE_DIM } from './use-dim'

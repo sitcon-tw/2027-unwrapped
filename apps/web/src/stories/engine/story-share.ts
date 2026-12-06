@@ -128,8 +128,8 @@ export function initialShareFrame(
 }
 
 /**
- * Whether the story's starting share frame names a private repo: drawing private names
- * (`revealPrivate`) changes it. Only then does the player offer 「在分享圖顯示私人 repo 名稱」.
+ * Whether the story's starting share frame changes when private repos are included
+ * (`revealPrivate`). Only then does the player offer 「分享圖包含私人 repo」.
  */
 export function sharesPrivateNames(story: StoryDefinition, vm: ViewModel): boolean {
   const hidden = initialShareFrame(story, vm)

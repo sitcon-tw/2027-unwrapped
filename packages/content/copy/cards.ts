@@ -102,8 +102,8 @@ export const cardsCopy = defineCopy({
   // README 卡（495×195 SVG，伺服器產生）
   readmeEvent: { text: 'SITCON 2027 · 3.13', max: 18 },
 
-  // story 分享框：分享圖會畫到私人 repo 名稱時，分享鈕下方的勾選框（預設不勾，名稱換成 act1.privateRepo）
-  sharePrivateRepos: { text: '在分享圖顯示私人 repo 名稱', max: 16 },
+  // story 分享框：分享圖會畫到私人 repo 時，分享鈕下方的勾選框（預設不勾，換成最常 commit 的公開 repo）
+  sharePrivateRepos: { text: '分享圖包含私人 repo', max: 16 },
 
   // 卡片頁
   share: { text: '分享', max: 2 },

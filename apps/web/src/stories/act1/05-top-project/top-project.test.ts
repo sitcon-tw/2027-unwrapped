@@ -25,8 +25,8 @@ describe('1.5 your top project', () => {
     expect(t.language).toBe('TypeScript')
   })
 
-  it('falls back to a private repo only when GitHub cannot name it', () => {
+  it('calls a repo nothing could name your repo, never a private one', () => {
     const t = topProjectValue(fixtureViewModel('no-github'))!
-    expect(nameParts(t)).toEqual({ owner: null, repo: act1Copy.privateRepo.text })
+    expect(nameParts(t)).toEqual({ owner: null, repo: act1Copy.unnamedRepo.text })
   })
 })

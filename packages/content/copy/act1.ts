@@ -112,7 +112,10 @@ export const act1Copy = defineCopy({
   // 1.6 今年陪你最久的三個專案
   journeyLabel: { text: '今年陪你最久的三個專案', max: 14 },
   journeyLegend: { text: '從開工畫到年底・亮點是最忙的月份', max: 20 },
+  // 分享圖預設不放私人 repo，換成最常 commit 的公開 repo；沒有公開的可換時才寫這個
   privateRepo: { text: '一個私人 repo', max: 10 },
+  // 只有本機 git、GitHub 對不上名字的 repo（畫面與分享圖都用這個）
+  unnamedRepo: { text: '你的某個 repo', max: 10 },
   journeyPeak: { text: '最忙', max: 4 },
   journeyStreak: { text: '連衝 {days} 天', max: 12 },
   journeyAnnounce: { text: '{repo}：{start} 開始，{peak} 月最忙，最長連衝 {days} 天', max: 52 },

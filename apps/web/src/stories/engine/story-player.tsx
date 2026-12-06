@@ -311,7 +311,7 @@ function PlayerBody({
   /** Object URL shown in the long-press save sheet (iOS without file sharing). */
   const [saveSheet, setSaveSheet] = useState<string | null>(null)
   /**
-   * 「在分享圖顯示私人 repo 名稱」: off by default. Kept for this player only (memory, never
+   * 「分享圖包含私人 repo」: off by default. Kept for this player only (memory, never
    * stored); it carries to the next story whose share frame names a private repo.
    */
   const [revealPrivate, setRevealPrivate] = useState(false)
@@ -983,7 +983,8 @@ function PlayerBody({
             </m.div>
           ) : null}
           {/* Under the share button, in the frame's empty bottom band (below Z4): only when the
-              image would name a private repo. Unchecked, each reads act1.privateRepo. */}
+              image would change with private repos. Unchecked, a private repo gives way to the
+              top public one (or reads act1.privateRepo when there is none). */}
           {shareVisible && offerPrivate ? (
             <m.div
               key={`share-private-${share.key}`}

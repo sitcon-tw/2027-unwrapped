@@ -36,10 +36,10 @@ export function journeyValue(vm: ViewModel): AnswerJourneysVM | null {
 export const journeyRepos = (j: AnswerJourneysVM) => j.repos.slice(0, 3)
 
 /**
- * On screen: a repo GitHub could not name reads 「一個私人 repo」 (PLAN); a named private repo
- * shows its name (only the user sees the page). Share frames use `sharedRepoName`.
+ * On screen every repo shows its name, private or not (only the user sees the page); one that
+ * nothing could name (local git only) reads act1.unnamedRepo. Share frames use `sharedRepoName`.
  */
-export const repoName = (r: RepoJourneyVM) => r.name ?? act1Copy.privateRepo.text
+export const repoName = (r: RepoJourneyVM) => r.name ?? act1Copy.unnamedRepo.text
 
 const DAY_MS = 86_400_000
 const yearStart = Date.UTC(UNWRAPPED_YEAR, 0, 1)

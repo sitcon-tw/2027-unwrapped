@@ -107,14 +107,19 @@ function UniverseTwin({ active, vm, services, setShareFrame }: StoryProps) {
 
 3.2 uses the same call after the pick, so the shared card carries the chosen verdict.
 
-### Private repo names: `shareFrame(vm, { revealPrivate })`
+### Private repos: `shareFrame(vm, { revealPrivate })`
 
-With the OAuth `repo` scope, repo names in the view-model may be private (`isPrivate` on
-`TopProjectVM`, `RepoJourneyVM` and `TimeMachineVM.topRepos`). The story shows them on screen (only
-the user sees it), but a share image draws them only when the user asks:
+With the OAuth `repo` scope, repos in the view-model may be private (`isPrivate` on
+`TopProjectVM`, `RepoJourneyVM` and `TimeMachineVM.topRepos`). The story shows them on screen
+with their names and no private label (only the user sees it); a share image draws them only
+when the user asks:
 
-- A share frame that names repos builds each name with `sharedRepoName(repo, opts)`
-  (`stories/common`): without `opts.revealPrivate`, a private name reads `act1.privateRepo`.
+- Without `opts.revealPrivate`, a frame draws public repos in place of private ones: 1.5 the top
+  public repo with its own numbers (`TopProjectVM.publicAlt`), 1.6 the top public repos
+  (`AnswerJourneysVM.publicRepos`), 1.9 each year's top public repo (`topRepos[].publicAlt`), via
+  `publicFirst` (`stories/common`). A private repo with no public stand-in reads
+  `act1.privateRepo` (`sharedRepoName`); a repo nothing could name (local git only) reads
+  `act1.unnamedRepo`, on screen too.
 - The player offers the switch `cards.sharePrivateRepos` under the share button only when
   `shareFrame(vm, { revealPrivate: true })` differs from `shareFrame(vm)` (`sharesPrivateNames`),
   and never on a live frame. It is off by default and kept in the player's memory only (never

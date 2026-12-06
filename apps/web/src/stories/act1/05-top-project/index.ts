@@ -6,9 +6,23 @@ import {
   type ViewModel,
 } from '@unwrapped/model'
 
-import { actScene, preloadStoryText, sharedRepoName, storyFrame } from '@/stories/common'
+import {
+  actScene,
+  preloadStoryText,
+  publicFirst,
+  sharedRepoName,
+  storyFrame,
+} from '@/stories/common'
 
-import { nameText, shareText, sinceText, stats, topProjectAnnounce, topProjectValue } from './model'
+import {
+  nameText,
+  shareText,
+  sinceText,
+  stats,
+  topProjectAnnounce,
+  topProjectValue,
+  type TopRepo,
+} from './model'
 import { TopProject, TOP_PROJECT_MS } from './top-project'
 
 /** One big planet low in the frame: the project that pulled the year around it. */
@@ -22,11 +36,15 @@ function topProjectScene(vm: ViewModel) {
   })
 }
 
-/** A private repo's name only when the user asked for it (`opts.revealPrivate`). */
+/**
+ * A private top repo gives way to the top public one unless the user included private repos
+ * (`opts.revealPrivate`); its numbers come along with it.
+ */
 function shareFrame(vm: ViewModel, opts?: ShareFrameOptions) {
-  const t = topProjectValue(vm)
+  const top = topProjectValue(vm)
   const scene = topProjectScene(vm)
-  if (!t) return storyFrame('top-project', 1, scene, { kicker: null, hero: '' })
+  if (!top) return storyFrame('top-project', 1, scene, { kicker: null, hero: '' })
+  const t = publicFirst<TopRepo>(top, top.publicAlt, opts)
   return storyFrame('top-project', 1, scene, {
     kicker: act1Copy.topProjectLabel.text,
     hero: sharedRepoName(t, opts),

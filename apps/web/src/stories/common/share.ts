@@ -10,19 +10,31 @@ import type { Act, CardSpec, ShareFrameOptions, StoryId, UniverseScene } from '@
 import type { IllustrationName } from '@/assets/illustrations'
 
 /**
- * A repo's name in a share frame. A private repo's name (OAuth `repo` scope) is drawn only when
- * the user turned on 「在分享圖顯示私人 repo 名稱」; otherwise it reads 「一個私人 repo」, as a
- * repo GitHub could not name (`name: null`) always does. On screen a story shows the name as
- * is: only the user sees the page. `format` shapes a name that is drawn (e.g. without owner).
+ * A repo's name in a share frame. Frames first swap a private repo for the top public one
+ * (`publicFirst`); a private repo that is still drawn without the user's 「分享圖包含私人 repo」
+ * reads 「一個私人 repo」. A repo nothing could name (`name: null`, local git only) reads
+ * act1.unnamedRepo, here and on screen. `format` shapes a name that is drawn (e.g. no owner).
  */
 export function sharedRepoName(
   repo: { name: string | null; isPrivate: boolean },
   opts: ShareFrameOptions = {},
   format: (name: string) => string = (name) => name,
 ): string {
-  if (repo.name === null || (repo.isPrivate && opts.revealPrivate !== true))
-    return act1Copy.privateRepo.text
+  if (repo.name === null) return act1Copy.unnamedRepo.text
+  if (repo.isPrivate && opts.revealPrivate !== true) return act1Copy.privateRepo.text
   return format(repo.name)
+}
+
+/**
+ * What a share frame draws for a repo: itself, or when it is private and the user did not
+ * include private repos, its public stand-in (`alt`) if there is one.
+ */
+export function publicFirst<R extends { isPrivate: boolean }>(
+  repo: R,
+  alt: R | null | undefined,
+  opts: ShareFrameOptions = {},
+): R {
+  return repo.isPrivate && opts.revealPrivate !== true && alt ? alt : repo
 }
 
 export interface StoryFrameContent {

@@ -14,20 +14,23 @@ export function topProjectValue(vm: ViewModel): TopProjectVM | null {
   return section.ok ? section.value : null
 }
 
-export const nameText = (t: TopProjectVM) => t.name ?? act1Copy.privateRepo.text
+/** One repo's fields: the top repo itself or its public stand-in (`publicAlt`). */
+export type TopRepo = Omit<TopProjectVM, 'publicAlt'>
+
+export const nameText = (t: TopRepo) => t.name ?? act1Copy.unnamedRepo.text
 
 /** "owner/name" shows as just "name" big, with the owner small above it. */
-export function nameParts(t: TopProjectVM): { owner: string | null; repo: string } {
-  if (!t.name) return { owner: null, repo: act1Copy.privateRepo.text }
+export function nameParts(t: TopRepo): { owner: string | null; repo: string } {
+  if (!t.name) return { owner: null, repo: act1Copy.unnamedRepo.text }
   const slash = t.name.indexOf('/')
   return slash === -1
     ? { owner: null, repo: t.name }
     : { owner: t.name.slice(0, slash), repo: t.name.slice(slash + 1) }
 }
 
-export const shareText = (t: TopProjectVM) => fill(act1Copy.topProjectShare.text, { pct: t.share })
+export const shareText = (t: TopRepo) => fill(act1Copy.topProjectShare.text, { pct: t.share })
 
-export function sinceText(t: TopProjectVM): string {
+export function sinceText(t: TopRepo): string {
   const [, month, day] = t.firstDay.split('-').map(Number)
   return fill(act1Copy.topProjectSince.text, {
     month: month ?? 0,
@@ -38,7 +41,7 @@ export function sinceText(t: TopProjectVM): string {
 }
 
 /** The two numbers under the share, each with its unit; missing ones drop out. */
-export function stats(t: TopProjectVM): { value: string; unit: string }[] {
+export function stats(t: TopRepo): { value: string; unit: string }[] {
   return [
     ...(t.activeDays !== null
       ? [

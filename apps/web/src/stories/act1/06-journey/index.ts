@@ -12,12 +12,19 @@ import { Journey, JOURNEY_MS } from './journey'
 import { journeyAnnounce, journeyRepos, journeyValue, repoName, streakText } from './model'
 import { journeyScene } from './scene'
 
-/** Private repo names only when the user asked for them (`opts.revealPrivate`). */
+/**
+ * With a private repo among the three, the frame draws the top public repos instead unless the
+ * user included private repos (`opts.revealPrivate`).
+ */
 function shareFrame(vm: ViewModel, opts?: ShareFrameOptions) {
   const j = journeyValue(vm)
   const scene = journeyScene(vm)
   if (!j) return storyFrame('answer-journeys', 1, scene, { kicker: null, hero: '' })
-  const [top, ...rest] = journeyRepos(j)
+  const shown =
+    opts?.revealPrivate !== true && j.repos.some((r) => r.isPrivate) && j.publicRepos
+      ? j.publicRepos
+      : journeyRepos(j)
+  const [top, ...rest] = shown.slice(0, 3)
   const line = (r: NonNullable<typeof top>) =>
     [sharedRepoName(r, opts), streakText(r)].filter((x): x is string => x !== null).join(' · ')
   return storyFrame('answer-journeys', 1, scene, {
