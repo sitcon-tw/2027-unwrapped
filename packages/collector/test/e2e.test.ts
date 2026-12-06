@@ -8,6 +8,7 @@ import {
   GitReposKey,
   GitSessionKey,
   MetaKey,
+  PayloadKey,
   ShellKey,
   type Payload,
 } from '@unwrapped/codec/node'
@@ -18,6 +19,13 @@ import { repoHash } from '../src/git/repo-hash'
 import { FINALIZE_AT, runFixture, type FixtureRun } from './run-fixture'
 
 const EXPECTED = join(import.meta.dirname, 'fixtures', 'expected-payload.json')
+/** The fixture stores the version as 0.0.0; the build stamps the package version. */
+const FIXTURE_VERSION = '0.0.0'
+const PKG_VERSION = (
+  JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as {
+    version: string
+  }
+).version
 
 let run: FixtureRun
 let payload: Payload
@@ -32,9 +40,12 @@ beforeAll(async () => {
 
 describe('fixture home e2e', () => {
   it('decodes to exactly the expected payload', () => {
-    const json = JSON.stringify(payload, null, 2) + '\n'
+    const actual = JSON.parse(JSON.stringify(payload)) as Record<string, Record<string, unknown>>
+    expect(actual[PayloadKey.meta]?.[MetaKey.collector]).toBe(PKG_VERSION)
+    actual[PayloadKey.meta]![MetaKey.collector] = FIXTURE_VERSION
+    const json = JSON.stringify(actual, null, 2) + '\n'
     if (process.env.SC42_UPDATE_EXPECTED) writeFileSync(EXPECTED, json)
-    expect(JSON.parse(json)).toEqual(JSON.parse(readFileSync(EXPECTED, 'utf8')))
+    expect(actual).toEqual(JSON.parse(readFileSync(EXPECTED, 'utf8')))
   })
 
   it('writes sc42.txt, deletes the state file and task folders', () => {
