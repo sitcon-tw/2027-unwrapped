@@ -2,6 +2,7 @@
 // clock (the caller passes `now`). Provenance of every value: docs/contracts/data-matrix.md.
 
 import { AgentKey, GitKey, MetaKey, type Payload } from '@unwrapped/codec'
+import agentsDict from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
 
 import {
   answerJourneys,
@@ -54,14 +55,20 @@ export interface BuildOptions {
   selections?: Partial<SelectionsSlice>
 }
 
-/** codes.json `source` ids per agent id: where that agent's transcript range comes from. */
-const AGENT_SOURCE: Record<number, number> = { 1: 2, 2: 4 }
+/** codes.json `source` ids per agent id (agents.json `source`): where its transcript range comes from. */
+const AGENT_SOURCE: Record<number, number> = Object.fromEntries(
+  (agentsDict.entries as readonly { id: number; source?: number }[]).flatMap((e) =>
+    e.source === undefined ? [] : [[e.id, e.source]],
+  ),
+)
 const OTHER_AGENT_SOURCE = 8
+/** Every source that holds agent data: transcripts of each agent, Claude history, other. */
+const AGENT_SOURCES = new Set([...Object.values(AGENT_SOURCE), 3, OTHER_AGENT_SOURCE])
 
 /**
  * "資料期間" for agent data (B card, story 2.1): the transcript range of the agent with the most
- * messages (agent 0[0]): Claude Code -> CLAUDE_TRANSCRIPTS, Codex -> CODEX, others ->
- * OTHER_AGENT; falls back to the union of all agent sources when that one is missing.
+ * messages (agent 0[0]): its agents.json `source` (Claude Code -> CLAUDE_TRANSCRIPTS, Codex ->
+ * CODEX, ...), else OTHER_AGENT; falls back to the union of all agent sources when that one is missing.
  */
 function agentRangeOf(p: Payload): DateRange | null {
   const a = p[2]
@@ -71,8 +78,7 @@ function agentRangeOf(p: Payload): DateRange | null {
   const src = primary === undefined ? undefined : (AGENT_SOURCE[primary] ?? OTHER_AGENT_SOURCE)
   const own = ranges.find(([s]) => s === src)
   if (own) return dayRange(own[1], own[2])
-  const agentSources = new Set([2, 3, 4, OTHER_AGENT_SOURCE])
-  const all = ranges.filter(([s]) => agentSources.has(s))
+  const all = ranges.filter(([s]) => AGENT_SOURCES.has(s))
   if (all.length === 0) return null
   return dayRange(Math.min(...all.map((r) => r[1])), Math.max(...all.map((r) => r[2])))
 }
