@@ -98,7 +98,7 @@ Unwrapped 只借 Wrapped 的聯想；視覺維持 SITCON 的 KV，不借用 Spot
 | --- | --- | --- | --- | --- |
 | GitHub | OAuth（`read:user`、`user:email`）：contribution 日曆、PR、review、被 merge 的外部 PR、歷年貢獻 | 不經過字串，網站直接取得 | 開 | 時光機、開源貢獻、程式人格的備援資料 |
 | 本機 git | 用使用者 email 篩出的 commit：時間戳（含時區）、改動量、副檔名、commit message | 時段直方圖與特徵值；commit message 只統計白名單內的常見字 | 開 | 第一幕大部分 |
-| Agent 對話統計 | Claude Code 的 `~/.claude/projects`、Codex 的 `~/.codex/sessions`；其他 agent 以 adapter 擴充 | session 數、回合數、你打的字數、問句數、時段、中斷、工具呼叫種類、模型 | 開 | 你的 Agent 陣容、Agent 人格 |
+| Agent 對話統計 | Claude Code、Codex、Gemini CLI、Cursor、GitHub Copilot、opencode 等 20 多種 agent 的本機紀錄（各家的路徑與格式見 `packages/collector/src/agents/`）；用 SQLite 存的那幾家，Node 22.13 以上用內建的 `node:sqlite`，更舊的 Node 用 collector 內建的唯讀解析器 | session 數、回合數、你打的字數、問句數、時段、中斷、工具呼叫種類、模型 | 開 | 你的 Agent 陣容、Agent 人格 |
 | Shell 指令 | zsh、bash、fish 的 history | 前 20 名指令名稱、打錯字次數；參數一律丟掉 | 開 | 年度指令歌單、Stack Age |
 | 語意分析 | collector 抽樣、遮罩後交給 agent 分類：約 100 則疑似不滿的訊息、約 30 個 session 的結構骨架與抽樣訊息、約 120 則你問過的問句 | 不滿理由的次數（與時段交叉）、七種協作型態的分布、問題類型分布、agent 對你的 3 句評語（每句不超過 40 字） | 開 | 你最常對 Agent 生氣的理由、你和 Agent 們怎麼合作、Agent 人格、三個為什麼、Agent 給你的評語 |
 | Leak Receipts | 用 gitleaks 規則集掃描 transcript 與 shell history | 密鑰類型、數量、來源（你貼的或 agent 翻到的）、時間；不含密鑰本身 | 開 | Mostly Harmless? |
