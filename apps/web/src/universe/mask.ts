@@ -154,17 +154,22 @@ export function rasterizeMask(input: MaskInput): MaskImage {
     const r1 = Math.min(rows - 1, Math.ceil((r.y + r.height + MASK_FEATHER) / sy))
     const cx = r.x + r.width / 2
     const cy = r.y + r.height / 2
+    // Per column, once per rect: how far the texel centre lies outside the padded box (0 inside).
+    const outsideX = new Float64Array(c1 - c0 + 1)
+    for (let col = c0; col <= c1; col++)
+      outsideX[col - c0] = Math.max(Math.abs((col + 0.5) * sx - cx) - r.width / 2, 0)
     for (let row = r0; row <= r1; row++) {
-      const py = (row + 0.5) * sy
-      const dy = Math.abs(py - cy) - r.height / 2
+      const outsideY = Math.max(Math.abs((row + 0.5) * sy - cy) - r.height / 2, 0)
       for (let col = c0; col <= c1; col++) {
-        const px = (col + 0.5) * sx
-        const dx = Math.abs(px - cx) - r.width / 2
-        // Outside distance to the padded box; 0 inside it.
-        const d = Math.hypot(Math.max(dx, 0), Math.max(dy, 0))
-        const v = s * (1 - smoothstep(0, MASK_FEATHER, d))
+        const ox = outsideX[col - c0]!
+        // Distance to the padded box; hypot(a, 0) is a, and past the feather the mask is 0.
+        // (Math.hypot per texel was most of the mask's cost: P3, it ran every frame a zone faded.)
+        const d =
+          ox === 0 ? outsideY : outsideY === 0 ? ox : Math.sqrt(ox * ox + outsideY * outsideY)
+        if (d >= MASK_FEATHER) continue
+        const t = d / MASK_FEATHER
+        const b = Math.round(s * (1 - t * t * (3 - 2 * t)) * 255)
         const i = (row * cols + col) * 2
-        const b = Math.round(v * 255)
         if (b > data[i]!) data[i] = b
       }
     }
@@ -200,7 +205,10 @@ export function maskKey(input: MaskInput): string {
     .sort()
     .join(';')
   const dim = input.dim
-    .map((r) => `${r.x.toFixed(4)},${r.y.toFixed(4)},${r.width.toFixed(4)},${r.height.toFixed(4)},${(r.strength ?? 1).toFixed(3)}`)
+    .map(
+      (r) =>
+        `${r.x.toFixed(4)},${r.y.toFixed(4)},${r.width.toFixed(4)},${r.height.toFixed(4)},${(r.strength ?? 1).toFixed(3)}`,
+    )
     .join(';')
   return `${Math.round(input.width)}x${Math.round(input.height)}|${quiet}|${dim}`
 }

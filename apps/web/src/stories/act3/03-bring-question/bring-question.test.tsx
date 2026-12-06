@@ -1,7 +1,7 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
 import { optinCopy } from '@unwrapped/content/copy/optin'
 import { buildViewModel, type ViewModel } from '@unwrapped/model'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { trackCta } from '@/analytics'
@@ -250,7 +250,11 @@ describe('3.3 bring your question', () => {
   it('pregenerates the cards only once the story is on screen', async () => {
     const p = await mountAct3([verdictStory, bringQuestionStory], full, services())
     expect(p.item()).toBe('agent-verdict')
-    expect(document.querySelector('[data-preload="bring-your-question"]')).not.toBeNull()
+    // The next story mounts hidden once the switch has settled (P3).
+    await waitFor(
+      () => expect(document.querySelector('[data-preload="bring-your-question"]')).not.toBeNull(),
+      { timeout: 3000 },
+    )
     expect(pregenerate).not.toHaveBeenCalled()
     const verdict = interactiveLengths({ kind: 'interactive', ...verdictStory.interactive })
     frames(verdict.introMs)

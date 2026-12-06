@@ -8,6 +8,7 @@ export default defineConfig({
       'packages/*/vitest.config.ts',
       'packages/codec/vitest.browser.config.ts',
       'tools/*/vitest.config.ts',
+      'deploy/web/vitest.config.mjs',
     ],
   },
 })

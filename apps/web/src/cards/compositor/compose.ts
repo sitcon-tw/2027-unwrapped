@@ -9,6 +9,7 @@ import {
 
 import { renderUniverseOffscreen, type DimRect, MAX_DIM_RECTS } from '@/universe'
 
+import { encodePng } from './encode'
 import { prepareFonts, type FontPlan } from './fonts'
 import { type CardLayout, drawLayout, drawScrims, type DrawEnv, layoutText } from './nodes'
 
@@ -38,6 +39,11 @@ export interface RenderOptions {
     height: number,
     opts: { dim: DimRect[] },
   ) => Promise<CanvasImageSource & { close?: () => void }>
+  /**
+   * Called between the steps that hold the main thread (drawing the card, encoding the PNG), so
+   * a caller can give each its own idle slot (story share, P3). Default: no pause.
+   */
+  yieldBetween?: () => Promise<void>
 }
 
 let activePlan: FontPlan | null = null
@@ -125,15 +131,19 @@ export async function renderCard<K extends Kind>(
     prepareFonts(text, weights, { forceStatic: opts.forceStatic }),
     prepared,
   ])
+  await opts.yieldBetween?.()
 
   const canvas = makeCanvas(px.width, px.height, opts.canvas)
-  const ctx = canvas.getContext('2d')
+  // A canvas of our own is only encoded: keep it in memory (P3). On a GPU canvas toBlob() first
+  // waits for the GPU to finish and copies the pixels back, a long task on the main thread.
+  const ctx = canvas.getContext('2d', opts.canvas ? undefined : { willReadFrequently: true })
   if (!ctx) throw new Error('compositor: no 2D context')
   ctx.drawImage(bitmap, 0, 0, px.width, px.height)
   bitmap.close?.()
 
   const env: DrawEnv = { ctx, fonts: plan, ...px, debug: opts.debug ?? false }
   drawScrims(env, scrims)
+  await opts.yieldBetween?.()
 
   activePlan = plan
   drawDebug = env.debug
@@ -146,13 +156,9 @@ export async function renderCard<K extends Kind>(
   return canvas
 }
 
+/** The card as a PNG, encoded off the main thread where the browser allows (encode.ts). */
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('compositor: toBlob returned null'))),
-      'image/png',
-    )
-  })
+  return encodePng(canvas)
 }
 
 /** Universe + template -> PNG (B7). Matches `ComposeCard` in @unwrapped/model. */
@@ -162,5 +168,7 @@ export async function composeCard<K extends Kind>(
   size: CardSize,
   opts: RenderOptions = {},
 ): Promise<Blob> {
-  return canvasToPng(await renderCard(template, data, size, opts))
+  const canvas = await renderCard(template, data, size, opts)
+  await opts.yieldBetween?.()
+  return canvasToPng(canvas)
 }

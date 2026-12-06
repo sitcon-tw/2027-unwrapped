@@ -6,6 +6,12 @@
  * a story is on screen, its `shareFrame(vm)` is rendered with C6a's story
  * template in an idle slot. Leaving the story cancels the job and frees the
  * object URL.
+ *
+ * P3: the render never runs during the page switch. It waits until the switch has settled
+ * (the universe's scene tween, the longest part of it), then for an idle slot; the universe
+ * still renders in a worker (universe/offscreen.ts) and the card is drawn and encoded in
+ * separate idle slots, so no step is a long task in the story's frames. The share button
+ * appears at 70% of the story, well after that.
  */
 import type { CardSpec, StoryDefinition, StoryId, ViewModel } from '@unwrapped/model'
 import { useEffect, useState } from 'react'
@@ -20,6 +26,7 @@ import {
 } from '@/cards/compositor'
 import { storyFrameTemplate } from '@/cards/templates'
 import { frontendBase } from '@/data/uploads'
+import { duration } from '@/styles/motion'
 
 /** Counter card and utm_content of a story: `story-<id>`. */
 export function storyShareCard(id: StoryId): `story-${StoryId}` {
@@ -32,20 +39,47 @@ export function storyShareUrl(id: StoryId, base: string = frontendBase()): strin
 }
 
 /** Renders a story share frame to a PNG (the 9:16 story size). */
-export type RenderStoryShare = (spec: CardSpec<'story'>) => Promise<Blob>
+export type RenderStoryShare = (
+  spec: CardSpec<'story'>,
+  opts?: { signal?: AbortSignal },
+) => Promise<Blob>
 
-export const renderStoryShare: RenderStoryShare = (spec) =>
-  getCard({ template: storyFrameTemplate, spec, size: '9x16' })
+/**
+ * One idle slot (or the next task where requestIdleCallback is missing). Rejects once `signal`
+ * has aborted: a story that is gone stops its card between steps, so a late step never runs in
+ * the next switch.
+ */
+function nextIdle(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const go = () => (signal?.aborted ? reject(new Error('share render cancelled')) : resolve())
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 1000 })
+    else setTimeout(go, 1)
+  })
+}
+
+export const renderStoryShare: RenderStoryShare = (spec, opts) =>
+  getCard(
+    { template: storyFrameTemplate, spec, size: '9x16' },
+    { yieldBetween: () => nextIdle(opts?.signal) },
+  )
 
 type Idle = (cb: () => void) => () => void
 
+/** How long a page switch keeps the main thread busy: the universe's scene tween. */
+export const SHARE_SETTLE_MS = duration.scene
+
+/** After the switch has settled, the first idle slot. */
 const defaultIdle: Idle = (cb) => {
-  if (typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(() => cb(), { timeout: 2000 })
-    return () => cancelIdleCallback(id)
+  let idleId: number | null = null
+  const timer = setTimeout(() => {
+    if (typeof requestIdleCallback === 'function')
+      idleId = requestIdleCallback(() => cb(), { timeout: 2000 })
+    else cb()
+  }, SHARE_SETTLE_MS)
+  return () => {
+    clearTimeout(timer)
+    if (idleId !== null) cancelIdleCallback(idleId)
   }
-  const id = setTimeout(cb, 1)
-  return () => clearTimeout(id)
 }
 
 export interface StoryShare {
@@ -110,22 +144,25 @@ export function useStoryShare(
     if (!frame) return
     const make = frame
     let cancelled = false
+    const abort = new AbortController()
     let made: PreparedShare | null = null
     const cancelIdle = idle(() => {
       if (cancelled) return
       void (async () => {
         try {
-          const blob = await render(make())
+          const blob = await render(make(), { signal: abort.signal })
           if (cancelled) return
           made = prepareShare(blob, `sitcon-2027-unwrapped-${story.id}.png`, env)
           setShare({ key, id: story.id, prepared: made, url: storyShareUrl(story.id) })
         } catch (error) {
-          console.error(`[story-player] share frame failed for "${story.id}"`, error)
+          if (!cancelled)
+            console.error(`[story-player] share frame failed for "${story.id}"`, error)
         }
       })()
     })
     return () => {
       cancelled = true
+      abort.abort()
       cancelIdle()
       if (made) releaseShare(made)
       setShare(null)

@@ -4,7 +4,10 @@
 
 - `e2e/d2-perf.spec.ts` (Pixel 7, Chromium) checks it on every e2e run: home initial JS
   (gzip), home LCP and TBT under Lighthouse's mobile throttling (median of 3), and 30 s of
-  story playback under a 4x CPU slowdown with a Chrome trace.
+  story playback under a 4x CPU slowdown with a Chrome trace. The playback probe taps on (→)
+  after 2.5 s on every page and lets the first act card end on its own, so it sees at least 8
+  switches whatever the frame rate; `switchTo` in the report says where each switch went. Both
+  budgets are enforced (P3 removed the `test.fail` marks).
 - `apps/web/lighthouserc.json` holds the same numbers for D4's Lighthouse CI run
   (`.github/workflows/e2e.yml`). LHCI resolves `staticDistDir` against the working directory,
   and the action runs from the repo root, so the path is `./apps/web/dist`; the action uploads

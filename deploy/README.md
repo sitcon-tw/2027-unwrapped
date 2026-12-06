@@ -263,7 +263,9 @@ The build output gets, from `deploy/web/prepare.mjs`:
 
 - `config.json`: `apiBase` and `allowedBackends` (the API origin), `gtmId` (or null), CTA links.
   Editable on the host later.
-- `_headers`: CSP (`default-src 'self'`; scripts only from self, no inline script;
+- `_headers`: CSP (`default-src 'self'`; scripts only from self, plus the inline scripts of the
+  built `index.html` (the home shell's two) by `'sha256-…'` hash, computed from the file as
+  served, never `'unsafe-inline'`; a script that cannot be hashed fails the build;
   `connect-src` self, the API and `https://api.github.com`; `img-src` self, `data:`, `blob:`,
   GitHub avatars and the API; `frame-ancestors 'none'`), `Referrer-Policy: no-referrer` (the
   app relaxes it per page; `/auth/github` must never leak `?code=`), `Permissions-Policy`,
@@ -299,8 +301,9 @@ For the SITCON web team, in the GTM container used here:
 - **Meta Pixel: turn `autoConfig` off** (`fbq('set', 'autoConfig', false, '<pixel id>')`
   before `init`). With it on, Pixel scrapes buttons and page metadata on its own.
 - No automatic click, form or scroll triggers, no history-change triggers on other routes.
-- Custom HTML tags inject inline script, which the CSP blocks. Use built-in tag templates; if
-  inline tags are unavoidable, add their hashes to `script-src` in `prepare.mjs`.
+- Custom HTML tags inject inline script, which the CSP blocks (it hashes only the scripts of
+  `index.html`). Use built-in tag templates; if inline tags are unavoidable, add their hashes
+  to `script-src` in `prepare.mjs`.
 - Setting `GTM_ID` adds `https://www.googletagmanager.com` and Google Analytics' hosts to the
   CSP. A Pixel served through GTM also needs `https://connect.facebook.net` (script) and
   `https://www.facebook.com` (img, connect): add them in `prepare.mjs` if used.

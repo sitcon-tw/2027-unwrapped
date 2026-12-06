@@ -41,7 +41,10 @@ export function Wordmark({ children }: { children: string }) {
     const column = el?.parentElement
     if (!el || !column) return
     const fit = () => {
-      const measured = el.getBoundingClientRect().width
+      // Layout width, not the on-screen box: the hero enter scales the word (0.96 -> 1), and a
+      // fit measured mid-enter picked a size that overflowed once it landed (and differed with
+      // the moment of measuring; P3 shell hand-over).
+      const measured = el.offsetWidth
       if (measured <= 0) return
       setSize((at) => fitSize(measured, at, column.clientWidth))
     }

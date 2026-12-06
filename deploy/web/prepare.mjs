@@ -19,6 +19,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { inlineScriptSources } from './inline-scripts.mjs'
+
 const dist = process.argv[2]
 if (!dist || !existsSync(join(dist, 'index.html'))) {
   console.error('usage: prepare.mjs <dist dir containing index.html>')
@@ -83,10 +85,21 @@ const gtmConnect = gtmId
       'https://*.analytics.google.com',
     ]
   : []
+// Inline scripts of the built index.html (the home shell's, P3) run by hash, not 'unsafe-inline':
+// the hash of each, exactly as served. One that cannot be hashed fails the build.
+let inlineScripts
+try {
+  inlineScripts = inlineScriptSources(readFileSync(join(dist, 'index.html'), 'utf8'))
+} catch (error) {
+  console.error(`cannot hash the inline scripts of ${join(dist, 'index.html')}: ${error.message}`)
+  process.exit(1)
+}
+
 const csp = [
   "default-src 'self'",
-  // No inline script: Vite emits external modules only. GTM (opt-in) adds its loader host.
-  ["script-src 'self'", ...gtm].join(' '),
+  // Vite's own scripts are external modules; the inline ones are listed by hash. GTM (opt-in)
+  // adds its loader host.
+  ["script-src 'self'", ...inlineScripts, ...gtm].join(' '),
   // Motion and data-driven layout set style attributes; no external stylesheets.
   "style-src 'self' 'unsafe-inline'",
   // Card export draws GitHub avatars and API-rendered images onto canvas; blob:/data: for exports.
@@ -151,6 +164,12 @@ ${basePath}config.json
 ${basePath}index.html
   Cache-Control: no-cache
 `
+// Cloudflare Pages reads at most 2000 characters per _headers line.
+const longest = Math.max(...headers.split('\n').map((line) => line.length))
+if (longest > 2000) {
+  console.error(`_headers has a line of ${longest} characters; Cloudflare Pages allows 2000`)
+  process.exit(1)
+}
 // Referrer-Policy is no-referrer on purpose: index.html starts at no-referrer so the first
 // requests of /auth/github never carry ?code= (D3-8), and the app relaxes it per page at runtime.
 writeFileSync(join(dist, '_headers'), headers)
@@ -172,3 +191,4 @@ console.log(
 )
 console.log(`  backends    ${backends.join(', ') || '(none)'}`)
 console.log(`  gtm         ${gtmId || 'off'}`)
+console.log(`  inline js   ${inlineScripts.length} script(s) allowed by hash`)

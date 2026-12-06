@@ -1,12 +1,13 @@
 import type { StoryDefinition, StoryId, StoryProps, StoryServices } from '@unwrapped/model'
 import type { MotionValue } from 'motion/react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ReducedMotionProvider } from '@/app/reduced-motion'
 
 import { demoViewModel } from './demo/demo-vm'
 import { StoryPlayer } from './story-player'
+import { SHARE_SETTLE_MS } from './story-share'
 
 // ── Deterministic frames: rAF callbacks run only when the test says so ─────
 let now = 0
@@ -30,6 +31,14 @@ async function settle() {
     await Promise.resolve()
     await Promise.resolve()
   })
+}
+
+/** The hidden next page is laid out once a switch has settled (P3): wait until it is. */
+async function afterSwitchSettles() {
+  await waitFor(() => expect(document.querySelector('[data-preload-laid-out]')).not.toBeNull(), {
+    timeout: SHARE_SETTLE_MS + 2000,
+  })
+  await settle()
 }
 
 beforeEach(() => {
@@ -217,12 +226,13 @@ describe('StoryPlayer', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('moves focus into the player and restores it on unmount', () => {
+  it('moves focus into the player and restores it on unmount', async () => {
     const button = document.createElement('button')
     document.body.append(button)
     button.focus()
     const p = mount()
-    expect(document.activeElement).toBe(p.root())
+    // In a task of its own after the open (P3).
+    await waitFor(() => expect(document.activeElement).toBe(p.root()))
     p.unmount()
     expect(document.activeElement).toBe(button)
     button.remove()
@@ -234,6 +244,10 @@ describe('StoryPlayer', () => {
     const activeOf = (selector: string) =>
       doc.querySelector(`${selector} [data-active]`)?.getAttribute('data-active') ?? null
 
+    // Mounted with the switch, out of layout until it has settled (P3).
+    expect(doc.querySelector('[data-preload="first-answer"]')?.classList).toContain('hidden')
+    await afterSwitchSettles()
+    expect(doc.querySelector('[data-preload="first-answer"]')?.classList).toContain('invisible')
     // On the act card, the first story is mounted invisibly but is not active.
     expect(doc.querySelector('[data-preload="first-answer"]')).not.toBeNull()
     expect(activeOf('[data-preload="first-answer"]')).toBe('false')
@@ -241,6 +255,8 @@ describe('StoryPlayer', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     await settle()
     expect(activeOf('[data-page="first-answer"]')).toBe('true')
+    expect(doc.querySelector('[data-preload-laid-out]')).toBeNull()
+    await afterSwitchSettles()
     // The story after it is now the pre-mounted one, still inactive.
     expect(activeOf('[data-preload="tech-age"]')).toBe('false')
 
@@ -326,6 +342,7 @@ describe('StoryPlayer', () => {
 
     it('ignores holds from a story that is not current', async () => {
       const p = await onFirst()
+      await afterSwitchSettles()
       // The pre-mounted next story's button is inert in the DOM; call it anyway.
       const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
       expect(pre.textContent).toBe('hold tech-age')
@@ -431,6 +448,7 @@ describe('advanceNow (StoryProps.advanceNow)', () => {
     frames(1650)
     await settle()
     expect(p.item()).toBe('first-answer')
+    await afterSwitchSettles()
     // The pre-mounted next story is inert in the DOM; call it anyway.
     const pre = document.querySelector('[data-preload] button') as HTMLButtonElement
     expect(pre.textContent).toBe('advance tech-age')
