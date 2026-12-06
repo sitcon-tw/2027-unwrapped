@@ -293,8 +293,8 @@ off). Changing the API origin also needs a new `_headers` (CSP): rebuild.
 
 ### 3.3 GTM and Meta Pixel
 
-Analytics is off unless `gtmId` is set. With it, the app loads GTM only on `/` and `/privacy`,
-turns navigation away from them into full page loads (GTM cannot be unloaded), and pushes one
+Analytics is off unless `gtmId` is set. With it, the app loads GTM only on `/` (the
+privacy statement is a sheet there, not a route), turns navigation away from it into full page loads (GTM cannot be unloaded), and pushes one
 event, `page_view`, only while the page holds no personal data; no year-in-review data ever
 reaches the data layer.
 
@@ -323,7 +323,7 @@ Rules for whoever edits it:
 - `GTM_ID` adds `https://www.googletagmanager.com` and Google Analytics' hosts to the CSP;
   `META_PIXEL=true` adds `https://connect.facebook.net` (script) and `https://www.facebook.com`
   (img, connect). Any other vendor needs its hosts added in `prepare.mjs`.
-- `/privacy` must say that GA4 and the Meta Pixel run on `/` and `/privacy`.
+- The privacy sheet on `/` must say that GA4 and the Meta Pixel run on `/`.
 
 ### 3.4 Alternative: sitcon.org sub-path
 

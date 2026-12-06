@@ -148,7 +148,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 主按鈕 | `flow.homeStart` | Z3 下緣，滿寬，Orbit Blue | 唯一主要行動；「拆開」呼應名稱 | 600ms | `scale.press` 後整頁 |
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
 | 次要入口 ×2 | `flow.homeNoAgent`、`flow.homeQuizOnly` | 主按鈕下方，並排文字按鈕 | 沒有 agent 或什麼都沒有的人，第一眼就知道自己也能玩 | 720ms | 整頁 |
-| 隱私連結 | `flow.homePrivacy` → `/privacy` | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮 | 800ms | 整頁 |
+| 隱私連結、音樂授權 | `flow.homePrivacy` → 隱私 sheet；`flow.homeMusicCredit` → 音樂 sheet | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮；背景音樂的 Uppbeat credit | 800ms | 手機 bottom sheet，桌面 dialog |
 | 三步驟條（精簡） | `FlowSteps variant="home"`：①`flow.step1`（@）②`flow.step2`（筆電）③`flow.step3`（禮物盒）；② 下掛鎖頭 + `flow.step2Note` | 次要入口下方，主按鈕寬度內 | 第一次來的人在按下去之前就知道怎麼玩：給 GitHub 帳號、貼給 agent、貼回來。用圖示和三個短標籤說明，不寫段落；隱私承諾掛在「貼給 agent」那一步，疑慮出現的地方。用和下方隱私連結不同的字，避免同一句出現兩次 | 760ms | 整頁 |
 
 - **跳過規則**：無。
@@ -999,7 +999,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 - 打開 `#del=` 連結時，直接進入該項的刪除確認。
 
-### O4 `/privacy` 隱私頁
+### O4 隱私 sheet（首頁上，不是 route）
 
 - **意圖**：「看完就懂，不像法律文件。」
 - **主角**：十條承諾。
