@@ -8,7 +8,7 @@ import { defineCopy } from '../src/define-copy'
 export const flowCopy = defineCopy({
   // F1 首頁
   homeTitle: { text: 'Unwrapped', max: 9 },
-  homeSubtitle: { text: '生命、宇宙及萬事萬物的終極答案', max: 15 },
+  homeSubtitle: { text: '這一年，你寫下了什麼', max: 15 },
   homeStart: { text: '拆開我的 2026', max: 9 },
   homeDuration: { text: '約 3 分鐘', max: 6 },
   homePrivacy: { text: '隱私權聲明', max: 11 },

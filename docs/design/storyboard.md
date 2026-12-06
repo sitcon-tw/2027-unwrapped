@@ -144,7 +144,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 識別列 | `flow.homeKicker` | Z1 上緣，左 | 回答「這是誰、給誰」：SITCON、2026、程式人 | 0ms | 整頁 |
 | 字標 | `flow.homeTitle` | Z1–Z2 交界，左，最大字級 | 主角；Wrapped 的聯想讓人一秒懂這是年度回顧 | 120ms，hero | 整頁 |
-| 副標 | `flow.homeSubtitle` | 字標下方 | PLAN 指定的開場副標；把 42 的典故留給懂的人，不解釋 | 360ms | 整頁 |
+| 副標 | `flow.homeSubtitle` | 字標下方 | 開場副標；直接點出這是你這一年的回顧 | 360ms | 整頁 |
 | 主按鈕 | `flow.homeStart` | Z3 下緣，滿寬，Orbit Blue | 唯一主要行動；「拆開」呼應名稱 | 600ms | `scale.press` 後整頁 |
 | 時長 | `flow.homeDuration` | 主按鈕正上方，小字 | 降低開始的門檻；只寫時間不寫步驟 | 640ms | 整頁 |
 | 隱私連結、音樂授權 | `flow.homePrivacy` → 隱私 sheet；`flow.homeMusicCredit` → 音樂 sheet | Z4，小字 | 要求貼 prompt 給 agent 之前，先回答最大的疑慮；背景音樂的 Uppbeat credit | 800ms | 手機 bottom sheet，桌面 dialog |

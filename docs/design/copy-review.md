@@ -130,7 +130,7 @@ G1 核准後，又把每個畫面照「每個元素都要有理由」「不重�
 
 ## 4. 保留原樣、刻意不精簡的地方
 
-- **主題文案逐字引用**：`flow.homeSubtitle`、`act3.actTurnA`／`actTurnB`、`act3.whyKnow`／`whyTrust`／`whyChoose`、`act3.bringQuestion`、`cards.cInvite`。PLAN 指定位置，不改字。
+- **主題文案逐字引用**：`act3.actTurnA`／`actTurnB`、`act3.whyKnow`／`whyTrust`／`whyChoose`、`act3.bringQuestion`、`cards.cInvite`。PLAN 指定位置，不改字。
 - **問卷 13 題**：逐字照 PLAN。
 - **16 型暱稱與一句話**：照 PLAN 的初稿；一句話在 story 與卡片都用得到。
 - **prompt**：照 PLAN 範本，因為 agent 要逐步執行。
