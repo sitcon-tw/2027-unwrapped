@@ -315,6 +315,7 @@ exports[`fixture snapshots > full 1`] = `
   "answer-journeys": {
     "ok": true,
     "value": {
+      "publicRepos": null,
       "repos": [
         {
           "commits": 512,
@@ -1092,48 +1093,56 @@ exports[`fixture snapshots > full 1`] = `
           "commits": 23,
           "isPrivate": false,
           "name": "nat1an/hello-world",
+          "publicAlt": null,
           "year": 2019,
         },
         {
           "commits": 141,
           "isPrivate": false,
           "name": "nat1an/discord-bot",
+          "publicAlt": null,
           "year": 2020,
         },
         {
           "commits": 230,
           "isPrivate": false,
           "name": "nat1an/hackmd-to-slides",
+          "publicAlt": null,
           "year": 2021,
         },
         {
           "commits": 318,
           "isPrivate": false,
           "name": "nat1an/dotfiles",
+          "publicAlt": null,
           "year": 2022,
         },
         {
           "commits": 402,
           "isPrivate": false,
           "name": "nat1an/aoc-2023",
+          "publicAlt": null,
           "year": 2023,
         },
         {
           "commits": 515,
           "isPrivate": false,
           "name": "nat1an/thesis-notes",
+          "publicAlt": null,
           "year": 2024,
         },
         {
           "commits": 690,
           "isPrivate": false,
           "name": "nat1an/sitcon-2026-site",
+          "publicAlt": null,
           "year": 2025,
         },
         {
           "commits": 512,
           "isPrivate": false,
           "name": "nat1an/unwrapped-demo",
+          "publicAlt": null,
           "year": 2026,
         },
       ],
@@ -1152,6 +1161,7 @@ exports[`fixture snapshots > full 1`] = `
       "lines": 71240,
       "longestStreak": 23,
       "name": "nat1an/unwrapped-demo",
+      "publicAlt": null,
       "share": 38,
     },
   },
@@ -1324,6 +1334,7 @@ exports[`fixture snapshots > no-agent 1`] = `
   "answer-journeys": {
     "ok": true,
     "value": {
+      "publicRepos": null,
       "repos": [
         {
           "commits": 140,
@@ -1842,6 +1853,7 @@ exports[`fixture snapshots > no-agent 1`] = `
       "lines": 14020,
       "longestStreak": 6,
       "name": null,
+      "publicAlt": null,
       "share": 36,
     },
   },
@@ -2245,6 +2257,7 @@ exports[`fixture snapshots > no-github 1`] = `
   "answer-journeys": {
     "ok": true,
     "value": {
+      "publicRepos": null,
       "repos": [
         {
           "commits": 420,
@@ -2981,6 +2994,7 @@ exports[`fixture snapshots > no-github 1`] = `
       "lines": 71240,
       "longestStreak": 8,
       "name": null,
+      "publicAlt": null,
       "share": 31,
     },
   },
@@ -3460,6 +3474,7 @@ exports[`fixture snapshots > sparse 1`] = `
   "answer-journeys": {
     "ok": true,
     "value": {
+      "publicRepos": null,
       "repos": [
         {
           "commits": 12,

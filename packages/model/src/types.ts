@@ -18,7 +18,7 @@ export type {
   Stamp,
 } from '@unwrapped/codec'
 
-import type { Payload } from '@unwrapped/codec'
+import type { GitModule, Payload, RepoJourney, RepoStats } from '@unwrapped/codec'
 
 // ===========================================================================
 // Common
@@ -133,20 +133,47 @@ export interface GitHubSnapshot {
   /**
    * Per contribution year, the repo with the most commit contributions (time machine).
    * Absent from snapshots made before it existed and from the public lookup. `isPrivate` as in
-   * `publicRepos`.
+   * `publicRepos`. `publicAlt`: when the top repo is private, that year's top public repo.
    */
-  yearTopRepos?: { year: number; nameWithOwner: string; commits: number; isPrivate?: boolean }[]
+  yearTopRepos?: {
+    year: number
+    nameWithOwner: string
+    commits: number
+    isPrivate?: boolean
+    publicAlt?: { nameWithOwner: string; commits: number }
+  }[]
   /**
    * First year each language (repository primary language, GitHub's name) shows up among the
    * repos the user committed to. Story 1.3 "今年新學的語言". Absent like `yearTopRepos`.
    */
   languageFirstYear?: { name: string; year: number }[]
+  /**
+   * The year's git module computed from the user's commits on GitHub (OAuth only; never from
+   * the public lookup). When present it replaces the collector's git module for every story;
+   * without it the stories fall back to the local one. Absent from older snapshots.
+   */
+  git?: GitHubGit
   /** When the snapshot was taken. */
   fetchedAt: IsoDateTime
 }
 
+/**
+ * Git module built from GitHub commits (default branches, commits authored by the viewer).
+ * Repo hashes in `module` and `publicTop` are indexes into `repos`, not salted hashes: the
+ * names never travel in a payload.
+ */
+export interface GitHubGit {
+  module: GitModule
+  repos: { hash: number; nameWithOwner: string; isPrivate: boolean }[]
+  /**
+   * `topRepos` / `topRepoStats` among public repos only (same ranking rules), for share images
+   * that leave private repos out. Empty when no public repo has a commit in the year.
+   */
+  publicTop: { repos: RepoJourney[]; stats: RepoStats[] }
+}
+
 // ===========================================================================
-// Quiz
+// Persona
 
 export type AxisKey = 'energy' | 'detail' | 'tone' | 'process'
 /** Four-letter persona code, e.g. "HDMI". Letters: H/L, D/A, M/F, I/J. */
@@ -316,9 +343,12 @@ export interface UniverseCompositionVM {
 }
 
 export interface TopProjectVM {
-  /** Repo name when GitHub (with the repo scope) knows it; null = "一個私人 repo". */
+  /**
+   * Repo name; null when nothing could name it (local git module whose hash matched no GitHub
+   * repo), which reads act1.unnamedRepo. Shown on screen as is, private or not.
+   */
   name: string | null
-  /** `name` is a private repo's: shown on screen, hidden in share images by default. */
+  /** `name` is a private repo's: shown on screen, left out of share images by default. */
   isPrivate: boolean
   commits: number
   /** Share of the year's commits, percent. */
@@ -332,6 +362,12 @@ export interface TopProjectVM {
   firstDay: IsoDate
   hottestMonth: number
   longestStreak: number
+  /**
+   * When this repo is private: the top public repo (same fields, share of the same year), drawn
+   * in the share image instead unless the user includes private repos. Null when this repo is
+   * public or no public repo is known.
+   */
+  publicAlt: Omit<TopProjectVM, 'publicAlt'> | null
 }
 
 /** A tool or language that pulls the tech age back ("你寫的 C 和你用的 make 都來自…"). */
@@ -366,9 +402,9 @@ export interface RelationshipVM {
 }
 
 export interface RepoJourneyVM {
-  /** Repo name when the hash matched `GitHubSnapshot.publicRepos`; null = "一個私人 repo". */
+  /** Repo name; null when nothing could name it (reads act1.unnamedRepo). */
   name: string | null
-  /** `name` is a private repo's: shown on screen, hidden in share images by default. */
+  /** `name` is a private repo's: shown on screen, left out of share images by default. */
   isPrivate: boolean
   firstDay: IsoDate
   hottestMonth: number
@@ -381,6 +417,11 @@ export interface RepoJourneyVM {
 export interface AnswerJourneysVM {
   /** 1..3 repos, descending by commits. */
   repos: RepoJourneyVM[]
+  /**
+   * When `repos` has a private one: the top 1..3 public repos, drawn in the share image instead
+   * unless the user includes private repos. Null when none is private or no public repo is known.
+   */
+  publicRepos: RepoJourneyVM[] | null
 }
 
 export interface CommandVM {
@@ -429,9 +470,16 @@ export interface TimeMachineVM {
   byYear: { year: number; total: number }[]
   /**
    * The repo with the most commits in each year, ascending by year; empty when unknown.
-   * `isPrivate`: shown on screen, hidden in share images by default.
+   * `isPrivate`: shown on screen, left out of share images by default; `publicAlt` is that
+   * year's top public repo, drawn instead (null when unknown).
    */
-  topRepos: { year: number; name: string; commits: number; isPrivate: boolean }[]
+  topRepos: {
+    year: number
+    name: string
+    commits: number
+    isPrivate: boolean
+    publicAlt: { name: string; commits: number } | null
+  }[]
 }
 
 /** The six celebrity features; names match packages/content/data/celebrities.json `scores`. */
@@ -983,9 +1031,9 @@ export type StoryDuration = number | 'interactive'
 /** How a story's share frame is drawn (`StoryDefinition.shareFrame`). */
 export interface ShareFrameOptions {
   /**
-   * Draw private repo names as they are (the user turned on 「在分享圖顯示私人 repo 名稱」).
-   * Default false: each one reads 「一個私人 repo」, like a repo GitHub could not name. The
-   * player offers the switch only on frames it changes.
+   * Include private repos (the user turned on act1/cards `sharePrivateRepos`). Default false: a
+   * private repo gives way to the top public one (`publicAlt` / `publicRepos`), or reads
+   * 「一個私人 repo」 when there is none. The player offers the switch only on frames it changes.
    */
   revealPrivate?: boolean
 }

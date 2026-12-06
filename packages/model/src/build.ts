@@ -1,7 +1,7 @@
 // buildViewModel: payload + GitHub snapshot + quiz -> ViewModel. Pure: no DOM, no network, no
 // clock (the caller passes `now`). Provenance of every value: docs/contracts/data-matrix.md.
 
-import { AgentKey, GitKey, MetaKey, type Payload } from '@unwrapped/codec'
+import { AgentKey, GitKey, MetaKey, type GitModule, type Payload } from '@unwrapped/codec'
 import agentsDict from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
 
 import {
@@ -39,6 +39,7 @@ import {
   type DateRange,
   type GitHubSnapshot,
   type QuizResult,
+  type RelationshipVM,
   type SelectionsSlice,
   type StoryId,
   type ViewModel,
@@ -94,10 +95,11 @@ function buildMeta(
   const nickname = opts.nickname?.trim() || null
   const displayName = gh?.name?.trim() || gh?.login || nickname
   const seedName = gh?.login ?? nickname ?? (p ? String(p[0][MetaKey.nonce]) : '')
+  const git = gitModule(p, gh)
   const answers: ViewModelMeta['answers'] = p?.[2]
     ? { count: p[2][AgentKey.replies], source: 'agent' }
-    : p?.[1]
-      ? { count: p[1][GitKey.commits], source: 'git' }
+    : git
+      ? { count: git[GitKey.commits], source: 'git' }
       : null
   return {
     displayName: displayName ?? null,
@@ -117,7 +119,7 @@ function buildMeta(
       p[0][MetaKey.nonce] !== opts.expectedNonce,
     has: {
       payload: p !== null,
-      git: !!p?.[1],
+      git: !!git,
       agent: !!p?.[2],
       shell: !!p?.[3],
       semantic: !!p?.[4],
@@ -173,6 +175,7 @@ function buildSections(
 
 function buildCards(
   p: Payload | null,
+  gh: GitHubSnapshot | null,
   s: Sections,
   meta: ViewModelMeta,
   quiz: QuizResult | null,
@@ -183,7 +186,7 @@ function buildCards(
   const ownQuestion = sel.question?.trim() || quiz?.question?.trim() || null
 
   // A: 2026 coding profile bento card (requires git with >= 10 commits).
-  const git = p?.[1]
+  const git = gitModule(p, gh)
   let A: CardsVM['A'] = !git
     ? missing('module-off')
     : git[GitKey.commits] < 10
@@ -191,7 +194,7 @@ function buildCards(
       : missing('too-little-data')
   if (git && git[GitKey.commits] >= 10) {
     const lang = git[GitKey.languages].find(([id]) => id !== 0)
-    const rel = relationshipStatus(p)
+    const rel = p ? relationshipStatus(withGit(p, git)) : missing<RelationshipVM>('module-off')
     const os = s['open-source']
     const openSourceCard = os.ok
       ? {
@@ -339,14 +342,15 @@ function buildCards(
   // Leak mini card: both pasted findings and the 0-leak "safe" badge when leaks ran.
   const harmless = s['mostly-harmless']
   const pasted = p ? pastedLeaksByType(p) : []
-  const LEAK: CardsVM['LEAK'] = !p?.[5] || !harmless.ok
-    ? missing('module-off')
-    : ok({
-        byType: pasted,
-        total: harmless.value.total,
-        onlyExampleKeys: harmless.value.onlyExampleKeys,
-        maxLevel: harmless.value.maxLevel,
-      })
+  const LEAK: CardsVM['LEAK'] =
+    !p?.[5] || !harmless.ok
+      ? missing('module-off')
+      : ok({
+          byType: pasted,
+          total: harmless.value.total,
+          onlyExampleKeys: harmless.value.onlyExampleKeys,
+          maxLevel: harmless.value.maxLevel,
+        })
 
   return { A, B, C, LEAK }
 }
@@ -362,8 +366,22 @@ export function buildViewModel(
   opts: BuildOptions = {},
 ): ViewModel {
   const meta = buildMeta(payload, github, quiz, opts)
-  const sections: Sections = payload
-    ? buildSections(payload, github, quiz, meta, opts)
+  const source = payload && github?.git ? withGit(payload, github.git.module) : payload
+  const sections: Sections = source
+    ? buildSections(source, github, quiz, meta, opts)
     : (Object.fromEntries(STORY_IDS.map((id: StoryId) => [id, missing('module-off')])) as Sections)
-  return { meta, ...sections, cards: buildCards(payload, sections, meta, quiz, opts) }
+  return { meta, ...sections, cards: buildCards(payload, github, sections, meta, quiz, opts) }
+}
+
+/**
+ * The git module every story reads: the one built from the user's GitHub commits when the
+ * snapshot has it (OAuth), else the collector's. Local git is only the fallback.
+ */
+function gitModule(p: Payload | null, gh: GitHubSnapshot | null): GitModule | undefined {
+  return p ? (gh?.git?.module ?? p[1]) : undefined
+}
+
+/** `p` with its git module replaced (a copy; the stored payload is never changed). */
+function withGit(p: Payload, git: GitModule): Payload {
+  return { ...p, 1: git }
 }

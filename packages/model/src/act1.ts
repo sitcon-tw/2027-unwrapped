@@ -8,6 +8,8 @@ import {
   ShellKey,
   type GitModule,
   type Payload,
+  type RepoJourney,
+  type RepoStats,
   type ShellModule,
 } from '@unwrapped/codec'
 
@@ -36,6 +38,7 @@ import type {
   OpenSourceVM,
   RelationshipCode,
   RelationshipVM,
+  RepoJourneyVM,
   Section,
   TechAgeVM,
   TimeMachineVM,
@@ -332,13 +335,29 @@ interface RepoName {
 
 const UNNAMED: RepoName = { name: null, isPrivate: false }
 
+/** Whether `p`'s git module is the one built from GitHub commits (`gh.git`, see build.ts). */
+function gitFromGitHub(
+  p: Payload,
+  gh: GitHubSnapshot | null,
+): gh is GitHubSnapshot & {
+  git: NonNullable<GitHubSnapshot['git']>
+} {
+  return !!gh?.git && p[1] === gh.git.module
+}
+
 /**
- * Repo hash -> "owner/name" for every repo the GitHub snapshot knows, and whether it is private
- * (OAuth `repo` scope). A repo listed twice is private if either entry says so.
+ * Repo hash -> "owner/name" and whether it is private. A git module built from GitHub carries
+ * its own names; the collector's salted hashes are matched against every repo the snapshot
+ * knows (OAuth `repo` scope). A repo listed twice is private if either entry says so.
  */
 function repoNames(p: Payload, gh: GitHubSnapshot | null): Map<number, RepoName> {
-  const nonce = p[0][MetaKey.nonce]
   const names = new Map<number, RepoName>()
+  if (gitFromGitHub(p, gh)) {
+    for (const r of gh.git.repos)
+      names.set(r.hash, { name: r.nameWithOwner, isPrivate: r.isPrivate })
+    return names
+  }
+  const nonce = p[0][MetaKey.nonce]
   for (const r of gh?.publicRepos ?? []) {
     const hash = repoHashSync(nonce, r.nameWithOwner)
     const isPrivate = r.isPrivate === true || names.get(hash)?.isPrivate === true
@@ -352,16 +371,43 @@ function privateRepoNames(gh: GitHubSnapshot): Set<string> {
   return new Set(gh.publicRepos.filter((r) => r.isPrivate === true).map((r) => r.nameWithOwner))
 }
 
-export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopProjectVM> {
+const isPublicNamed = (n: RepoName | undefined): n is RepoName & { name: string } =>
+  !!n && n.name !== null && !n.isPrivate
+
+/**
+ * The public repos to draw in share images instead of private ones, ranked like `topRepos`
+ * (with their `topRepoStats` row when known). From GitHub: the public-only ranking; from the
+ * collector: the named public rows among its top three.
+ */
+function publicTop(
+  p: Payload,
+  gh: GitHubSnapshot | null,
+  names: Map<number, RepoName>,
+): { row: RepoJourney; stats: RepoStats | undefined; name: string }[] {
+  if (gitFromGitHub(p, gh)) {
+    const { repos, stats } = gh.git.publicTop
+    return repos.flatMap((row, i) => {
+      const n = names.get(row[0])
+      return isPublicNamed(n) ? [{ row, stats: stats[i], name: n.name }] : []
+    })
+  }
   const git = p[1]
-  if (!git) return missing('module-off')
-  const top = git[GitKey.topRepos][0]
-  const commits = git[GitKey.commits]
-  if (!top || commits < THRESHOLDS.minCommitsPersona) return missing('too-little-data')
-  const [hash, firstDay, hottestMonth, longestStreak, , repoCommits] = top
-  const stats = git[GitKey.topRepoStats]?.[0]
-  return ok({
-    ...(repoNames(p, gh).get(hash) ?? UNNAMED),
+  if (!git) return []
+  return git[GitKey.topRepos].flatMap((row, i) => {
+    const n = names.get(row[0])
+    return isPublicNamed(n) ? [{ row, stats: git[GitKey.topRepoStats]?.[i], name: n.name }] : []
+  })
+}
+
+function topProjectOf(
+  row: RepoJourney,
+  stats: RepoStats | undefined,
+  name: RepoName,
+  commits: number,
+): Omit<TopProjectVM, 'publicAlt'> {
+  const [, firstDay, hottestMonth, longestStreak, , repoCommits] = row
+  return {
+    ...name,
     commits: repoCommits,
     share: Math.round((100 * repoCommits) / commits),
     lines: stats ? stats[0] : null,
@@ -370,10 +416,39 @@ export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopPr
     firstDay: dayToIso(firstDay),
     hottestMonth,
     longestStreak,
+  }
+}
+
+export function topProject(p: Payload, gh: GitHubSnapshot | null): Section<TopProjectVM> {
+  const git = p[1]
+  if (!git) return missing('module-off')
+  const top = git[GitKey.topRepos][0]
+  const commits = git[GitKey.commits]
+  if (!top || commits < THRESHOLDS.minCommitsPersona) return missing('too-little-data')
+  const names = repoNames(p, gh)
+  const name = names.get(top[0]) ?? UNNAMED
+  const alt = name.isPrivate ? publicTop(p, gh, names)[0] : undefined
+  return ok({
+    ...topProjectOf(top, git[GitKey.topRepoStats]?.[0], name, commits),
+    publicAlt: alt
+      ? topProjectOf(alt.row, alt.stats, { name: alt.name, isPrivate: false }, commits)
+      : null,
   })
 }
 
 // ---------------------------------------------------------------- 1.6
+
+function journeyOf(row: RepoJourney, name: RepoName): RepoJourneyVM {
+  const [, firstDay, hottestMonth, longestStreak, streakStart, commits] = row
+  return {
+    ...name,
+    firstDay: dayToIso(firstDay),
+    hottestMonth,
+    longestStreak,
+    streak: dayRange(streakStart, streakStart + Math.max(1, longestStreak) - 1),
+    commits,
+  }
+}
 
 export function answerJourneys(p: Payload, gh: GitHubSnapshot | null): Section<AnswerJourneysVM> {
   const git = p[1]
@@ -381,16 +456,13 @@ export function answerJourneys(p: Payload, gh: GitHubSnapshot | null): Section<A
   const top = git[GitKey.topRepos]
   if (top.length < 1) return missing('too-little-data')
   const names = repoNames(p, gh)
-  return ok({
-    repos: top.map(([hash, firstDay, hottestMonth, longestStreak, streakStart, commits]) => ({
-      ...(names.get(hash) ?? UNNAMED),
-      firstDay: dayToIso(firstDay),
-      hottestMonth,
-      longestStreak,
-      streak: dayRange(streakStart, streakStart + Math.max(1, longestStreak) - 1),
-      commits,
-    })),
-  })
+  const repos = top.map((row) => journeyOf(row, names.get(row[0]) ?? UNNAMED))
+  const alts = repos.some((r) => r.isPrivate)
+    ? publicTop(p, gh, names)
+        .slice(0, 3)
+        .map((a) => journeyOf(a.row, { name: a.name, isPrivate: false }))
+    : []
+  return ok({ repos, publicRepos: alts.length ? alts : null })
 }
 
 // ---------------------------------------------------------------- 1.7
@@ -515,6 +587,9 @@ export function timeMachine(gh: GitHubSnapshot | null): Section<TimeMachineVM> {
         name: r.nameWithOwner,
         commits: r.commits,
         isPrivate: r.isPrivate === true || privateNames.has(r.nameWithOwner),
+        publicAlt: r.publicAlt
+          ? { name: r.publicAlt.nameWithOwner, commits: r.publicAlt.commits }
+          : null,
       })),
   })
 }
