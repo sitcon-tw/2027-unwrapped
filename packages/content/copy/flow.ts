@@ -118,6 +118,10 @@ export const flowCopy = defineCopy({
     text: '{step}. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。',
     max: 57,
   },
+  promptDenied: {
+    text: '如果指令被拒絕或在等我確認，請告訴我要按同意（Allow／核准）才能繼續，並一步一步教我在目前的 agent 裡怎麼做。遇到其他問題（Node 版本、網路、權限、找不到檔案等），請自己想辦法解決、盡量幫我處理好，真的需要我動手時再告訴我具體該做什麼。',
+    max: 125,
+  },
   promptCopy: { text: '複製指令', max: 4 },
   promptCopied: { text: '已複製', max: 3 },
   promptDone: { text: '我拿到字串了', max: 6 },

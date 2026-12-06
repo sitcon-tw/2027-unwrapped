@@ -43,6 +43,7 @@ const GOLDEN_FULL = [
   '2. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔，先讀檔案裡 rubric 指向的判讀規則，再照任務檔的 output 格式把結果寫進 ~/.sitcon-unwrapped/labels/<任務>.json。只輸出規定的代碼與 3 句評語，不要引用原文，也不要寫進任何密鑰、路徑、repo 名稱或個資。',
   '3. 執行：npx @sitcon/unwrapped@latest finalize',
   '4. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。',
+  '如果指令被拒絕或在等我確認，請告訴我要按同意（Allow／核准）才能繼續，並一步一步教我在目前的 agent 裡怎麼做。遇到其他問題（Node 版本、網路、權限、找不到檔案等），請自己想辦法解決、盡量幫我處理好，真的需要我動手時再告訴我具體該做什麼。',
 ].join('\n')
 
 const GOLDEN_TERMINAL =
@@ -58,7 +59,7 @@ describe('prompt', () => {
 
   it('matches the PLAN template with everything on', () => {
     const lines = buildPromptLines(base)
-    expect(lines).toHaveLength(5)
+    expect(lines).toHaveLength(6)
     expect(lines[1]).toBe(
       `1. 執行：npx ${COLLECTOR_SPEC} collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613`,
     )
@@ -76,7 +77,7 @@ describe('prompt', () => {
 
   it('drops the labelling step and renumbers when semantic is off', () => {
     const lines = buildPromptLines({ ...base, modules: { ...ALL_ON, semantic: false } })
-    expect(lines).toHaveLength(4)
+    expect(lines).toHaveLength(5)
     expect(lines[1]).toContain('--modules git,agent,shell,leaks ')
     expect(lines[2]).toBe(`2. 執行：npx ${COLLECTOR_SPEC} finalize`)
     expect(lines[3]).toMatch(/^3\. /)

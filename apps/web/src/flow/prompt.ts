@@ -102,6 +102,7 @@ export function buildPromptLines(input: PromptInput): string[] {
   if (input.modules.semantic) lines.push(fill(flowCopy.promptLabel.text, { step: step++ }))
   lines.push(fill(flowCopy.promptRun.text, { step: step++, command: finalizeCommand() }))
   lines.push(fill(flowCopy.promptReport.text, { step: step++ }))
+  lines.push(flowCopy.promptDenied.text)
   return lines
 }
 
