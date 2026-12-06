@@ -10,7 +10,7 @@
 //   node deploy/web/prepare.mjs <dist dir>
 //
 // Environment (all optional except API_ORIGIN in production builds):
-//   API_ORIGIN        https origin of the API, e.g. https://api.unwrapped.sitcon.org
+//   API_ORIGIN        https origin of the API, e.g. https://api-unwrapped.sitcon.party
 //   ALLOWED_BACKENDS  extra API origins users may pick in /settings, comma separated
 //   BASE_PATH         the VITE_BASE_PATH the build used (default /)
 //   GTM_ID            GTM container id; empty keeps analytics off and GTM out of the CSP

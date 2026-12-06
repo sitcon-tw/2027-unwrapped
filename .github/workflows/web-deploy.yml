@@ -3,7 +3,7 @@ name: Web deploy
 # Builds apps/web into a ready-to-deploy static site and, on manual dispatch, deploys it to
 # Cloudflare Pages after the environment's required reviewers approve.
 #
-# The site lives on its own subdomain (VITE_BASE_PATH=/, e.g. unwrapped.sitcon.org). A
+# The site lives on its own subdomain (VITE_BASE_PATH=/, e.g. unwrapped.sitcon.party). A
 # sitcon.org sub-path deploy (VITE_BASE_PATH=/2027/unwrapped/) is the same build with the
 # environment variable WEB_BASE_PATH set; see deploy/README.md#frontend.
 #
@@ -14,7 +14,7 @@ name: Web deploy
 # Build settings are repository variables, so the build job needs no approval. Each may be
 # prefixed per target (WEB_PRODUCTION_API_ORIGIN, WEB_STAGING_API_ORIGIN) or left unprefixed:
 #   WEB_BASE_PATH       default /
-#   API_ORIGIN          e.g. https://api.unwrapped.sitcon.org (CSP connect-src, config.json)
+#   API_ORIGIN          e.g. https://api-unwrapped.sitcon.party (CSP connect-src, config.json)
 #   ALLOWED_BACKENDS    optional extra origins for /settings
 #   GTM_ID              optional; leave empty to keep analytics off
 #   CFP_URL, TICKETS_URL, CONTACT_EMAIL   optional config.json fields

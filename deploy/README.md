@@ -4,11 +4,11 @@ Three things ship. The API deploys itself: Dokploy rebuilds it on every push to 
 touches the backend. The frontend deploys by hand; the collector publishes on a pushed
 `collector-v*` tag.
 
-| Piece                            | Where                                                                 | Workflow                                                                | Gate                                                                 |
-| -------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.org` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                               | environment `web-production` / `web-staging`, required reviewers     |
-| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik | Dokploy builds and deploys on push (watch paths); `api-image.yml` is CI | push to `main`                                                       |
-| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                               | `collector-release.yml` (tag push)                                      | `next`: none; `latest`: environment `npm-latest`, required reviewers |
+| Piece                            | Where                                                                   | Workflow                                                                | Gate                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.party` (`VITE_BASE_PATH=/`) | `web-deploy.yml` (manual)                                               | environment `web-production` / `web-staging`, required reviewers     |
+| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) behind Traefik   | Dokploy builds and deploys on push (watch paths); `api-image.yml` is CI | push to `main`                                                       |
+| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                                 | `collector-release.yml` (tag push)                                      | `next`: none; `latest`: environment `npm-latest`, required reviewers |
 
 Other workflows: `ci.yml` (lint, types, unit tests, build, bundle budget, Rust, contract
 checks), `e2e.yml` (Playwright iPhone 15 and Pixel 7, visual regression, Lighthouse),
@@ -44,14 +44,14 @@ Do these once, in order. Names in `code` must match exactly.
 
 3. **Repository variables** (not secret; read by the build job and the purge check):
 
-   | Variable                                  | Example                                    | Used by                                             |
-   | ----------------------------------------- | ------------------------------------------ | --------------------------------------------------- |
-   | `WEB_PRODUCTION_API_ORIGIN`               | `https://api-unwrapped.sitcon.org`         | web build: CSP and `config.json`                    |
-   | `WEB_STAGING_API_ORIGIN`                  | `https://api-unwrapped-staging.sitcon.org` | same, staging                                       |
-   | `WEB_BASE_PATH`                           | `/`                                        | web build (only change for a sub-path deploy, §3.4) |
-   | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)     | empty                                      | only if SITCON wants analytics (§3.3)               |
-   | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL` | optional                                   | `config.json`                                       |
-   | `API_PUBLIC_URL`                          | `https://api-unwrapped.sitcon.org`         | `purge-check.yml`                                   |
+   | Variable                                  | Example                                      | Used by                                             |
+   | ----------------------------------------- | -------------------------------------------- | --------------------------------------------------- |
+   | `WEB_PRODUCTION_API_ORIGIN`               | `https://api-unwrapped.sitcon.party`         | web build: CSP and `config.json`                    |
+   | `WEB_STAGING_API_ORIGIN`                  | `https://api-unwrapped-staging.sitcon.party` | same, staging                                       |
+   | `WEB_BASE_PATH`                           | `/`                                          | web build (only change for a sub-path deploy, §3.4) |
+   | `GTM_ID` (or `WEB_PRODUCTION_GTM_ID`)     | empty                                        | only if SITCON wants analytics (§3.3)               |
+   | `CFP_URL`, `TICKETS_URL`, `CONTACT_EMAIL` | optional                                     | `config.json`                                       |
+   | `API_PUBLIC_URL`                          | `https://api-unwrapped.sitcon.party`         | `purge-check.yml`                                   |
 
    Any build variable may be given unprefixed (applies to both targets) or with the
    `WEB_PRODUCTION_` / `WEB_STAGING_` prefix (wins for that target).
@@ -93,11 +93,12 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
   limit rebuilds to pushes that touch `crates/**`, `Cargo.toml`, `Cargo.lock`,
   `rust-toolchain.toml`, the embedded `packages/content/data/*.json` and
   `packages/codec/dict/agents.json`, and `deploy/dokploy/**`, `deploy/api/backup.sh`.
-- Domain: `api-unwrapped.sitcon.org` → service `api`, port `8080`, HTTPS, certificate type
-  **none**. The server accepts web traffic only through Cloudflare, so the DNS record is
-  **proxied** (`A api-unwrapped` → the Dokploy server's IP) and Cloudflare holds the
-  certificate. Keep the name one level below `sitcon.org`: Cloudflare's universal certificate
-  does not cover `*.*.sitcon.org`.
+- Domain: `api-unwrapped.sitcon.party` → service `api`, port `8080`, HTTPS, certificate
+  Let's Encrypt. The server accepts web traffic only through Cloudflare, so the DNS record in
+  the `sitcon.party` zone is **proxied** (`A api-unwrapped` → the Dokploy server's IP) and
+  Cloudflare holds the visitor-facing certificate. The Cloudflare Origin certificate already in
+  Traefik covers only `*.sitcon.org`. Keep the name one level below `sitcon.party`:
+  Cloudflare's universal certificate does not cover `*.*.sitcon.party`.
 - Environment tab: `deploy/dokploy/env.example`, filled in (§2.3). Dokploy writes it to `.env`
   next to the compose file.
 - Roll back: Dokploy → the app → Deployments → redeploy an earlier deployment, or revert the
@@ -122,25 +123,25 @@ Set `API_IMAGE` in `.env` to a GHCR tag from `api-image.yml`; to update, change 
 All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `compose.yaml` sets
 `APP_ENV=production`, `PORT=8080` and `DATABASE_URL` itself.
 
-| Variable                                                                                                                                                     | Required                | Value                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.5)                                                               |
-| `POSTGRES_USER`, `POSTGRES_DB`                                                                                                                               | no                      | default `unwrapped`                                                                                                  |
-| `POSTGRES_PASSWORD`                                                                                                                                          | yes                     | `openssl rand -hex 32`                                                                                               |
-| `CORS_ALLOWED_ORIGINS`                                                                                                                                       | yes                     | `https://unwrapped.sitcon.org` (exact origins, comma separated, no `*`)                                              |
-| `CORS_ALLOWED_ORIGIN_PATTERNS`                                                                                                                               | no                      | e.g. `https://*.unwrapped-staging.sitcon.org`                                                                        |
-| `CORS_PATTERN_SUFFIXES`                                                                                                                                      | with patterns           | `unwrapped-staging.sitcon.org`; must be a domain SITCON owns. Shared suffixes such as `pages.dev` are refused (D3-9) |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`                                                                                                                   | for sign-in             | this environment's OAuth App (§4); empty turns `github` off                                                          |
-| `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns the lookup off (`githubLookup: false`, 503)                               |
-| `ADMIN_TOKEN_HASH`                                                                                                                                           | while `questions` is on | hex SHA-256 of the moderator token                                                                                   |
-| `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                |
-| `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api-unwrapped.sitcon.org` (https in production)                                                             |
-| `FRONTEND_URL`                                                                                                                                               | yes                     | `https://unwrapped.sitcon.org`                                                                                       |
-| `FEATURES`                                                                                                                                                   | no                      | subset of `cards,twins,groups,questions,github`; empty = all                                                         |
-| `RUST_LOG`                                                                                                                                                   | no                      | `info`                                                                                                               |
-| `QUESTIONS_PENDING_MAX`, `QUESTIONS_PENDING_PER_SOURCE`, `SSE_MAX_STREAMS`, `SSE_MAX_STREAMS_PER_SOURCE`, `SSE_MAX_LIFETIME_SECS`, `EVENTS_MAX_ROWS_PER_DAY` | no                      | defaults in `crates/api/README.md`                                                                                   |
-| `BACKUP_KEEP_DAYS`                                                                                                                                           | no                      | 7                                                                                                                    |
-| `PURGE_AFTER`                                                                                                                                                | no                      | `2027-03-13T23:59:59+08:00`; used by `backup.sh` only (the api has it built in)                                      |
+| Variable                                                                                                                                                     | Required                | Value                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.5)                                                                 |
+| `POSTGRES_USER`, `POSTGRES_DB`                                                                                                                               | no                      | default `unwrapped`                                                                                                    |
+| `POSTGRES_PASSWORD`                                                                                                                                          | yes                     | `openssl rand -hex 32`                                                                                                 |
+| `CORS_ALLOWED_ORIGINS`                                                                                                                                       | yes                     | `https://unwrapped.sitcon.party` (exact origins, comma separated, no `*`)                                              |
+| `CORS_ALLOWED_ORIGIN_PATTERNS`                                                                                                                               | no                      | e.g. `https://*.unwrapped-staging.sitcon.party`                                                                        |
+| `CORS_PATTERN_SUFFIXES`                                                                                                                                      | with patterns           | `unwrapped-staging.sitcon.party`; must be a domain SITCON owns. Shared suffixes such as `pages.dev` are refused (D3-9) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`                                                                                                                   | for sign-in             | this environment's OAuth App (§4); empty turns `github` off                                                            |
+| `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns the lookup off (`githubLookup: false`, 503)                                 |
+| `ADMIN_TOKEN_HASH`                                                                                                                                           | while `questions` is on | hex SHA-256 of the moderator token                                                                                     |
+| `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                  |
+| `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api-unwrapped.sitcon.party` (https in production)                                                             |
+| `FRONTEND_URL`                                                                                                                                               | yes                     | `https://unwrapped.sitcon.party`                                                                                       |
+| `FEATURES`                                                                                                                                                   | no                      | subset of `cards,twins,groups,questions,github`; empty = all                                                           |
+| `RUST_LOG`                                                                                                                                                   | no                      | `info`                                                                                                                 |
+| `QUESTIONS_PENDING_MAX`, `QUESTIONS_PENDING_PER_SOURCE`, `SSE_MAX_STREAMS`, `SSE_MAX_STREAMS_PER_SOURCE`, `SSE_MAX_LIFETIME_SECS`, `EVENTS_MAX_ROWS_PER_DAY` | no                      | defaults in `crates/api/README.md`                                                                                     |
+| `BACKUP_KEEP_DAYS`                                                                                                                                           | no                      | 7                                                                                                                      |
+| `PURGE_AFTER`                                                                                                                                                | no                      | `2027-03-13T23:59:59+08:00`; used by `backup.sh` only (the api has it built in)                                        |
 
 The api refuses to start in production with a wildcard origin, a plain-http URL, a missing
 `TRUSTED_PROXIES` or a missing `ADMIN_TOKEN_HASH` while questions are on; read
@@ -188,22 +189,22 @@ codes and tokens out of query strings, so nothing secret lands there.
 
 ```sh
 # production
-CORS_ALLOWED_ORIGINS=https://unwrapped.sitcon.org
+CORS_ALLOWED_ORIGINS=https://unwrapped.sitcon.party
 CORS_ALLOWED_ORIGIN_PATTERNS=
 CORS_PATTERN_SUFFIXES=
 
 # staging, with Pages preview deployments on a custom domain SITCON owns
-CORS_ALLOWED_ORIGINS=https://staging.unwrapped.sitcon.org
-CORS_ALLOWED_ORIGIN_PATTERNS=https://*.unwrapped-staging.sitcon.org
-CORS_PATTERN_SUFFIXES=unwrapped-staging.sitcon.org
+CORS_ALLOWED_ORIGINS=https://unwrapped-staging.sitcon.party
+CORS_ALLOWED_ORIGIN_PATTERNS=https://*.unwrapped-staging.sitcon.party
+CORS_PATTERN_SUFFIXES=unwrapped-staging.sitcon.party
 ```
 
 `https://*.pages.dev` cannot be allowed: anyone can publish under `pages.dev`. Check with:
 
 ```sh
-curl -si -X OPTIONS https://api-unwrapped.sitcon.org/v1/meta \
-  -H 'Origin: https://unwrapped.sitcon.org' -H 'Access-Control-Request-Method: GET' | grep -i access-control
-curl -si -X OPTIONS https://api-unwrapped.sitcon.org/v1/meta \
+curl -si -X OPTIONS https://api-unwrapped.sitcon.party/v1/meta \
+  -H 'Origin: https://unwrapped.sitcon.party' -H 'Access-Control-Request-Method: GET' | grep -i access-control
+curl -si -X OPTIONS https://api-unwrapped.sitcon.party/v1/meta \
   -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -i access-control   # nothing
 ```
 
@@ -247,8 +248,8 @@ it honours the 300-second max-age.
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Direct Upload** (not Git
    integration: CI uploads the build). Name it, e.g. `sitcon-unwrapped`; production branch
    `main`. Create a second project, or use branch `staging`, for staging.
-2. Custom domain: `unwrapped.sitcon.org` (CNAME to `<project>.pages.dev`). Staging, e.g.
-   `staging.unwrapped.sitcon.org`.
+2. Custom domain: `unwrapped.sitcon.party` (CNAME to `<project>.pages.dev`). Staging, e.g.
+   `unwrapped-staging.sitcon.party`.
 3. API token: My Profile → API Tokens → Create → Custom: permission _Account · Cloudflare
    Pages · Edit_, limited to SITCON's account → `CLOUDFLARE_API_TOKEN`. The account id (dashboard
    sidebar) → `CLOUDFLARE_ACCOUNT_ID`. Both as `web-*` environment secrets.
@@ -276,8 +277,8 @@ The build output gets, from `deploy/web/prepare.mjs`:
 
 ```json
 {
-  "apiBase": "https://api-unwrapped.sitcon.org",
-  "allowedBackends": ["https://api-unwrapped.sitcon.org"],
+  "apiBase": "https://api-unwrapped.sitcon.party",
+  "allowedBackends": ["https://api-unwrapped.sitcon.party"],
   "gtmId": null,
   "cfpUrl": "https://sitcon.org/2027/cfp/",
   "ticketsUrl": "https://sitcon.org/2027/",
@@ -323,7 +324,7 @@ To serve under `https://sitcon.org/2027/unwrapped/` instead of the subdomain, se
 
 If Cloudflare Pages is unavailable: download the `web-dist-web-production` artifact, copy
 `index.html` to `404.html`, push the contents to a `gh-pages` branch (or deploy with
-`actions/deploy-pages`), set the custom domain to `unwrapped.sitcon.org`. GitHub Pages ignores
+`actions/deploy-pages`), set the custom domain to `unwrapped.sitcon.party`. GitHub Pages ignores
 `_headers`, so the CSP and security headers are lost; acceptable only as a stopgap.
 
 ---
@@ -333,10 +334,10 @@ If Cloudflare Pages is unavailable: download the `web-dist-web-production` artif
 One OAuth App **per environment**; never share a client secret between them.
 
 1. github.com/organizations/sitcon-tw/settings/applications → **New OAuth App**.
-2. Production: name `SITCON 2027 Unwrapped`, homepage `https://unwrapped.sitcon.org`,
-   **Authorization callback URL `https://unwrapped.sitcon.org/auth/github`**.
+2. Production: name `SITCON 2027 Unwrapped`, homepage `https://unwrapped.sitcon.party`,
+   **Authorization callback URL `https://unwrapped.sitcon.party/auth/github`**.
    Staging: name `SITCON 2027 Unwrapped (staging)`, callback
-   `https://staging.unwrapped.sitcon.org/auth/github`.
+   `https://unwrapped-staging.sitcon.party/auth/github`.
    Local development, if needed: a third app with `http://localhost:5173/auth/github`.
 3. Leave _Enable Device Flow_ off. Generate a client secret.
 4. Put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into the app's environment in Dokploy. The frontend learns the client id from `/v1/meta`; the secret never leaves the API.

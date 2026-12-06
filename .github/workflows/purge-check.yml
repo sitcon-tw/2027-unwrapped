@@ -6,7 +6,7 @@ name: Purge check
 # purge date (plus a grace period) it opens an issue when purge_last_run is missing or stale,
 # or when /v1/meta cannot be read. Before the date it only logs.
 #
-# Repository variable: API_PUBLIC_URL (e.g. https://api.unwrapped.sitcon.org). Unset = skip.
+# Repository variable: API_PUBLIC_URL (e.g. https://api-unwrapped.sitcon.party). Unset = skip.
 
 on:
   schedule:
