@@ -6,7 +6,9 @@ import {
   MASK_FEATHER,
   MASK_PAD,
   MASK_TEXEL,
+  type MaskInput,
   MaskSource,
+  maskSize,
   mergeQuietRects,
   padRect,
   QUIET_IN_MS,
@@ -202,9 +204,9 @@ describe('MaskSource', () => {
     expect(m.update({ ...input, quiet: [], dim: [{ x: 0, y: 0, width: 1, height: 0.2 }] })).toBe(
       true,
     )
-    expect(m.update({ ...input, width: 500, quiet: [], dim: [{ x: 0, y: 0, width: 1, height: 0.2 }] })).toBe(
-      true,
-    )
+    expect(
+      m.update({ ...input, width: 500, quiet: [], dim: [{ x: 0, y: 0, width: 1, height: 0.2 }] }),
+    ).toBe(true)
   })
 
   it('does not depend on the order the rects come in', () => {
@@ -248,5 +250,58 @@ describe('QuietTween', () => {
     t.set([{ key: el, rect, strength: 0.8 }])
     t.step(Infinity)
     expect(t.rects()[0]!.strength).toBeCloseTo(0.8, 9)
+  })
+})
+
+describe('rasterizeMask against its per-texel definition (P3: the loop was optimized)', () => {
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  /** The mask's quiet channel as first written: hypot and smoothstep for every texel. */
+  function reference(input: MaskInput): Uint8Array {
+    const { cols, rows } = maskSize(input.width, input.height)
+    const data = new Uint8Array(cols * rows * 2)
+    const sx = input.width / cols
+    const sy = input.height / rows
+    for (const raw of mergeQuietRects(input.quiet)) {
+      const r = padRect(raw, MASK_PAD)
+      const s = Math.min(1, Math.max(0, raw.strength))
+      for (let row = 0; row < rows; row++) {
+        const dy = Math.abs((row + 0.5) * sy - (r.y + r.height / 2)) - r.height / 2
+        for (let col = 0; col < cols; col++) {
+          const dx = Math.abs((col + 0.5) * sx - (r.x + r.width / 2)) - r.width / 2
+          const d = Math.hypot(Math.max(dx, 0), Math.max(dy, 0))
+          const b = Math.round(s * (1 - smooth(0, MASK_FEATHER, d)) * 255)
+          const i = (row * cols + col) * 2
+          if (b > data[i]!) data[i] = b
+        }
+      }
+    }
+    return data
+  }
+
+  it('gives the same bytes on phone-sized frames with overlapping, merged and edge rects', () => {
+    let seed = 42
+    const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296
+    for (const [width, height] of [
+      [390, 844],
+      [412, 839],
+      [1280, 720],
+    ] as const) {
+      const quiet = Array.from({ length: 14 }, () => ({
+        x: rand() * width - 20,
+        y: rand() * height - 20,
+        width: 20 + rand() * width * 0.8,
+        height: 10 + rand() * 120,
+        strength: rand() < 0.3 ? 1 : 0.2 + rand() * 0.8,
+      }))
+      const input = { width, height, quiet, dim: [] }
+      const got = rasterizeMask(input).data
+      const want = reference(input)
+      let off = 0
+      for (let i = 0; i < want.length; i += 2) if (got[i] !== want[i]) off += 1
+      expect(off).toBe(0)
+    }
   })
 })
