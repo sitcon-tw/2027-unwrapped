@@ -4,11 +4,19 @@ import { cubicBezier, m, useTransform } from 'motion/react'
 
 import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
-import { countUpDuration, duration, ease } from '@/styles/motion'
+import { countUpDuration, duration, ease, stagger } from '@/styles/motion'
 
-import { COUNT_FROM, sparkPath, sparkPoints, T19, timeMachineValue } from './model'
+import {
+  COUNT_FROM,
+  repoShort,
+  sparkPath,
+  sparkPoints,
+  T19,
+  timeMachineValue,
+  yearRows,
+} from './model'
 
-export const TIME_MACHINE_MS = 7000
+export const TIME_MACHINE_MS = 9500
 
 const easeCount = cubicBezier(...ease.count)
 const easeEnter = cubicBezier(...ease.enter)
@@ -67,8 +75,9 @@ function Sparkline({ byYear }: { byYear: { year: number; total: number }[] }) {
 /** 1.9 時光機: the year of your first repo, and every year since as a line. */
 export function TimeMachine({ vm, active }: StoryProps) {
   const t = timeMachineValue(vm)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3])
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
   if (!t) return null
+  const rows = yearRows(t)
   return (
     <StoryStage
       z1={
@@ -77,18 +86,46 @@ export function TimeMachine({ vm, active }: StoryProps) {
         </Reveal>
       }
       z2={
-        <p>
-          <Reveal
-            inline
-            at={T19.year}
-            variant="hero"
-            className="inline-block origin-left text-7xl font-black text-celestial"
-          >
-            <YearCount year={t.firstRepoYear} />
-          </Reveal>
-        </p>
+        <div className="flex flex-col gap-4">
+          <p>
+            <Reveal
+              inline
+              at={T19.year}
+              variant="hero"
+              className="inline-block origin-left text-7xl font-black text-celestial"
+            >
+              <YearCount year={t.firstRepoYear} />
+            </Reveal>
+          </p>
+          {t.byYear.length >= 2 ? <Sparkline byYear={t.byYear} /> : null}
+        </div>
       }
-      z3={t.byYear.length >= 2 ? <Sparkline byYear={t.byYear} /> : null}
+      z3={
+        rows.length ? (
+          <div className="flex flex-col gap-1">
+            <Reveal at={T19.reposLabel} className="text-sm font-bold text-cream-muted">
+              <h3>{act1Copy.timeMachineYears.text}</h3>
+            </Reveal>
+            <ol className="flex flex-col" data-year-repos>
+              {rows.map((r, i) => (
+                <li key={r.year}>
+                  <Reveal
+                    at={T19.repos + i * stagger.item}
+                    className={
+                      i === rows.length - 1
+                        ? 'grid grid-cols-6 gap-2 text-base font-black text-celestial'
+                        : 'grid grid-cols-6 gap-2 text-sm font-bold'
+                    }
+                  >
+                    <span className="col-span-1 tabular-nums">{r.year}</span>
+                    <span className="col-span-5 truncate">{repoShort(r.name)}</span>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null
+      }
     />
   )
 }

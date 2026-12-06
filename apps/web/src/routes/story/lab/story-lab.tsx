@@ -11,27 +11,18 @@
  *                      services for story 2.6 (default: offline, so 2.6 is skipped)
  * - `commits=<n>`      override 1.2's commit count (layout checks)
  * - `languages=<n>`    pad 1.3 with extra small languages up to n (layout checks)
- * - `place=<CODE>`     set 1.8's place (headline wrapping checks)
- * - `headlines=1`      the eight place names through Headline at text-5xl, stage width
  *
  * `window.__storyLab.sharePng(id, size)` renders a story's shareFrame() with
  * the lab template and resolves to a PNG data URL.
  */
-import type {
-  PlaceCode,
-  StoryDefinition,
-  StoryServices,
-  TwinState,
-  ViewModel,
-} from '@unwrapped/model'
+import type { StoryDefinition, StoryServices, TwinState, ViewModel } from '@unwrapped/model'
 import { motionValue } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useReducedMotion, useReducedMotionControl } from '@/app'
 import { renderCard } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
-import { placeName } from '@/stories/act1/08-place/model'
-import { Headline, lineLengths } from '@/stories/common'
+import { lineLengths } from '@/stories/common'
 import { resolveDuration } from '@/stories/engine'
 import { stories as registry } from '@/stories/registry'
 import { type StoryUniverse, StoryUniverseProvider } from '@/stories/universe-context'
@@ -191,11 +182,7 @@ const LAB_LANGUAGES = ['Lua', 'Ruby', 'Kotlin', 'Swift', 'Haskell', 'Elixir', 'Z
 /** Lab-only overrides for layout checks; the fixture data is otherwise untouched. */
 export function withOverrides(
   vm: ViewModel,
-  {
-    commits,
-    languages,
-    place,
-  }: { commits: string | null; languages: string | null; place?: string | null },
+  { commits, languages }: { commits: string | null; languages: string | null },
 ): ViewModel {
   let next = vm
   const y = next['year-in-answers']
@@ -210,7 +197,7 @@ export function withOverrides(
     const want = Number(languages)
     const planets = [...u.value.planets]
     for (let i = 0; planets.length < want && i < LAB_LANGUAGES.length; i++) {
-      planets.push({ languageId: 900 + i, name: LAB_LANGUAGES[i]!, share: 10 })
+      planets.push({ languageId: 900 + i, key: 'other', name: LAB_LANGUAGES[i]!, share: 10 })
     }
     next = {
       ...next,
@@ -225,48 +212,7 @@ export function withOverrides(
       },
     }
   }
-  if (place && PLACE_CODES.includes(place as PlaceCode)) {
-    next = {
-      ...next,
-      'coding-place': {
-        ok: true,
-        value: {
-          code: place as PlaceCode,
-          strength: 900,
-          evidence: null,
-        },
-      },
-    }
-  }
   return next
-}
-
-export const PLACE_CODES: readonly PlaceCode[] = [
-  'FAST_FOOD_3AM',
-  'DORM_BUNK',
-  'HACKATHON_FLOOR',
-  'LAST_METRO',
-  'CAFE',
-  'LECTURE_BACKROW',
-  'AIRPORT_GATE',
-  'LIBRARY_WINDOW',
-]
-
-/** The eight place names through Headline, each in a stage-width box. */
-function HeadlineGallery() {
-  return (
-    <main
-      data-route="story"
-      data-headlines
-      className="fixed inset-0 flex flex-col gap-6 overflow-auto px-8 pt-safe-8 pb-safe-8"
-    >
-      {PLACE_CODES.map((code) => (
-        <Headline key={code} size="text-5xl" className="font-black text-celestial">
-          {placeName({ code, strength: 900, evidence: null })}
-        </Headline>
-      ))}
-    </main>
-  )
 }
 
 export function StoryLab() {
@@ -286,7 +232,6 @@ export function StoryLab() {
         ? withOverrides(fixtureViewModel(role), {
             commits: query.get('commits'),
             languages: query.get('languages'),
-            place: query.get('place'),
           })
         : null,
     [role, query],
@@ -318,7 +263,6 @@ export function StoryLab() {
   }, [vm])
 
   if (!vm) return null
-  if (query.get('headlines') === '1') return <HeadlineGallery />
   const frozen = only && freeze !== null ? registry.find((s) => s.id === only) : undefined
   if (frozen) return <FrozenStory story={frozen} vm={vm} at={Number(freeze)} services={services} />
   if (ended) return <main data-route="story" data-ended />

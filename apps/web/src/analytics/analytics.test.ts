@@ -190,7 +190,7 @@ describe('campaign events', () => {
     ['?utm_content=card-a&utm_source=x', 'card-a'],
     ['?utm_content=Card-README', 'card-readme'],
     ['?utm_content=%20ig-story%20', 'direct'],
-    ['?utm_content=story-coding-place', 'story-coding-place'],
+    ['?utm_content=story-top-project', 'story-top-project'],
     ['?utm_content=story-not-a-story', 'direct'],
     ['?utm_content=card-unknown', 'direct'],
     ['?utm_content=has space', 'direct'],

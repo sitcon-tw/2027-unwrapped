@@ -21,10 +21,9 @@ import { labAvailability, saveSharePng } from './helpers/story-lab'
  * - available.json  available() per story under all five fixtures
  */
 const STORIES = [
-  'relationship-status',
+  'top-project',
   'answer-journeys',
   'command-playlist',
-  'coding-place',
   'time-machine',
   'celebrity-match',
 ] as const
@@ -66,7 +65,7 @@ test.describe('C2b evidence', () => {
     expect(table.full).toEqual(Object.fromEntries(STORIES.map((id) => [id, true])))
     expect(Object.values(table['quiz-only']!).some(Boolean)).toBe(false)
     expect(table.sparse!['answer-journeys']).toBe(true)
-    expect(table['no-agent']!['coding-place']).toBe(false)
+    expect(table.sparse!['top-project']).toBe(false)
   })
 
   for (const role of RECORDED) {
@@ -152,11 +151,11 @@ test.describe('C2b evidence', () => {
       const player = page.locator('[data-story-player]')
       // Skip ahead to 1.5 with the arrow key (taps would hit story content).
       for (let i = 0; i < 12; i++) {
-        if ((await player.getAttribute('data-item')) === 'relationship-status') break
+        if ((await player.getAttribute('data-item')) === 'top-project') break
         await page.keyboard.press('ArrowRight')
         await page.waitForTimeout(150)
       }
-      await expect(player).toHaveAttribute('data-item', 'relationship-status')
+      await expect(player).toHaveAttribute('data-item', 'top-project')
       await expect(player).toHaveAttribute('data-item', 'command-playlist', { timeout: 60_000 })
       await expect(page.getByRole('radio')).toHaveCount(4)
       await page.waitForTimeout(2200)

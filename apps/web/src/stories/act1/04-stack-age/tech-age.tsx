@@ -6,7 +6,7 @@ import { Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { countUpDuration, ease, stagger } from '@/styles/motion'
 
-import { COUNT_FROM, culpritText, T14, techAgeValue, yearCountEnds } from './model'
+import { COUNT_FROM, originText, T14, techAgeValue, yearCountEnds } from './model'
 
 export const TECH_AGE_MS = 7000
 
@@ -60,24 +60,11 @@ export function TechAge({ vm, active }: StoryProps) {
         </p>
       }
       z3={
-        <div className="flex flex-col gap-3">
-          <Reveal at={ends.label} className={kicker}>
-            <h3>{act1Copy.techAgeCulprits.text}</h3>
-          </Reveal>
-          <ul className="flex flex-wrap gap-2">
-            {t.culprits.map((c, i) => (
-              <li key={c.name}>
-                <Reveal
-                  inline
-                  at={ends.label + (i + 1) * stagger.item}
-                  className="inline-block rounded-full border border-celestial px-4 py-1 text-lg font-bold tabular-nums"
-                >
-                  {culpritText(c)}
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Reveal at={ends.label + stagger.item}>
+          <p className="text-xl leading-snug font-black" data-tech-origin>
+            {originText(t)}
+          </p>
+        </Reveal>
       }
     />
   )

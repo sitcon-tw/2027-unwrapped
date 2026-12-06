@@ -1,84 +1,141 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import type { LocalMoment, StoryProps } from '@unwrapped/model'
-import { useRef } from 'react'
 
 import { CountUp, Reveal } from '@/motion'
-import { pad2, StoryStage, useProgressEffect, useTextDim, ZONE_DIM } from '@/stories/common'
-import { useStoryUniverse } from '@/stories/universe-context'
-import { duration } from '@/styles/motion'
+import { AgentMark, pad2, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 
-import { datePartOfDateTime, dateOnlyText, firstAnswerLayout } from './model'
-import { firstAnswerScene } from './scene'
+import {
+  dateTimeText,
+  datePartOfDateTime,
+  daysAside,
+  daysText,
+  firstAnswerLayout,
+  questionText,
+} from './model'
 
-export const FIRST_ANSWER_MS = 7000
-/** Storyboard 1.1 timeline (ms). */
-export const T11 = { label1: 120, hero: 360, label2: 3200, date2: 3440 } as const
+export const FIRST_ANSWER_MS = 11000
+/**
+ * 1.1 timeline (ms): the question you asked, then your first commit, then the days between,
+ * then the agent that was there.
+ */
+export const T11 = {
+  label1: 120,
+  hero: 360,
+  when: 1400,
+  label2: 3600,
+  date2: 3840,
+  days: 6000,
+  aside: 7000,
+  agent: 8400,
+} as const
 
 const kicker = 'text-lg font-bold text-cream-muted'
 
 /** Date on one line, the time below it with its minutes counting up. */
-function MomentHero({ moment }: { moment: LocalMoment }) {
+function MomentHero({ moment, at }: { moment: LocalMoment; at: number }) {
   return (
-    <Reveal at={T11.hero} variant="hero" className="flex origin-left flex-col">
+    <Reveal at={at} variant="hero" className="flex origin-left flex-col">
       <span className="text-3xl font-black">{datePartOfDateTime(moment)}</span>
       <span className="text-7xl font-black text-celestial tabular-nums">
         {pad2(moment.hour)}:
-        <CountUp value={moment.minute} at={T11.hero} format={pad2} />
+        <CountUp value={moment.minute} at={at} format={pad2} />
       </span>
     </Reveal>
   )
 }
 
-/** 1.1 第一個答案: the first commit of the year, then the first time you asked an agent. */
-export function FirstAnswer({ vm, progress, active }: StoryProps) {
-  const universe = useStoryUniverse()
-  const layout = firstAnswerLayout(vm)
-  const orbitShown = useRef(false)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3])
+/** The question itself, or the date when the text is unknown. */
+function Question({ moment, quote }: { moment: LocalMoment; quote: string | null }) {
+  if (!quote) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Reveal at={T11.label1} className={kicker}>
+          <h2>{act1Copy.firstAskNoText.text}</h2>
+        </Reveal>
+        <MomentHero moment={moment} at={T11.hero} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <Reveal at={T11.label1} className={kicker}>
+        <h2>{act1Copy.firstAskLabel.text}</h2>
+      </Reveal>
+      <Reveal at={T11.hero} variant="hero" className="origin-left">
+        <blockquote className="text-2xl leading-snug font-black text-celestial" data-first-ask>
+          {quote}
+        </blockquote>
+      </Reveal>
+      <Reveal at={T11.when} className="text-base text-cream-muted tabular-nums">
+        <p>{dateTimeText(moment)}</p>
+      </Reveal>
+    </div>
+  )
+}
 
-  // Second beat: the first faint orbit appears next to the lone particle.
-  useProgressEffect(progress, active && layout?.kind === 'both', (p) => {
-    const beat = p * FIRST_ANSWER_MS >= T11.label2
-    if (beat === orbitShown.current || !universe) return
-    orbitShown.current = beat
-    universe.setScene(firstAnswerScene(vm, beat), { duration: duration.scene })
-  })
+/** 1.1 第一個答案: your first question to an agent, your first commit, and the days between. */
+export function FirstAnswer({ vm, active }: StoryProps) {
+  const layout = firstAnswerLayout(vm)
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
 
   if (!layout) return null
-  if (layout.kind === 'agent') {
+  const v = layout.v
+
+  if (layout.kind === 'commit') {
     return (
       <StoryStage
         z1={
           <Reveal at={T11.label1} className={kicker}>
-            <h2>{act1Copy.firstAgentLabel.text}</h2>
+            <h2>{act1Copy.firstCommitLabel.text}</h2>
           </Reveal>
         }
-        z2={
-          <Reveal at={T11.hero} variant="hero" className="origin-left">
-            <p className="text-5xl font-black text-celestial">{dateOnlyText(layout.agent)}</p>
-          </Reveal>
-        }
+        z2={<MomentHero moment={layout.commit} at={T11.hero} />}
       />
     )
   }
+
+  const quote = questionText(v)
+  const days = daysText(v)
+  const aside = daysAside(v)
+  const agent = v.firstAgent
   return (
     <StoryStage
-      z1={
-        <Reveal at={T11.label1} className={kicker}>
-          <h2>{act1Copy.firstCommitLabel.text}</h2>
-        </Reveal>
-      }
-      z2={<MomentHero moment={layout.commit} />}
+      z2={<Question moment={layout.agent} quote={quote} />}
       z3={
-        layout.kind === 'both' ? (
-          <div className="flex flex-col gap-1">
-            <Reveal at={T11.label2} className={kicker}>
-              <h3>{act1Copy.firstAgentLabel.text}</h3>
+        <div className="flex flex-col gap-1">
+          {layout.kind === 'both' ? (
+            <>
+              <Reveal at={T11.label2} className={kicker}>
+                <h3>{act1Copy.firstCommitThen.text}</h3>
+              </Reveal>
+              <Reveal at={T11.date2}>
+                <p className="text-3xl font-black tabular-nums">{dateTimeText(layout.commit)}</p>
+              </Reveal>
+            </>
+          ) : null}
+          {days ? (
+            <Reveal at={T11.days} className="mt-3">
+              <p className="text-xl font-black text-celestial">{days}</p>
             </Reveal>
-            <Reveal at={T11.date2}>
-              <p className="text-3xl font-black">{dateOnlyText(layout.agent)}</p>
+          ) : null}
+          {aside ? (
+            <Reveal at={T11.aside}>
+              <p className="text-base font-bold text-cream-muted" data-days-aside>
+                {aside}
+              </p>
             </Reveal>
-          </div>
+          ) : null}
+        </div>
+      }
+      z4={
+        agent ? (
+          <Reveal at={T11.agent} className="flex items-center gap-3" data-first-agent>
+            <AgentMark id={agent.id} name={agent.name} className="size-8 shrink-0 text-cream" />
+            <p className="flex flex-col">
+              <span className="text-sm text-cream-muted">{act1Copy.firstAgentWith.text}</span>
+              <span className="text-lg font-black">{agent.name}</span>
+            </p>
+          </Reveal>
         ) : null
       }
     />

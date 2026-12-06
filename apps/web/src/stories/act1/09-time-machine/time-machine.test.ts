@@ -40,7 +40,13 @@ describe('1.9 time machine', () => {
 
   it('announces and shares the year', () => {
     const vm = fixtureViewModel('full')
-    expect(timeMachineStory.announce(vm)).toBe(`${act1Copy.timeMachineLabel.text} 2019`)
+    const text = timeMachineStory.announce(vm)
+    expect(text.startsWith(`${act1Copy.timeMachineLabel.text} 2019`)).toBe(true)
+    // The six latest years, each with its top repo.
+    expect(text).toContain('2021 hackmd-to-slides')
+    expect(text).toContain('2026 unwrapped-demo')
+    expect(text).not.toContain('2019 hello-world')
     expect(timeMachineStory.shareFrame!(vm).data.hero).toBe('2019')
+    expect(timeMachineStory.shareFrame!(vm).data.support).toContain('2026  unwrapped-demo')
   })
 })

@@ -1,34 +1,66 @@
-import { act1Copy } from '@unwrapped/content/copy/act1'
+import { act1Copy, languageQuips } from '@unwrapped/content/copy/act1'
 import type { PlanetVM, UniverseCompositionVM, ViewModel } from '@unwrapped/model'
 
 import { BABEL_FISH, loadIllustrationSvg } from '@/assets/illustrations'
-import { fill, LANGUAGE_PLANET_SLOTS, percent } from '@/stories/common'
+import { fill, percent } from '@/stories/common'
+import { stagger } from '@/styles/motion'
 
-/** Storyboard 1.3 timeline (ms). */
-export const T13 = { count: 120, topLabel: 1400, otherLabels: 1600, badge: 3600 } as const
+/** 1.3 timeline (ms): lead, the share, the language, its quip, the other bars, new languages. */
+export const T13 = {
+  lead: 120,
+  hero: 360,
+  language: 1200,
+  quip: 2200,
+  bars: 3400,
+  fresh: 5600,
+  badge: 6400,
+} as const
+
+/** Bars under the hero: the top language and the next ones, at most five rows. */
+export const MAX_ROWS = 5
 
 export function compositionValue(vm: ViewModel): UniverseCompositionVM | null {
   const section = vm['universe-composition']
   return section.ok && section.value.planets.length >= 1 ? section.value : null
 }
 
-/** Planets the universe draws (and labels): the largest few, by share. */
-export function drawnPlanets(c: UniverseCompositionVM): PlanetVM[] {
-  return c.planets.slice(0, LANGUAGE_PLANET_SLOTS.length)
+export function rows(c: UniverseCompositionVM): PlanetVM[] {
+  return c.planets.slice(0, MAX_ROWS)
 }
+
+export const rowAt = (i: number) => T13.bars + i * stagger.item
 
 export const topLabelText = (p: PlanetVM) =>
   fill(act1Copy.planetLabel.text, { language: p.name, pct: percent(p.share) })
+
+export const heroText = (p: PlanetVM) => fill(act1Copy.langHero.text, { pct: percent(p.share) })
+
+export const languageText = (p: PlanetVM) => fill(act1Copy.langIs.text, { language: p.name })
+
+/** The language's own one-liner, or the default one. */
+export function quipText(p: PlanetVM): string {
+  const quips: Readonly<Record<string, { text: string }>> = languageQuips
+  return quips[p.key]?.text ?? act1Copy.langQuipDefault.text
+}
+
+/** "今年新學會：Rust、Zig"; null when GitHub knows of none. */
+export function newLanguagesText(c: UniverseCompositionVM): string | null {
+  return c.newLanguages.length
+    ? fill(act1Copy.langNew.text, { languages: c.newLanguages.join(act1Copy.langJoin.text) })
+    : null
+}
 
 export function compositionAnnounce(vm: ViewModel): string {
   const c = compositionValue(vm)
   const top = c?.planets[0]
   if (!c || !top) return ''
-  return fill(act1Copy.planetsAnnounce.text, {
-    count: c.languageCount,
-    language: top.name,
-    pct: percent(top.share),
-  })
+  return [
+    `${act1Copy.langLead.text} ${heroText(top)} ${languageText(top)}`,
+    quipText(top),
+    newLanguagesText(c),
+  ]
+    .filter(Boolean)
+    .join('. ')
 }
 
 let babelSvg: Promise<string> | null = null

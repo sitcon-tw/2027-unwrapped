@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 
 import { firstAnswerStory } from './index'
-import { dateTimeText, firstAnswerLayout } from './model'
+import {
+  CRAFTSMAN_DAYS,
+  dateTimeText,
+  daysAside,
+  daysText,
+  firstAnswerLayout,
+  questionText,
+} from './model'
 
 describe('1.1 first answer', () => {
   it.each([
@@ -19,51 +26,63 @@ describe('1.1 first answer', () => {
     expect(firstAnswerLayout(vm)?.kind ?? null).toBe(layout)
   })
 
-  it('makes the agent date the hero when there is no git, and skips with neither', () => {
-    const vm = fixtureViewModel('full')
-    const fa = vm['first-answer']
-    if (!fa.ok) throw new Error('fixture')
-    const noGit = {
-      ...vm,
-      'first-answer': { ok: true as const, value: { ...fa.value, firstCommit: null } },
-    }
-    expect(firstAnswerLayout(noGit)?.kind).toBe('agent')
-    const none = {
-      ...vm,
-      'first-answer': { ok: true as const, value: { firstCommit: null, firstAgentRequest: null } },
-    }
-    expect(firstAnswerStory.available(none)).toBe(false)
-  })
-
-  it('formats the moment in its own offset', () => {
-    const vm = fixtureViewModel('full')
-    const layout = firstAnswerLayout(vm)
+  it('opens with the question, then the commit and the days between', () => {
+    const layout = firstAnswerLayout(fixtureViewModel('full'))
     if (layout?.kind !== 'both') throw new Error('fixture')
+    expect(questionText(layout.v)).toBe(
+      '「幫我寫一個把 commit 時間畫成熱力圖的 script，用 Python 就好」',
+    )
     expect(dateTimeText(layout.commit)).toBe(
       act1Copy.dateTime.text
         .replace('{month}', '1')
         .replace('{day}', '2')
         .replace('{time}', '01:13'),
     )
+    expect(daysText(layout.v)).toBe(act1Copy.daysWithoutAgent.text.replace('{days}', '3'))
+    // Three days is no craftsman, and the logs reach back to January: no aside.
+    expect(daysAside(layout.v)).toBeNull()
+    expect(layout.v.firstAgent).toEqual({ id: 1, name: 'Claude Code' })
   })
 
-  it('announces both moments and shares both', () => {
-    const vm = fixtureViewModel('full')
-    const text = firstAnswerStory.announce(vm)
-    expect(text).toContain(act1Copy.firstCommitLabel.text)
-    expect(text).toContain(act1Copy.firstAgentLabel.text)
-    const frame = firstAnswerStory.shareFrame!(vm)
-    expect(frame.utmContent).toBe('story-first-answer')
-    expect(frame.data.support).toHaveLength(2)
-    expect(firstAnswerStory.announce(fixtureViewModel('no-agent'))).not.toContain(
-      act1Copy.firstAgentLabel.text,
+  it('calls a long wait a craftsman, and blames retention when the logs look cut', () => {
+    const layout = firstAnswerLayout(fixtureViewModel('full'))
+    if (layout?.kind !== 'both') throw new Error('fixture')
+    const long = { ...layout.v, daysWithoutAgent: CRAFTSMAN_DAYS }
+    expect(daysAside(long)).toBe(act1Copy.oldCraftsman.text)
+    const sparse = firstAnswerLayout(fixtureViewModel('sparse'))
+    if (sparse?.kind !== 'both') throw new Error('fixture')
+    expect(daysAside(sparse.v)).toBe(
+      act1Copy.historyCut.text
+        .replace('{agent}', 'Claude Code')
+        .replace('{month}', '11')
+        .replace('{day}', '28'),
     )
   })
 
-  it('lights only one particle, close up', () => {
-    const scene = firstAnswerStory.scene(fixtureViewModel('full'))
-    expect(scene.litRatio).toBeCloseTo(1 / 1337)
-    expect(scene.camera.zoom).toBeGreaterThan(1)
-    expect(scene.orbits.count).toBe(0)
+  it('falls back to the date when the question text is unknown', () => {
+    const vm = fixtureViewModel('full')
+    const fa = vm['first-answer']
+    if (!fa.ok) throw new Error('fixture')
+    const noText = {
+      ...vm,
+      'first-answer': { ok: true as const, value: { ...fa.value, firstAgentText: null } },
+    }
+    expect(firstAnswerStory.announce(noText)).toContain(act1Copy.firstAskNoText.text)
+    const none = {
+      ...vm,
+      'first-answer': {
+        ok: true as const,
+        value: { ...fa.value, firstCommit: null, firstAgentRequest: null },
+      },
+    }
+    expect(firstAnswerStory.available(none)).toBe(false)
+  })
+
+  it('never puts the question on the share card', () => {
+    const vm = fixtureViewModel('full')
+    const frame = firstAnswerStory.shareFrame!(vm)
+    expect(frame.utmContent).toBe('story-first-answer')
+    expect(JSON.stringify(frame.data)).not.toContain('熱力圖')
+    expect(firstAnswerStory.announce(vm)).toContain('熱力圖')
   })
 })

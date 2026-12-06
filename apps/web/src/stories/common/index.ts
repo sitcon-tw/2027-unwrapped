@@ -1,4 +1,5 @@
 // Helpers shared by story folders (C2a owns these files; others add, not edit).
+export { AgentMark } from './agent-mark'
 export { clockTime, fill, formatNumber, momentVars, pad2, percent } from './format'
 export { preloadStoryText } from './fonts'
 export {

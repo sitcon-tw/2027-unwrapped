@@ -8,7 +8,6 @@ import {
   type HalftoneData,
   type IllustrationName,
   LEAK_STAMPS,
-  PLACE_ILLUSTRATIONS,
   RELATION_BADGES,
 } from '.'
 
@@ -24,7 +23,6 @@ const read = (file: string) => {
 const VI = ['#151f41', '#168bee', '#a3d5ff', '#c5b5ff', '#ff82c0', '#fff3e3']
 
 const names: IllustrationName[] = [
-  ...Object.values(PLACE_ILLUSTRATIONS),
   ...Object.values(RELATION_BADGES),
   ...Object.values(LEAK_STAMPS),
   BABEL_FISH,
@@ -32,8 +30,8 @@ const names: IllustrationName[] = [
 ]
 
 describe('halftone illustrations', () => {
-  it('ships 20 assets', () => {
-    expect(new Set(names).size).toBe(20)
+  it('ships 12 assets', () => {
+    expect(new Set(names).size).toBe(12)
   })
 
   it.each(names)('%s: SVG is within budget, decorative, layered and VI-only', (name) => {

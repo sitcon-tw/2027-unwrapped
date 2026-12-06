@@ -24,12 +24,12 @@ describe('1.6 three journeys', () => {
     expect(journeyStory.available(fixtureViewModel(role))).toBe(expected)
   })
 
-  it('never names a private repo', () => {
+  it('names private repos GitHub knows (repo scope), and only those', () => {
     const repos = journeyRepos(journeyValue(fixtureViewModel('full'))!)
     expect(repos.map(repoName)).toEqual([
       'nat1an/unwrapped-demo',
-      act1Copy.privateRepo.text,
-      act1Copy.privateRepo.text,
+      'nat1an/sitcon-2027-site',
+      'nat1an/thesis-notes',
     ])
     const frame = journeyStory.shareFrame!(fixtureViewModel('no-github'))
     expect(JSON.stringify(frame.data)).not.toMatch(/\//)
@@ -58,6 +58,8 @@ describe('1.6 three journeys', () => {
     const full = journeyStory.announce(fixtureViewModel('full'))
     expect(full.match(/11/g)?.length).toBeGreaterThanOrEqual(1)
     expect(full).toContain('nat1an/unwrapped-demo')
-    expect(full.split(act1Copy.privateRepo.text)).toHaveLength(3)
+    expect(full).toContain('nat1an/thesis-notes')
+    const unnamed = journeyStory.announce(fixtureViewModel('no-github'))
+    expect(unnamed.split(act1Copy.privateRepo.text)).toHaveLength(4)
   })
 })

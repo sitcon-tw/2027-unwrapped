@@ -230,7 +230,7 @@ describe('story frame art slot', () => {
       const layout = (storyFrameTemplate as LayoutTemplate).layout(
         {
           kind: 'story',
-          storyId: 'relationship-status',
+          storyId: 'top-project',
           scene: cardEntries(vmOf('full'))[0]!.specs[size].scene,
           data: {
             act: 1,

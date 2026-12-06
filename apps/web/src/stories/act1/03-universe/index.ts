@@ -1,13 +1,17 @@
 import { act1Copy } from '@unwrapped/content/copy/act1'
 import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/model'
 
-import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
+import { preloadStoryText, storyFrame } from '@/stories/common'
 
 import {
   compositionAnnounce,
   compositionValue,
-  drawnPlanets,
+  heroText,
+  languageText,
   loadBabelFish,
+  newLanguagesText,
+  quipText,
+  rows,
   topLabelText,
 } from './model'
 import { universeScene } from './scene'
@@ -17,11 +21,13 @@ function shareFrame(vm: ViewModel) {
   const c = compositionValue(vm)
   const scene = universeScene(vm)
   if (!c) return storyFrame('universe-composition', 1, scene, { kicker: null, hero: '' })
-  const [top, ...rest] = drawnPlanets(c)
+  const [top, ...rest] = rows(c)
   return storyFrame('universe-composition', 1, scene, {
-    kicker: `${formatNumber(c.languageCount)} ${act1Copy.planetsUnit.text}`,
-    hero: top ? topLabelText(top) : '',
-    support: rest.map((p) => p.name),
+    kicker: act1Copy.langLead.text,
+    hero: top ? heroText(top) : '',
+    heroUnit: top ? languageText(top) : null,
+    support: [...(top ? [quipText(top)] : []), ...rest.slice(0, 3).map(topLabelText)],
+    clue: newLanguagesText(c),
     badge: c.babelFish ? act1Copy.babelFish.text : null,
   })
 }
@@ -34,11 +40,16 @@ export const universeStory: StoryDefinition = {
   scene: universeScene,
   prepare: async (vm) => {
     const c = compositionValue(vm)
+    const top = c?.planets[0]
     await Promise.all([
       preloadStoryText([
-        act1Copy.planetsUnit.text,
+        act1Copy.langLead.text,
         act1Copy.babelFish.text,
-        ...(c ? drawnPlanets(c).map((p, i) => (i === 0 ? topLabelText(p) : p.name)) : []),
+        top ? heroText(top) : null,
+        top ? languageText(top) : null,
+        top ? quipText(top) : null,
+        c ? newLanguagesText(c) : null,
+        ...(c ? rows(c).map((p) => p.name) : []),
       ]),
       c?.babelFish ? loadBabelFish().catch(() => {}) : null,
     ])

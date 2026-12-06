@@ -14,19 +14,7 @@ import type { HalftoneData } from './draw'
 export { drawHalftone } from './draw'
 export type { DrawOptions, HalftoneData, HalftoneLayer, HalftoneMark } from './draw'
 
-/** Story 1.8, keyed by the copy key in act1. */
-export const PLACE_ILLUSTRATIONS = {
-  placeFastFood: 'place-fast-food',
-  placeTopBunk: 'place-top-bunk',
-  placeHackathon: 'place-hackathon',
-  placeLastTrain: 'place-last-train',
-  placeBackRow: 'place-back-row',
-  placeLibrary: 'place-library',
-  placeAirport: 'place-airport',
-  placeCafe: 'place-cafe',
-} as const
-
-/** Story 1.5, keyed by the copy key in act1. */
+/** Card A relationship badge, keyed by the copy key in act1. */
 export const RELATION_BADGES = {
   relationSingle: 'badge-relation-single',
   relationSteady: 'badge-relation-steady',
@@ -51,7 +39,6 @@ export const CHEESE = 'cheese'
 export const CHEESE_HOLES = 42
 
 export type IllustrationName =
-  | (typeof PLACE_ILLUSTRATIONS)[keyof typeof PLACE_ILLUSTRATIONS]
   | (typeof RELATION_BADGES)[keyof typeof RELATION_BADGES]
   | (typeof LEAK_STAMPS)[keyof typeof LEAK_STAMPS]
   | typeof BABEL_FISH

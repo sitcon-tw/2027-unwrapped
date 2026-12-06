@@ -3,7 +3,7 @@ import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/m
 
 import { preloadStoryText, storyFrame } from '@/stories/common'
 
-import { culpritText, techAgeAnnounce, techAgeValue } from './model'
+import { originText, techAgeAnnounce, techAgeValue } from './model'
 import { techAgeScene } from './scene'
 import { TechAge, TECH_AGE_MS } from './tech-age'
 
@@ -15,7 +15,7 @@ function shareFrame(vm: ViewModel) {
     kicker: act1Copy.techAgeLabel.text,
     hero: String(t.birthYear),
     heroUnit: act1Copy.techAgeUnit.text,
-    support: [act1Copy.techAgeCulprits.text, ...t.culprits.map(culpritText)],
+    support: [originText(t)],
   })
 }
 
@@ -30,8 +30,7 @@ export const stackAgeStory: StoryDefinition = {
     return preloadStoryText([
       act1Copy.techAgeLabel.text,
       act1Copy.techAgeUnit.text,
-      act1Copy.techAgeCulprits.text,
-      ...(t ? t.culprits.map(culpritText) : []),
+      t ? originText(t) : null,
     ])
   },
   Component: TechAge,

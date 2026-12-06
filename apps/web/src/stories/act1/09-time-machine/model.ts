@@ -2,7 +2,25 @@ import { act1Copy } from '@unwrapped/content/copy/act1'
 import { type TimeMachineVM, UNWRAPPED_YEAR, type ViewModel } from '@unwrapped/model'
 
 /** Storyboard 1.9 timeline (ms). */
-export const T19 = { label: 120, year: 360, line: 2000, lineDraw: 1200 } as const
+export const T19 = {
+  label: 120,
+  year: 360,
+  line: 2000,
+  lineDraw: 1200,
+  reposLabel: 3600,
+  repos: 3900,
+} as const
+
+/** Year rows under the line: the most recent ones. */
+export const MAX_YEAR_ROWS = 6
+
+/** The latest years' top repos, oldest first (they read down like the line runs right). */
+export function yearRows(t: TimeMachineVM): TimeMachineVM['topRepos'] {
+  return t.topRepos.slice(-MAX_YEAR_ROWS)
+}
+
+/** A row's repo: "owner/name" shows as "name" (the owner is almost always you). */
+export const repoShort = (name: string) => name.slice(name.indexOf('/') + 1)
 
 /** The count runs from this year back to the first repo's year. */
 export const COUNT_FROM = UNWRAPPED_YEAR
@@ -33,5 +51,10 @@ export function sparkPath(points: readonly { x: number; y: number }[]): string {
 
 export function timeMachineAnnounce(vm: ViewModel): string {
   const t = timeMachineValue(vm)
-  return t ? `${act1Copy.timeMachineLabel.text} ${t.firstRepoYear}` : ''
+  if (!t) return ''
+  const rows = yearRows(t).map((r) => `${r.year} ${repoShort(r.name)}`)
+  return [
+    `${act1Copy.timeMachineLabel.text} ${t.firstRepoYear}`,
+    ...(rows.length ? [act1Copy.timeMachineYears.text, ...rows] : []),
+  ].join('. ')
 }

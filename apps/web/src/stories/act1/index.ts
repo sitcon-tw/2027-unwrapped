@@ -6,12 +6,14 @@ import type { StoryDefinition } from '@unwrapped/model'
 import { prologueStory } from './00-prologue'
 import { firstAnswerStory } from './01-first-answer'
 import { yearOfAnswersStory } from './02-year-of-answers'
+import { monthGuessStory } from './02a-month-guess'
 import { universeStory } from './03-universe'
 import { stackAgeStory } from './04-stack-age'
 
 const c2aStories: readonly StoryDefinition[] = [
   prologueStory,
   firstAnswerStory,
+  monthGuessStory,
   yearOfAnswersStory,
   universeStory,
   stackAgeStory,
@@ -19,18 +21,16 @@ const c2aStories: readonly StoryDefinition[] = [
 // ── end C2a ─────────────────────────────────────────────────────────────────
 
 // ── C2b: stories 1.5–1.10 ───────────────────────────────────────────────────
-import { relationshipStory } from './05-relationship'
+import { topProjectStory } from './05-top-project'
 import { journeyStory } from './06-journey'
 import { commandPlaylistStory } from './07-command-playlist'
-import { placeStory } from './08-place'
 import { timeMachineStory } from './09-time-machine'
 import { celebrityStory } from './10-celebrity'
 
 const c2bStories: readonly StoryDefinition[] = [
-  relationshipStory,
+  topProjectStory,
   journeyStory,
   commandPlaylistStory,
-  placeStory,
   timeMachineStory,
   celebrityStory,
 ]

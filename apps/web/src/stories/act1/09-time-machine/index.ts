@@ -3,7 +3,7 @@ import { availableFor, type StoryDefinition, type ViewModel } from '@unwrapped/m
 
 import { formatNumber, preloadStoryText, storyFrame } from '@/stories/common'
 
-import { timeMachineAnnounce, timeMachineValue } from './model'
+import { repoShort, timeMachineAnnounce, timeMachineValue, yearRows } from './model'
 import { timeMachineScene } from './scene'
 import { TimeMachine, TIME_MACHINE_MS } from './time-machine'
 
@@ -15,10 +15,13 @@ function shareFrame(vm: ViewModel) {
   const first = t.byYear[0]
   const last = t.byYear[t.byYear.length - 1]
   const ends = first && last && first !== last ? [first, last] : []
+  const rows = yearRows(t)
   return storyFrame('time-machine', 1, scene, {
     kicker: act1Copy.timeMachineLabel.text,
     hero: String(t.firstRepoYear),
-    support: ends.map((p) => `${p.year}  ${formatNumber(p.total)}`),
+    support: rows.length
+      ? rows.slice(-4).map((r) => `${r.year}  ${repoShort(r.name)}`)
+      : ends.map((p) => `${p.year}  ${formatNumber(p.total)}`),
   })
 }
 
@@ -28,7 +31,14 @@ export const timeMachineStory: StoryDefinition = {
   duration: TIME_MACHINE_MS,
   available: (vm) => availableFor('time-machine')(vm) && timeMachineValue(vm) !== null,
   scene: timeMachineScene,
-  prepare: () => preloadStoryText([act1Copy.timeMachineLabel.text]),
+  prepare: (vm) => {
+    const t = timeMachineValue(vm)
+    return preloadStoryText([
+      act1Copy.timeMachineLabel.text,
+      act1Copy.timeMachineYears.text,
+      ...(t ? yearRows(t).map((r) => repoShort(r.name)) : []),
+    ])
+  },
   Component: TimeMachine,
   shareFrame,
   announce: timeMachineAnnounce,
