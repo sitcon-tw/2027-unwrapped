@@ -81,7 +81,11 @@ const modelRules = models.entries
 
 /** models.json id for a raw model id; 0 = other. */
 export function modelId(raw: string): number {
-  const m = raw.toLowerCase()
+  // Agents that route through several providers log "provider/model" or "us.anthropic.model".
+  const m = raw
+    .toLowerCase()
+    .replace(/^.*\//, '')
+    .replace(/^(?:[a-z]{2}\.)?(?:anthropic|google|openai|meta|mistral|amazon)\./, '')
   for (const r of modelRules) if (r.res.some((re) => re.test(m))) return r.id
   return 0
 }
@@ -115,7 +119,46 @@ export function toolName(id: number): string {
 
 // ---------------------------------------------------------------- agents and codes
 
-export const AGENT = { none: 0, claudeCode: 1, codex: 2, other: 8 } as const
+/** agents.json ids by key (camelCase). Checked against the dictionary in test/env.test.ts. */
+export const AGENT = {
+  none: 0,
+  claudeCode: 1,
+  codex: 2,
+  geminiCli: 3,
+  cursor: 4,
+  copilot: 5,
+  aider: 6,
+  opencode: 7,
+  other: 8,
+  qwenCode: 9,
+  crush: 10,
+  goose: 11,
+  factoryDroid: 12,
+  amp: 13,
+  pi: 14,
+  kiloCode: 15,
+  cline: 16,
+  rooCode: 17,
+  continue: 18,
+  openhands: 19,
+  kiro: 20,
+  amazonQ: 21,
+  warp: 22,
+  windsurf: 23,
+  zed: 24,
+  kimiCode: 25,
+  grok: 26,
+  mistralVibe: 27,
+  augment: 28,
+  antigravity: 29,
+  trae: 30,
+} as const
+
+/** codes.json `source` id of an agent's transcripts (agents.json `source`); OTHER_AGENT otherwise. */
+export function agentSource(id: number): number {
+  const e = (agents.entries as readonly { id: number; source?: number }[]).find((x) => x.id === id)
+  return e?.source ?? codeId(codes.source, 'OTHER_AGENT')
+}
 
 export function agentName(id: number): string {
   return agents.entries.find((e) => e.id === id)?.name ?? 'Other agent'

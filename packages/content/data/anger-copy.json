@@ -2,7 +2,7 @@
   "$schema": "./anger-copy.schema.json",
   "version": 1,
   "description": "生氣理由代碼（packages/codec/dict/codes.json 的 anger）對應到 story 2.2 與 B 卡的顯示文案（packages/content/copy/act2.ts）。一個代碼 = 一句文案 = rubric 的一個類別。OTHER 不顯示。",
-  "codesVersion": 3,
+  "codesVersion": 4,
   "nonReasonKeys": ["angerLabel", "angerQuote", "angerPeak", "angerLoop"],
   "reasons": [
     { "id": 1, "code": "I_DIDNT_ASK", "copyKey": "act2.angerUnchanged" },

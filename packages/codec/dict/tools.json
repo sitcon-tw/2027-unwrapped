@@ -1,6 +1,6 @@
 {
   "$comment": "Agent tool names folded into ids. match = exact names or globs (mcp__* catch-all is last). Only the tool name is read, never its input or result. Append-only.",
-  "version": 1,
+  "version": 2,
   "entries": [
     {
       "id": 0,
@@ -14,105 +14,271 @@
       "key": "bash",
       "name": "Bash",
       "group": "shell",
-      "match": ["Bash", "shell", "exec_command", "local_shell", "run_shell_command"]
+      "match": [
+        "Bash",
+        "shell",
+        "exec_command",
+        "local_shell",
+        "run_shell_command",
+        "bash",
+        "Execute",
+        "terminal",
+        "execute_bash",
+        "execute_cmd",
+        "run_command",
+        "Shell",
+        "launch-process",
+        "run_terminal_cmd",
+        "run_in_terminal",
+        "execute_command",
+        "run_terminal_command",
+        "powershell",
+        "run_shell",
+        "exec"
+      ]
     },
     {
       "id": 2,
       "key": "read",
       "name": "Read",
       "group": "read",
-      "match": ["Read", "read_file", "view"]
+      "match": [
+        "Read",
+        "read_file",
+        "view",
+        "read",
+        "fs_read",
+        "read_files",
+        "read_file_v2",
+        "copilot_readFile",
+        "read_many_files",
+        "read_currently_open_file",
+        "ReadFile",
+        "view_file"
+      ]
     },
     {
       "id": 3,
       "key": "edit",
       "name": "Edit",
       "group": "edit",
-      "match": ["Edit", "MultiEdit", "replace", "str_replace"]
+      "match": [
+        "Edit",
+        "MultiEdit",
+        "replace",
+        "str_replace",
+        "edit",
+        "multiedit",
+        "patch",
+        "str-replace-editor",
+        "edit_file",
+        "edit_file_v2",
+        "replace_in_file",
+        "apply_diff",
+        "apply_file_diff",
+        "text_editor",
+        "file_editor",
+        "search_replace",
+        "copilot_replaceString",
+        "copilot_insertEdit",
+        "replace_string_in_file",
+        "edit_existing_file",
+        "single_find_and_replace",
+        "multi_edit",
+        "insert_content",
+        "StrReplaceFile",
+        "insert_edit_into_file"
+      ]
     },
     {
       "id": 4,
       "key": "write",
       "name": "Write",
       "group": "edit",
-      "match": ["Write", "write_file", "create_file"]
+      "match": [
+        "Write",
+        "write_file",
+        "create_file",
+        "write",
+        "fs_write",
+        "save-file",
+        "write_to_file",
+        "Create",
+        "create",
+        "copilot_createFile",
+        "create_new_file",
+        "WriteFile"
+      ]
     },
     {
       "id": 5,
       "key": "apply-patch",
       "name": "apply_patch",
       "group": "edit",
-      "match": ["apply_patch"]
+      "match": ["apply_patch", "copilot_applyPatch"]
     },
     {
       "id": 6,
       "key": "glob",
       "name": "Glob",
       "group": "search",
-      "match": ["Glob", "glob", "list_directory", "LS"]
+      "match": [
+        "Glob",
+        "glob",
+        "list_directory",
+        "LS",
+        "list",
+        "ls",
+        "find",
+        "file_glob",
+        "list_files",
+        "list_dir",
+        "find_path",
+        "copilot_findFiles",
+        "copilot_listDirectory",
+        "file_search",
+        "file_glob_search",
+        "view_subdirectory"
+      ]
     },
     {
       "id": 7,
       "key": "grep",
       "name": "Grep",
       "group": "search",
-      "match": ["Grep", "grep", "search_file_content"]
+      "match": [
+        "Grep",
+        "grep",
+        "search_file_content",
+        "search_files",
+        "grep_search",
+        "codebase_search",
+        "codesearch",
+        "codebase-retrieval",
+        "search_codebase",
+        "copilot_findTextInFiles",
+        "SearchText"
+      ]
     },
     {
       "id": 8,
       "key": "web-fetch",
       "name": "WebFetch",
       "group": "web",
-      "match": ["WebFetch", "web_fetch"]
+      "match": [
+        "WebFetch",
+        "web_fetch",
+        "webfetch",
+        "fetch",
+        "fetch_content",
+        "agentic_fetch",
+        "copilot_fetchWebPage",
+        "fetch_url_content",
+        "FetchURL"
+      ]
     },
     {
       "id": 9,
       "key": "web-search",
       "name": "WebSearch",
       "group": "web",
-      "match": ["WebSearch", "web_search", "google_web_search"]
+      "match": [
+        "WebSearch",
+        "web_search",
+        "google_web_search",
+        "websearch",
+        "web-search",
+        "search_web",
+        "SearchWeb"
+      ]
     },
     {
       "id": 10,
       "key": "task",
       "name": "Task / subagent",
       "group": "delegate",
-      "match": ["Task", "Agent", "spawn_agent"]
+      "match": [
+        "Task",
+        "Agent",
+        "spawn_agent",
+        "task",
+        "agent",
+        "use_subagent",
+        "delegate",
+        "new_task",
+        "create_task",
+        "runSubagent",
+        "invoke_agent",
+        "spawn_subagent",
+        "subagent.spawn"
+      ]
     },
     {
       "id": 11,
       "key": "todo",
       "name": "TodoWrite / plan",
       "group": "plan",
-      "match": ["TodoWrite", "update_plan", "TaskCreate", "TaskUpdate"]
+      "match": [
+        "TodoWrite",
+        "update_plan",
+        "TaskCreate",
+        "TaskUpdate",
+        "todowrite",
+        "todoread",
+        "todos",
+        "todo_write",
+        "todo_list",
+        "task_tracker",
+        "update_todo_list",
+        "manage_todo_list",
+        "write_todos",
+        "todo",
+        "SetTodoList"
+      ]
     },
     {
       "id": 12,
       "key": "notebook",
       "name": "NotebookEdit",
       "group": "edit",
-      "match": ["NotebookEdit"]
+      "match": ["NotebookEdit", "notebook_edit"]
     },
     {
       "id": 13,
       "key": "plan-exit",
       "name": "ExitPlanMode",
       "group": "plan",
-      "match": ["ExitPlanMode", "EnterPlanMode"]
+      "match": [
+        "ExitPlanMode",
+        "EnterPlanMode",
+        "enter_plan_mode",
+        "exit_plan_mode",
+        "plan_mode_respond",
+        "suggest_plan",
+        "suggest_create_plan",
+        "switch_mode"
+      ]
     },
     {
       "id": 14,
       "key": "ask-user",
       "name": "AskUserQuestion",
       "group": "plan",
-      "match": ["AskUserQuestion", "request_user_input"]
+      "match": [
+        "AskUserQuestion",
+        "request_user_input",
+        "question",
+        "ask_followup_question",
+        "ask_user",
+        "ask_user_question"
+      ]
     },
     {
       "id": 15,
       "key": "skill",
       "name": "Skill",
       "group": "delegate",
-      "match": ["Skill"]
+      "match": ["Skill", "skill", "activate_skill"]
     },
     {
       "id": 16,
@@ -126,14 +292,27 @@
       "key": "browser",
       "name": "Browser",
       "group": "web",
-      "match": ["mcp__*playwright*", "mcp__*chrome*", "mcp__*browser*"]
+      "match": [
+        "mcp__*playwright*",
+        "mcp__*chrome*",
+        "mcp__*browser*",
+        "browser_action",
+        "browser_*"
+      ]
     },
     {
       "id": 18,
       "key": "mcp",
       "name": "MCP (other)",
       "group": "mcp",
-      "match": ["mcp__*"]
+      "match": [
+        "mcp__*",
+        "use_mcp_tool",
+        "access_mcp_resource",
+        "call_mcp_tool",
+        "read_mcp_resource",
+        "mcp_*"
+      ]
     }
   ]
 }

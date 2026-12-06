@@ -1,6 +1,6 @@
 {
   "$comment": "All classification codes. Each section is its own id space; ids are append-only and never reused. `code` is the stable string used in label files and the rubric; `label`/`example` are reference wording only, UI copy lives in packages/content/copy.",
-  "version": 3,
+  "version": 4,
   "anger": {
     "$comment": "Reason behind a frustrated message (semantic task `anger`). id 0 = other / not angry after all.",
     "entries": [
@@ -388,6 +388,141 @@
         "id": 8,
         "code": "OTHER_AGENT",
         "label": "其他 agent adapter"
+      },
+      {
+        "id": 9,
+        "code": "AGENT_GEMINI_CLI",
+        "label": "Gemini CLI 對話紀錄"
+      },
+      {
+        "id": 10,
+        "code": "AGENT_CURSOR",
+        "label": "Cursor 對話紀錄"
+      },
+      {
+        "id": 11,
+        "code": "AGENT_COPILOT",
+        "label": "GitHub Copilot 對話紀錄"
+      },
+      {
+        "id": 12,
+        "code": "AGENT_AIDER",
+        "label": "Aider 對話紀錄"
+      },
+      {
+        "id": 13,
+        "code": "AGENT_OPENCODE",
+        "label": "opencode 對話紀錄"
+      },
+      {
+        "id": 14,
+        "code": "AGENT_QWEN_CODE",
+        "label": "Qwen Code 對話紀錄"
+      },
+      {
+        "id": 15,
+        "code": "AGENT_CRUSH",
+        "label": "Crush 對話紀錄"
+      },
+      {
+        "id": 16,
+        "code": "AGENT_GOOSE",
+        "label": "Goose 對話紀錄"
+      },
+      {
+        "id": 17,
+        "code": "AGENT_FACTORY_DROID",
+        "label": "Factory Droid 對話紀錄"
+      },
+      {
+        "id": 18,
+        "code": "AGENT_AMP",
+        "label": "Amp 對話紀錄"
+      },
+      {
+        "id": 19,
+        "code": "AGENT_PI",
+        "label": "Pi 對話紀錄"
+      },
+      {
+        "id": 20,
+        "code": "AGENT_KILO_CODE",
+        "label": "Kilo Code 對話紀錄"
+      },
+      {
+        "id": 21,
+        "code": "AGENT_CLINE",
+        "label": "Cline 對話紀錄"
+      },
+      {
+        "id": 22,
+        "code": "AGENT_ROO_CODE",
+        "label": "Roo Code 對話紀錄"
+      },
+      {
+        "id": 23,
+        "code": "AGENT_CONTINUE",
+        "label": "Continue 對話紀錄"
+      },
+      {
+        "id": 24,
+        "code": "AGENT_OPENHANDS",
+        "label": "OpenHands 對話紀錄"
+      },
+      {
+        "id": 25,
+        "code": "AGENT_KIRO",
+        "label": "Kiro 對話紀錄"
+      },
+      {
+        "id": 26,
+        "code": "AGENT_AMAZON_Q",
+        "label": "Amazon Q 對話紀錄"
+      },
+      {
+        "id": 27,
+        "code": "AGENT_WARP",
+        "label": "Warp 對話紀錄"
+      },
+      {
+        "id": 28,
+        "code": "AGENT_WINDSURF",
+        "label": "Windsurf 對話紀錄"
+      },
+      {
+        "id": 29,
+        "code": "AGENT_ZED",
+        "label": "Zed 對話紀錄"
+      },
+      {
+        "id": 30,
+        "code": "AGENT_KIMI_CODE",
+        "label": "Kimi Code 對話紀錄"
+      },
+      {
+        "id": 31,
+        "code": "AGENT_GROK",
+        "label": "Grok 對話紀錄"
+      },
+      {
+        "id": 32,
+        "code": "AGENT_MISTRAL_VIBE",
+        "label": "Mistral Vibe 對話紀錄"
+      },
+      {
+        "id": 33,
+        "code": "AGENT_AUGMENT",
+        "label": "Augment 對話紀錄"
+      },
+      {
+        "id": 34,
+        "code": "AGENT_ANTIGRAVITY",
+        "label": "Antigravity 對話紀錄"
+      },
+      {
+        "id": 35,
+        "code": "AGENT_TRAE",
+        "label": "Trae 對話紀錄"
       }
     ]
   },

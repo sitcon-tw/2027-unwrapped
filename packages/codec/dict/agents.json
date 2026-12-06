@@ -1,6 +1,6 @@
 {
-  "$comment": "Agents. Used for meta.agent (who ran the semantic step, shown as C card 來自 [name] 的評價) and agent.usage. display = name printed on cards. id 0 = none. Append-only.",
-  "version": 1,
+  "$comment": "Agents. Used for meta.agent (who ran the semantic step, shown as C card 來自 [name] 的評價) and agent.usage. display = name printed on cards. id 0 = none. Append-only. source = codes.json source id of that agent's transcripts (meta.ranges).",
+  "version": 2,
   "entries": [
     {
       "id": 0,
@@ -12,49 +12,211 @@
       "id": 1,
       "key": "claude-code",
       "name": "Claude Code",
-      "bins": ["claude"]
+      "bins": ["claude"],
+      "source": 2
     },
     {
       "id": 2,
       "key": "codex",
       "name": "Codex",
-      "bins": ["codex"]
+      "bins": ["codex"],
+      "source": 4
     },
     {
       "id": 3,
       "key": "gemini-cli",
       "name": "Gemini CLI",
-      "bins": ["gemini"]
+      "bins": ["gemini"],
+      "source": 9
     },
     {
       "id": 4,
       "key": "cursor",
       "name": "Cursor",
-      "bins": ["cursor-agent"]
+      "bins": ["cursor-agent"],
+      "source": 10
     },
     {
       "id": 5,
       "key": "copilot",
       "name": "GitHub Copilot",
-      "bins": ["copilot"]
+      "bins": ["copilot"],
+      "source": 11
     },
     {
       "id": 6,
       "key": "aider",
       "name": "Aider",
-      "bins": ["aider"]
+      "bins": ["aider"],
+      "source": 12
     },
     {
       "id": 7,
       "key": "opencode",
       "name": "opencode",
-      "bins": ["opencode"]
+      "bins": ["opencode"],
+      "source": 13
     },
     {
       "id": 8,
       "key": "other",
       "name": "Other agent",
-      "bins": []
+      "bins": [],
+      "source": 8
+    },
+    {
+      "id": 9,
+      "key": "qwen-code",
+      "name": "Qwen Code",
+      "bins": ["qwen"],
+      "source": 14
+    },
+    {
+      "id": 10,
+      "key": "crush",
+      "name": "Crush",
+      "bins": ["crush"],
+      "source": 15
+    },
+    {
+      "id": 11,
+      "key": "goose",
+      "name": "Goose",
+      "bins": ["goose"],
+      "source": 16
+    },
+    {
+      "id": 12,
+      "key": "factory-droid",
+      "name": "Factory Droid",
+      "bins": ["droid"],
+      "source": 17
+    },
+    {
+      "id": 13,
+      "key": "amp",
+      "name": "Amp",
+      "bins": ["amp"],
+      "source": 18
+    },
+    {
+      "id": 14,
+      "key": "pi",
+      "name": "Pi",
+      "bins": ["pi"],
+      "source": 19
+    },
+    {
+      "id": 15,
+      "key": "kilo-code",
+      "name": "Kilo Code",
+      "bins": ["kilo"],
+      "source": 20
+    },
+    {
+      "id": 16,
+      "key": "cline",
+      "name": "Cline",
+      "bins": ["cline"],
+      "source": 21
+    },
+    {
+      "id": 17,
+      "key": "roo-code",
+      "name": "Roo Code",
+      "bins": [],
+      "source": 22
+    },
+    {
+      "id": 18,
+      "key": "continue",
+      "name": "Continue",
+      "bins": ["cn"],
+      "source": 23
+    },
+    {
+      "id": 19,
+      "key": "openhands",
+      "name": "OpenHands",
+      "bins": ["openhands"],
+      "source": 24
+    },
+    {
+      "id": 20,
+      "key": "kiro",
+      "name": "Kiro",
+      "bins": ["kiro-cli"],
+      "source": 25
+    },
+    {
+      "id": 21,
+      "key": "amazon-q",
+      "name": "Amazon Q",
+      "bins": ["q"],
+      "source": 26
+    },
+    {
+      "id": 22,
+      "key": "warp",
+      "name": "Warp",
+      "bins": [],
+      "source": 27
+    },
+    {
+      "id": 23,
+      "key": "windsurf",
+      "name": "Windsurf",
+      "bins": [],
+      "source": 28
+    },
+    {
+      "id": 24,
+      "key": "zed",
+      "name": "Zed",
+      "bins": [],
+      "source": 29
+    },
+    {
+      "id": 25,
+      "key": "kimi-code",
+      "name": "Kimi Code",
+      "bins": ["kimi"],
+      "source": 30
+    },
+    {
+      "id": 26,
+      "key": "grok",
+      "name": "Grok",
+      "bins": ["grok"],
+      "source": 31
+    },
+    {
+      "id": 27,
+      "key": "mistral-vibe",
+      "name": "Mistral Vibe",
+      "bins": ["vibe"],
+      "source": 32
+    },
+    {
+      "id": 28,
+      "key": "augment",
+      "name": "Augment",
+      "bins": ["auggie"],
+      "source": 33
+    },
+    {
+      "id": 29,
+      "key": "antigravity",
+      "name": "Antigravity",
+      "bins": [],
+      "source": 34
+    },
+    {
+      "id": 30,
+      "key": "trae",
+      "name": "Trae",
+      "bins": ["trae"],
+      "source": 35
     }
   ]
 }
