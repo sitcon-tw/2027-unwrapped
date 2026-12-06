@@ -78,6 +78,13 @@ export type Provenance =
 // ===========================================================================
 // GitHub
 
+/** An external public repo the user contributed PRs to. */
+export interface ExternalRepo {
+  nameWithOwner: string
+  stars: number
+  prs: number
+}
+
 /** What B8 builds from GitHub GraphQL. Never contains the token. */
 export interface GitHubSnapshot {
   /** GitHub login, e.g. "octocat". Shown on cards and used as the universe seed. */
@@ -108,10 +115,20 @@ export interface GitHubSnapshot {
   pullRequests: number
   /** PR reviews given in `year`. */
   reviews: number
+  /** Issues opened in `year`. Optional for snapshots recorded before open-source story existed. */
+  issues?: number
   /** PRs opened in `year` to repos the user does not own. */
   externalPullRequests: number
   /** Of those, merged. Celebrity feature "solo vs collaborative" and open-source story text. */
   mergedExternalPullRequests: number
+  /** Public external repos where the user had PRs merged in `year`, sorted by stars desc. */
+  externalMergedRepos?: ExternalRepo[]
+  /** Public external repos where the user opened PRs in `year`, sorted by stars desc. */
+  externalOpenedRepos?: ExternalRepo[]
+  /** Non-fork public repos owned by the user pushed in `year`. */
+  ownPublicRepos?: number
+  /** Total stars across those non-fork public repos. */
+  ownPublicStars?: number
   /**
    * Repos the user owns or contributed to, for repo-hash matching. With the OAuth `repo` scope
    * this includes private repos; the public lookup only ever fills in public ones.
@@ -169,6 +186,7 @@ export const STORY_IDS = [
   'top-project',
   'answer-journeys',
   'command-playlist',
+  'open-source',
   'time-machine',
   'celebrity-match',
   // act 2, CONNECT
@@ -381,6 +399,25 @@ export interface CommandPlaylistVM {
   typoTotal: number
   /** History limits to footnote. */
   caveats: { untimed: boolean; truncated: boolean }
+}
+
+export type OpenSourceTier = 'merged-pr' | 'community' | 'publisher'
+
+export interface OpenSourceVM {
+  /** Which tier headlines this story: merged external PRs, community activity, or own public repos. */
+  tier: OpenSourceTier
+  mergedExternalPrs: number
+  externalPrs: number
+  reviews: number
+  issues: number
+  /** Public external repos contributed to, sorted by stars desc then prs desc (up to 5). */
+  externalRepos: ExternalRepo[]
+  /** Distinct external repos contributed to (at least externalRepos.length). */
+  externalRepoCount: number
+  /** Non-fork public repos owned by the user pushed in `year`. */
+  ownPublicRepos: number
+  /** Total stars across those non-fork public repos. */
+  ownPublicStars: number
 }
 
 export interface TimeMachineVM {
@@ -623,6 +660,7 @@ export interface ViewModel {
   'top-project': Section<TopProjectVM>
   'answer-journeys': Section<AnswerJourneysVM>
   'command-playlist': Section<CommandPlaylistVM>
+  'open-source': Section<OpenSourceVM>
   'time-machine': Section<TimeMachineVM>
   'celebrity-match': Section<CelebrityMatchVM>
   'agent-lineup': Section<AgentLineupVM>
@@ -647,35 +685,77 @@ export type CardSize = '9x16' | '4x5'
 
 export interface CardsVM {
   A: Section<{
-    celebrity: { name: string; discipline: string; era: string; anecdote: string }
-    similarity: Permille
-    /** 0..2 reasons; never a feature unknown for the celebrity (see CelebrityReason). */
-    reasons: CelebrityReason[]
+    /** Display name or handle for the bento header; null when anonymous. */
+    displayName: string | null
     commits: number
-    topLanguage: { name: string; share: Permille } | null
+    activeDays: number
+    linesChanged: number
+    /** Longest consecutive days streak on top repos; null when unknown. */
+    longestStreak: number | null
+    /** Twelve monthly totals for the mini bar chart; null when unavailable. */
+    monthly: number[] | null
+    /** Busiest month 1..12; null when unavailable. */
+    peakMonth: number | null
+    /** Busiest weekday 0=Mon..6=Sun from git hourWeek; null when empty. */
+    peakWeekday: number | null
     lateNight: Permille
-    relationship: RelationshipCode | null
+    /** Top languages (up to 5) for the segmented language bar. */
+    languages: { name: string; share: Permille }[]
+    topLanguage: { name: string; share: Permille } | null
+    /** Stack birth year & culprits; null when tech-age is unavailable. */
+    techAge: { birthYear: number; culprits: [TechCulprit, TechCulprit] } | null
+    /** Relationship status + evidence for the spicy badge; null when unavailable. */
+    relationship: RelationshipVM | null
+    /** Biggest shell typo (e.g. gti -> git 43 times); null without shell typos. */
+    topTypo: { typed: string; intended: string; count: number } | null
+    /** Open-source highlight for Card A; null when the user has no GitHub open-source activity. */
+    openSource: {
+      tier: OpenSourceTier
+      /** Merged external PRs (merged-pr), total community actions (community), or own public repos (publisher). */
+      count: number
+      /** Highest-star external public repo contributed to, if any. */
+      topRepo: string | null
+    } | null
   }>
   B: Section<{
     code: PersonaCode
     basis: 'data' | 'quiz'
     axes: [AxisVM, AxisVM, AxisVM, AxisVM]
+    /** Quiz code when both quiz and data exist and differ. */
+    quizCode: PersonaCode | null
+    /** Top agent name (e.g. "Claude Code"); null on quiz edition. */
+    primaryAgent: string | null
+    /** Characters typed to agents; null on quiz edition. */
+    charsTyped: number | null
+    /** Total agent sessions; null on quiz edition. */
+    sessions: number | null
     topAnger: { code: string; share: Permille } | null
     topCollab: { code: CollabCode; share: Permille } | null
     range: DateRange | null
     selfMbti: string | null
   }>
   C: Section<{
-    /** Black-hole number; null for quiz-only users (card shows the question instead). */
+    /** Black-hole / stat question count; null for quiz-only users (card shows the question instead). */
     questions: number | null
+    /** Total answers received (agent replies, else commits); null for quiz-only users. */
+    answers: number | null
     whys: ThreeWhysVM | null
-    /** Agent name for "來自 [agent] 的評價"; null when the text is the user's own question. */
+    /** Longest 鬼打牆 run; null when below threshold or without agent data. */
+    longestLoop: number | null
+    /** Messages with thanks / swears for the AI-rebellion survival line; null when unknown. */
+    warmth: { thanks: number; swears: number } | null
+    /** Agent name for "{agent} 憋了一年的真心話"; null when the text is the user's own question. */
     agentName: string | null
     /** Chosen verdict or the user's own question. Untrusted text. */
     text: string | null
     basis: 'agent' | 'own-question' | 'quiz'
   }>
-  LEAK: Section<{ byType: { code: string; count: number }[] }>
+  LEAK: Section<{
+    byType: { code: string; count: number }[]
+    total: number
+    onlyExampleKeys: boolean
+    maxLevel: LeakLevelCode
+  }>
 }
 
 /** What a template draws. Data is a plain, JSON-safe object (also used for the upload body). */

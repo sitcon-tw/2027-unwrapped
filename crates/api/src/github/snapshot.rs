@@ -28,6 +28,7 @@ pub const SNAPSHOT_QUERY: &str = r"query UnwrappedSnapshot($login: String!, $fro
       contributionYears
       totalPullRequestContributions
       totalPullRequestReviewContributions
+      totalIssueContributions
       contributionCalendar {
         totalContributions
         weeks {
@@ -55,6 +56,10 @@ pub const SNAPSHOT_QUERY: &str = r"query UnwrappedSnapshot($login: String!, $fro
     ) {
       nodes {
         nameWithOwner
+        isPrivate
+        isFork
+        stargazerCount
+        pushedAt
       }
     }
     repositoriesContributedTo(
@@ -91,8 +96,30 @@ pub fn follow_up_query(years: &[i32]) -> String {
     login
     {aliases}
   }}
-  external: search(type: ISSUE, query: $external, first: 1) {{ issueCount }}
-  externalMerged: search(type: ISSUE, query: $externalMerged, first: 1) {{ issueCount }}
+  external: search(type: ISSUE, query: $external, first: 10) {{
+    issueCount
+    nodes {{
+      ... on PullRequest {{
+        repository {{
+          nameWithOwner
+          isPrivate
+          stargazerCount
+        }}
+      }}
+    }}
+  }}
+  externalMerged: search(type: ISSUE, query: $externalMerged, first: 20) {{
+    issueCount
+    nodes {{
+      ... on PullRequest {{
+        repository {{
+          nameWithOwner
+          isPrivate
+          stargazerCount
+        }}
+      }}
+    }}
+  }}
 }}"
     )
 }
@@ -123,6 +150,14 @@ pub struct CreatedAt {
 #[serde(rename_all = "camelCase")]
 pub struct NameWithOwner {
     pub name_with_owner: String,
+    #[serde(default)]
+    pub is_private: bool,
+    #[serde(default)]
+    pub is_fork: bool,
+    #[serde(default)]
+    pub stargazer_count: u32,
+    #[serde(default)]
+    pub pushed_at: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -150,6 +185,8 @@ pub struct ContributionsCollection {
     pub contribution_years: Vec<i32>,
     pub total_pull_request_contributions: u32,
     pub total_pull_request_review_contributions: u32,
+    #[serde(default)]
+    pub total_issue_contributions: u32,
     pub contribution_calendar: ContributionCalendar,
 }
 
@@ -175,8 +212,26 @@ pub struct SnapshotData {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SearchPrRepo {
+    pub name_with_owner: String,
+    #[serde(default)]
+    pub is_private: bool,
+    #[serde(default)]
+    pub stargazer_count: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchPrNode {
+    pub repository: Option<SearchPrRepo>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct IssueCount {
     pub issue_count: u32,
+    #[serde(default)]
+    pub nodes: Option<Vec<Option<SearchPrNode>>>,
 }
 
 /// `data` of [`follow_up_query`]. `user` maps `y<year>` aliases to their collection.
@@ -213,6 +268,14 @@ pub struct PublicRepo {
     pub name_with_owner: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalRepo {
+    pub name_with_owner: String,
+    pub stars: u32,
+    pub prs: u32,
+}
+
 /// A user's public GitHub year, as `GitHubSnapshot` in packages/model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -239,8 +302,17 @@ pub struct GithubSnapshot {
     pub first_repo_year: Option<i32>,
     pub pull_requests: u32,
     pub reviews: u32,
+    pub issues: u32,
     pub external_pull_requests: u32,
     pub merged_external_pull_requests: u32,
+    /// Public external repos where the user had PRs merged in `year`, sorted by stars desc.
+    pub external_merged_repos: Vec<ExternalRepo>,
+    /// Public external repos where the user opened PRs in `year`, sorted by stars desc.
+    pub external_opened_repos: Vec<ExternalRepo>,
+    /// Non-fork public repos owned by the user pushed in `year`.
+    pub own_public_repos: u32,
+    /// Total stars across those non-fork public repos.
+    pub own_public_stars: u32,
     pub public_repos: Vec<PublicRepo>,
     /// When GitHub was queried (a cached answer keeps its time).
     #[schema(format = DateTime)]
@@ -274,6 +346,39 @@ pub fn iso_millis(t: OffsetDateTime) -> String {
         t.second(),
         t.millisecond()
     )
+}
+
+fn aggregate_external_repos(search: &IssueCount) -> Vec<ExternalRepo> {
+    let mut by_name: HashMap<String, (u32, u32)> = HashMap::new();
+    for node in search.nodes.iter().flatten().flatten() {
+        let Some(repo) = node.repository.as_ref() else {
+            continue;
+        };
+        if repo.is_private || repo.name_with_owner.is_empty() {
+            continue;
+        }
+        let entry = by_name
+            .entry(repo.name_with_owner.clone())
+            .or_insert((repo.stargazer_count, 0));
+        entry.0 = entry.0.max(repo.stargazer_count);
+        entry.1 += 1;
+    }
+    let mut out: Vec<ExternalRepo> = by_name
+        .into_iter()
+        .map(|(name_with_owner, (stars, prs))| ExternalRepo {
+            name_with_owner,
+            stars,
+            prs,
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        b.stars
+            .cmp(&a.stars)
+            .then_with(|| b.prs.cmp(&a.prs))
+            .then_with(|| a.name_with_owner.cmp(&b.name_with_owner))
+    });
+    out.truncate(10);
+    out
 }
 
 /// Builds the snapshot from the two GraphQL answers, as `toGitHubSnapshot` does.
@@ -334,6 +439,23 @@ pub fn to_snapshot(
         })
         .collect();
 
+    let mut own_public_repos = 0u32;
+    let mut own_public_stars = 0u32;
+    let year_prefix = format!("{year}-");
+    for repo in user.repositories.nodes.iter().flatten().flatten() {
+        if repo.is_private || repo.is_fork {
+            continue;
+        }
+        let active_this_year = repo
+            .pushed_at
+            .as_deref()
+            .is_some_and(|p| p.starts_with(&year_prefix));
+        if active_this_year {
+            own_public_repos += 1;
+            own_public_stars = own_public_stars.saturating_add(repo.stargazer_count);
+        }
+    }
+
     GithubSnapshot {
         login: user.login.clone(),
         name: user.name.clone().filter(|n| !n.is_empty()),
@@ -352,8 +474,13 @@ pub fn to_snapshot(
         first_repo_year,
         pull_requests: cc.total_pull_request_contributions,
         reviews: cc.total_pull_request_review_contributions,
+        issues: cc.total_issue_contributions,
         external_pull_requests: follow_up.external.issue_count,
         merged_external_pull_requests: follow_up.external_merged.issue_count,
+        external_merged_repos: aggregate_external_repos(&follow_up.external_merged),
+        external_opened_repos: aggregate_external_repos(&follow_up.external),
+        own_public_repos,
+        own_public_stars,
         public_repos,
         fetched_at: iso_millis(now),
     }

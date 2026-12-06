@@ -402,8 +402,13 @@
   "firstRepoYear": 2021,
   "pullRequests": 48,
   "reviews": 31,
+  "issues": 0,
   "externalPullRequests": 17,
   "mergedExternalPullRequests": 11,
+  "externalMergedRepos": [],
+  "externalOpenedRepos": [],
+  "ownPublicRepos": 0,
+  "ownPublicStars": 0,
   "publicRepos": [
     {
       "nameWithOwner": "octo-cat/dotfiles"

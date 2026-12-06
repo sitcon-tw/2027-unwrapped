@@ -9,6 +9,7 @@ import {
   commandPlaylist,
   firstAnswer,
   monthGuess,
+  openSource,
   relationshipStatus,
   techAge,
   timeMachine,
@@ -151,6 +152,7 @@ function buildSections(
     'top-project': topProject(p, gh),
     'answer-journeys': answerJourneys(p, gh),
     'command-playlist': commandPlaylist(p, meta.seed),
+    'open-source': openSource(gh),
     'time-machine': timeMachine(gh),
     'celebrity-match': celebrityMatch(p, gh),
     'agent-lineup': agentLineup(p, meta.agentRange),
@@ -180,42 +182,92 @@ function buildCards(
   const selfMbti = sel.selfMbti ?? null
   const ownQuestion = sel.question?.trim() || quiz?.question?.trim() || null
 
-  // A: celebrity card.
-  const celeb = s['celebrity-match']
+  // A: 2026 coding profile bento card (requires git with >= 10 commits).
   const git = p?.[1]
-  let A: CardsVM['A'] = missing(celeb.ok ? 'module-off' : celeb.reason)
-  const top = celeb.ok ? celeb.value.matches[0] : undefined
-  if (celeb.ok && top && git) {
+  let A: CardsVM['A'] = !git
+    ? missing('module-off')
+    : git[GitKey.commits] < 10
+      ? missing('too-little-data')
+      : missing('too-little-data')
+  if (git && git[GitKey.commits] >= 10) {
     const lang = git[GitKey.languages].find(([id]) => id !== 0)
-    // The relationship badge stays on card A; its story was replaced by "top-project".
     const rel = relationshipStatus(p)
+    const os = s['open-source']
+    const openSourceCard = os.ok
+      ? {
+          tier: os.value.tier,
+          count:
+            os.value.tier === 'merged-pr'
+              ? os.value.mergedExternalPrs
+              : os.value.tier === 'community'
+                ? os.value.externalPrs + os.value.reviews + os.value.issues
+                : os.value.ownPublicRepos,
+          topRepo: os.value.externalRepos[0]?.nameWithOwner ?? null,
+        }
+      : null
+    const mg = s['month-guess']
+    const uc = s['universe-composition']
+    const ta = s['tech-age']
+    const cp = s['command-playlist']
+    const streaks = git[GitKey.topRepos].map((r) => r[3]).filter((n) => n > 0)
+    const longestStreak = streaks.length ? Math.max(...streaks) : null
+    const hw = git[GitKey.hourWeek]
+    let peakWeekday: number | null = null
+    if (hw.length === 168) {
+      let best = 0
+      for (let d = 0; d < 7; d++) {
+        let sum = 0
+        for (let h = 0; h < 24; h++) sum += hw[d * 24 + h] ?? 0
+        if (sum > best) {
+          best = sum
+          peakWeekday = d
+        }
+      }
+    }
+    const languages = uc.ok
+      ? uc.value.planets.slice(0, 5).map((pl) => ({ name: pl.name, share: pl.share }))
+      : git[GitKey.languages]
+          .filter(([id]) => id !== 0)
+          .slice(0, 5)
+          .map(([id, share]) => ({ name: languageName(id), share }))
     A = ok({
-      celebrity: {
-        name: top.name,
-        discipline: top.discipline,
-        era: top.era,
-        anecdote: top.anecdote,
-      },
-      similarity: top.similarity,
-      reasons: top.reasons,
+      displayName: meta.displayName,
       commits: git[GitKey.commits],
-      topLanguage: lang ? { name: languageName(lang[0]), share: lang[1] } : null,
+      activeDays: git[GitKey.activeDays],
+      linesChanged: git[GitKey.linesAdded] + git[GitKey.linesDeleted],
+      longestStreak,
+      monthly: mg.ok ? mg.value.months : null,
+      peakMonth: mg.ok ? mg.value.peak : null,
+      peakWeekday,
       lateNight: git[GitKey.lateNight],
-      relationship: rel.ok ? rel.value.code : null,
+      languages,
+      topLanguage: lang ? { name: languageName(lang[0]), share: lang[1] } : null,
+      techAge: ta.ok ? { birthYear: ta.value.birthYear, culprits: ta.value.culprits } : null,
+      relationship: rel.ok ? rel.value : null,
+      topTypo: cp.ok ? cp.value.topTypo : null,
+      openSource: openSourceCard,
     })
   }
 
   // B: agent persona card (data, else quiz version).
   const persona = s['agent-persona']
+  const anger = s['anger-reasons']
+  const lineup = s['agent-lineup']
   let B: CardsVM['B']
   if (persona.ok) {
-    const anger = s['anger-reasons']
     const collab = s['collab-styles']
     const topAnger = anger.ok ? anger.value.reasons[0] : undefined
     B = ok({
       code: persona.value.code,
       basis: 'data',
       axes: persona.value.axes,
+      quizCode:
+        persona.value.quizCompare && persona.value.quizCompare.differing.length > 0
+          ? persona.value.quizCompare.quizCode
+          : null,
+      primaryAgent: lineup.ok ? (lineup.value.agents[0]?.name ?? null) : null,
+      charsTyped: lineup.ok ? lineup.value.charsTyped : null,
+      sessions: lineup.ok ? lineup.value.sessions : null,
       topAnger: topAnger ? { code: topAnger.code, share: topAnger.share } : null,
       topCollab: collab.ok ? collab.value.top : null,
       range: meta.agentRange,
@@ -227,6 +279,10 @@ function buildCards(
       code: quiz.type,
       basis: 'quiz',
       axes,
+      quizCode: null,
+      primaryAgent: null,
+      charsTyped: null,
+      sessions: null,
       topAnger: null,
       topCollab: null,
       range: null,
@@ -245,7 +301,10 @@ function buildCards(
     const verdicts = verdict.value.verdicts
     C = ok({
       questions: whys.ok ? whys.value.questions : (meta.answers?.count ?? null),
+      answers: meta.answers?.count ?? null,
       whys: whys.ok ? whys.value : null,
+      longestLoop: anger.ok ? anger.value.longestLoop : null,
+      warmth: anger.ok ? anger.value.warmth : null,
       agentName: verdict.value.agentName,
       text: verdicts[Math.min(Math.max(0, i), verdicts.length - 1)] ?? null,
       basis: 'agent',
@@ -254,24 +313,40 @@ function buildCards(
     C = ok({
       // No agent: the black hole shows the answer count fallback (commits).
       questions: whys.ok ? whys.value.questions : (meta.answers?.count ?? null),
+      answers: meta.answers?.count ?? null,
       whys: whys.ok ? whys.value : null,
+      longestLoop: null,
+      warmth: null,
       agentName: null,
       text: ownQuestion,
       basis: 'own-question',
     })
   } else if (ownQuestion && quiz) {
-    C = ok({ questions: null, whys: null, agentName: null, text: ownQuestion, basis: 'quiz' })
+    C = ok({
+      questions: null,
+      answers: null,
+      whys: null,
+      longestLoop: null,
+      warmth: null,
+      agentName: null,
+      text: ownQuestion,
+      basis: 'quiz',
+    })
   } else {
     C = missing('not-started')
   }
 
-  // Leak mini card: pasted findings only.
+  // Leak mini card: both pasted findings and the 0-leak "safe" badge when leaks ran.
+  const harmless = s['mostly-harmless']
   const pasted = p ? pastedLeaksByType(p) : []
-  const LEAK: CardsVM['LEAK'] = !p?.[5]
+  const LEAK: CardsVM['LEAK'] = !p?.[5] || !harmless.ok
     ? missing('module-off')
-    : pasted.length === 0
-      ? missing('too-little-data')
-      : ok({ byType: pasted })
+    : ok({
+        byType: pasted,
+        total: harmless.value.total,
+        onlyExampleKeys: harmless.value.onlyExampleKeys,
+        maxLevel: harmless.value.maxLevel,
+      })
 
   return { A, B, C, LEAK }
 }

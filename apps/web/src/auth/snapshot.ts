@@ -23,6 +23,7 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
         contributionYears
         totalPullRequestContributions
         totalPullRequestReviewContributions
+        totalIssueContributions
         contributionCalendar {
           totalContributions
           weeks {
@@ -49,6 +50,10 @@ export const SNAPSHOT_QUERY = /* GraphQL */ `
       ) {
         nodes {
           nameWithOwner
+          isPrivate
+          isFork
+          stargazerCount
+          pushedAt
         }
       }
       repositoriesContributedTo(
@@ -78,8 +83,30 @@ export function followUpQuery(years: number[]): string {
     viewer {
       ${aliases}
     }
-    external: search(type: ISSUE, query: $external, first: 1) { issueCount }
-    externalMerged: search(type: ISSUE, query: $externalMerged, first: 1) { issueCount }
+    external: search(type: ISSUE, query: $external, first: 10) {
+      issueCount
+      nodes {
+        ... on PullRequest {
+          repository {
+            nameWithOwner
+            isPrivate
+            stargazerCount
+          }
+        }
+      }
+    }
+    externalMerged: search(type: ISSUE, query: $externalMerged, first: 20) {
+      issueCount
+      nodes {
+        ... on PullRequest {
+          repository {
+            nameWithOwner
+            isPrivate
+            stargazerCount
+          }
+        }
+      }
+    }
   }
 `
 }
@@ -89,6 +116,27 @@ export function followUpQuery(years: number[]): string {
 
 interface Nodes<T> {
   nodes: (T | null)[] | null
+}
+
+export interface RepoNode {
+  nameWithOwner: string
+  isPrivate?: boolean
+  isFork?: boolean
+  stargazerCount?: number
+  pushedAt?: string | null
+}
+
+export interface SearchPrNode {
+  repository?: {
+    nameWithOwner: string
+    isPrivate?: boolean
+    stargazerCount?: number
+  } | null
+}
+
+export interface SearchPrResult {
+  issueCount: number
+  nodes?: (SearchPrNode | null)[] | null
 }
 
 export interface SnapshotResponse {
@@ -101,13 +149,14 @@ export interface SnapshotResponse {
       contributionYears: number[]
       totalPullRequestContributions: number
       totalPullRequestReviewContributions: number
+      totalIssueContributions?: number
       contributionCalendar: {
         totalContributions: number
         weeks: { contributionDays: { date: string; contributionCount: number }[] }[]
       }
     }
     firstRepo: Nodes<{ createdAt: string }>
-    repositories: Nodes<{ nameWithOwner: string }>
+    repositories: Nodes<RepoNode>
     repositoriesContributedTo: Nodes<{ nameWithOwner: string }>
   }
 }
@@ -127,8 +176,8 @@ export interface FollowUpResponse {
       }
     | undefined
   >
-  external: { issueCount: number }
-  externalMerged: { issueCount: number }
+  external: SearchPrResult
+  externalMerged: SearchPrResult
 }
 
 export interface EmailEntry {
@@ -199,6 +248,28 @@ function repoHistory(
   }
 }
 
+function aggregateExternalRepos(
+  search: SearchPrResult,
+): NonNullable<GitHubSnapshot['externalMergedRepos']> {
+  const byName = new Map<string, { stars: number; prs: number }>()
+  for (const node of search.nodes ?? []) {
+    const repo = node?.repository
+    if (!repo || repo.isPrivate || !repo.nameWithOwner) continue
+    const stars = repo.stargazerCount ?? 0
+    const prev = byName.get(repo.nameWithOwner)
+    if (prev) {
+      prev.stars = Math.max(prev.stars, stars)
+      prev.prs += 1
+    } else {
+      byName.set(repo.nameWithOwner, { stars, prs: 1 })
+    }
+  }
+  return [...byName]
+    .map(([nameWithOwner, { stars, prs }]) => ({ nameWithOwner, stars, prs }))
+    .sort((a, b) => b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner))
+    .slice(0, 10)
+}
+
 /** Build the snapshot from the three recorded responses. */
 export function toGitHubSnapshot(
   rec: RecordedGitHub,
@@ -227,6 +298,16 @@ export function toGitHubSnapshot(
     ...(v.repositories.nodes ?? []),
     ...(v.repositoriesContributedTo.nodes ?? []),
   ].flatMap((n) => (n ? [n.nameWithOwner] : []))
+  const ownerPrefix = `${v.login.toLowerCase()}/`
+  let ownPublicRepos = 0
+  let ownPublicStars = 0
+  for (const r of v.repositories.nodes ?? []) {
+    if (!r || r.isPrivate || r.isFork) continue
+    if (!r.nameWithOwner.toLowerCase().startsWith(ownerPrefix)) continue
+    if (!r.pushedAt?.startsWith(prefix)) continue
+    ownPublicRepos += 1
+    ownPublicStars += r.stargazerCount ?? 0
+  }
   return {
     login: v.login,
     name: v.name || null,
@@ -240,8 +321,13 @@ export function toGitHubSnapshot(
     firstRepoYear: firstCreated ? new Date(firstCreated).getUTCFullYear() : null,
     pullRequests: cc.totalPullRequestContributions,
     reviews: cc.totalPullRequestReviewContributions,
+    issues: cc.totalIssueContributions ?? 0,
     externalPullRequests: rec.followUp.external.issueCount,
     mergedExternalPullRequests: rec.followUp.externalMerged.issueCount,
+    externalMergedRepos: aggregateExternalRepos(rec.followUp.externalMerged),
+    externalOpenedRepos: aggregateExternalRepos(rec.followUp.external),
+    ownPublicRepos,
+    ownPublicStars,
     publicRepos: [...new Set(repoNames)].map((nameWithOwner) => ({ nameWithOwner })),
     yearTopRepos,
     languageFirstYear,
@@ -303,10 +389,24 @@ async function emails(fetchImpl: FetchLike, token: string): Promise<EmailEntry[]
   }
 }
 
+/** Early viewer info available after the first GraphQL round, before history finishes. */
+export interface GitHubProfilePreview {
+  login: string
+  name: string | null
+  avatarUrl: string
+  totalContributions: number
+  yearsCount: number
+}
+
 /** Query GitHub with a short-lived token and build the snapshot. */
 export async function fetchGitHubSnapshot(
   token: string,
-  options: { fetch?: FetchLike; year?: number; now?: Date } = {},
+  options: {
+    fetch?: FetchLike
+    year?: number
+    now?: Date
+    onProfile?: (preview: GitHubProfilePreview) => void
+  } = {},
 ): Promise<GitHubSnapshot> {
   const year = options.year ?? UNWRAPPED_YEAR
   const fetchImpl = guardedFetch(TIMEOUT_MS, options.fetch)
@@ -319,11 +419,19 @@ export async function fetchGitHubSnapshot(
   ])
   const login = snapshot.viewer.login
   if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) throw new GitHubApiError('Unexpected login', 200)
+  const years = yearsToQuery(snapshot.viewer.contributionsCollection.contributionYears, year)
+  options.onProfile?.({
+    login,
+    name: snapshot.viewer.name,
+    avatarUrl: snapshot.viewer.avatarUrl,
+    totalContributions: snapshot.viewer.contributionsCollection.contributionCalendar.totalContributions,
+    yearsCount: years.length,
+  })
   const external = `is:pr author:${login} -user:${login} created:${year}-01-01..${year}-12-31`
   const followUp = await graphql<FollowUpResponse>(
     fetchImpl,
     token,
-    followUpQuery(yearsToQuery(snapshot.viewer.contributionsCollection.contributionYears, year)),
+    followUpQuery(years),
     { external, externalMerged: `${external} is:merged` },
   )
   return toGitHubSnapshot({ snapshot, followUp, emails: emailList }, year, options.now)

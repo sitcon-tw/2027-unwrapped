@@ -360,16 +360,16 @@ describe('act 3', () => {
 })
 
 describe('cards', () => {
-  it('A: top match, top language, late night, relationship badge', () => {
+  it('A: bento stats, languages, tech age, relationship badge and typo', () => {
     const a = value(vmOf('full').cards.A)
     expect(a).toMatchObject({
       commits: 1337,
       topLanguage: { name: 'TypeScript', share: 480 },
       lateNight: 580,
-      relationship: 'TRIANGLE',
+      relationship: { code: 'TRIANGLE' },
     })
-    expect(a.reasons.length).toBeLessThanOrEqual(2)
-    expect(vmOf('sparse').cards.A.ok).toBe(false)
+    expect(a.languages.length).toBeGreaterThan(0)
+    expect(vmOf('quiz-only').cards.A.ok).toBe(false)
   })
   it('B: data with top anger and collab; quiz version without them', () => {
     const b = value(vmOf('full', { selections: { selfMbti: 'INTJ' } }).cards.B)
@@ -410,11 +410,12 @@ describe('cards', () => {
     expect(quiz).toMatchObject({ basis: 'quiz', questions: null, whys: null })
     expect(quiz.text).toBe(load('quiz-only').quiz!.question)
   })
-  it('LEAK: pasted findings by type; none pasted -> no card', () => {
+  it('LEAK: pasted findings by type and 0-leak safe badge', () => {
     const l = value(vmOf('full').cards.LEAK)
     expect(l.byType.reduce((s, x) => s + x.count, 0)).toBe(7)
     expect(l.byType).toContainEqual({ code: 'AWS', count: 1 })
     expect(l.byType).toContainEqual({ code: 'OPENAI', count: 3 })
-    expect(vmOf('no-agent').cards.LEAK.ok).toBe(false)
+    expect(l.total).toBe(23)
+    expect(vmOf('quiz-only').cards.LEAK.ok).toBe(false)
   })
 })

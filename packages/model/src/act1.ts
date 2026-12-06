@@ -28,9 +28,12 @@ import type {
   AnswerJourneysVM,
   CommandPlaylistVM,
   CommandVM,
+  ExternalRepo,
   FirstAnswerVM,
   GitHubSnapshot,
   MonthGuessVM,
+  OpenSourceTier,
+  OpenSourceVM,
   RelationshipCode,
   RelationshipVM,
   Section,
@@ -398,6 +401,72 @@ export function commandPlaylist(p: Payload, seed: number): Section<CommandPlayli
     topTypo,
     typoTotal: shell[ShellKey.typoTotal],
     caveats: { untimed: !shell[ShellKey.timed], truncated: shell[ShellKey.truncated] },
+  })
+}
+
+// ---------------------------------------------------------------- 1.8
+
+/** Fallback external repo list from `publicRepos` when the snapshot predates `external*Repos`. */
+function fallbackExternalRepos(gh: GitHubSnapshot): ExternalRepo[] {
+  const ownerPrefix = `${gh.login.toLowerCase()}/`
+  return gh.publicRepos
+    .filter((r) => r.nameWithOwner && !r.nameWithOwner.toLowerCase().startsWith(ownerPrefix))
+    .map((r) => ({ nameWithOwner: r.nameWithOwner, stars: 0, prs: 0 }))
+}
+
+export function openSource(gh: GitHubSnapshot | null): Section<OpenSourceVM> {
+  if (!gh) return missing('no-github')
+  const mergedExternalPrs = Math.max(0, gh.mergedExternalPullRequests)
+  const externalPrs = Math.max(0, gh.externalPullRequests)
+  const reviews = Math.max(0, gh.reviews)
+  const issues = Math.max(0, gh.issues ?? 0)
+  const ownPublicRepos = Math.max(0, gh.ownPublicRepos ?? 0)
+  const ownPublicStars = Math.max(0, gh.ownPublicStars ?? 0)
+
+  let tier: OpenSourceTier
+  if (mergedExternalPrs > 0) {
+    tier = 'merged-pr'
+  } else if (externalPrs + reviews + issues > 0) {
+    tier = 'community'
+  } else if (ownPublicRepos > 0) {
+    tier = 'publisher'
+  } else {
+    return missing('too-little-data')
+  }
+
+  const rawRepos =
+    tier === 'merged-pr'
+      ? (gh.externalMergedRepos?.length ? gh.externalMergedRepos : null) ??
+        (gh.externalOpenedRepos?.length ? gh.externalOpenedRepos : null) ??
+        fallbackExternalRepos(gh)
+      : tier === 'community'
+        ? (gh.externalOpenedRepos?.length ? gh.externalOpenedRepos : null) ??
+          fallbackExternalRepos(gh)
+        : []
+
+  const dedup = new Map<string, ExternalRepo>()
+  for (const r of rawRepos) {
+    if (!r.nameWithOwner) continue
+    const prev = dedup.get(r.nameWithOwner)
+    if (!prev || r.stars > prev.stars || (r.stars === prev.stars && r.prs > prev.prs)) {
+      dedup.set(r.nameWithOwner, r)
+    }
+  }
+  const sorted = [...dedup.values()].sort(
+    (a, b) =>
+      b.stars - a.stars || b.prs - a.prs || a.nameWithOwner.localeCompare(b.nameWithOwner),
+  )
+
+  return ok({
+    tier,
+    mergedExternalPrs,
+    externalPrs,
+    reviews,
+    issues,
+    externalRepos: sorted.slice(0, 5),
+    externalRepoCount: sorted.length,
+    ownPublicRepos,
+    ownPublicStars,
   })
 }
 

@@ -363,31 +363,85 @@ exports[`fixture snapshots > full 1`] = `
     "A": {
       "ok": true,
       "value": {
-        "celebrity": {
-          "anecdote": "十歲錄出第一張專輯，之後舞台、配唱、錄音並行",
-          "discipline": "歌手／演員",
-          "era": "20–21 世紀",
-          "name": "Lea Salonga",
-        },
+        "activeDays": 214,
         "commits": 1337,
-        "lateNight": 580,
-        "reasons": [
+        "displayName": "Nathan",
+        "languages": [
           {
-            "contribution": 0.8619673187131975,
-            "direction": "high",
-            "feature": "breadth",
+            "name": "TypeScript",
+            "share": 480,
           },
           {
-            "contribution": 0.5824792436753206,
-            "direction": "high",
-            "feature": "volume",
+            "name": "Python",
+            "share": 170,
+          },
+          {
+            "name": "Rust",
+            "share": 120,
+          },
+          {
+            "name": "Go",
+            "share": 80,
+          },
+          {
+            "name": "Shell",
+            "share": 50,
           },
         ],
-        "relationship": "TRIANGLE",
-        "similarity": 717,
+        "lateNight": 580,
+        "linesChanged": 139590,
+        "longestStreak": 23,
+        "monthly": [
+          4187,
+          5583,
+          8375,
+          6979,
+          9771,
+          8375,
+          11167,
+          12563,
+          15354,
+          18146,
+          23736,
+          15354,
+        ],
+        "openSource": {
+          "count": 24,
+          "tier": "merged-pr",
+          "topRepo": null,
+        },
+        "peakMonth": 11,
+        "peakWeekday": 3,
+        "relationship": {
+          "code": "TRIANGLE",
+          "evidence": {
+            "count": 57,
+            "kind": "switches",
+          },
+        },
+        "techAge": {
+          "birthYear": 2006,
+          "culprits": [
+            {
+              "born": 1991,
+              "kind": "language",
+              "name": "Python",
+            },
+            {
+              "born": 1976,
+              "kind": "command",
+              "name": "make",
+            },
+          ],
+        },
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
+        },
+        "topTypo": {
+          "count": 31,
+          "intended": "git",
+          "typed": "gti",
         },
       },
     },
@@ -451,12 +505,16 @@ exports[`fixture snapshots > full 1`] = `
           },
         ],
         "basis": "data",
+        "charsTyped": 175680,
         "code": "HDMI",
+        "primaryAgent": "Claude Code",
+        "quizCode": "LDMJ",
         "range": {
           "from": "2026-11-05",
           "to": "2026-12-05",
         },
         "selfMbti": null,
+        "sessions": 227,
         "topAnger": {
           "code": "I_DIDNT_ASK",
           "share": 340,
@@ -471,9 +529,15 @@ exports[`fixture snapshots > full 1`] = `
       "ok": true,
       "value": {
         "agentName": "Claude Code",
+        "answers": 4213,
         "basis": "agent",
+        "longestLoop": 11,
         "questions": 1208,
         "text": "你很少問為什麼，但你說不對的時候，通常是對的。",
+        "warmth": {
+          "swears": 47,
+          "thanks": 312,
+        },
         "whys": {
           "confirms": 23,
           "overrides": 58,
@@ -507,6 +571,9 @@ exports[`fixture snapshots > full 1`] = `
             "count": 1,
           },
         ],
+        "maxLevel": "DONT_PANIC",
+        "onlyExampleKeys": false,
+        "total": 23,
       },
     },
   },
@@ -927,6 +994,20 @@ exports[`fixture snapshots > full 1`] = `
       },
     },
   },
+  "open-source": {
+    "ok": true,
+    "value": {
+      "externalPrs": 31,
+      "externalRepoCount": 0,
+      "externalRepos": [],
+      "issues": 0,
+      "mergedExternalPrs": 24,
+      "ownPublicRepos": 0,
+      "ownPublicStars": 0,
+      "reviews": 142,
+      "tier": "merged-pr",
+    },
+  },
   "prologue-computing": {
     "ok": true,
     "value": {
@@ -1279,31 +1360,85 @@ exports[`fixture snapshots > no-agent 1`] = `
     "A": {
       "ok": true,
       "value": {
-        "celebrity": {
-          "anecdote": "動員 4.9 萬名群眾標註，打造 ImageNet",
-          "discipline": "電腦科學家",
-          "era": "20–21 世紀",
-          "name": "Fei-Fei Li",
-        },
+        "activeDays": 121,
         "commits": 388,
-        "lateNight": 121,
-        "reasons": [
+        "displayName": "Mei Lin",
+        "languages": [
           {
-            "contribution": 1.844123399336537,
-            "direction": "low",
-            "feature": "burst",
+            "name": "Python",
+            "share": 520,
           },
           {
-            "contribution": 0.7071653230430867,
-            "direction": "high",
-            "feature": "collab",
+            "name": "C",
+            "share": 210,
+          },
+          {
+            "name": "C++",
+            "share": 140,
+          },
+          {
+            "name": "Markdown",
+            "share": 60,
+          },
+          {
+            "name": "Shell",
+            "share": 40,
           },
         ],
-        "relationship": "SINGLE",
-        "similarity": 840,
+        "lateNight": 121,
+        "linesChanged": 29131,
+        "longestStreak": 12,
+        "monthly": [
+          3318,
+          2949,
+          4432,
+          3687,
+          2212,
+          1106,
+          737,
+          1474,
+          2581,
+          2949,
+          2212,
+          1474,
+        ],
+        "openSource": {
+          "count": 1,
+          "tier": "merged-pr",
+          "topRepo": null,
+        },
+        "peakMonth": 3,
+        "peakWeekday": 5,
+        "relationship": {
+          "code": "SINGLE",
+          "evidence": {
+            "count": 11,
+            "kind": "created",
+          },
+        },
+        "techAge": {
+          "birthYear": 1993,
+          "culprits": [
+            {
+              "born": 1972,
+              "kind": "language",
+              "name": "C",
+            },
+            {
+              "born": 1976,
+              "kind": "command",
+              "name": "make",
+            },
+          ],
+        },
         "topLanguage": {
           "name": "Python",
           "share": 520,
+        },
+        "topTypo": {
+          "count": 3,
+          "intended": "git",
+          "typed": "gti",
         },
       },
     },
@@ -1316,8 +1451,13 @@ exports[`fixture snapshots > no-agent 1`] = `
       "reason": "not-started",
     },
     "LEAK": {
-      "ok": false,
-      "reason": "too-little-data",
+      "ok": true,
+      "value": {
+        "byType": [],
+        "maxLevel": "DANGEROUS",
+        "onlyExampleKeys": false,
+        "total": 1,
+      },
     },
   },
   "celebrity-match": {
@@ -1612,6 +1752,20 @@ exports[`fixture snapshots > no-agent 1`] = `
         "source": "shell",
         "type": "GITHUB",
       },
+    },
+  },
+  "open-source": {
+    "ok": true,
+    "value": {
+      "externalPrs": 2,
+      "externalRepoCount": 0,
+      "externalRepos": [],
+      "issues": 0,
+      "mergedExternalPrs": 1,
+      "ownPublicRepos": 0,
+      "ownPublicStars": 0,
+      "reviews": 1,
+      "tier": "merged-pr",
     },
   },
   "prologue-computing": {
@@ -2123,31 +2277,81 @@ exports[`fixture snapshots > no-github 1`] = `
     "A": {
       "ok": true,
       "value": {
-        "celebrity": {
-          "anecdote": "把上班時間一小時一小時往後挪到深夜",
-          "discipline": "遊戲程式設計師",
-          "era": "20–21 世紀",
-          "name": "John Carmack",
-        },
+        "activeDays": 214,
         "commits": 1337,
-        "lateNight": 580,
-        "reasons": [
+        "displayName": null,
+        "languages": [
           {
-            "contribution": 2.9643147879673917,
-            "direction": "high",
-            "feature": "night",
+            "name": "TypeScript",
+            "share": 480,
           },
           {
-            "contribution": 2.6720986880109123,
-            "direction": "high",
-            "feature": "breadth",
+            "name": "Python",
+            "share": 170,
+          },
+          {
+            "name": "Rust",
+            "share": 120,
+          },
+          {
+            "name": "Go",
+            "share": 80,
+          },
+          {
+            "name": "Shell",
+            "share": 50,
           },
         ],
-        "relationship": "TRIANGLE",
-        "similarity": 704,
+        "lateNight": 580,
+        "linesChanged": 139590,
+        "longestStreak": 19,
+        "monthly": [
+          4187,
+          5583,
+          8375,
+          6979,
+          9771,
+          8375,
+          11167,
+          12563,
+          15354,
+          18146,
+          23736,
+          15354,
+        ],
+        "openSource": null,
+        "peakMonth": 11,
+        "peakWeekday": 3,
+        "relationship": {
+          "code": "TRIANGLE",
+          "evidence": {
+            "count": 57,
+            "kind": "switches",
+          },
+        },
+        "techAge": {
+          "birthYear": 2006,
+          "culprits": [
+            {
+              "born": 1991,
+              "kind": "language",
+              "name": "Python",
+            },
+            {
+              "born": 1976,
+              "kind": "command",
+              "name": "make",
+            },
+          ],
+        },
         "topLanguage": {
           "name": "TypeScript",
           "share": 480,
+        },
+        "topTypo": {
+          "count": 31,
+          "intended": "git",
+          "typed": "gti",
         },
       },
     },
@@ -2211,12 +2415,16 @@ exports[`fixture snapshots > no-github 1`] = `
           },
         ],
         "basis": "data",
+        "charsTyped": 175680,
         "code": "HDMI",
+        "primaryAgent": "Codex",
+        "quizCode": null,
         "range": {
           "from": "2026-09-01",
           "to": "2026-12-05",
         },
         "selfMbti": null,
+        "sessions": 227,
         "topAnger": {
           "code": "I_DIDNT_ASK",
           "share": 340,
@@ -2231,9 +2439,15 @@ exports[`fixture snapshots > no-github 1`] = `
       "ok": true,
       "value": {
         "agentName": "Codex",
+        "answers": 4213,
         "basis": "agent",
+        "longestLoop": 11,
         "questions": 1208,
         "text": "你下指令像在寫 commit message：短、準、沒有標點。",
+        "warmth": {
+          "swears": 47,
+          "thanks": 312,
+        },
         "whys": {
           "confirms": 23,
           "overrides": 58,
@@ -2267,6 +2481,9 @@ exports[`fixture snapshots > no-github 1`] = `
             "count": 1,
           },
         ],
+        "maxLevel": "DONT_PANIC",
+        "onlyExampleKeys": false,
+        "total": 23,
       },
     },
   },
@@ -2687,6 +2904,10 @@ exports[`fixture snapshots > no-github 1`] = `
       },
     },
   },
+  "open-source": {
+    "ok": false,
+    "reason": "no-github",
+  },
   "prologue-computing": {
     "ok": true,
     "value": {
@@ -2977,9 +3198,13 @@ exports[`fixture snapshots > quiz-only 1`] = `
           },
         ],
         "basis": "quiz",
+        "charsTyped": null,
         "code": "LAFJ",
+        "primaryAgent": null,
+        "quizCode": null,
         "range": null,
         "selfMbti": null,
+        "sessions": null,
         "topAnger": null,
         "topCollab": null,
       },
@@ -2988,9 +3213,12 @@ exports[`fixture snapshots > quiz-only 1`] = `
       "ok": true,
       "value": {
         "agentName": null,
+        "answers": null,
         "basis": "quiz",
+        "longestLoop": null,
         "questions": null,
         "text": "如果答案都能問到，我還需要記住什麼？",
+        "warmth": null,
         "whys": null,
       },
     },
@@ -3044,6 +3272,10 @@ exports[`fixture snapshots > quiz-only 1`] = `
     "reason": "module-off",
   },
   "mostly-harmless": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "open-source": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3232,8 +3464,32 @@ exports[`fixture snapshots > sparse 1`] = `
   },
   "cards": {
     "A": {
-      "ok": false,
-      "reason": "too-little-data",
+      "ok": true,
+      "value": {
+        "activeDays": 6,
+        "commits": 12,
+        "displayName": null,
+        "languages": [
+          {
+            "name": "JavaScript",
+            "share": 900,
+          },
+        ],
+        "lateNight": 0,
+        "linesChanged": 271,
+        "longestStreak": 3,
+        "monthly": null,
+        "openSource": null,
+        "peakMonth": null,
+        "peakWeekday": 2,
+        "relationship": null,
+        "techAge": null,
+        "topLanguage": {
+          "name": "JavaScript",
+          "share": 900,
+        },
+        "topTypo": null,
+      },
     },
     "B": {
       "ok": true,
@@ -3293,12 +3549,16 @@ exports[`fixture snapshots > sparse 1`] = `
           },
         ],
         "basis": "data",
+        "charsTyped": 1350,
         "code": "LAFI",
+        "primaryAgent": "Claude Code",
+        "quizCode": null,
         "range": {
           "from": "2026-11-28",
           "to": "2026-12-01",
         },
         "selfMbti": null,
+        "sessions": 4,
         "topAnger": null,
         "topCollab": null,
       },
@@ -3407,6 +3667,10 @@ exports[`fixture snapshots > sparse 1`] = `
   "mostly-harmless": {
     "ok": false,
     "reason": "module-off",
+  },
+  "open-source": {
+    "ok": false,
+    "reason": "no-github",
   },
   "prologue-computing": {
     "ok": true,
