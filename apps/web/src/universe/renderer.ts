@@ -3,16 +3,8 @@ import type { UniverseRenderer, UniverseScene } from '@unwrapped/model'
 import { drawFallback } from './canvas2d'
 import { StillCrossfader } from './crossfade'
 import { type DimRect, GlCore, type MaskFrame } from './gl-core'
-import { renderStillInWorker } from './offscreen'
-import { getGl, offscreenMask, renderStill } from './offscreen-core'
-import {
-  MASK_PAD,
-  MaskSource,
-  padRect,
-  type PxRect,
-  type QuietTarget,
-  QuietTween,
-} from './mask'
+import { getGl } from './offscreen-core'
+import { MASK_PAD, MaskSource, padRect, type PxRect, type QuietTarget, QuietTween } from './mask'
 import { OrnamentGate } from './ornaments'
 import { QualityGovernor } from './quality'
 import { createProjector } from './layout'
@@ -99,69 +91,6 @@ export interface OffscreenOptions {
 }
 
 type Ctx2D = CanvasRenderingContext2D
-
-async function loadLabelFont(text: string): Promise<void> {
-  if (typeof document === 'undefined' || !('fonts' in document)) return
-  try {
-    await document.fonts.load(`500 16px "Noto Sans TC Variable"`, text)
-  } catch {
-    // A missing font only means the label renders in the fallback face.
-  }
-}
-
-/**
- * Render a still at full resolution for share cards (B7): 1080×1920,
- * 1080×1350, 1200×630. Same scene and seed always give the same pixels.
- * Rendered in the offscreen worker where it can run WebGL2 (offscreen.ts), on the page otherwise.
- */
-export async function renderUniverseOffscreen(
-  scene: UniverseScene,
-  width: number,
-  height: number,
-  opts: OffscreenOptions = {},
-): Promise<ImageBitmap> {
-  const w = Math.max(1, Math.round(width))
-  const h = Math.max(1, Math.round(height))
-  const markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
-  const dim = opts.dim ?? []
-  await loadLabelFont(markLabel)
-  const inWorker = await renderStillInWorker(scene, w, h, dim, markLabel)
-  if (inWorker) return inWorker
-  return renderStillHere(scene, w, h, dim, markLabel)
-}
-
-/** The page-thread render: no worker, or no WebGL2 in workers. */
-async function renderStillHere(
-  scene: UniverseScene,
-  w: number,
-  h: number,
-  dim: readonly DimRect[],
-  markLabel: string,
-): Promise<ImageBitmap> {
-  const state = resolveScene(scene)
-  const canvas: HTMLCanvasElement | OffscreenCanvas =
-    typeof OffscreenCanvas !== 'undefined'
-      ? new OffscreenCanvas(w, h)
-      : document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const gl = getGl(canvas, true)
-  if (gl) {
-    const core = new GlCore(gl)
-    try {
-      return await createImageBitmap(renderStill(gl, core, state, w, h, dim, markLabel))
-    } finally {
-      core.dispose()
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
-    }
-  }
-  const ctx = canvas.getContext('2d') as Ctx2D | null
-  if (!ctx) throw new Error('universe: no WebGL2 and no Canvas2D for offscreen render')
-  drawFallback(ctx, state, w, h, { mask: offscreenMask(w, h, dim).image })
-  return canvas instanceof OffscreenCanvas
-    ? canvas.transferToImageBitmap()
-    : createImageBitmap(canvas)
-}
 
 /**
  * The full-screen universe behind every story. One canvas for the whole
@@ -460,10 +389,13 @@ export class HalftoneUniverse implements UniverseRenderer {
     height: number,
     opts: OffscreenOptions = {},
   ): Promise<ImageBitmap> {
-    return renderUniverseOffscreen(scene, width, height, {
-      markLabel: this.markLabel,
-      ...opts,
-    })
+    // Only share cards need it: loaded then, not with the page (P3: home JS budget).
+    return import('./offscreen').then(({ renderUniverseOffscreen }) =>
+      renderUniverseOffscreen(scene, width, height, {
+        markLabel: this.markLabel,
+        ...opts,
+      }),
+    )
   }
 
   /**

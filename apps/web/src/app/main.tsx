@@ -1,5 +1,7 @@
 import '../styles/theme.css'
 
+import variableFontCss from '@fontsource-variable/noto-sans-tc/index.css?url'
+
 import { RouterProvider } from '@tanstack/react-router'
 import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,10 +12,14 @@ import { router } from './router'
 import { startApp } from './startup'
 
 // The variable face's 108 @font-face rules (45 kB gzip) are not render-blocking (P3): index.html
-// inlines the one rule the home wordmark needs (vite.config.ts) and the rest load from here.
-// Glyphs only download when text needs them; until then text is drawn in a fallback face, as
-// before (font-display: swap).
-void import('@fontsource-variable/noto-sans-tc')
+// inlines the one rule the home wordmark needs (vite.config.ts) and the rest load from here, as a
+// plain stylesheet (a dynamic import() would add a script before the page's load event). Glyphs
+// only download when text needs them; until then text is drawn in a fallback face, as before
+// (font-display: swap).
+const fonts = document.createElement('link')
+fonts.rel = 'stylesheet'
+fonts.href = variableFontCss
+document.head.append(fonts)
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Missing #root element')

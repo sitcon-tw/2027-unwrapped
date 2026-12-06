@@ -52,7 +52,7 @@ function homeShell(): Plugin {
         .replace('<head>', `<head>\n    <script>${shell.headScript}</script>`)
         .replace(
           '<title>',
-          `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${latin}">\n    <title>`,
+          `<link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="high" href="${base}${latin}">\n    <title>`,
         )
         .replace('</head>', `    <style>${latinFace}${shell.css}</style>\n  </head>`)
         .replace(

@@ -6,8 +6,12 @@
 
 import type { UniverseScene } from '@unwrapped/model'
 
-import { type DimRect, drawLabel, labelFontPx } from './gl-core'
+import { drawFallback } from './canvas2d'
+import { type DimRect, drawLabel, GlCore, labelFontPx } from './gl-core'
+import { getGl, offscreenMask, renderStill } from './offscreen-core'
 import type { StillRequest, StillResponse } from './offscreen.worker'
+import { DEFAULT_MARK_LABEL, type OffscreenOptions } from './renderer'
+import { resolveScene } from './state'
 
 /** A worker render that takes longer than this is given up (the card is skipped, not frozen). */
 const WORKER_TIMEOUT_MS = 20_000
@@ -109,4 +113,69 @@ export function resetOffscreenWorkerForTests(): void {
   worker?.terminate()
   worker = undefined
   settleAll(null)
+}
+
+type Ctx2D = CanvasRenderingContext2D
+
+async function loadLabelFont(text: string): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return
+  try {
+    await document.fonts.load(`500 16px "Noto Sans TC Variable"`, text)
+  } catch {
+    // A missing font only means the label renders in the fallback face.
+  }
+}
+
+/**
+ * Render a still at full resolution for share cards (B7): 1080×1920,
+ * 1080×1350, 1200×630. Same scene and seed always give the same pixels.
+ * Rendered in the offscreen worker where it can run WebGL2 (offscreen.ts), on the page otherwise.
+ */
+export async function renderUniverseOffscreen(
+  scene: UniverseScene,
+  width: number,
+  height: number,
+  opts: OffscreenOptions = {},
+): Promise<ImageBitmap> {
+  const w = Math.max(1, Math.round(width))
+  const h = Math.max(1, Math.round(height))
+  const markLabel = opts.markLabel ?? DEFAULT_MARK_LABEL
+  const dim = opts.dim ?? []
+  await loadLabelFont(markLabel)
+  const inWorker = await renderStillInWorker(scene, w, h, dim, markLabel)
+  if (inWorker) return inWorker
+  return renderStillHere(scene, w, h, dim, markLabel)
+}
+
+/** The page-thread render: no worker, or no WebGL2 in workers. */
+async function renderStillHere(
+  scene: UniverseScene,
+  w: number,
+  h: number,
+  dim: readonly DimRect[],
+  markLabel: string,
+): Promise<ImageBitmap> {
+  const state = resolveScene(scene)
+  const canvas: HTMLCanvasElement | OffscreenCanvas =
+    typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(w, h)
+      : document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const gl = getGl(canvas, true)
+  if (gl) {
+    const core = new GlCore(gl)
+    try {
+      return await createImageBitmap(renderStill(gl, core, state, w, h, dim, markLabel))
+    } finally {
+      core.dispose()
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+  }
+  const ctx = canvas.getContext('2d') as Ctx2D | null
+  if (!ctx) throw new Error('universe: no WebGL2 and no Canvas2D for offscreen render')
+  drawFallback(ctx, state, w, h, { mask: offscreenMask(w, h, dim).image })
+  return canvas instanceof OffscreenCanvas
+    ? canvas.transferToImageBitmap()
+    : createImageBitmap(canvas)
 }

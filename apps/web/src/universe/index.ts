@@ -9,11 +9,11 @@ export {
   HalftoneUniverse,
   MAX_DPR,
   type OffscreenOptions,
-  renderUniverseOffscreen,
   type UniverseMode,
   type UniverseRendererOptions,
   type UniverseStats,
 } from './renderer'
+export { renderUniverseOffscreen } from './offscreen'
 export { DEFAULT_SCENE_DURATION } from './tween'
 export { LEGIBLE_ATTR, SCOPE_ATTR } from './legible'
 export { MASK_FEATHER, MASK_PAD, type PxRect, type QuietRect } from './mask'
