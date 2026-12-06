@@ -4,7 +4,7 @@
 // Policy (PLAN-impl §2.5, T1 F-WEB-1/2): every script on sitcon.org, GTM tags included, can
 // read this origin's storage. So Web Storage holds no sensitive value: delete tokens, upload
 // records, the SC42 string, twin credentials, identity tokens and confirmations of a
-// non-allowlisted backend live in memory only. The two keys below are the only ones written.
+// non-allowlisted backend live in memory only. The keys below are the only ones written.
 
 /** Every key this app writes, so tests can scan them all. */
 export const STORAGE_KEYS = {
@@ -15,6 +15,8 @@ export const STORAGE_KEYS = {
    * the redirect; it is removed as soon as /auth/github reads it.
    */
   oauthPending: 'unwrapped.oauth',
+  /** localStorage: `'off'` when the stories' music is muted; absent when it plays. */
+  music: 'unwrapped.music',
 } as const
 
 type Area = 'local' | 'session'

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
+import { storyMusic } from '@/audio/story-music'
 import { shareNow } from '@/cards/compositor'
 import { ReadmeOptIn } from '@/cards/optin'
 import { type CardEntry, cardEntries } from '@/cards/templates'
@@ -313,7 +314,12 @@ export function CardsPage({ vm, selfMbti, onSelfMbti }: CardsPageProps) {
         >
           {cardsCopy.toGroups.text}
         </Link>
-        <Link to="/story" className="min-h-11 content-center text-cream-muted underline focus-ring">
+        <Link
+          to="/story"
+          // Inside the tap: iOS only lets a gesture start the stories' music.
+          onClick={() => storyMusic.unlock()}
+          className="min-h-11 content-center text-cream-muted underline focus-ring"
+        >
           {cardsCopy.replay.text}
         </Link>
       </m.nav>

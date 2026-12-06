@@ -30,6 +30,8 @@ import { createPortal } from 'react-dom'
 
 import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
+import { MusicToggle, useAudioUnlock } from '@/audio/music-toggle'
+import { storyMusic, TRACK } from '@/audio/story-music'
 import { shareNow } from '@/cards/compositor'
 import { StoryTimelineProvider } from '@/motion'
 import { exitY, transition, universe as universeTiming } from '@/styles/motion'
@@ -38,6 +40,7 @@ import { Button, CloseIcon, cn } from '@/ui'
 import { ActCard, actAnnouncement } from './act-card'
 import { StoryClock, type PauseReason } from './clock'
 import { isTextEntry } from './gestures'
+import { MUSIC_TRIM_TOLERANCE_S, MUSIC_TRIM_UNTIL_S, musicCue } from './music-cue'
 import {
   buildPlaylist,
   nextActIndex,
@@ -67,6 +70,12 @@ export const PREPARE_TIMEOUT_MS = 300
 
 /** Story progress at which the share button fades in (storyboard §0.2: after 70%). */
 export const SHARE_AT = 0.7
+
+/**
+ * Pause reasons that also pause the music. The others (a swipe, a focused input, a share sheet,
+ * a story's own hold) are short or ask for the user's attention, and the music plays on.
+ */
+const MUSIC_PAUSE: readonly PauseReason[] = ['user', 'hold', 'hidden']
 
 export interface StoryPlayerProps {
   stories: readonly StoryDefinition[]
@@ -391,11 +400,24 @@ function PlayerBody({
   /** The item advanceNow() already moved on from during this visit. */
   const advancedKey = useRef<string | null>(null)
   const goRef = useRef(go)
+  /** musicCue() of the current item: where the music was when it started (null: free-running). */
+  const musicCueRef = useRef<number | null>(null)
   const [clock] = useState(() => new StoryClock())
   useEffect(() => {
     clock.connect({
       progress: (value) => {
         progressValuesRef.current.get(currentKey.current)?.set(value)
+        // Before the act 1 card: keep the music's intro on the story clock (music-cue.ts).
+        const cue = musicCueRef.current
+        if (cue !== null && !clock.paused) {
+          const target = cue + clock.elapsedMs / 1000
+          // Compared at this frame's timestamp, which the clock's elapsed time was taken at.
+          const frame = 'timeline' in document ? document.timeline.currentTime : null
+          const at = typeof frame === 'number' ? frame : performance.now()
+          if (target < MUSIC_TRIM_UNTIL_S) {
+            storyMusic.alignIntro(target, MUSIC_TRIM_TOLERANCE_S, at)
+          }
+        }
         const item = itemsRef.current[indexRef.current]
         if (item?.kind === 'story' && item.duration === 'interactive') {
           const { split } = interactiveTimeline
@@ -426,6 +448,7 @@ function PlayerBody({
       if (on) clock.pause(reason)
       else clock.resume(reason)
       setPaused(clock.paused)
+      storyMusic.hold(MUSIC_PAUSE.some((r) => clock.has(r)))
     },
     [clock],
   )
@@ -452,6 +475,31 @@ function PlayerBody({
   const [opened, setOpened] = useState(false)
   useEffect(() => startTransition(() => setOpened(true)), [])
 
+  // ── Music ────────────────────────────────────────────────────────────────
+  /** Line the music up with the start of item `at` (the act 1 card lands on the drop). */
+  const cueMusic = useCallback((at: number) => {
+    const cue = musicCue(itemsRef.current, at)
+    musicCueRef.current = cue
+    if (cue === TRACK.dropS) storyMusic.drop()
+    else if (cue !== null) storyMusic.alignIntro(cue)
+    else storyMusic.ensurePlaying(TRACK.dropS)
+  }, [])
+  // Start the audio now if the page may (it had a gesture: F5's start button), else on the
+  // first gesture in the player; the music then comes in where the stories are. Fade out on close.
+  useAudioUnlock()
+  useEffect(() => {
+    // The recap always opens with its music: a mute from the flow (the agent's long wait) does not
+    // carry over. A muted quiet loop stops at once rather than fading in audibly first.
+    if (storyMusic.isMuted()) {
+      storyMusic.stopAmbient(0.05)
+      storyMusic.setMuted(false)
+    }
+    return () => {
+      storyMusic.stop()
+      storyMusic.hold(false)
+    }
+  }, [])
+
   // Load the item whenever the index commits.
   useEffect(() => {
     const item = items[index]
@@ -460,6 +508,8 @@ function PlayerBody({
     targetRef.current = index
     currentKey.current = item.key
     advancedKey.current = null
+    // The cue first: load() reports progress 0, and the intro trim reads the current cue.
+    cueMusic(index)
     clock.load(timelineOf(item))
 
     // Universe: tween to the scene of this item (an act card shows the first
@@ -487,7 +537,7 @@ function PlayerBody({
     if (nextItem?.kind === 'story' && !prepared.current.has(nextItem.key)) {
       prepared.current.set(nextItem.key, prepareWithin(nextItem.story, vm))
     }
-  }, [index, items, vm, universe, reducedMotion, clock, opened])
+  }, [index, items, vm, universe, reducedMotion, clock, opened, cueMusic])
 
   // The hidden next page mounts with the switch but stays out of layout (display: none) until the
   // switch has settled (P3): laying it out with the switch doubled the work of the switch's
@@ -543,22 +593,32 @@ function PlayerBody({
   }, [setReason])
 
   // ── Navigation ───────────────────────────────────────────────────────────
-  const forward = useCallback(
-    () => void go(nextIndex(itemsRef.current, targetRef.current), 1),
-    [go],
-  )
+  /**
+   * Before the act 1 card the intro of the music counts down to it (music-cue.ts): nothing skips
+   * ahead until EXPLORE has appeared. Pausing still works (the music pauses with the clock), and
+   * so does going back (the prologue restarts with its music).
+   */
+  const introLocked = useCallback(() => {
+    const card = itemsRef.current.findIndex((i) => i.kind === 'act' && i.act === 1)
+    return card >= 0 && targetRef.current < card
+  }, [])
+  const forward = useCallback(() => {
+    if (introLocked()) return
+    void go(nextIndex(itemsRef.current, targetRef.current), 1)
+  }, [go, introLocked])
   const back = useCallback(() => {
     const p = prevIndex(itemsRef.current, targetRef.current)
     if (p === null) {
+      cueMusic(targetRef.current)
       clock.restart()
       return
     }
     void go(p, -1)
-  }, [go, clock])
-  const nextAct = useCallback(
-    () => void go(nextActIndex(itemsRef.current, targetRef.current), 1),
-    [go],
-  )
+  }, [go, clock, cueMusic])
+  const nextAct = useCallback(() => {
+    if (introLocked()) return
+    void go(nextActIndex(itemsRef.current, targetRef.current), 1)
+  }, [go, introLocked])
   const prevAct = useCallback(
     () => void go(prevActIndex(itemsRef.current, targetRef.current), -1),
     [go],
@@ -675,7 +735,8 @@ function PlayerBody({
       drag: (on) => setReason('drag', on),
       waitingForAnswer: () => clock.waitingForAnswer,
       hasPrevAct: () => prevActIndex(itemsRef.current, targetRef.current) !== null,
-      hasNextAct: () => nextActIndex(itemsRef.current, targetRef.current) !== null,
+      hasNextAct: () =>
+        !introLocked() && nextActIndex(itemsRef.current, targetRef.current) !== null,
     },
     gestureValues,
   )
@@ -926,6 +987,7 @@ function PlayerBody({
             {cardsCopy.brand.text}
           </p>
           <div className="flex">
+            <MusicToggle />
             <Button
               size="icon"
               variant="ghost"

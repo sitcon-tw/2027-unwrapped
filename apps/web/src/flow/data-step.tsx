@@ -5,6 +5,7 @@ import { buildViewModel } from '@unwrapped/model'
 import { m, useMotionValue } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { storyMusic } from '@/audio/story-music'
 import { store, updateSlice, useStore } from '@/data/store'
 import { duration } from '@/styles/motion'
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/ui'
@@ -55,6 +56,8 @@ export function DataStep() {
     if (!flowStore.getState().modules.github && store.getState().github.snapshot) {
       updateSlice('github', { snapshot: null, status: 'idle' })
     }
+    // Inside the tap: iOS only lets a gesture start audio. The track loads during the morph.
+    storyMusic.unlock()
     leave(() => undefined)
     setLeaving(true)
   }

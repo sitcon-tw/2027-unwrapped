@@ -188,10 +188,12 @@ export const flowCopy = defineCopy({
   nicknameLabel: { text: '卡片上的名字', max: 6 },
   promptTitleNoAgent: { text: '貼進你的終端機', max: 7 },
 
-  // StoryPlayer 介面（storyboard §0.2）：暫停鈕與關閉鈕是圖示，以下只給螢幕閱讀器
+  // StoryPlayer 介面（storyboard §0.2）：音樂鈕、暫停鈕與關閉鈕是圖示，以下只給螢幕閱讀器
   pause: { text: '暫停', max: 2 },
   play: { text: '繼續播放', max: 4 },
   close: { text: '關閉', max: 2 },
+  musicOff: { text: '關閉音樂', max: 4 },
+  musicOn: { text: '開啟音樂', max: 4 },
   playerLabel: { text: '年度回顧', max: 4 },
   // 分享鈕（storyboard §0.2，Z4 右下，圖示）與 iOS 不支援分享時的長按存圖
   playerShare: { text: '分享這頁', max: 4 },
