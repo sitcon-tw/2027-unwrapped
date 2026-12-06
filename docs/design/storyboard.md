@@ -196,7 +196,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角；一進頁就能按 | 隨三步驟 | — |
 | agent 提示 | `flow.hint*`；未選時 `flow.hintOther` | 複製鈕下方，Celestial | 只寫會卡住的權限流程 | 隨三步驟 | — |
 | 一句話摘要 | 鎖頭 + `flow.promptSummary` | 三步驟下方 | 回答「它會在我電腦上做什麼」 | 隨三步驟 | — |
-| 指令內容 | `flow.promptShow` disclosure，內含 prompt（`<code>`，token 不拆行） | 摘要下方，預設收合 | 想看清楚再貼的人一鍵可見 | 隨三步驟 | — |
+| 指令內容 | `flow.promptShow` disclosure（與「調整要讀的資料」同一款 ghost 膠囊 + chevron），內含 prompt（`<code>`，token 不拆行） | 第 2 步「複製指令」正下方，預設收合；終端機路徑直接顯示那一行，不另設 | 想看清楚再貼的人一鍵可見 | 隨三步驟 | — |
 | 調整要讀的資料 | `flow.optionsToggle`，ghost 按鈕（和首頁次要入口同款）+ 箭頭 | 指令內容下方 | 次要功能，收合時只有一行字，不搶複製鈕 | 320ms | 整頁 |
 | 選項面板 | `flow.modulesIntro`；五個模組列（`flow.module*` + Switch、`flow.module*Gives`，終端機路線語意分析換成 `flow.moduleSemanticNeedsAgent`、`flow.moduleDetails` 收合讀／送）；git 開啟時 `flow.emailLabel` + `flow.emailHint` + 輸入欄（不合格時 `flow.emailInvalid`）+ `flow.emailAdd` | 展開在按鈕下方 | 想少給一點、或用公司／學校信箱 commit 的人在這裡調整；指令即時更新。最後一個開著的模組不能關（collector 至少要讀一樣） | 展開時 `motion-rise` | 收合 |
 | story 數 | `flow.modulesStoryCount` | `ActionBar` 的 aside（按鈕上方一行） | 一直看得到：收合時是預告，展開調整時每關一個模組都立刻看到少了幾個 story，不必捲回面板底部 | 480ms | 整頁 |

@@ -8,7 +8,6 @@ import { useState } from 'react'
 
 import {
   Button,
-  ChevronIcon,
   CollapsiblePanel,
   Field,
   FieldDescription,
@@ -17,10 +16,10 @@ import {
   Input,
   PlusIcon,
   Switch,
-  cn,
 } from '@/ui'
 
 import { Details } from './details'
+import { DisclosureToggle } from './disclosure-toggle'
 import {
   effectiveSelection,
   LOCAL_MODULES,
@@ -84,18 +83,9 @@ export function OptionsPanel({
   return (
     <CollapsiblePrimitive.Root open={open} onOpenChange={setOpen} data-options>
       <div data-legible>
-        <CollapsiblePrimitive.Trigger render={<Button variant="ghost" />} data-options-toggle>
+        <DisclosureToggle open={open} data-options-toggle>
           {flowCopy.optionsToggle.text}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex shrink-0 transition-transform duration-ui ease-enter',
-              open && 'rotate-180',
-            )}
-          >
-            <ChevronIcon />
-          </span>
-        </CollapsiblePrimitive.Trigger>
+        </DisclosureToggle>
       </div>
       <CollapsiblePanel>
         <div className="flex flex-col pt-2">

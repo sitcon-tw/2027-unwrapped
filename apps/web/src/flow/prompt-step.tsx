@@ -1,3 +1,4 @@
+import { Collapsible as CollapsiblePrimitive } from '@base-ui/react/collapsible'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import { AnimatePresence, m } from 'motion/react'
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
@@ -6,9 +7,7 @@ import { duration, seconds } from '@/styles/motion'
 import {
   Button,
   CheckIcon,
-  Collapsible,
   CollapsiblePanel,
-  CollapsibleTrigger,
   ToastIcon,
   useToast,
 } from '@/ui'
@@ -16,6 +15,7 @@ import {
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
 import { AgentLogo } from './agent-logo'
+import { DisclosureToggle } from './disclosure-toggle'
 import { ClipboardIcon, HourglassIcon } from './flow-icons'
 import { FlowSteps, StepBar } from './flow-steps'
 import { commandLogin, useConfirmed, useIdentity } from './identity'
@@ -191,6 +191,7 @@ function AgentSteps({
           <span>{terminal ? flowCopy.promptPasteTerminal.text : flowCopy.promptPaste.text}</span>
           {terminal && <PromptBlock lines={lines} />}
           <CopyButton copied={copied} onCopy={onCopy} />
+          {!terminal && <PromptPreview lines={lines} />}
           <Swap id={key} className="text-sm font-medium text-pretty text-celestial" data-agent-hint>
             {HINT[key]}
           </Swap>
@@ -200,17 +201,27 @@ function AgentSteps({
         </StepItem>
       </ol>
 
-      <div data-legible className="flex flex-col gap-1">
-        {!terminal && (
-          <Collapsible>
-            <CollapsibleTrigger data-show-prompt>{flowCopy.promptShow.text}</CollapsibleTrigger>
-            <CollapsiblePanel keepMounted>
-              <PromptBlock lines={lines} />
-            </CollapsiblePanel>
-          </Collapsible>
-        )}
-      </div>
     </div>
+  )
+}
+
+/**
+ * The prompt one tap away, right under the button that copies it, for anyone who wants to read
+ * it before pasting. Folded by default; the terminal path shows its one line openly instead.
+ */
+function PromptPreview({ lines }: { lines: string[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <CollapsiblePrimitive.Root open={open} onOpenChange={setOpen} className="flex flex-col gap-3">
+      <div data-legible>
+        <DisclosureToggle open={open} data-show-prompt>
+          {flowCopy.promptShow.text}
+        </DisclosureToggle>
+      </div>
+      <CollapsiblePanel keepMounted>
+        <PromptBlock lines={lines} />
+      </CollapsiblePanel>
+    </CollapsiblePrimitive.Root>
   )
 }
 
