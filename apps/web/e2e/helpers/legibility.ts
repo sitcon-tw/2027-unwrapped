@@ -94,7 +94,10 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
     const parseColor = (c: string): [number, number, number, number] => {
       const m = c.match(/rgba?\(([^)]+)\)/)
       if (m) {
-        const p = m[1]!.split(/[ ,/]+/).filter(Boolean).map(Number)
+        const p = m[1]!
+          .split(/[ ,/]+/)
+          .filter(Boolean)
+          .map(Number)
         return [p[0]!, p[1]!, p[2]!, p[3] ?? 1]
       }
       // color(srgb r g b / a) from color-mix(): channels 0..1.
@@ -129,7 +132,9 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
         right = Math.min(right, c.right)
         bottom = Math.min(bottom, c.bottom)
       }
-      return right - left > 1 && bottom - top > 1 ? new DOMRect(left, top, right - left, bottom - top) : null
+      return right - left > 1 && bottom - top > 1
+        ? new DOMRect(left, top, right - left, bottom - top)
+        : null
     }
 
     /** A hit inside the action bar that hides what is behind it: its fade, or its opaque box. */
@@ -184,7 +189,8 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
     }
 
     const controls: ControlBox[] = []
-    const sel = 'button, input, textarea, select, [role="switch"], [role="checkbox"], [role="radio"]'
+    const sel =
+      'button, input, textarea, select, [role="switch"], [role="checkbox"], [role="radio"]'
     for (const el of scope.querySelectorAll(sel)) {
       if (hidden(el) || disabled(el)) continue
       // Inner parts of a composite (a hidden native input inside a switch) are not the control.
@@ -291,49 +297,51 @@ export function analyse(
         return [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!] as const
       }
 
-      const texts = boxes.texts.filter((t) => !t.occludedBy).map((t) => {
-        const [fr, fg, fb, fa] = t.color
-        let worst = Infinity
-        let sum = 0
-        let sum2 = 0
-        let usum = 0
-        let usum2 = 0
-        let n = 0
-        const x0 = Math.floor(t.x * k)
-        const y0 = Math.floor(t.y * k)
-        const x1 = Math.ceil((t.x + t.width) * k)
-        const y1 = Math.ceil((t.y + t.height) * k)
-        for (let y = y0; y < y1; y++) {
-          for (let x = x0; x < x1; x++) {
-            const [r, g, b] = px(textless, x, y)
-            const bg = lum(r, g, b)
-            // Semi-transparent text (cream-muted) is drawn over this very pixel.
-            const fl = lum(fa * fr + (1 - fa) * r, fa * fg + (1 - fa) * g, fa * fb + (1 - fa) * b)
-            worst = Math.min(worst, ratio(fl, bg))
-            const l = lstar(bg)
-            sum += l
-            sum2 += l * l
-            const [ur, ug, ub] = px(bare, x, y)
-            const ul = lstar(lum(ur, ug, ub))
-            usum += ul
-            usum2 += ul * ul
-            n++
+      const texts = boxes.texts
+        .filter((t) => !t.occludedBy)
+        .map((t) => {
+          const [fr, fg, fb, fa] = t.color
+          let worst = Infinity
+          let sum = 0
+          let sum2 = 0
+          let usum = 0
+          let usum2 = 0
+          let n = 0
+          const x0 = Math.floor(t.x * k)
+          const y0 = Math.floor(t.y * k)
+          const x1 = Math.ceil((t.x + t.width) * k)
+          const y1 = Math.ceil((t.y + t.height) * k)
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const [r, g, b] = px(textless, x, y)
+              const bg = lum(r, g, b)
+              // Semi-transparent text (cream-muted) is drawn over this very pixel.
+              const fl = lum(fa * fr + (1 - fa) * r, fa * fg + (1 - fa) * g, fa * fb + (1 - fa) * b)
+              worst = Math.min(worst, ratio(fl, bg))
+              const l = lstar(bg)
+              sum += l
+              sum2 += l * l
+              const [ur, ug, ub] = px(bare, x, y)
+              const ul = lstar(lum(ur, ug, ub))
+              usum += ul
+              usum2 += ul * ul
+              n++
+            }
           }
-        }
-        const texture = n ? Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2)) : 0
-        // The universe alone under the line (whatever fills sit between): reported, not asserted.
-        const universeTexture = n ? Math.sqrt(Math.max(0, usum2 / n - (usum / n) ** 2)) : 0
-        const need = t.large ? LARGE_MIN : BODY_MIN
-        const contrast = Number.isFinite(worst) ? worst : 21
-        return {
-          ...t,
-          contrast: Math.round(contrast * 100) / 100,
-          texture: Math.round(texture * 100) / 100,
-          universeTexture: Math.round(universeTexture * 100) / 100,
-          need,
-          pass: contrast >= need && texture <= TEXTURE_MAX,
-        }
-      })
+          const texture = n ? Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2)) : 0
+          // The universe alone under the line (whatever fills sit between): reported, not asserted.
+          const universeTexture = n ? Math.sqrt(Math.max(0, usum2 / n - (usum / n) ** 2)) : 0
+          const need = t.large ? LARGE_MIN : BODY_MIN
+          const contrast = Number.isFinite(worst) ? worst : 21
+          return {
+            ...t,
+            contrast: Math.round(contrast * 100) / 100,
+            texture: Math.round(texture * 100) / 100,
+            universeTexture: Math.round(universeTexture * 100) / 100,
+            need,
+            pass: contrast >= need && texture <= TEXTURE_MAX,
+          }
+        })
 
       // Boundaries: along the middle half of each side, the most distinct pixel just inside
       // the edge (border or fill, normal capture) against the pixel just outside (bare capture).
@@ -344,7 +352,9 @@ export function analyse(
         // the middle half of the width, the left and right sides only near mid-height.
         const steps = 9
         for (let i = 0; i < steps; i++) {
-          const fx = c.x + Math.max(c.height / 2, c.width * 0.25) +
+          const fx =
+            c.x +
+            Math.max(c.height / 2, c.width * 0.25) +
             ((c.width - 2 * Math.max(c.height / 2, c.width * 0.25)) * i) / (steps - 1)
           sides.push([fx, c.y, 0, 1, 0, 0], [fx, c.y + c.height, 0, -1, 0, 0])
         }
