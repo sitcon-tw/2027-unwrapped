@@ -105,6 +105,7 @@ async fn token_exchange_adds_an_identity_ticket_for_the_user() {
     let router = common::router(config);
     let before = SystemTime::now();
     let res = send(&router, json_post("/v1/github/token", &token_body())).await;
+    let after = SystemTime::now();
     assert_eq!(res.status(), StatusCode::OK);
     assert_eq!(header(&res, "cache-control"), Some("no-store"));
     let body = body_json(res).await;
@@ -127,12 +128,17 @@ async fn token_exchange_adds_an_identity_ticket_for_the_user() {
         &time::format_description::well_known::Rfc3339,
     )
     .unwrap();
-    let expires =
-        UNIX_EPOCH + Duration::from_secs(u64::try_from(expires.unix_timestamp()).unwrap());
-    let ttl = expires.duration_since(before).unwrap();
+    let expires_secs = u64::try_from(expires.unix_timestamp()).unwrap();
+    let expires = UNIX_EPOCH + Duration::from_secs(expires_secs);
+    // The ticket is minted from whole seconds, so compare in whole seconds against
+    // the clock readings either side of the request: a second can tick over in between.
+    let secs = |t: SystemTime| t.duration_since(UNIX_EPOCH).unwrap().as_secs();
     assert!(
-        ttl <= TICKET_TTL && ttl >= TICKET_TTL - Duration::from_secs(5),
-        "{ttl:?}"
+        (secs(before) + TICKET_TTL.as_secs()..=secs(after) + TICKET_TTL.as_secs())
+            .contains(&expires_secs),
+        "expires_at {expires_secs} outside {}..={}",
+        secs(before) + TICKET_TTL.as_secs(),
+        secs(after) + TICKET_TTL.as_secs()
     );
     // Accepted until then, refused from then on.
     assert!(
