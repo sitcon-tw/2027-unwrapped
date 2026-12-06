@@ -79,8 +79,15 @@ const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
       await p.goto('/start?step=paste')
       await p.getByRole('textbox', { name: c.pasteTitle.text }).fill(GOLDEN.full)
       await startStories(p)
-      await p.keyboard.press('ArrowRight')
-      await expect(player(p)).not.toHaveAttribute('data-item', 'act-1')
+      // Step until a story (not an act card) is on screen. Each press waits for the item it
+      // left, so the player's own auto-advance cannot race it.
+      for (let i = 0; i < 4; i++) {
+        const item = (await player(p).getAttribute('data-item')) ?? ''
+        if (!/^act-/.test(item) && (await player(p).getAttribute('data-index')) !== '0') break
+        await p.keyboard.press('ArrowRight')
+        await expect(player(p)).not.toHaveAttribute('data-item', item)
+      }
+      await expect(player(p)).not.toHaveAttribute('data-item', /^act-/)
     },
   },
   { name: 'quiz', open: (p) => p.goto('/quiz').then(() => undefined) },

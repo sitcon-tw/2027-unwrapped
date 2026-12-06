@@ -145,28 +145,33 @@ for (const role of ROLES) {
         gestures.push(`long-press@${item}`)
       }
       if (item === 'act-2' && !gestures.some((g) => g.startsWith('swipe'))) {
-        // Swipe on to act 3's card and back to act 2's: both directions of an act jump.
+        // Swipe on to act 3 and back: both directions of an act jump. Back lands on act 2's
+        // first story, past its card (playlist.ts prevActIndex); play act 2 on from there.
+        const card = Number(await player(p).getAttribute('data-index'))
         await swipeNextAct(p)
         await expect(player(p)).not.toHaveAttribute('data-item', 'act-2')
         const landed = await player(p).getAttribute('data-item')
         await swipePrevAct(p)
-        await expect(player(p)).not.toHaveAttribute('data-item', landed!)
-        // Then step back to act 2's card if the swipe landed earlier, and play act 2 from there.
-        for (let k = 0; k < 12 && (await player(p).getAttribute('data-item')) !== 'act-2'; k++) {
-          const at = await player(p).getAttribute('data-item')
-          await p.keyboard.press('ArrowRight')
-          await expect(player(p)).not.toHaveAttribute('data-item', at!)
-        }
-        await expect(player(p)).toHaveAttribute('data-item', 'act-2')
-        gestures.push(`swipe@act-2->${landed}->back`)
+        await expect(player(p)).toHaveAttribute('data-index', String(card + 1))
+        gestures.push(`swipe@act-2->${landed}->${await player(p).getAttribute('data-item')}`)
+        return
       }
+      // An act card moves on by itself: wait for that. A tap racing it would skip a page.
+      if (/^act-/.test(item)) return
       if ((await player(p).getAttribute('data-waiting')) === 'true') {
         // An interactive page waits for the reader: answer it like one, then move on.
-        const option = p.locator(`[data-page="${item}"]`).getByRole('radio').first()
+        const here = p.locator(`[data-page="${item}"]`)
+        const option = here.getByRole('radio').first()
+        const field = here.getByRole('textbox')
         if ((await option.count()) > 0) {
           await option.click()
           await expect(player(p)).not.toHaveAttribute('data-waiting')
           gestures.push(`answered@${item}`)
+        } else if ((await field.count()) > 0) {
+          // 3.3: the reader's own question (it is card C without agent data); Enter blurs.
+          await field.first().fill('為什麼 CI 才會壞？')
+          await field.first().press('Enter')
+          gestures.push(`asked@${item}`)
         }
         await p.keyboard.press('ArrowRight')
       } else if (i % 2 === 0) await tapForward(p)
@@ -177,6 +182,8 @@ for (const role of ROLES) {
     // Every act is played; with agent data, act 2's stories too.
     for (const act of ['act-1', 'act-2', 'act-3']) expect(seen).toContain(act)
     if (role === 'full') expect(seen).toContain('agent-lineup')
+    // 3.3 is every reader's page, and its question is what card C shows without agent data.
+    expect(seen).toContain('bring-your-question')
 
     await expect(page.locator('main[data-route="cards"]')).toBeVisible()
     // The main cards this fixture has (no-agent and sparse have fewer), C first.
@@ -191,8 +198,14 @@ for (const role of ROLES) {
       await downloadCard(page, id, dir, role)
     }
     await page.screenshot({ path: join(dir, `${role}-2-cards.png`) })
-    await uploadAndDelete(page, backend)
-    await page.screenshot({ path: join(dir, `${role}-3-me-deleted.png`) })
+    if (ids.includes('B')) {
+      await uploadAndDelete(page, backend)
+      await page.screenshot({ path: join(dir, `${role}-3-me-deleted.png`) })
+    } else {
+      // The README card is the persona card: without one (no agent data, no quiz) it is not
+      // offered (cards/optin/upload.ts readmeFields).
+      await expect(page.getByTestId('readme-optin')).toHaveCount(0)
+    }
     expect(backend.events.length).toBeGreaterThan(0)
     expect(errors).toEqual([])
   })

@@ -87,9 +87,14 @@ export async function startStories(page: Page): Promise<void> {
   await expect(player(page)).toBeVisible()
 }
 
-/** The player's current item key. */
-export function currentItem(page: Page): Promise<string | null> {
-  return player(page).getAttribute('data-item')
+/** The player's current item key; null once the player is gone (handed over to /cards). */
+export async function currentItem(page: Page): Promise<string | null> {
+  // count() first: getAttribute() would wait for a player that has already unmounted while the
+  // URL still reads /story.
+  if ((await player(page).count()) === 0) return null
+  return player(page)
+    .getAttribute('data-item', { timeout: 1000 })
+    .catch(() => null)
 }
 
 /**
@@ -103,9 +108,20 @@ export async function playToCards(
 ): Promise<string[]> {
   const seen: string[] = []
   for (let i = 0; i < max; i++) {
-    if (/\/cards/.test(page.url())) return seen
-    const item = await currentItem(page)
-    if (item === null) break
+    // Between two pages the player can be missing for a moment: wait for the next one, or
+    // for the hand-over to /cards.
+    let item = null as string | null
+    await expect
+      .poll(
+        async () => {
+          if (/\/cards/.test(page.url())) return true
+          item = await currentItem(page)
+          return item !== null
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true)
+    if (item === null) return seen
     seen.push(item)
     await next(page, item, i)
     await expect

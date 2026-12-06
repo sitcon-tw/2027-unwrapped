@@ -104,9 +104,7 @@ async function mockGroups(page: Page, members: number): Promise<Backend> {
 
 /** Paste the golden string (year data in memory), then go to /groups inside the app. */
 async function withYearData(page: Page) {
-  await page.goto('/start')
-  await page.getByRole('button', { name: flowCopy.next.text }).click()
-  await page.getByRole('button', { name: flowCopy.promptDone.text }).click()
+  await page.goto('/start?step=paste')
   await page.getByRole('textbox', { name: flowCopy.pasteTitle.text }).fill(GOLDEN.full)
   await expect(page.locator('[data-step="data"]')).toBeVisible()
   await page.evaluate(() => {
