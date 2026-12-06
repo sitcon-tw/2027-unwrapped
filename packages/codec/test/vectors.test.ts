@@ -1,6 +1,7 @@
 // Golden vectors: each A0 fixture must encode to exactly the string in test/vectors/<role>.json
 // and that string must decode back to the fixture. Regenerate after an intended format change:
 //   SC42_UPDATE_VECTORS=1 pnpm --filter @unwrapped/codec exec vitest run test/vectors.test.ts
+// on Node 24 (.nvmrc): the exact strings depend on the zlib that Node ships.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -58,10 +59,12 @@ describe('golden vectors', () => {
   // carry multi-byte counts. That is +41.5%, outside the ±15% band; reported to the coordinator.
   // This guards against regressions instead. The story rework (month lines, top-repo stats and
   // two masked quotes of up to 60 graphemes each) took full from 1,830 to 2,192; it stays under
-  // 30% of the 8,000 limit.
+  // 30% of the 8,000 limit. Vectors are generated with the zlib bundled in Node 24 (.nvmrc), as
+  // in CI: there full is 2,249. Another zlib (e.g. Homebrew Node linked to macOS zlib 1.2.12)
+  // deflates to different bytes, so regenerate on Node 24 only.
   it('full stays within its size budget', () => {
     const v = JSON.parse(readFileSync(join(VECTORS, 'full.json'), 'utf8')) as Vector
-    expect(v.length).toBe(2192)
+    expect(v.length).toBe(2249)
     expect(v.length).toBeLessThanOrEqual(2400)
   })
 })
