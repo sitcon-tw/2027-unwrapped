@@ -109,7 +109,7 @@ describe('the view-model reads GitHub commits instead of local git', () => {
   snapshot.git = gitFromCommits(repos, [[...commits[0]!, ...extra], commits[1]!], 2026)!
 
   it('names the top repo on screen and offers the top public one for sharing', () => {
-    const vm = buildViewModel(LOCAL_NONE, snapshot, null)
+    const vm = buildViewModel(LOCAL_NONE, snapshot)
     const top = vm['top-project']
     expect(top.ok && top.value).toMatchObject({
       name: 'octo-cat/secret-lab',

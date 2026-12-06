@@ -94,6 +94,28 @@ function slideWidth(size: CardSize): string {
   return `min(80vw, max(12rem, calc((100dvh - (${CHROME})) * ${ratio})))`
 }
 
+/**
+ * The lock over a preview card: big enough to read before the sample numbers underneath, so
+ * nobody takes them for their own. Decorative for screen readers: the card's alt text already
+ * says it is a sample.
+ */
+function LockedBadge() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
+    >
+      <span className="rounded-full bg-orbit px-5 py-2 text-2xl font-black text-navy">
+        {cardsCopy.lockedBadge.text}
+      </span>
+      <span className="text-xl font-black text-cream">{cardsCopy.lockedTitle.text}</span>
+      <span className="text-base font-bold text-pretty text-cream">
+        {cardsCopy.lockedBody.text}
+      </span>
+    </div>
+  )
+}
+
 /** /cards: the three cards (plus the optional Leak card) to share or download. */
 export function CardsPage({ vm }: CardsPageProps) {
   const reduced = useReducedMotion()
