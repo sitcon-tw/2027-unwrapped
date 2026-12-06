@@ -18,6 +18,7 @@ function homeWithLeftovers(): { home: string; out: string } {
   writeFileSync(join(out, 'state.json'), '{"v":1,"stale":true}')
   writeFileSync(join(out, 'tasks', 'anger.json'), '{}')
   writeFileSync(join(out, 'labels', 'anger.json'), '{}')
+  writeFileSync(join(out, 'semantic-key.json'), '{"v":1,"anger":{"x":{"quote":"stale"}}}')
   writeFileSync(join(out, 'sc42.txt'), 'SC42.1.x.y\n')
   return { home, out }
 }
@@ -37,11 +38,12 @@ const collectIn = (home: string) =>
   })
 
 describe('stale files from an unfinished run', () => {
-  it('collect removes the old state.json, tasks/ and labels/ before running', async () => {
+  it('collect removes the old state.json, tasks/, labels/ and semantic-key.json before running', async () => {
     const { home, out } = homeWithLeftovers()
-    await collectIn(home)
+    await collectIn(home) // shell only: semantic writes no new key
     expect(existsSync(join(out, 'tasks'))).toBe(false)
     expect(existsSync(join(out, 'labels'))).toBe(false)
+    expect(existsSync(join(out, 'semantic-key.json'))).toBe(false)
     const state = await readState(join(out, 'state.json'))
     expect(state?.startedAt).toBe(1796389200)
     expect(JSON.stringify(state)).not.toContain('stale')
@@ -67,18 +69,19 @@ describe('unwrapped clean', () => {
     expect(parseArgs(['clean', '--all'])).toEqual({ kind: 'clean', all: true })
   })
 
-  it('removes state.json, tasks and labels but keeps sc42.txt', async () => {
+  it('removes state.json, tasks, labels and semantic-key.json but keeps sc42.txt', async () => {
     const { home, out } = homeWithLeftovers()
     const r = await runClean(home, false)
-    expect(r).toEqual({ removed: ['state.json', 'tasks', 'labels'], keptString: true })
-    for (const n of ['state.json', 'tasks', 'labels']) expect(existsSync(join(out, n))).toBe(false)
+    const temporary = ['state.json', 'tasks', 'labels', 'semantic-key.json']
+    expect(r).toEqual({ removed: temporary, keptString: true })
+    for (const n of temporary) expect(existsSync(join(out, n))).toBe(false)
     expect(existsSync(join(out, 'sc42.txt'))).toBe(true)
   })
 
   it('--all also removes sc42.txt and the empty folder', async () => {
     const { home, out } = homeWithLeftovers()
     const r = await runClean(home, true)
-    expect(r.removed).toEqual(['state.json', 'tasks', 'labels', 'sc42.txt'])
+    expect(r.removed).toEqual(['state.json', 'tasks', 'labels', 'semantic-key.json', 'sc42.txt'])
     expect(existsSync(out)).toBe(false)
   })
 

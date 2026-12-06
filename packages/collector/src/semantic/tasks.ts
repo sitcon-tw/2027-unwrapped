@@ -1,5 +1,7 @@
 // Writes the semantic task files (~/.sitcon-unwrapped/tasks/<task>.json) and the private answer
-// key finalize needs (semantic-key.json: item ids, canary answers and local hours, no text).
+// key finalize needs (semantic-key.json: item ids, canary answers, local hours, the masked
+// one-line quotes of anger items and the timestamps of sampled sessions). Both are temporary:
+// finalize, the next collect and `unwrapped clean` delete them.
 
 import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -11,6 +13,7 @@ import codes from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
 
 import type { AgentSession } from '../agents/types'
 import type { HumanMessageRef } from '../modules/types'
+import { SEMANTIC_KEY_FILE } from '../paths'
 import { localTime } from '../time'
 import { AXIS_CODES, axisOf } from './axes'
 import canaries from './canaries.generated.json' with { type: 'json' }
@@ -27,7 +30,7 @@ import {
   type Skeleton,
 } from './select'
 
-export const KEY_FILE = 'semantic-key.json'
+export const KEY_FILE = SEMANTIC_KEY_FILE
 export const KEY_VERSION = 1
 
 /** Canaries mixed into each task. */
