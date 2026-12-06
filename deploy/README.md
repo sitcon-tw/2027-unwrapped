@@ -1,10 +1,10 @@
 # Deploying SITCON 2027 Unwrapped
 
-| Piece                            | Where                                                    | How it ships                                                          |
-| -------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
-| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.party`       | `ci.yml`: every push to `main` that passes CI deploys to production   |
-| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup)   | Dokploy rebuilds on every push to `main` that touches the backend     |
-| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                  | `collector-release.yml`: Actions → Collector release → Run workflow   |
+| Piece                            | Where                                                  | How it ships                                                        |
+| -------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| Frontend (`apps/web`)            | Cloudflare Pages, `https://unwrapped.sitcon.party`     | `ci.yml`: every push to `main` that passes CI deploys to production |
+| API (`crates/api`)               | SITCON Dokploy: Compose app (api, Postgres 17, backup) | Dokploy rebuilds on every push to `main` that touches the backend   |
+| Collector (`packages/collector`) | npm `@sitcon/unwrapped`                                | `collector-release.yml`: Actions → Collector release → Run workflow |
 
 Workflows:
 
@@ -23,11 +23,11 @@ Workflows:
   - variables `CF_PAGES_PROJECT` (`sitcon-2027-unwrapped`) and `WEB_URL`.
 - **Repository variables**, read by the web build:
 
-  | Variable                    | Value                                | Used for                                |
-  | --------------------------- | ------------------------------------ | --------------------------------------- |
-  | `WEB_PRODUCTION_API_ORIGIN` | `https://api-unwrapped.sitcon.party` | `config.json`, CSP, `VITE_API_BASE`     |
-  | `WEB_PRODUCTION_GTM_ID`     | `GTM-M2MGGXVH`                       | analytics (§3.3); empty keeps it off    |
-  | `WEB_PRODUCTION_META_PIXEL` | `true`                               | CSP hosts for the Meta Pixel (§3.3)     |
+  | Variable                    | Value                                | Used for                             |
+  | --------------------------- | ------------------------------------ | ------------------------------------ |
+  | `WEB_PRODUCTION_API_ORIGIN` | `https://api-unwrapped.sitcon.party` | `config.json`, CSP, `VITE_API_BASE`  |
+  | `WEB_PRODUCTION_GTM_ID`     | `GTM-M2MGGXVH`                       | analytics (§3.3); empty keeps it off |
+  | `WEB_PRODUCTION_META_PIXEL` | `true`                               | CSP hosts for the Meta Pixel (§3.3)  |
 
 - **Branch protection on `main`**: require `CI / Web` and `CI / Rust`.
 
@@ -66,7 +66,7 @@ The API runs as a Dokploy **Compose** app on SITCON's Dokploy
   Cloudflare holds the visitor-facing certificate. The Cloudflare Origin certificate already in
   Traefik covers only `*.sitcon.org`. Keep the name one level below `sitcon.party`:
   Cloudflare's universal certificate does not cover `*.*.sitcon.party`.
-- Environment tab: `deploy/dokploy/env.example`, filled in (§2.3). Dokploy writes it to `.env`
+- Environment tab: `deploy/dokploy/env.example`, filled in (§2.2). Dokploy writes it to `.env`
   next to the compose file.
 - Roll back: Dokploy → the app → Deployments → redeploy an earlier deployment, or revert the
   commit on `main`.
@@ -80,7 +80,7 @@ All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `comp
 
 | Variable                                                                                                                                                     | Required                | Value                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.5)                                                                 |
+| `TRUSTED_PROXIES`                                                                                                                                            | yes                     | subnet of `dokploy-network`, e.g. `10.0.1.0/24` (§2.4)                                                                 |
 | `POSTGRES_USER`, `POSTGRES_DB`                                                                                                                               | no                      | default `unwrapped`                                                                                                    |
 | `POSTGRES_PASSWORD`                                                                                                                                          | yes                     | `openssl rand -hex 32`                                                                                                 |
 | `CORS_ALLOWED_ORIGINS`                                                                                                                                       | yes                     | `https://unwrapped.sitcon.party` (exact origins, comma separated, no `*`)                                              |
@@ -109,14 +109,14 @@ TOKEN=$(openssl rand -base64 32); echo "$TOKEN"      # give to moderators, store
 printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1     # -> ADMIN_TOKEN_HASH
 ```
 
-### 2.4 Postgres
+### 2.3 Postgres
 
 - Postgres **17** (`postgres:17`), data in the `db-data` volume, on an internal network the
   internet cannot reach. The api runs its migrations at startup.
 - Size: well under 1 GB for the event; 256 MB shared memory is set.
 - No other service may share this database.
 
-### 2.5 Reverse proxy, Cloudflare and `X-Forwarded-For`
+### 2.4 Reverse proxy, Cloudflare and `X-Forwarded-For`
 
 The chain is visitor → Cloudflare → Dokploy's Traefik → `api:8080` over `dokploy-network`. The
 api reads `X-Forwarded-For` only from peers in `TRUSTED_PROXIES` (`dokploy-network`'s subnet,
@@ -140,18 +140,12 @@ Traefik does not buffer `text/event-stream`, so the question wall's stream needs
 Dokploy's Traefik access log records request paths with query strings; the api keeps OAuth
 codes and tokens out of query strings, so nothing secret lands there.
 
-### 2.6 CORS examples
+### 2.5 CORS examples
 
 ```sh
-# production
 CORS_ALLOWED_ORIGINS=https://unwrapped.sitcon.party
 CORS_ALLOWED_ORIGIN_PATTERNS=
 CORS_PATTERN_SUFFIXES=
-
-# staging, with Pages preview deployments on a custom domain SITCON owns
-CORS_ALLOWED_ORIGINS=https://unwrapped-staging.sitcon.party
-CORS_ALLOWED_ORIGIN_PATTERNS=https://*.unwrapped-staging.sitcon.party
-CORS_PATTERN_SUFFIXES=unwrapped-staging.sitcon.party
 ```
 
 `https://*.pages.dev` cannot be allowed: anyone can publish under `pages.dev`. Check with:
@@ -163,7 +157,7 @@ curl -si -X OPTIONS https://api-unwrapped.sitcon.party/v1/meta \
   -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -i access-control   # nothing
 ```
 
-### 2.7 Backups and the purge promise {#backups}
+### 2.6 Backups and the purge promise {#backups}
 
 The `backup` service runs `backup.sh` once a day: a `pg_dump` (custom format) into
 the `backups` volume, kept `BACKUP_KEEP_DAYS` days. PLAN promises that twins, groups and
@@ -178,14 +172,13 @@ Restore:
 docker compose exec -T db pg_restore --clean --if-exists -U unwrapped -d unwrapped < unwrapped-<stamp>.dump
 ```
 
-### 2.8 Purge {#purge}
+### 2.7 Purge {#purge}
 
 The api deletes twins, groups and questions hourly once `PURGE_AFTER` has passed and reports
-the last run as `purge_last_run` in `/v1/meta`. `purge-check.yml` reads it daily and opens an
-issue labelled `purge-check` if, six hours after the purge date, it is missing, older than
-26 hours, or `/v1/meta` is down. Close the issue once `purge_last_run` is fresh.
+the last run as `purge_last_run` in `/v1/meta`. After 2027-03-13, check that it is fresh:
+`curl -s https://api-unwrapped.sitcon.party/v1/meta | jq .purge_last_run`.
 
-### 2.9 CDN in front of the API
+### 2.8 CDN in front of the API
 
 `GET /v1/cards/{id}/og.png` is cached `max-age=86400` and `readme.svg` `max-age=300`. Deleting
 a card makes the api answer 410 at once, but a CDN keeps serving the old image until it
@@ -200,17 +193,15 @@ it honours the 300-second max-age.
 
 ### 3.1 Cloudflare Pages
 
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Direct Upload** (not Git
-   integration: CI uploads the build). Name it, e.g. `sitcon-unwrapped`; production branch
-   `main`. Create a second project, or use branch `staging`, for staging.
-2. Custom domain: `unwrapped.sitcon.party` (CNAME to `<project>.pages.dev`). Staging, e.g.
-   `unwrapped-staging.sitcon.party`.
-3. API token: My Profile → API Tokens → Create → Custom: permission _Account · Cloudflare
-   Pages · Edit_, limited to SITCON's account → `CLOUDFLARE_API_TOKEN`. The account id (dashboard
-   sidebar) → `CLOUDFLARE_ACCOUNT_ID`. Both as `web-*` environment secrets.
-4. Variables `CF_PAGES_PROJECT`, `CF_PAGES_BRANCH`, `WEB_URL` on each `web-*` environment.
-5. Run **Actions → Web deploy → Run workflow** with the environment. The build job runs at
-   once; the deploy job waits for approval. Tick _dry run_ to build and package only.
+1. Cloudflare dashboard → Workers & Pages → Create → Pages → **Direct Upload** (CI uploads
+   the build), production branch `main`.
+2. Custom domain: `unwrapped.sitcon.party`.
+3. API token with _Account · Cloudflare Pages · Edit_ on SITCON's account, plus the account
+   id, as the `web-production` secrets (§1).
+
+Every green push to `main` deploys. To redeploy without a change: **Actions → CI → Run
+workflow** on `main`. To roll back: revert the commit, or promote an earlier deployment in the
+Pages dashboard.
 
 The build output gets, from `deploy/web/prepare.mjs`:
 
@@ -226,7 +217,6 @@ The build output gets, from `deploy/web/prepare.mjs`:
   `no-cache` for `config.json` and `index.html`.
 - No `_redirects`: Cloudflare Pages falls back to `index.html` on its own when there is no
   top-level `404.html`, and a catch-all rewrite there would also catch the real assets.
-- `DEPLOY.md`: deep-link fallback notes for other hosts.
 
 ### 3.2 `config.json`
 
@@ -278,39 +268,16 @@ Rules for whoever edits it:
   (img, connect). Any other vendor needs its hosts added in `prepare.mjs`.
 - The privacy sheet on `/` must say that GA4 and the Meta Pixel run on `/`.
 
-### 3.4 Alternative: sitcon.org sub-path
-
-To serve under `https://sitcon.org/2027/unwrapped/` instead of the subdomain, set
-`WEB_BASE_PATH=/2027/unwrapped/` and rebuild. Then:
-
-- Every request under `/2027/unwrapped/` that is not a file must return
-  `/2027/unwrapped/index.html` with status 200; `/2027/unwrapped/auth/github` above all.
-- `config.json` lives at `/2027/unwrapped/config.json`.
-- The OAuth callback becomes `https://sitcon.org/2027/unwrapped/auth/github`.
-- `CORS_ALLOWED_ORIGINS=https://sitcon.org`.
-- sitcon.org's own CSP and headers apply; they must allow what `_headers` lists, and no
-  other page on sitcon.org may read this app's storage (the delete token is kept out of
-  localStorage for this reason).
-
-### 3.5 Backup host: GitHub Pages
-
-If Cloudflare Pages is unavailable: download the `web-dist-web-production` artifact, copy
-`index.html` to `404.html`, push the contents to a `gh-pages` branch (or deploy with
-`actions/deploy-pages`), set the custom domain to `unwrapped.sitcon.party`. GitHub Pages ignores
-`_headers`, so the CSP and security headers are lost; acceptable only as a stopgap.
-
 ---
 
 ## 4. GitHub OAuth Apps {#oauth}
 
-One OAuth App **per environment**; never share a client secret between them.
+One OAuth App for production (and a separate one for local development, if needed).
 
 1. github.com/organizations/sitcon-tw/settings/applications → **New OAuth App**.
 2. Production: name `SITCON 2027 Unwrapped`, homepage `https://unwrapped.sitcon.party`,
    **Authorization callback URL `https://unwrapped.sitcon.party/auth/github`**.
-   Staging: name `SITCON 2027 Unwrapped (staging)`, callback
-   `https://unwrapped-staging.sitcon.party/auth/github`.
-   Local development, if needed: a third app with `http://localhost:5173/auth/github`.
+   Local development: a second app with `http://localhost:5173/auth/github`.
 3. Leave _Enable Device Flow_ off. Generate a client secret.
 4. Put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` into the app's environment in Dokploy. The frontend learns the client id from `/v1/meta`; the secret never leaves the API.
 5. After 2027-03-13, revoke all user tokens (OAuth App → _Revoke all user tokens_) and delete
@@ -340,9 +307,7 @@ never logged, sent to the browser or stored anywhere but the Dokploy environment
 3. Put it into the app's environment in Dokploy as `GITHUB_LOOKUP_TOKEN=...` and redeploy. `/v1/meta` then reports `"githubLookup": true`.
 4. Check the budget at any time:
    `curl -s -H "Authorization: bearer $TOKEN" -d '{"query":"{ rateLimit { limit remaining resetAt } }"}' https://api.github.com/graphql`
-5. Give staging its own token, ideally from a second account: tokens of one account share its
-   budget, so staging traffic would otherwise spend production's. After 2027-03-13, delete
-   the tokens.
+5. After 2027-03-13, delete the token.
 
 Answers are cached in memory for 10 minutes per (login, year) and concurrent requests for the
 same user share one GitHub lookup, so a venue full of people costs far less than one lookup each.
@@ -364,64 +329,41 @@ exists anywhere, and each version gets a provenance statement.
    - Organization or user: `sitcon-tw`
    - Repository: `2027-unwrapped`
    - Workflow filename: `collector-release.yml`
-   - Environment: leave empty (the workflow uses `npm-next` and `npm-latest`; GitHub's
-     environment protection is the gate).
-   - Allowed actions: tick **Allow npm publish** (only `npm stage publish` is allowed by
-     default, and the workflow publishes directly: without it npm answers `E403 OIDC
-permission denied`). Tick **Allow npm dist-tag** too: while `latest` is still the `0.0.0-*` name placeholder, the workflow points it at each prerelease so a plain `npx @sitcon/unwrapped` works; the first stable release then takes `latest` as usual.
+   - Environment: leave empty.
+   - Allowed actions: tick **Allow npm publish** (without it npm answers `E403 OIDC
+permission denied`).
 3. Same page: **Publishing access → Require two-factor authentication and disallow tokens**,
    so only the trusted publisher can publish.
 4. Revoke any old automation tokens for the package.
 
 ### 5.2 Releasing
 
-GitHub → **Actions → Collector release → Run workflow**, on `main`:
+GitHub → **Actions → Collector release → Run workflow** on `main`, pick a bump:
 
-- **bump**: `prerelease` (`1.0.0-beta.1` → `1.0.0-beta.2`), `patch` (from a prerelease:
-  `1.0.0-beta.2` → `1.0.0`; otherwise `1.0.0` → `1.0.1`), `minor`, `major`, or `prepatch`,
-  `preminor`, `premajor` (a new `-<preid>.0`).
-- **preid**: the id for the `pre*` bumps (`beta`, `rc`, ...).
-- **version**: an exact version instead of the bump, e.g. `1.0.0-rc.1`.
-- **dist tag**: `auto` (prerelease → `next`, stable → `latest`), or force `latest` / `next`.
-  Pick `latest` for a beta that plain `npx @sitcon/unwrapped` should install.
-- **dry run**: check everything and `npm publish --dry-run`; push and publish nothing.
+- `patch`, `minor`, `major`: `1.0.1` → `1.0.2`, `1.1.0`, `2.0.0`; published as `latest`.
+- `prerelease`: `1.0.1` → `1.0.2-beta.0` → `1.0.2-beta.1`; published as `next`
+  (`npx @sitcon/unwrapped@next`). A `patch` after it releases `1.0.2`.
 
-The run works out the version and fails if `collector-v<version>` or that npm version
-already exists. It then typechecks, runs the collector's and its bundled packages' full
-tests, builds, smoke-tests `--version`, checks the `npm pack --dry-run` file list
-(`package.json`, `dist/cli.js`, `dist/rubrics/*`, README, LICENSE only), packs with pnpm and
-`npm publish --dry-run`s. Only when all of that passes does it commit
-`chore(collector): release <version>` to `main`, tag `collector-v<version>`, push both
-atomically (if `main` moved during the run, nothing is pushed: run it again), and publish:
-
-- with dist tag `auto`, a version with `-` (prerelease) goes to dist-tag **`next`** (`npm-next`);
-- a plain version goes to **`latest`** (`npm-latest`; waits for approval if that environment
-  has required reviewers).
+The run bumps `packages/collector/package.json`, typechecks, tests and builds the collector
+and the packages it bundles, checks the packed file list (`.github/scripts/check-pack.mjs`),
+then commits `chore(collector): release <version>` and tags `collector-v<version>` on `main`
+(atomically: if `main` moved during the run, nothing is pushed; run it again) and publishes.
 
 `package.json` must keep `repository.url` pointing at this repository, or npm rejects the
-provenance (`E422`). After the publish, npm runs an automated review: the version shows as
-_Validating_ on npmjs.com and is not installable until it finishes. Check with
-`npm view @sitcon/unwrapped dist-tags`, and the provenance badge on npmjs.com.
-
-Pushing a tag by hand still works: bump `version` in `packages/collector/package.json` on
-`main`, then `git tag -a collector-v<version> -m '@sitcon/unwrapped <version>'` and push the
-tag. The run fails unless the tag equals the package version.
-
-Release a stable version through `next` first: release `1.0.0-rc.1` (version field), try it
-with `npx @sitcon/unwrapped@next`, then run again with bump `patch` for `1.0.0`.
+provenance (`E422`). After a publish, npm shows the version as _Validating_ for a few minutes
+before it can be installed. Check with `npm view @sitcon/unwrapped dist-tags`.
 
 ---
 
 ## 6. Secrets and accounts summary
 
-| Where              | What                                                                                                       | Who creates it           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
-| GitHub env `web-*` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                                            | Cloudflare account admin |
-| Dokploy env        | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | Dokploy admin            |
-| npmjs.com          | trusted publisher for `collector-release.yml`                                                              | `@sitcon` npm org owner  |
-| GitHub org         | OAuth Apps (production, staging)                                                                           | sitcon-tw org owner      |
-| Bot GitHub account | lookup tokens with no scopes (§4.1)                                                                        | sitcon-tw org owner      |
-| GitHub repo        | environments with required reviewers, variables, branch protection                                         | repo admin               |
+| Where                       | What                                                                                                       | Who creates it           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------ |
+| GitHub env `web-production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                                            | Cloudflare account admin |
+| Dokploy env                 | `POSTGRES_PASSWORD`, `HMAC_SECRET`, `ADMIN_TOKEN_HASH`, `GITHUB_CLIENT_SECRET`, `GITHUB_LOOKUP_TOKEN`, ... | Dokploy admin            |
+| npmjs.com                   | trusted publisher for `collector-release.yml`                                                              | `@sitcon` npm org owner  |
+| GitHub org                  | OAuth App                                                                                                  | sitcon-tw org owner      |
+| Bot GitHub account          | lookup token with no scopes (§4.1)                                                                         | sitcon-tw org owner      |
+| GitHub repo                 | `web-production` environment, variables, branch protection                                                 | repo admin               |
 
-`GITHUB_TOKEN` is the only token the workflows use besides these (GHCR push, issues for the
-purge check), each with the narrowest `permissions` block.
+Besides these, workflows use only `GITHUB_TOKEN` (the release commit and tag).
