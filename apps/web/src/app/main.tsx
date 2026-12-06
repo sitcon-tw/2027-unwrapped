@@ -6,7 +6,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { startTransition, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { dropHomeShell } from '../routes/index/shell-handoff'
+import { dropHomeShellOffHome } from '../routes/index/shell-handoff'
 import { AppProviders } from './providers'
 import { router } from './router'
 import { startApp } from './startup'
@@ -29,7 +29,7 @@ rootElement.classList.add('isolate')
 
 // index.html carries the home page pre-rendered (routes/index/shell.tsx); on any other route it
 // is hidden from the start, and goes now. On home, the page hands over from it.
-if (document.documentElement.hasAttribute('data-no-shell')) dropHomeShell()
+dropHomeShellOffHome()
 
 startApp(router)
 

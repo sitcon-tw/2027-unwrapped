@@ -34,6 +34,18 @@ export function dropHomeShell(): void {
 }
 
 /**
+ * Off the home route the shell has no business on screen. The head script in index.html hides it
+ * before the first paint; this is the same decision made again by the bundle, so a page whose
+ * inline script did not run (a CSP without its hash, say) never keeps the home shell on top of
+ * another route.
+ */
+export function dropHomeShellOffHome(): void {
+  const here = location.pathname.replace(/\/+$/, '')
+  const home = import.meta.env.BASE_URL.replace(/\/+$/, '')
+  if (here !== home || document.documentElement.hasAttribute('data-no-shell')) dropHomeShell()
+}
+
+/**
  * For the home page: `waiting` while the shell is still on top (render the page transparent
  * meanwhile), and `handOver()` to show the page now (before it reacts to a tap).
  */
