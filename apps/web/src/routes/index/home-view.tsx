@@ -55,10 +55,9 @@ export function HomeView({ Enter, onStart, onNoAgent, onQuiz, links }: HomeViewP
           {flowCopy.homeStart.text}
         </Button>
       </Enter>
-      {/* One column (V1-2 follow-up): everything starts at the column's left edge, like the
-          wordmark. The ghost buttons have a visible surface (U1a), so their edge,
-          not their text, lines up with it. */}
-      <Enter at={HOME_ENTERS[4]} className="mt-3 flex flex-wrap gap-2">
+      {/* The two ghost buttons split the column's full width, so their outer edges line up
+          with the start button above. */}
+      <Enter at={HOME_ENTERS[4]} className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="ghost" onClick={onNoAgent}>
           {flowCopy.homeNoAgent.text}
         </Button>
