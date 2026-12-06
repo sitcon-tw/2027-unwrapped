@@ -10,8 +10,8 @@ import { enabledLocalModules, type ModuleSelection } from './modules'
 /** The collector package, as named to people (F3's one-line summary). */
 export const COLLECTOR_NAME = '@sitcon/unwrapped'
 
-/** The pinned collector the prompt runs. Pinned so the rubrics are the audited ones. */
-export const COLLECTOR_SPEC = `${COLLECTOR_NAME}@1.0.0`
+/** The collector the prompt runs: whatever the `latest` dist-tag points at. */
+export const COLLECTOR_SPEC = `${COLLECTOR_NAME}@latest`
 
 /**
  * A plain address: the command is pasted into a shell, so only characters with no meaning

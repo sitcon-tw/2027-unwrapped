@@ -39,14 +39,14 @@ const base = {
  */
 const GOLDEN_FULL = [
   '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。',
-  '1. 執行：npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613',
+  '1. 執行：npx @sitcon/unwrapped@latest collect --modules git,agent,shell,semantic,leaks --github octo-cat --nonce 42130613',
   '2. 打開 ~/.sitcon-unwrapped/tasks/ 裡的每個任務檔，先讀檔案裡 rubric 指向的判讀規則，再照任務檔的 output 格式把結果寫進 ~/.sitcon-unwrapped/labels/<任務>.json。只輸出規定的代碼與 3 句評語，不要引用原文，也不要寫進任何密鑰、路徑、repo 名稱或個資。',
-  '3. 執行：npx @sitcon/unwrapped@1.0.0 finalize',
+  '3. 執行：npx @sitcon/unwrapped@latest finalize',
   '4. 把印出的預覽給我看，並告訴我字串有沒有複製到剪貼簿；沒有的話，給我 sc42.txt 的完整路徑。',
 ].join('\n')
 
 const GOLDEN_TERMINAL =
-  'npx @sitcon/unwrapped@1.0.0 collect --modules git,agent,shell,leaks --github octo-cat --nonce 42130613 && npx @sitcon/unwrapped@1.0.0 finalize'
+  'npx @sitcon/unwrapped@latest collect --modules git,agent,shell,leaks --github octo-cat --nonce 42130613 && npx @sitcon/unwrapped@latest finalize'
 
 describe('prompt', () => {
   it('is byte-for-byte the golden prompt', () => {
@@ -222,7 +222,7 @@ describe('lineSegments', () => {
       'git,agent,shell,semantic,leaks',
       '--github',
       'octo-cat',
-      '@sitcon/unwrapped@1.0.0',
+      '@sitcon/unwrapped@latest',
       '~/.sitcon-unwrapped/tasks/',
       '~/.sitcon-unwrapped/labels/<任務>.json',
       'a.very.long.name@example.com,1+me@users.noreply.github.com',
