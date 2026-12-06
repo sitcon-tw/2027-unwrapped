@@ -14,7 +14,6 @@ export const T26 = {
   label: 120,
   invite: 360,
   controls: 600,
-  notes: 680,
   buttons: 760,
   /** B and C, from the start of the reveal phase. */
   star: 360,
@@ -85,15 +84,6 @@ export function twinView(state: TwinState): TwinView {
 /** "在臺中市" */
 export function fromText(cityCode: string): string {
   return fill(act2Copy.twinFrom.text, { city: cityName(cityCode) ?? cityCode })
-}
-
-/** The upload note: what is sent, that there is no contact, and how long it is kept. */
-export function uploadNotes(): string[] {
-  return [
-    fill(optinCopy.uploads.text, { fields: optinCopy.twinFields.text }),
-    optinCopy.twinNoContact.text,
-    optinCopy.keepUntilEvent.text,
-  ]
 }
 
 /** aria-live text per state (storyboard 2.6 accessibility). */

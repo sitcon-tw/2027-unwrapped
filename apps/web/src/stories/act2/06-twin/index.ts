@@ -6,7 +6,7 @@ import { store } from '@/data/store'
 import { preloadStoryText, storyFrame } from '@/stories/common'
 
 import { spoken } from '../common'
-import { CITIES, commandName, T26_TIMING, twinValue, uploadNotes } from './model'
+import { CITIES, commandName, T26_TIMING, twinValue } from './model'
 import { twinScene, twinShareFrame } from './share'
 import { UniverseTwin } from './twin'
 
@@ -48,7 +48,6 @@ export const universeTwinStory: StoryDefinition = {
       optinCopy.decline.text,
       optinCopy.twinWaiting.text,
       act2Copy.twinGift.text,
-      ...uploadNotes(),
       CITIES.map((c) => c.name).join(''),
       t ? commandName(t.giftCommand) : null,
     ])

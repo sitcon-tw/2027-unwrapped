@@ -655,7 +655,6 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 邀請句 | `optin.twinInvite` | Z2 | 說清楚這是什麼 | 360ms | 整頁 |
 | 年齡勾選 | `optin.twinAdult` | Z3 | PLAN：只限 18 歲以上 | 600ms | 整頁 |
 | 城市 | `optin.twinCityLabel`（Select） | Z3 | 配對只顯示城市 | 600ms | 整頁 |
-| 上傳說明 | `optin.uploads` 包 `optin.twinFields`；`optin.twinNoContact`；`optin.keepUntilEvent` | Z3 下緣，小字 | 勾選前先知道上傳什麼、留多久（PLAN 承諾） | 680ms | 整頁 |
 | 加入／略過 | `optin.twinJoin`（未勾 18 歲或未選城市時停用）／`optin.decline` | Z4 | 兩個明確的出口 | 760ms | 整頁 |
 
 按「加入」後上傳，依後端回應切到狀態 B 或 C（不重播整頁：標籤保留，其他元素整頁退場後換成 B 或 C 的元素）。按「略過」直接前進到下一張。
@@ -755,7 +754,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 主題句 | `act3.bringQuestion` | Z1，大字，Signal Pink | 主角；PLAN 指定的結尾行動呼籲 | 120ms，逐字 | 整頁 |
 | 輸入框 | placeholder `act3.questionPlaceholder`；上限 80 字 | Z2 | 讓「帶著問題來」從口號變成動作 | 900ms | 整頁 |
 | 開頭提示 ×3 | `act3.starterWhy`、`act3.starterWhatIf`、`act3.starterShould`（點了插入輸入框） | 輸入框下方，膠囊 | 降低寫第一個字的門檻（PLAN 第 13 題的做法） | 1100ms，`stagger.item` | 開始輸入後 `duration.exitFast` |
-| 上牆勾選 | `act3.wallOptIn`；勾選時展開 `optin.uploads` + `optin.wallFields`、`optin.wallReviewed`、`optin.keepUntilEvent` | 輸入框正下方 | 問題牆把線上接回實體；勾選前先說明上傳什麼 | 有輸入時 `duration.ui` | — |
+| 上牆勾選 | `act3.wallOptIn`；勾選時展開 `optin.wallReviewed` | 輸入框正下方 | 問題牆把線上接回實體；勾選前先說明上傳什麼 | 有輸入時 `duration.ui` | — |
 | 日期場地 | `cards.footerDateFull` + `cards.footerVenue` | Z3 | 答案已經給完，現在告訴他在哪裡見 | 1400ms | 整頁 |
 | 主行動 | 1/15 23:59（台北）前：`act3.ctaSubmit` + `act3.ctaSubmitDeadline`；之後：`act3.ctaTicket`。Signal Pink 實心 | Z4，滿寬 | 唯一導向 SITCON 的主要按鈕；依日期自動切換（PLAN） | 1600ms | 整頁 |
 | 拿卡 | `act3.ctaCards` | 主行動下方，描邊按鈕 | 播完後去卡片頁的入口；同時送出問題 | 1700ms | morph 到卡片頁 |

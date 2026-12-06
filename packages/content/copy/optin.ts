@@ -13,7 +13,6 @@ export const optinCopy = defineCopy({
   decline: { text: '先不要', max: 3 },
 
   // 問題牆（3.3 與問卷第 13 題）
-  wallFields: { text: '這個問題，不含名字', max: 9 },
   wallReviewed: { text: '審核後才會投影', max: 7 },
   wallSent: { text: '3/13 現場見', max: 8 },
   /** /wall 右下角的 SITCON 字標；KV 的 LOGO SVG 到位後由 WallMark 改畫 SVG。 */
@@ -23,8 +22,6 @@ export const optinCopy = defineCopy({
   twinInvite: { text: '找一位寫 code 習慣跟你超像的陌生人？', max: 22 },
   twinAdult: { text: '我已滿 18 歲', max: 8 },
   twinCityLabel: { text: '城市', max: 2 },
-  twinFields: { text: '特徵向量與城市，不含原始資料', max: 14 },
-  twinNoContact: { text: '對方只看得到城市，沒有任何聯絡方式', max: 17 },
   twinJoin: { text: '加入配對', max: 4 },
   twinWaiting: { text: '還在找，晚點回來看', max: 9 },
 
@@ -95,8 +92,8 @@ export const optinCopy = defineCopy({
   },
   pConsentTitle: { text: '上傳一定經過你同意', max: 9 },
   pConsentBody: {
-    text: 'README 卡、連結預覽、宇宙雙胞胎、社群卡與問題牆，都要你勾選才上傳，而且只傳各自需要的欄位。README 卡留到你刪除為止，其餘在 2027 年 3 月 13 日年會結束後刪除。',
-    max: 92,
+    text: 'README 卡、連結預覽、宇宙雙胞胎、社群卡與問題牆，都要你勾選才上傳，而且只傳各自需要的欄位；問題牆只傳你的問題，不含名字。README 卡留到你刪除為止，其餘在 2027 年 3 月 13 日年會結束後刪除。',
+    max: 108,
   },
   pTrackingTitle: { text: '不追蹤你的內容', max: 7 },
   pTrackingBody: {
@@ -104,7 +101,10 @@ export const optinCopy = defineCopy({
     max: 110,
   },
   pTwinTitle: { text: '宇宙雙胞胎只限 18 歲以上', max: 14 },
-  pTwinBody: { text: '配對結果只顯示城市，也不提供任何聯絡方式。', max: 21 },
+  pTwinBody: {
+    text: '只上傳特徵向量與城市，不含原始資料。配對結果只顯示城市，也不提供任何聯絡方式。',
+    max: 39,
+  },
   pCelebTitle: { text: '名人配對只是好玩', max: 8 },
   pCelebBody: {
     text: '依公開資料整理的工作習慣比對，不代表當事人的觀點，也不是背書。在世的人可以要求移除。',

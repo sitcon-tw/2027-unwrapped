@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { trackCta } from '@/analytics'
 import { store, updateSlice } from '@/data/store'
 import { KineticText, Reveal } from '@/motion'
-import { commitParticles, fill, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
+import { commitParticles, StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { useStoryUniverse } from '@/stories/universe-context'
 import { progressBar, seconds, stagger, transition } from '@/styles/motion'
 import { Button, buttonVariants, Checkbox, cn, Input, useToast } from '@/ui'
@@ -201,11 +201,7 @@ export function BringQuestion(props: StoryProps) {
               </label>
               {toWall ? (
                 <p className="text-sm text-cream-muted">
-                  {fill(optinCopy.uploads.text, { fields: optinCopy.wallFields.text })}
-                  {' · '}
                   {optinCopy.wallReviewed.text}
-                  {' · '}
-                  {optinCopy.keepUntilEvent.text}
                 </p>
               ) : null}
             </m.div>

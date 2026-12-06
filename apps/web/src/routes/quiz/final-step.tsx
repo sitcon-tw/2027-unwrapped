@@ -6,7 +6,6 @@ import { useId, useRef, useState } from 'react'
 
 import { useStore } from '@/data/store'
 import { clipGraphemes, graphemeCount } from '@/stories/act3/common/text'
-import { fill } from '@/stories/common/format'
 import { Headline } from '@/stories/common/headline'
 import { starterCaret, STARTERS } from '@/stories/act3/03-bring-question/model'
 import { stagger, transition } from '@/styles/motion'
@@ -145,11 +144,7 @@ export function FinalStep({ dir, initial, onDone }: FinalStepProps) {
             </label>
             {toWall ? (
               <p className="text-sm text-cream-muted">
-                {fill(optinCopy.uploads.text, { fields: optinCopy.wallFields.text })}
-                {' · '}
                 {optinCopy.wallReviewed.text}
-                {' · '}
-                {optinCopy.keepUntilEvent.text}
               </p>
             ) : null}
           </m.div>

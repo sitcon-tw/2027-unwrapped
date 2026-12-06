@@ -60,14 +60,10 @@ describe('2.6 universe twin: 18+ gate', () => {
     expect(joinButton().className).not.toContain('bg-signal')
   })
 
-  it('lists the 22 cities plus overseas, and states what is uploaded and for how long', () => {
+  it('lists the 22 cities plus overseas', () => {
     const { container } = renderStory(UniverseTwin, vm, { at: 0.5, interactive: true })
     const options = container.querySelectorAll('[data-twin-city] option:not([disabled])')
     expect(options).toHaveLength(23)
-    const text = container.textContent ?? ''
-    expect(text).toContain(optinCopy.twinFields.text)
-    expect(text).toContain(optinCopy.twinNoContact.text)
-    expect(text).toContain(optinCopy.keepUntilEvent.text)
   })
 })
 

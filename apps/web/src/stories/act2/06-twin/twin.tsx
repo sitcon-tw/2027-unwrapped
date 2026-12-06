@@ -20,7 +20,6 @@ import {
   twinStateAnnounce,
   twinValue,
   twinView,
-  uploadNotes,
   WAITING_END,
 } from './model'
 import { twinShareFrame } from './share'
@@ -137,11 +136,6 @@ function Invite({
                   ))}
                 </select>
               </label>
-            </Reveal>
-            <Reveal at={T26.notes} className="flex flex-col text-xs text-cream-muted">
-              {uploadNotes().map((line) => (
-                <p key={line}>{line}</p>
-              ))}
             </Reveal>
           </div>
         }
