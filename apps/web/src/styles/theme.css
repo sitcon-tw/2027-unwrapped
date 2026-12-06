@@ -26,7 +26,11 @@
   --color-cream-line: color-mix(in oklab, var(--color-cream) 18%, transparent);
   --color-cream-wash: color-mix(in oklab, var(--color-cream) 7%, transparent);
   /* Panels take the key visual's violet-black, lifted a little toward navy. */
-  --color-navy-veil: color-mix(in oklab, color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 84%, transparent);
+  --color-navy-veil: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 84%,
+    transparent
+  );
   --color-navy-deep: color-mix(in oklab, var(--color-navy) 40%, var(--color-ink));
   --color-orbit-wash: color-mix(in oklab, var(--color-orbit) 16%, transparent);
   --color-lavender-wash: color-mix(in oklab, var(--color-lavender) 14%, transparent);
@@ -43,7 +47,11 @@
    */
   --color-ink: #06030e;
   --color-surface: color-mix(in oklab, var(--color-ink) 88%, transparent);
-  --color-surface-raised: color-mix(in oklab, color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 94%, transparent);
+  --color-surface-raised: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-navy) 45%, var(--color-ink)) 94%,
+    transparent
+  );
   --color-hairline: color-mix(in oklab, var(--color-cream) 56%, transparent);
 
   /* ── Type: Noto Sans TC only (PLAN.md), heavy weights for hierarchy ──── */
