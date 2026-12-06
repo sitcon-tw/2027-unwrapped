@@ -87,6 +87,7 @@ pub const STORY_IDS: &[&str] = &[
     "top-project",
     "answer-journeys",
     "command-playlist",
+    "open-source",
     "time-machine",
     "celebrity-match",
     "agent-lineup",
