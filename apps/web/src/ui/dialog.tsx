@@ -22,17 +22,26 @@ function DialogBackdrop({ className, ...props }: DialogPrimitive.Backdrop.Props)
 type DialogContentProps = DialogPrimitive.Popup.Props & {
   /** Accessible name for the corner close button. */
   closeLabel: string
+  /** `sm` (default) for a short question; `lg` for reading (a long text that scrolls). */
+  size?: 'sm' | 'lg'
 }
 
 /** Centred card that pops in from the trigger's direction. */
-function DialogContent({ className, children, closeLabel, ...props }: DialogContentProps) {
+function DialogContent({
+  className,
+  children,
+  closeLabel,
+  size = 'sm',
+  ...props
+}: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
       <DialogBackdrop />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-dvh w-full max-w-sm motion-pop-centered flex-col gap-4 overflow-y-auto',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-dvh w-full motion-pop-centered flex-col gap-4 overflow-y-auto',
+          size === 'lg' ? 'max-w-lg' : 'max-w-sm',
           'rounded-xl border border-cream-line bg-navy p-6 text-cream outline-none',
           className,
         )}
