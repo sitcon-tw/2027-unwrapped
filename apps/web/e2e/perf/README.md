@@ -13,7 +13,7 @@
   and the action runs from the repo root, so the path is `./apps/web/dist`; the action uploads
   the reports as an artifact. To run it locally, from the repo root, after a production build:
   `npx @lhci/cli autorun --config=apps/web/lighthouserc.json --upload.target=filesystem
-  --upload.outputDir=evidence/D2/lighthouse`.
+--upload.outputDir=evidence/D2/lighthouse`.
 
 ```sh
 scripts/heavy.sh pnpm --filter web exec playwright test d2-perf --project="Pixel 7" --workers=1
