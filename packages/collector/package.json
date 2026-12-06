@@ -1,6 +1,6 @@
 {
   "name": "@sitcon/unwrapped",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0",
   "description": "SITCON 2027 Unwrapped local collector",
   "license": "MIT",
   "repository": {
