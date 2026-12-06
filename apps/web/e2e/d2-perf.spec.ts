@@ -28,8 +28,9 @@ import { evidenceDir, player } from './helpers/d2-flow'
  * 2. Home LCP and TBT under Lighthouse's mobile throttling (slow 4G, 4x CPU), median of 3.
  *    Lighthouse itself is not a dependency: apps/web/lighthouserc.json carries the same budget
  *    for D4's CI run.
- * 3. 30 s of story playback under 4x CPU: a Chrome trace, frame intervals and long tasks.
- *    No long task over 50 ms may overlap a page switch (F5 -> P0 and story to story).
+ * 3. 30 s of story playback under 4x CPU, tapping on after 2.5 s on each page (one act card ends
+ *    on its own): a Chrome trace, frame intervals and long tasks. At least 8 switches; no long
+ *    task over 50 ms may overlap one (F5 -> P0 and story to story).
  *    Mean frame time is recorded; this machine has no GPU (WebGL runs on SwiftShader), so it
  *    is asserted only with PERF_STRICT_FPS=1 on a machine with one. G4 measures real fps with
  *    e2e/perf/fps-probe.js.
@@ -160,13 +161,6 @@ const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.len
 
 test('home LCP and TBT under Lighthouse mobile throttling', async ({ baseURL }) => {
   test.setTimeout(240_000)
-  // Known miss, reported by D2 (owners B1, C1): LCP ~4.4 s, TBT ~1.0 s. Marked so the suite
-  // stays green and turns red the day it passes (remove this line then). PERF_ENFORCE=1 makes
-  // it an ordinary test.
-  test.fail(
-    process.env.PERF_ENFORCE !== '1',
-    'D2-P1/P2: home LCP and TBT over budget under slow 4G + 4x CPU',
-  )
   const browser = await chromium.launch({ args: GPU_ARGS })
   const runs: {
     quiet: boolean
@@ -244,9 +238,14 @@ test('home LCP and TBT under Lighthouse mobile throttling', async ({ baseURL }) 
 async function startPlaybackProbe(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as {
-      __probe: { frames: number[]; switches: number[]; on: boolean }
+      __probe: { frames: number[]; switches: number[]; items: (string | null)[]; on: boolean }
     }
-    const probe = { frames: [] as number[], switches: [] as number[], on: true }
+    const probe = {
+      frames: [] as number[],
+      switches: [] as number[],
+      items: [] as (string | null)[],
+      on: true,
+    }
     w.__probe = probe
     let last = performance.now()
     const tick = (t: number) => {
@@ -260,6 +259,7 @@ async function startPlaybackProbe(page: Page) {
       const now = document.querySelector('[data-story-player]')?.getAttribute('data-item') ?? null
       if (now !== item) {
         probe.switches.push(performance.now())
+        probe.items.push(now)
         item = now
       }
     }
@@ -272,10 +272,13 @@ async function startPlaybackProbe(page: Page) {
   })
 }
 
+/** How long the playback probe stays on a page before tapping on (wall clock). */
+const DWELL_MS = 2500
+/** Switches the probe must see: F5 -> P0 and at least seven between pages. */
+const MIN_SWITCHES = 8
+
 test('30 s of stories under 4x CPU: no long task in a page switch', async ({ baseURL }) => {
   test.setTimeout(300_000)
-  // Known miss, reported by D2 (owners B2, C2a): 75-130 ms long tasks at story switches.
-  test.fail(process.env.PERF_ENFORCE !== '1', 'D2-P3: long tasks during story switches')
   const browser = await chromium.launch({ args: GPU_ARGS })
   try {
     const { context, page } = await pixel7(browser)
@@ -291,22 +294,36 @@ test('30 s of stories under 4x CPU: no long task in a page switch', async ({ bas
     await browser.startTracing(page, { path: trace, screenshots: false })
     const t0 = await page.evaluate(() => performance.now())
     await page.getByRole('button', { name: c.dataStart.text }).click()
-    await expect(player(page)).toBeVisible()
-    // Play on story time; answer interactive pages (they wait for the reader) with →.
+    await expect(player(page)).toBeVisible({ timeout: 15_000 })
+    // A reader tapping through: → after DWELL_MS on every page, so the run has a fixed number of
+    // switches whatever the machine's frame rate (the story clock advances at most 100 ms per
+    // frame, and without a GPU frames take ~175 ms). The first act card is left to end on its
+    // own, so the timed auto-advance is measured too.
     const end = Date.now() + budget.playbackSeconds * 1000
+    const pressedOn = new Set<string>()
+    let item: string | null = null
+    let since = Date.now()
+    let natural = 0
     while (Date.now() < end) {
-      if (
-        (await player(page)
-          .getAttribute('data-waiting')
-          .catch(() => null)) === 'true'
-      )
+      const now = await player(page)
+        .getAttribute('data-item', { timeout: 1000 })
+        .catch(() => null)
+      if (now !== item) {
+        if (item && !pressedOn.has(item)) natural += 1
+        item = now
+        since = Date.now()
+      }
+      const letItEnd = item?.startsWith('act-') && natural === 0
+      if (item && !pressedOn.has(item) && !letItEnd && Date.now() - since >= DWELL_MS) {
+        pressedOn.add(item)
         await page.keyboard.press('ArrowRight')
-      await page.waitForTimeout(500)
+      }
+      await page.waitForTimeout(250)
     }
     await browser.stopTracing()
     const data = await page.evaluate(() => {
       const w = window as unknown as {
-        __probe: { frames: number[]; switches: number[]; on: boolean }
+        __probe: { frames: number[]; switches: number[]; items: (string | null)[]; on: boolean }
         __perf: PerfWindow['__perf']
       }
       w.__probe.on = false
@@ -331,12 +348,18 @@ test('30 s of stories under 4x CPU: no long task in a page switch', async ({ bas
         at: Math.round(l.start - t0),
         ms: Math.round(l.duration),
       })),
+      // Each switch: ms after the tap on "start", and the page it switched to.
+      switchTo: data.switches
+        .map((s, i) => [Math.round(s - t0), data.items[i]] as const)
+        .filter(([at]) => at >= 0),
+      autoAdvances: natural,
       gpu: 'SwiftShader (no GPU on this machine): frame times are a CPU worst case',
       trace,
     }
     report('playback', result)
     await context.close()
-    expect(result.switches).toBeGreaterThan(3)
+    expect(result.switches).toBeGreaterThanOrEqual(MIN_SWITCHES)
+    expect(natural, 'one page ended on its own').toBeGreaterThanOrEqual(1)
     expect(
       inSwitch.filter((l) => l.duration > budget.transitionLongTaskMs),
       JSON.stringify(result.longTasksInSwitches),
