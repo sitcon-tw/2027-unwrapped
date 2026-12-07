@@ -21,11 +21,12 @@ export type Tradeoff = 'skip-local' | 'terminal' | 'github-public' | 'web-memory
 
 interface TradeoffCopy {
   title: string
-  lead: string
+  /** Only when the title and the misses leave something unsaid. */
+  lead?: string
   /** What this path leaves out, two or three lines. */
   misses: readonly string[]
-  /** Where the full version is. */
-  advice: string
+  /** Only when it says more than the cancel button does. */
+  advice?: string
   /** Take this path anyway (the second, deliberate tap). */
   confirm: string
   /** Go back to the better path: the default. */
@@ -37,13 +38,11 @@ const c = flowCopy
 export const TRADEOFFS: Record<Tradeoff, TradeoffCopy> = {
   'skip-local': {
     title: c.tradeoffSkipLocalTitle.text,
-    lead: c.tradeoffSkipLocalLead.text,
     misses: [
       c.tradeoffSkipLocalMiss1.text,
       c.tradeoffSkipLocalMiss2.text,
       c.tradeoffSkipLocalMiss3.text,
     ],
-    advice: c.tradeoffSkipLocalAdvice.text,
     confirm: c.tradeoffSkipLocalConfirm.text,
     cancel: c.tradeoffSkipLocalCancel.text,
   },
@@ -51,7 +50,6 @@ export const TRADEOFFS: Record<Tradeoff, TradeoffCopy> = {
     title: c.tradeoffTerminalTitle.text,
     lead: c.tradeoffTerminalLead.text,
     misses: [c.tradeoffTerminalMiss1.text, c.tradeoffTerminalMiss2.text],
-    advice: c.tradeoffTerminalAdvice.text,
     confirm: c.tradeoffTerminalConfirm.text,
     cancel: c.tradeoffTerminalCancel.text,
   },
@@ -112,22 +110,18 @@ export function TradeoffSheet({
   const body = ({ Title, Description, Footer }: Parts) => (
     <>
       <Title>{copy.title}</Title>
-      <Description>{copy.lead}</Description>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-bold text-cream-muted">{c.tradeoffMissLabel.text}</p>
-        <ul className="flex flex-col gap-2" data-tradeoff-misses>
-          {copy.misses.map((miss) => (
-            <li key={miss} className="flex gap-2 text-base text-pretty text-cream">
-              <span
-                aria-hidden="true"
-                className="mt-2.5 size-1.5 shrink-0 rounded-full bg-signal"
-              />
-              <span>{miss}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="text-base font-bold text-pretty text-celestial">{copy.advice}</p>
+      {copy.lead && <Description>{copy.lead}</Description>}
+      <ul className="flex flex-col gap-2" data-tradeoff-misses>
+        {copy.misses.map((miss) => (
+          <li key={miss} className="flex gap-2 text-base text-pretty text-cream">
+            <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-signal" />
+            <span>{miss}</span>
+          </li>
+        ))}
+      </ul>
+      {copy.advice && (
+        <p className="text-base font-bold text-pretty text-celestial">{copy.advice}</p>
+      )}
       <Footer>
         <Button variant="ghost" onClick={onConfirm} data-tradeoff-confirm>
           {copy.confirm}

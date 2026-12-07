@@ -187,7 +187,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | `skip-local` | F3 跳過 coding agent 段 | `flow.tradeoffSkipLocal*` | 還是跳過 / 回去跑指令 |
 | `web-memory` | F7 選「從記憶裡翻」 | `flow.tradeoffMemory*` | 就讓它翻記憶 / 改用匯出 |
 
-- 版面：標題、一句 lead、小標 `flow.tradeoffMissLabel` 下列 2–3 項會錯過的東西（每項前一個 Signal 小圓點）、一句建議（Celestial），最下面兩顆按鈕。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入、`web-memory` 的「改用匯出」直接到 F8）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
+- 版面：標題、（選用）一句 lead、2–3 項會錯過的東西（每項前一個 Signal 小圓點，不加小標）、（選用）一句建議（Celestial），最下面兩顆按鈕。lead 和建議只在標題、清單和按鈕沒說到的時候才放：`skip-local` 兩者都不放，`terminal` 不放建議。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入、`web-memory` 的「改用匯出」直接到 F8）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
 - 為什麼統一：同一種決定用同一種長相，使用者第二次看到就知道「這是在問我要不要退一步」；每條路只需要補文字。
 
 ### F2 你的 GitHub `/start`（`?step=github`）

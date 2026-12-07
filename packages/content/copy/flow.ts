@@ -125,14 +125,11 @@ export const flowCopy = defineCopy({
 
   // 退而求其次的選項：選之前，統一用一張 sheet 說清楚會錯過什麼（flow/tradeoff-sheet.tsx）。
   // 預設按鈕是回頭（cancel），要多按一下才會走這條路（confirm）。
-  tradeoffMissLabel: { text: '選這條路，你會錯過', max: 9 },
   // 跳過「電腦裡的 coding agent」
   tradeoffSkipLocalTitle: { text: '確定要跳過嗎？', max: 7 },
-  tradeoffSkipLocalLead: { text: '不跑指令，就看不到你這一年和 agent 怎麼相處。', max: 26 },
   tradeoffSkipLocalMiss1: { text: '你最常對 agent 生氣的理由、你們怎麼合作', max: 23 },
   tradeoffSkipLocalMiss2: { text: '你在它眼中是哪一型的人（Agent 人格）', max: 22 },
   tradeoffSkipLocalMiss3: { text: '它憋了一年想對你說的話', max: 12 },
-  tradeoffSkipLocalAdvice: { text: '建議到電腦上，把指令貼給你的 agent 跑一次。', max: 25 },
   tradeoffSkipLocalConfirm: { text: '還是跳過', max: 4 },
   tradeoffSkipLocalCancel: { text: '回去跑指令', max: 5 },
   // 「沒有 agent」：在終端機自己跑
@@ -143,10 +140,6 @@ export const flowCopy = defineCopy({
   },
   tradeoffTerminalMiss1: { text: '你最常對 AI 生氣的理由、你們怎麼合作', max: 22 },
   tradeoffTerminalMiss2: { text: 'agent 讀完你這一年後寫給你的評語', max: 20 },
-  tradeoffTerminalAdvice: {
-    text: '有 Claude Code、Codex 這類 agent 的話，交給它跑最完整。',
-    max: 40,
-  },
   tradeoffTerminalConfirm: { text: '自己跑', max: 4 },
   tradeoffTerminalCancel: { text: '我有 agent', max: 8 },
   // 不登入 GitHub，只看公開的 commit
