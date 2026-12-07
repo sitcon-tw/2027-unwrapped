@@ -30,7 +30,7 @@
     "canaries": "node src/semantic/build-canaries.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@unwrapped/codec": "workspace:*",
     "@unwrapped/content": "workspace:*",
     "tsup": "^9.0.0",
