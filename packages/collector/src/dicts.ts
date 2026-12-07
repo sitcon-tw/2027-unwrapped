@@ -1,5 +1,7 @@
 // Dictionary lookups shared by the modules. The JSON files come from @unwrapped/codec/dict and
-// are inlined into the bundle by tsup; nothing is read from disk at runtime.
+// are inlined into the bundle by tsup; nothing is read from disk at runtime. The lookups the
+// agent aggregation needs (modelId, toolId) and the meta 7 versions live in @unwrapped/codec
+// (dicts.ts), shared with the web app, and are re-exported here.
 
 import agents from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
 import codes from '@unwrapped/codec/dict/codes.json' with { type: 'json' }
@@ -8,18 +10,8 @@ import extensions from '@unwrapped/codec/dict/extensions.json' with { type: 'jso
 import languages from '@unwrapped/codec/dict/languages.json' with { type: 'json' }
 import models from '@unwrapped/codec/dict/models.json' with { type: 'json' }
 import tools from '@unwrapped/codec/dict/tools.json' with { type: 'json' }
-import type { DictVersions } from '@unwrapped/codec/node'
 
-/** meta 7: versions in the fixed order commands, extensions, languages, models, tools, agents, codes. */
-export const DICT_VERSIONS: DictVersions = [
-  commands.version,
-  extensions.version,
-  languages.version,
-  models.version,
-  tools.version,
-  agents.version,
-  codes.version,
-]
+export { DICT_VERSIONS, modelId, toolId } from '@unwrapped/codec/node'
 
 // ---------------------------------------------------------------- commands
 
@@ -65,53 +57,13 @@ export function languageName(id: number): string {
   return languages.entries.find((e) => e.id === id)?.name ?? 'Other'
 }
 
-// ---------------------------------------------------------------- globs
-
-function globToRegExp(glob: string): RegExp {
-  const src = glob.replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.*')
-  return new RegExp(`^${src}$`)
-}
-
 // ---------------------------------------------------------------- models
-
-const modelRules = models.entries
-  .filter((e) => e.match.length > 0)
-  .map((e) => ({ id: e.id, priority: e.priority, res: e.match.map(globToRegExp) }))
-  .sort((a, b) => b.priority - a.priority || a.id - b.id)
-
-/** models.json id for a raw model id; 0 = other. */
-export function modelId(raw: string): number {
-  // Agents that route through several providers log "provider/model" or "us.anthropic.model".
-  const m = raw
-    .toLowerCase()
-    .replace(/^.*\//, '')
-    .replace(/^(?:[a-z]{2}\.)?(?:anthropic|google|openai|meta|mistral|amazon)\./, '')
-  for (const r of modelRules) if (r.res.some((re) => re.test(m))) return r.id
-  return 0
-}
 
 export function modelName(id: number): string {
   return models.entries.find((e) => e.id === id)?.name ?? 'Other'
 }
 
 // ---------------------------------------------------------------- tools
-
-const toolExact = new Map<string, number>()
-const toolGlobs: { id: number; re: RegExp }[] = []
-for (const e of tools.entries) {
-  for (const m of e.match) {
-    if (m.includes('*')) toolGlobs.push({ id: e.id, re: globToRegExp(m) })
-    else if (!toolExact.has(m)) toolExact.set(m, e.id)
-  }
-}
-
-/** tools.json id for a tool name: exact match first, then globs in id order (mcp__* last); 0 = other. */
-export function toolId(name: string): number {
-  const exact = toolExact.get(name)
-  if (exact !== undefined) return exact
-  for (const g of toolGlobs) if (g.re.test(name)) return g.id
-  return 0
-}
 
 export function toolName(id: number): string {
   return tools.entries.find((e) => e.id === id)?.name ?? 'Other'

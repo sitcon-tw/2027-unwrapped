@@ -22,3 +22,26 @@ export {
   type LocalTime,
   type RepoInfo as GitRepoInfo,
 } from './git-features'
+export { DICT_VERSIONS, modelId, toolId } from './dicts'
+export {
+  graphemes,
+  hasFeeling,
+  isConfirm,
+  isDetailed,
+  isNumberedSpec,
+  isOverride,
+  isQuestion,
+  isShortCorrection,
+  isSwear,
+  isThanks,
+  isWhy,
+} from './agent-lexicon'
+export {
+  aggregateAgents,
+  type AgentAggregate,
+  type AgentEvent,
+  type AgentInput,
+  type AgentSession,
+  type AgentSourceData,
+  type Quoter,
+} from './agent-features'

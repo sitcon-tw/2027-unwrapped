@@ -58,4 +58,7 @@ needs a reader.
 - Never throw. Report a failed source with `ctx.warn(kind, what)`; the message names a category
   of source, never a path.
 - Text stays in memory. Only counts computed in `aggregate.ts` reach the payload; B5's semantic
-  sampling receives typed messages through `ctx.shared.humanMessages`.
+  sampling receives typed messages through `ctx.shared.humanMessages`. The aggregation, the
+  lexicon and the session types live in `@unwrapped/codec` (`agent-features.ts`,
+  `agent-lexicon.ts`), where the web app reuses them on chat exports; `aggregate.ts`,
+  `lexicon.ts` and `types.ts` here re-export them.
