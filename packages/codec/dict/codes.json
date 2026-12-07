@@ -1,6 +1,6 @@
 {
   "$comment": "All classification codes. Each section is its own id space; ids are append-only and never reused. `code` is the stable string used in label files and the rubric; `label`/`example` are reference wording only, UI copy lives in packages/content/copy.",
-  "version": 4,
+  "version": 5,
   "anger": {
     "$comment": "Reason behind a frustrated message (semantic task `anger`). id 0 = other / not angry after all.",
     "entries": [
@@ -523,6 +523,16 @@
         "id": 35,
         "code": "AGENT_TRAE",
         "label": "Trae 對話紀錄"
+      },
+      {
+        "id": 36,
+        "code": "CHATGPT_EXPORT",
+        "label": "ChatGPT 資料匯出"
+      },
+      {
+        "id": 37,
+        "code": "CLAUDE_AI_EXPORT",
+        "label": "Claude 資料匯出"
       }
     ]
   },

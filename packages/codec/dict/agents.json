@@ -1,6 +1,6 @@
 {
-  "$comment": "Agents. Used for meta.agent (who ran the semantic step, shown as C card 來自 [name] 的評價) and agent.usage. display = name printed on cards. id 0 = none. Append-only. source = codes.json source id of that agent's transcripts (meta.ranges).",
-  "version": 2,
+  "$comment": "Agents. Used for meta.agent (who ran the semantic step, shown as C card 來自 [name] 的評價) and agent.usage. display = name printed on cards. id 0 = none. Append-only. source = codes.json source id of that agent's transcripts (meta.ranges). chatgpt and claude-ai are web chats, read from their official data export in the browser (apps/web/src/webai/export), never by the collector.",
+  "version": 3,
   "entries": [
     {
       "id": 0,
@@ -217,6 +217,20 @@
       "name": "Trae",
       "bins": ["trae"],
       "source": 35
+    },
+    {
+      "id": 31,
+      "key": "chatgpt",
+      "name": "ChatGPT",
+      "bins": [],
+      "source": 36
+    },
+    {
+      "id": 32,
+      "key": "claude-ai",
+      "name": "Claude",
+      "bins": [],
+      "source": 37
     }
   ]
 }

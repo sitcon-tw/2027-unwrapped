@@ -104,6 +104,9 @@ export const AGENT = {
   augment: 28,
   antigravity: 29,
   trae: 30,
+  /** Web chats: read from their data export in the browser, never by the collector. */
+  chatgpt: 31,
+  claudeAi: 32,
 } as const
 
 /** codes.json `source` id of an agent's transcripts (agents.json `source`); OTHER_AGENT otherwise. */
