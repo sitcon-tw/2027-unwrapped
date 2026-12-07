@@ -122,6 +122,11 @@ test('home and the entry steps', async ({ page }) => {
   await settleStill(page)
   await shot('home')
 
+  await page.goto('/start')
+  await expect(page.locator('[data-step="scope"]')).toBeVisible()
+  await settleStill(page)
+  await shot('start-scope')
+
   await page.goto('/start?step=github')
   const field = page.locator('[data-github-login]')
   await expect(field).toBeVisible()
@@ -137,7 +142,9 @@ test('home and the entry steps', async ({ page }) => {
   await settleStill(page)
   await shot('start-github-confirmed')
 
-  await page.getByRole('button', { name: c.next.text, exact: true }).click()
+  // The way on from here (the public-only sheet, the commits read) is c1/u2's; the prompt is
+  // one link away (it adds the coding agent part).
+  await page.goto('/start?step=prompt')
   await advance(page, 200)
   await expect(page.locator('[data-step="prompt"]')).toBeVisible()
   await settleStill(page)
