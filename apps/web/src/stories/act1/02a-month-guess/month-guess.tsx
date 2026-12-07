@@ -57,7 +57,9 @@ export function MonthGuess(props: StoryProps) {
         </QuizLayer>
       }
       z2={
-        <div className="grid">
+        // Both layers centre in the shared cell: the answer (laid out while still hidden) is
+        // taller than the options, and a top-aligned option grid sat above Z2, over the question.
+        <div className="grid items-center">
           <QuizLayer>
             <GuessThenReveal
               label={question}

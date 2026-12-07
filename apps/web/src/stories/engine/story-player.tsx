@@ -885,7 +885,7 @@ function PlayerBody({
       </div>
 
       <m.div
-        className="relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe"
+        className="story-frame relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe"
         style={{ x: swipeX }}
       >
         {/* Both pages are absolute and fill the frame, so the leaving one needs no popLayout
@@ -894,7 +894,7 @@ function PlayerBody({
           <AnimatePresence custom={direction} initial={false}>
             <m.div
               key={item.key}
-              className="absolute inset-0 will-change-transform"
+              className="absolute inset-0 will-change-transform story-type"
               custom={direction}
               variants={pageVariants}
               initial="enter"
@@ -927,7 +927,7 @@ function PlayerBody({
           <div
             key={`preload-${preload.key}`}
             className={cn(
-              'pointer-events-none absolute inset-0',
+              'pointer-events-none absolute inset-0 story-type',
               preloadLaidOut ? 'invisible will-change-transform' : 'hidden',
             )}
             aria-hidden="true"

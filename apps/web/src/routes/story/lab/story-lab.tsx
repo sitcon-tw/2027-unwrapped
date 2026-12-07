@@ -149,7 +149,7 @@ function FrozenStory({
   return (
     <main data-route="story" data-frozen={at} data-ready={settled || undefined}>
       <div className="fixed inset-0 flex h-dvh flex-col overflow-hidden text-cream">
-        <div className="relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe">
+        <div className="story-frame relative mx-auto aspect-9/16 h-full max-w-full py-safe px-safe">
           <StoryUniverseProvider value={handle}>
             <StoryTimelineProvider
               progress={progress}
@@ -157,7 +157,7 @@ function FrozenStory({
               direction={1}
               reducedMotion={reducedMotion}
             >
-              <div className="absolute inset-0">
+              <div className="absolute inset-0 story-type">
                 <story.Component
                   vm={vm}
                   progress={progress}
