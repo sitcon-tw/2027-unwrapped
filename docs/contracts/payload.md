@@ -35,6 +35,8 @@ SC42.1.<base64url(deflate-raw(CBOR(payload)))>.<base64url(CRC-32)>
 
 collector 版本、判讀用的 agent（C 卡「來自 [agent] 的評價」的名字從這裡來；0 = 沒有 agent）、prompt 的 nonce、collector 的實際耗時 `collectSeconds`（key 9，序幕「花了 N 秒」；字串裡沒有這個欄位時網站改用不帶數字的備援句）、產生時間與時區、啟用的模組、**每個資料來源各自的起訖日**（git、Claude transcripts、Claude history、Codex、各種 shell 分開記，見 `codes.json` 的 `source`）、用到的字典版本、年份。
 
+**網站自己產生的字串**：使用者上傳 ChatGPT 或 Claude.ai 的官方資料匯出時，瀏覽器在本機算出 agent 模組（`apps/web/src/webai/export`），對話原文不離開瀏覽器。這種字串只有 agent 模組；meta 0 是 `"web-export"`，meta 1 與 nonce 都是 0，時區是瀏覽器的，meta 6 只有一筆 `CHATGPT_EXPORT` 或 `CLAUDE_AI_EXPORT`，`collectSeconds` 是讀檔耗時。
+
 ### 1 git
 
 commit 數、活躍天數、增刪行數、24×7 時段直方圖、第 1 與第 42 個 commit 的時間、語言佔比（前 12）、語言數與熵、午夜後比例、burstiness、fix 與 revert 次數、各時區的 commit 數、依時間序的時區變化次數、半小時分布（48 格）、session 特徵（爆發、跨午夜、最長、週末比例、跨日爆發、平日白天最長）、每週 commit 數（53 格）、repo 計數（新開、回頭救、兩個 repo 輪流的比例與依時間序的切換次數）、前三名 repo 的旅程。
@@ -48,6 +50,8 @@ commit message 本身不進 payload；collector 只用白名單字算出 `fixes`
 各 agent 的 session、訊息與回覆數、模型族、全年訊息數（含 `history.jsonl` 的時間戳）、打的字數、問句數、回覆數、24×7 時段、第一次請 agent 與第 42 則訊息的時間、中斷、plan mode、最長鬼打牆、工具次數、四軸的原始量、三個詞庫計數（為什麼、你確定嗎、推翻提議）、transcript 期間的訊息數（當分母）。
 
 **期間不同**：`messages` 與時段是全年（history.jsonl 只讀時間）；字數、問句、回覆、詞庫是 transcript 保留期間（Claude Code 預設約 30 天）。網站要標出各自的資料期間，見 meta 6。
+
+網頁匯出（ChatGPT、Claude.ai）：一段對話算一個 session，只走目前顯示的那條分支；匯出裡沒有 history、中斷與 plan mode，這三項一律是 0；Claude.ai 的匯出沒有模型名稱，模型族是空的；沒有能在瀏覽器跑的遮罩，所以不放第一則訊息原文（key 19）。
 
 ### 3 shell
 

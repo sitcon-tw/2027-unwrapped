@@ -1,5 +1,8 @@
-// The year's git module from the user's own GitHub commits (OAuth only). Every git story reads
-// it instead of the collector's local module; local git is only the fallback (model build.ts).
+// The year's git module from the user's own GitHub commits. Every git story reads it instead of
+// the collector's local module; local git is only the fallback (model build.ts). `fetchCommits`
+// reads them after OAuth; without a sign-in the backend reads the ones in public repos the same
+// way (crates/api/src/github/public_commits.rs, api/public-commits.ts) and `gitFromCommits`
+// turns either into the module. Keep the queries and bounds here and there in step.
 //
 // What GitHub gives: commits on each repo's default branch authored by the viewer, with author
 // time and offset, additions / deletions and the subject. What it does not: per-file line

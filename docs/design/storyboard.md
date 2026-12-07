@@ -84,7 +84,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 | # | 畫面 | 幕 | 時長 | 跳過條件（摘要） |
 | --- | --- | --- | --- | --- |
-| F1–F5 | 進入流程 | — | 互動 | — |
+| F0–F10 | 進入流程（F0 範圍；F2 GitHub；F3–F5 coding agent；F7–F10 網頁版 AI） | — | 互動 | 沒選的範圍整段不出現 |
 | P0 | 你的 Agent 們運算中 | 序幕 | 5s | 不跳過（問卷版除外） |
 | X1 | 換幕卡 EXPLORE | 一 | 1.6s | 第一幕全空時跳過 |
 | 1.1 | 第一個答案 | 一 | 7s | 無 git 也無 agent |
@@ -105,6 +105,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 2.4 | Mostly Harmless? | 二 | 8s | Leak 模組關閉 |
 | 2.5 | 你的 Agent 人格 | 二 | 10s | 人類訊息 < 30 |
 | 2.6 | 你的宇宙雙胞胎 | 二 | 互動或 7s | 後端未宣告、或已拒絕過 |
+| M1–M9 | 記憶版：網頁版 AI 憑記憶回顧你 | 二 | 8s（M7 8–14s、M8 10s） | 沒貼記憶回覆，或它那一項沒寫 |
 | X3 | 換幕卡 QUESTION | 三 | 3.2s | 不跳過 |
 | 3.1 | 三個為什麼 | 三 | 12s | 沒有 agent |
 | 3.2 | Agent 給你的評語 | 三 | 互動 | 語意關閉（沒有評語） |
@@ -114,7 +115,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | Q0–Q14 | 問卷 | — | 互動 | — |
 | O1–O6 | /wall、/settings、/me、/privacy、/groups、/admin | — | — | — |
 
-21 個 story = P0 + 1.1–1.10 + 2.1–2.6 + 3.1–3.4。換幕卡（X1–X3）和 2.0 不計入。
+21 個 story = P0 + 1.1–1.10 + 2.1–2.6 + 3.1–3.4。換幕卡（X1–X3）和 2.0 不計入。記憶版 M1–M9 另計 9 個，只在貼了網頁版 AI 的記憶回覆時出現（接在 2.6 之後；只有記憶時第二幕就只有它們）。
 
 ---
 
@@ -156,7 +157,44 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **分享框**：無（首頁本身是導向目的地）。OG 圖由 B6a 產生。
 - **無障礙**：頁面 `<h1>` 是 `flow.homeTitle`；不用 announce。
 
+### F0 範圍 `/start`（`?step=scope`，預設）
+
+- **意圖**：「我想拆開哪幾塊？GitHub、電腦裡的 agent、還是網頁版的 AI 聊天，選我有的就好。」
+- **主角**：三張可多選的範圍卡。
+- **為什麼是第一步**：使用者 2026-12-07 重排流程：先讓人選範圍，再依選擇依序走各段。原本的流程預設你有 GitHub 也有 coding agent，沒有的人第一步就卡住；網頁版 AI（ChatGPT、Claude.ai）是更大的族群，原本完全進不來。
+- **措辭**：每張卡都用「你今年的 commit」「你和 ChatGPT 聊了些什麼」這種內容導向的說法，不寫「紀錄」「記錄」：同一件事，說成「紀錄」讀起來像被監控。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題 | `flow.scopeTitle` | Z1 | 一個問題 | 80ms | 整頁 |
+| 說明 | `flow.scopeLead` | 標題下方 | 回答「可以多選嗎、選了能反悔嗎」 | 160ms | 整頁 |
+| 範圍卡 ×3 | `flow.scopeGithub` / `flow.scopeLocal` / `flow.scopeWeb`，各附 `*What` 一行與圖示；勾選時 Orbit 邊框與勾 | Z2，直列 | 主角。role=checkbox，整張可點 | 240ms | 整頁 |
+| 開始 | `flow.scopeStart`；一個都沒選時停用，aside 顯示 `flow.scopeNone` | `ActionBar`，accent | 唯一前進動作 | 400ms | 整頁 |
+| 上一步 | `flow.back` → 首頁 | 開始左側，secondary | | 400ms | 整頁 |
+
+- **之後的順序**：GitHub（F2）→ coding agent（F3 → F4 → F5）→ 網頁版 AI（F7 →〔F8〕或〔F9 → F10〕）→ `/story`，沒選的段落整段不出現（`flow/sequence.ts`）。步驟指示（`FlowSteps compact`）從 F2 起出現，一個環代表一段：選範圍、再加上選了的段落（2–4 環）。
+- **記憶**：選擇存在 sessionStorage（`unwrapped:scopes`，只有勾選與方式，沒有資料），GitHub 登入的整頁跳轉回來還在。取消勾選某段並重新開始時，該段已經讀進來的資料會一起丟掉，story 只播你選的。
+- **直接連結**：`/start?step=paste` 這類網址指到一段沒選的範圍時，會自動勾上那一段（網頁版 AI 的步驟也會選好對應的方式），其他選擇不變。
+
+### T 取捨 sheet（「選這條路，你會錯過什麼」）
+
+所有「退而求其次」的選擇共用同一個 sheet（`flow/tradeoff-sheet.tsx`）：手機 bottom sheet、桌面 dialog，版型固定，`kind` 只換文字。
+
+| `kind` | 什麼時候 | 標題 / 錯過什麼 / 建議 | 確認（ghost）/ 取消（accent，預設） |
+| --- | --- | --- | --- |
+| `github-public` | F2 不登入，只用帳號 | `flow.tradeoffPublic*` | 只看公開的 / 改用登入 |
+| `terminal` | F3 選「沒有 agent」 | `flow.tradeoffTerminal*` | 自己跑 / 我有 agent |
+| `skip-local` | F3 跳過 coding agent 段 | `flow.tradeoffSkipLocal*` | 還是跳過 / 回去跑指令 |
+| `web-memory` | F7 選「從記憶裡翻」 | `flow.tradeoffMemory*` | 就讓它翻記憶 / 改用匯出 |
+
+- 版面：標題、一句 lead、小標 `flow.tradeoffMissLabel` 下列 2–3 項會錯過的東西（每項前一個 Signal 小圓點）、一句建議（Celestial），最下面兩顆按鈕。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入、`web-memory` 的「改用匯出」直接到 F8）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
+- 為什麼統一：同一種決定用同一種長相，使用者第二次看到就知道「這是在問我要不要退一步」；每條路只需要補文字。
+
 ### F2 你的 GitHub `/start`（`?step=github`）
+
+> 2026-12-07 改版：GitHub 變成可選的一段。上方是「用 GitHub 登入」（`flow.githubLoginWhy`、`flow.githubRepoScope`、`flow.githubLogin`，讀得到私人 repo），中間 `flow.githubOr`，下方是不登入的公開路徑：帳號欄的名稱改為 `flow.githubPublicLabel`。只輸入帳號按下一步時，先開 `github-public` 取捨 sheet；確認後後端用 SITCON 的唯讀 token 代讀這個帳號今年在公開 repo 的 commit（`flow.githubPublicReading`），轉成和登入路徑同一份 git 資料，第一幕照常播。讀不到（`flow.githubPublicFailed`）也能繼續。登入過的人不問。下表的「我沒有 GitHub」「暱稱欄」已移除：沒有 GitHub 的人在 F0 不勾它就好。
+
+
 
 - **意圖**：「先說我是誰。打個帳號，它馬上認出我，我就能繼續。」
 - **主角**：帳號輸入框與確認卡。
@@ -193,7 +231,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 步驟指示 | `FlowSteps variant="compact" current=2` | Z1 上緣 | 同 F2 | 0ms | 整頁 |
 | 標題 | `flow.promptTitle` | Z1 | 和步驟 ② 同一句：這一頁就是「貼給你的 agent」 | 80ms | 整頁 |
 | agent 選擇器 | 小標 `flow.promptPick`；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），網址帶 `?mode=no-agent` 進來預選終端機 | 160ms | 整頁 |
-| 跳過按鈕 | `flow.promptSkip` → 確認 sheet（`flow.skipTitle`、`flow.skipBody`、`flow.skipAdvice`；`flow.skipCancel` 是預設，`flow.skipConfirm` 才跳過）→ `/story`，只用 GitHub 資料 | 選「沒有 agent」時，步驟 2 的「貼上這行指令」與指令之間；只要選了「沒有 agent」就出現 | 首頁不再放「我沒有 agent」。發現自己沒有 agent 的那一刻，指令照樣可以跑，也能看到跳過；跳過前先說清楚會錯過 Act 2 與 agent 的卡片，建議到電腦上用 agent | 跟著選擇出現 | sheet 收起 |
+| 跳過按鈕 | `flow.promptSkip` → `skip-local` 取捨 sheet（見 T）→ 下一段（網頁版 AI）或 `/story` | 選「沒有 agent」時，步驟 2 的「貼上這行指令」與指令之間；只要選了「沒有 agent」就出現 | 首頁不再放「我沒有 agent」。發現自己沒有 agent 的那一刻，指令照樣可以跑，也能看到跳過；跳過前先說清楚會錯過 Act 2 與 agent 的卡片，建議到電腦上用 agent | 跟著選擇出現 | sheet 收起 |
 | 三步驟 | ① 標誌 + `flow.promptOpen`（未選時 `{agent}` = `flow.agentYours`；終端機 `flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste` ③ 沙漏 + `flow.promptWait` | 選擇器下方，直列 | 一開始就出現（通用步驟），選 agent 後只有文字交叉淡入 | 240ms | 整頁 |
 | 複製鈕 | `flow.promptCopy`；成功後圖示變勾、Toast `flow.promptCopied` | 步驟 ② 裡，滿寬、大 | 主角；一進頁就能按 | 隨三步驟 | — |
 | agent 提示 | `flow.hint*`；未選時 `flow.hintOther` | 複製鈕下方，Celestial | 只寫會卡住的權限流程 | 隨三步驟 | — |
@@ -244,6 +282,59 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **跳過規則**：關閉的模組整組不出現。
 - **分享框**：無。
 - **無障礙**：每組是 `<section>`，組名為標題。
+
+### F7 你的網頁版 AI（`?step=web`）
+
+- **意圖**：「ChatGPT 的對話要怎麼給它？有快的、有準的，我挑一個。」
+- **主角**：兩張方式卡。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題、說明 | `webai.methodTitle`、`webai.methodLead` | Z1 | | 80ms / 160ms | 整頁 |
+| 匯出完整對話 | `webai.methodExport` + `webai.methodExportWhat` + 徽章 `webai.methodExportBadge` | Z2 上 | 完整、準確的那條路放在前面 | 240ms | 整頁 |
+| 從記憶裡翻 | `webai.methodMemory` + `webai.methodMemoryWhat` | Z2 下 | 快、不用等信；點了先開 `web-memory` 取捨 sheet | 240ms | 整頁 |
+| 隱私聲明 | `flow.browserOnly` + 原始碼連結 `flow.browserOnlySource`（GitHub repo） | `ActionBar` 最下方一行，整段 F3–F5、F7–F10 都在 | 使用者要求「全程顯示」；放在黏住的 ActionBar 裡，捲到哪都看得到。GitHub 段（F2）不放：公開路徑確實經過 SITCON 的後端 | 400ms | 整頁 |
+
+### F8 匯出完整對話（`?step=export`）
+
+- **意圖**：「照著做就拿得到檔案，丟進來，它只數數字。」
+- **主角**：拖放區。
+- **處理**：zip 或 `conversations.json` 在瀏覽器裡的 worker 解析（`webai/export`），只留下今年的統計（對話數、你打的訊息數、時段、長度），轉成和 collector 同一份 agent 模組併進 payload；原文不留在記憶體。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題 | `webai.exportTitle` | Z1 | | 80ms | 整頁 |
+| ChatGPT / Claude 分頁 | `webai.exportChatgptStep1–3`、`webai.exportClaudeStep1–3`；`webai.exportWait` | Z1–Z2 | 匯出的位置藏得深，三步寫清楚；等信可能要很久，先說 | 160ms | 整頁 |
+| 拖放區 | `webai.exportDrop`、`webai.exportDropHint`；讀取中 `webai.exportReading` / `webai.exportCounting` | Z2 | 主角 | 240ms | 整頁 |
+| 結果 | `webai.exportSummary` + `webai.exportRange`；錯誤 `webai.exportErr*` | 拖放區下方，`role="status"` | 給人確認「讀到的是我的、範圍對」 | 有狀態時 | — |
+| 先用記憶版 | `webai.exportUseMemory` | 結果下方，ghost | 信還沒來的人不必卡在這裡 | 320ms | 讀好後消失 |
+| 下一步 | `flow.next`（讀好才可按）；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
+
+### F9 讓它從記憶裡翻（`?step=memory`）
+
+- **意圖**：「把這段話貼給我的 AI，它會回一段 JSON。」
+- **主角**：複製鈕。
+- **prompt**：`webai.memoryPromptIntro` + `memoryPromptRules` + JSON 範本 `memoryPromptTemplate`（帶 `unwrapped-memory-1` 標記）+ `memoryPromptChat`。規則要求：只寫真的記得的事、不記得就填 null 不要編、不寫密鑰／密碼／email／電話／地址／別人的名字（引用時換成 ▇▇）、語氣善意、只輸出一個 JSON 區塊。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題 | `webai.memoryTitle` | Z1 | | 80ms | 整頁 |
+| AI 選擇 | `webai.memoryPick`；ChatGPT / Claude / Gemini / 其他 | 標題下方 | 選了只換步驟文字和提示，也決定 story 裡的敘事者名字 | 160ms | 整頁 |
+| 三步驟 | `webai.memoryOpen`、`webai.memoryPaste`（內含複製鈕 `webai.memoryCopy`，下方 `webai.memoryShow` 收合整段內容，和 F3 同一款 ghost 膠囊）、`webai.memoryWait`；提示 `webai.memoryHint*`（記憶功能要打開） | Z2 | 和 F3 同一種版型 | 240ms | 整頁 |
+| 前進 | `webai.memoryDone`；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
+
+### F10 貼上它的回覆（`?step=memory-paste`）
+
+- **意圖**：「貼上，看它寫了什麼，再決定要不要播。」
+- **處理**：`parseMemoryReport` 寬鬆解析（多複製的前後文字、code fence、彎引號、結尾逗號都修），每一欄各自檢查、截到上限；看起來像金鑰的欄位直接丟掉（`looksLikeSecret`）；原封不動回傳範本的欄位視為沒填。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 標題、說明 | `webai.memoryPasteTitle`、`webai.memoryPasteLead` | Z1 | | 80ms | 整頁 |
+| 貼上框 | placeholder `webai.memoryPastePlaceholder` | Z2 | 主角 | 160ms | 整頁 |
+| 狀態 | `webai.memoryErr*`；略過的欄位 `webai.memoryDropped` | 貼上框下方，`role="status"` | 錯誤都說怎麼修 | 有狀態時 | — |
+| 預覽 | `webai.memoryPreviewTitle` + 它寫的每一項（純文字）+ `webai.memoryPreviewStories` | 狀態下方 | 和 F5 同一個承諾：播之前先看到交出去的是什麼 | 解析成功時 | — |
+| 下一步 | `webai.memoryNext`；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
 
 ### F6 GitHub 回呼 `/auth/github`
 
@@ -682,6 +773,30 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **無障礙**：狀態 A 的勾選與 Select 有可見 label；狀態 B announce `optin.twinWaiting`；狀態 C announce「{twinLabel}，{twinFrom}，{twinGift}：{command}」。
 
 ---
+
+### M 記憶版（網頁版 AI 憑記憶回顧你）
+
+- **意圖**：「ChatGPT 記得我問過最蠢的問題！」不是統計，是它記得的故事。
+- **為什麼另外一組**：AI 憑記憶回答，數字（聊了幾次、幾點最常來）是猜的，做成統計圖會假裝精確。這一組每頁只放一件它記得的事，用它自己的話，並在每頁 Z4 標明 `memory.clue`（「憑 {ai} 的記憶，不是統計」）。
+- **共用版型**：Z1 kicker（帶 AI 名字）；Z2 主角（引號裡的原話，或大字）；Z3 它的評語，以 `memory.aiSays`（「{ai}：…」）呈現；Z4 `memory.clue`。所有內容是 AI 寫的不可信文字：截到上限、去掉控制與 bidi 字元，只以文字節點渲染。
+- **宇宙**：沿用第二幕（你的星球在中央）；沒有 git 也沒有 agent 資料時給一片安靜的粒子（420 顆），不讓星球孤零零。
+- **順序**：接在 2.6 之後；只有記憶資料時第二幕只有這一組（X2 換幕卡照常）。
+
+| # | 頁面 | kicker | 主角 | Z3 | 時長 | 跳過 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | 它眼中的你 | `memory.portraitKicker` | `memory.portraitLead` + 稱號（Lavender，大字，celebrate） | 一句描述 | 8s | 沒寫 portrait |
+| M2 | 你最常找它做的事 | `memory.topicsKicker` | 最多三項，編號，逐項進場 | — | 8s | topics 為空 |
+| M3 | 你最常找它的時候 | `memory.peakKicker` | 時段（`memory.peak*`：天剛亮／早上／中午／下午／晚上／深夜） | 評語 | 8s | 沒寫 peak |
+| M4 | 你問過它最蠢的問題 | `memory.dumbestKicker` | `memory.dumbestQuote` | 評語 | 8s | 沒寫 dumbest |
+| M5 | 你罵它最兇的一次 | `memory.harshestKicker` | `memory.harshestQuote`（Signal Pink）+ 情境 | 評語 | 8s | 沒寫 harshest |
+| M6 | 你對它的口頭禪 | `memory.catchphraseKicker` | `memory.catchphraseQuote` | 評語 | 8s | 沒寫 catchphrase |
+| M7 | 如果 AI 們有一個關於你的群組 | `memory.chatKicker` | 群組視窗：群名、`memory.chatMembers`；訊息一則則跳出（第一則 1.4s，之後每 1.1s），敘事者自己的訊息靠右 Lavender，視窗跟著捲到最新 | — | 8–14s，依訊息數 | 少於兩則訊息 |
+| M8 | 它猜你是 | `memory.personaKicker` | 四字母（同 2.5 的逐字母揭曉）+ `act2.type{CODE}Name` / `Line` | 它的理由 + `memory.personaGuess` | 10s | 沒寫或代碼不合法 |
+| M9 | 它覺得你還沒問的問題 | `memory.unaskedKicker` | `memory.unaskedQuote` | `memory.unaskedBridge`（接第三幕） | 8s | 沒寫 unasked |
+
+- **卡片 C**：沒有 agent 語意分析的評語時，改用記憶回覆裡的 `verdicts`，署名用 AI 的名字。
+- **分享框**：kicker、主角、Z3、clue；M7 只放前四則訊息。
+- **無障礙**：每頁 announce 對應 `memory.*Announce`；M7 依序讀出每則訊息（`memory.chatLine`）。
 
 ## X3 換幕卡 QUESTION
 

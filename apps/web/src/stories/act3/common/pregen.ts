@@ -8,7 +8,7 @@ import { useEffect } from 'react'
 
 import { type PregenJob, pregenerate } from '@/cards/compositor'
 import { cardEntries } from '@/cards/templates'
-import { hasYear, store } from '@/data/store'
+import { currentYearInputs, store } from '@/data/store'
 
 /** What the cards page will show first: the story-sized PNGs (its default size). */
 const FIRST_SIZE: CardSize = '9x16'
@@ -16,10 +16,14 @@ const FIRST_SIZE: CardSize = '9x16'
 /** Card jobs from the store, built exactly as the cards route builds its ViewModel. */
 export function cardJobs(): PregenJob[] {
   const s = store.getState()
-  const { payload, nickname, githubOnly } = s.payload
-  const github = s.github.snapshot
-  if (!hasYear(payload, githubOnly, github)) return []
-  const vm = buildViewModel(payload, github, { nickname, selections: s.selections })
+  const year = currentYearInputs(s)
+  if (!year) return []
+  const vm = buildViewModel(year.payload, year.github, {
+    memory: year.memory,
+    webExport: year.webExport,
+    nickname: s.payload.nickname,
+    selections: s.selections,
+  })
   return cardEntries(vm).map((e) => ({
     template: e.template,
     spec: e.specs[FIRST_SIZE],

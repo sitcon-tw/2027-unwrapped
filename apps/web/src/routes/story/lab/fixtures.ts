@@ -3,7 +3,13 @@
  * module is reached only from code behind `__LAB__`, so a production build
  * never bundles the fixture JSON.
  */
-import { buildViewModel, type GitHubSnapshot, type Payload, type ViewModel } from '@unwrapped/model'
+import {
+  buildViewModel,
+  type GitHubSnapshot,
+  type MemoryReport,
+  type Payload,
+  type ViewModel,
+} from '@unwrapped/model'
 
 import fullGithub from '../../../../../../packages/model/fixtures/full/github.json'
 import fullPayload from '../../../../../../packages/model/fixtures/full/payload.json'
@@ -13,6 +19,8 @@ import noGithubPayload from '../../../../../../packages/model/fixtures/no-github
 import githubOnlyGithub from '../../../../../../packages/model/fixtures/github-only/github.json'
 import githubOnlyPayload from '../../../../../../packages/model/fixtures/github-only/payload.json'
 import sparsePayload from '../../../../../../packages/model/fixtures/sparse/payload.json'
+
+import labMemory from './memory-report.json'
 
 export const FIXTURE_ROLES = ['full', 'no-agent', 'no-github', 'github-only', 'sparse'] as const
 export type FixtureRole = (typeof FIXTURE_ROLES)[number]
@@ -47,4 +55,17 @@ export function fixtureViewModel(role: FixtureRole): ViewModel {
     built.set(role, vm)
   }
   return vm
+}
+
+/**
+ * A web AI's look back from memory, for the memory act (M1–M9) in the lab: `?memory=1` adds it
+ * to any role, `?fixture=web-memory` plays it alone (the person brought only that).
+ */
+export const LAB_MEMORY = labMemory as MemoryReport
+
+/** A role's view-model with the lab memory report added (`?memory=1`); not cached. */
+export function fixtureWithMemory(role: FixtureRole | 'web-memory'): ViewModel {
+  if (role === 'web-memory') return buildViewModel(null, null, { memory: LAB_MEMORY })
+  const f = FIXTURES[role]
+  return buildViewModel(f.payload, f.github, { memory: LAB_MEMORY })
 }

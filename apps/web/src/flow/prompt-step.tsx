@@ -9,6 +9,7 @@ import { Button, CheckIcon, CollapsiblePanel, ToastIcon, useToast } from '@/ui'
 import { AGENT_NAME, AgentPicker } from './agent-picker'
 import { type AgentId, promptInputFor, setAgent, useAgent } from './agents'
 import { AgentLogo } from './agent-logo'
+import { copyText } from './clipboard'
 import { DisclosureToggle } from './disclosure-toggle'
 import { ClipboardIcon, HourglassIcon } from './flow-icons'
 import { StepBar } from './flow-steps'
@@ -16,32 +17,10 @@ import { commandLogin, useConfirmed, useIdentity } from './identity'
 import { OptionsPanel } from './options-panel'
 import { buildPrompt, buildPromptLines, lineSegments } from './prompt'
 import { promptScene } from './scenes'
-import { SkipSheet } from './skip-sheet'
 import { ensureNonce, markCopied, useFlow } from './state'
+import { TradeoffSheet } from './tradeoff-sheet'
+import { BrowserOnlyNote } from './browser-only-note'
 import { Enter, useFlowScene } from './ui'
-
-/** Write to the clipboard; falls back to a hidden textarea where the async API is missing. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    const area = document.createElement('textarea')
-    area.value = text
-    area.setAttribute('readonly', '')
-    area.className = 'fixed opacity-0'
-    document.body.append(area)
-    area.select()
-    let ok = false
-    try {
-      ok = document.execCommand('copy')
-    } catch {
-      ok = false
-    }
-    area.remove()
-    return ok
-  }
-}
 
 /** At most one line per agent, where its own permission flow would otherwise stop the run. */
 const HINT: Record<AgentId | 'none', string> = {
@@ -66,9 +45,9 @@ const fill = (text: string, key: string, value: string) => text.replace(`{${key}
  * F3 (storyboard §F3): the prompt is ready at once, with every module on. Three steps around one
  * big copy button; picking an agent only tailors the steps and the hint. The prompt is the same
  * for every agent; the terminal gets the one npx line instead. Options stay folded away.
- * Picking 「沒有 agent」 is the moment someone finds out they have none: the one-line command is
- * still there to run, and right above it a way to skip it and see the year from GitHub alone.
- * Skipping asks first, in a sheet that says what is lost.
+ * Picking 「沒有 agent」 is a second-best path, so its trade-off sheet comes first. With it picked,
+ * the one-line command is still there to run, and right above it a way to skip this part.
+ * Skipping asks first too, in the same kind of sheet.
  */
 export function PromptStep({
   onBack,
@@ -87,6 +66,12 @@ export function PromptStep({
   const agent = useAgent()
   const [copiedText, setCopiedText] = useState<string | null>(null)
   const [skipping, setSkipping] = useState(false)
+  // Picking 「沒有 agent」 is a second-best path: its sheet comes first, the pick only after.
+  const [terminalAsk, setTerminalAsk] = useState(false)
+  const pick = (next: AgentId) => {
+    if (next === 'terminal' && agent !== 'terminal') setTerminalAsk(true)
+    else setAgent(next)
+  }
   const pickId = useId()
   // Normally issued when leaving F2; a direct visit (or a reload) issues it here.
   useEffect(() => {
@@ -136,7 +121,7 @@ export function PromptStep({
         <p id={pickId} data-legible className="text-sm font-bold text-cream-muted">
           {flowCopy.promptPick.text}
         </p>
-        <AgentPicker value={agent} onChange={setAgent} labelledBy={pickId} />
+        <AgentPicker value={agent} onChange={pick} labelledBy={pickId} />
       </Enter>
 
       {nonce !== null && (
@@ -160,16 +145,28 @@ export function PromptStep({
 
       <div className="flex-1" />
 
-      <SkipSheet
+      <TradeoffSheet
+        kind="skip-local"
         open={skipping}
+        onClose={() => setSkipping(false)}
         onCancel={() => setSkipping(false)}
         onConfirm={() => {
           setSkipping(false)
           onSkip()
         }}
       />
+      <TradeoffSheet
+        kind="terminal"
+        open={terminalAsk}
+        onClose={() => setTerminalAsk(false)}
+        onCancel={() => setTerminalAsk(false)}
+        onConfirm={() => {
+          setTerminalAsk(false)
+          setAgent('terminal')
+        }}
+      />
 
-      <StepBar at={480}>
+      <StepBar at={480} note={<BrowserOnlyNote />}>
         <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>

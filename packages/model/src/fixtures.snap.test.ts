@@ -66,7 +66,9 @@ describe('full matches the PLAN.md examples', () => {
     expect(vm.meta.agentRange).toEqual({ from: '2026-11-05', to: '2026-12-05' })
   })
   it('stories: all have data; mostly-harmless plays with agent', () => {
-    for (const id of STORY_IDS) expect([id, vm[id].ok]).toEqual([id, true])
+    // The memory stories need a web AI's answer, which the full fixture does not have.
+    for (const id of STORY_IDS.filter((x) => !x.startsWith('memory-')))
+      expect([id, vm[id].ok]).toEqual([id, true])
   })
 })
 

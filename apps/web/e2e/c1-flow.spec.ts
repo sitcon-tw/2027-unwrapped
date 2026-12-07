@@ -5,12 +5,15 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 
-import { GOLDEN, SELF_HOSTED } from './c1-mocks'
-import { mockLookup } from './helpers/lookup'
+import { AGENTS } from '../src/flow/agents'
+import { API, GOLDEN, SELF_HOSTED } from './c1-mocks'
+import { mockLookup, SOME_PUBLIC_COMMITS } from './helpers/lookup'
+import { chooseScopes, tradeoffSheet } from './helpers/scope'
 
 /*
- * C1 entry flow, on U2a's steps: home -> your GitHub (the mocked lookup confirms octo-cat)
- * -> prompt -> paste -> data -> stories. Also the agent picker by keyboard (from U1b's
+ * C1 entry flow, on U2a's steps: home -> the parts to open (GitHub and the coding agent) ->
+ * your GitHub (the mocked lookup confirms octo-cat, public commits only) -> prompt -> paste ->
+ * data -> stories. Also the agent picker by keyboard (from U1b's
  * suite), the OAuth fallback when the lookup is busy, and /settings. Every test is recorded; the
  * iPhone 15 videos are copied to <worktree>/evidence/C1/ (gitignored) as the DoD recordings.
  */
@@ -38,7 +41,7 @@ test.afterEach(async ({ page }, info) => {
 const status = (page: Page) => page.locator('[data-paste-status]')
 const stepIs = (page: Page, step: string) =>
   expect(page.locator(`[data-step="${step}"]`)).toBeVisible()
-const loginField = (page: Page) => page.getByRole('textbox', { name: c.githubTitle.text })
+const loginField = (page: Page) => page.locator('[data-github-login]')
 const next = (page: Page) => page.getByRole('button', { name: c.next.text, exact: true })
 const radio = (page: Page, agent: string) => page.locator(`[data-agent="${agent}"]`)
 
@@ -67,12 +70,24 @@ async function expectNoTokenBreaks(page: Page) {
 const tabKey = (page: Page) =>
   page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
 
-/** F2 with the username: the confirm card shows, then on to the prompt. */
+/** /start with GitHub and the coding agent chosen. */
+async function startFlow(page: Page) {
+  await page.goto('/start')
+  await chooseScopes(page, ['github', 'local'])
+}
+
+/**
+ * F2 with the username: the confirm card shows; going on without signing in asks first (the
+ * public-only trade-off sheet), then the public commits are read and the prompt follows.
+ */
 async function confirmGithub(page: Page) {
   await stepIs(page, 'github')
   await loginField(page).fill('octo-cat')
   await expect(page.locator('[data-confirm-card]')).toBeVisible()
   await next(page).click()
+  const publicOnly = tradeoffSheet(page, 'github-public')
+  await expect(publicOnly.sheet).toBeVisible()
+  await publicOnly.confirm()
   await stepIs(page, 'prompt')
 }
 
@@ -97,6 +112,9 @@ test('all modules on, with the GitHub username', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeVisible()
   await noSeriousAxe(page, 'home')
   await page.getByRole('button', { name: c.homeStart.text }).click()
+  await stepIs(page, 'scope')
+  await noSeriousAxe(page, 'scope')
+  await chooseScopes(page, ['github', 'local'])
   await stepIs(page, 'github')
   await noSeriousAxe(page, 'github')
   await confirmGithub(page)
@@ -119,6 +137,7 @@ test('all modules on, with the GitHub username', async ({ page }) => {
   await page.getByRole('button', { name: c.back.text }).click()
   await stepIs(page, 'github')
   await next(page).click()
+  await tradeoffSheet(page, 'github-public').confirm()
   await stepIs(page, 'prompt')
   await expect(prompt).toContainText('--modules git,agent,semantic,leaks')
 
@@ -144,10 +163,10 @@ test('all modules on, with the GitHub username', async ({ page }) => {
 
 test('the agent picker by keyboard, and the raw prompt unbroken', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/start')
+  await startFlow(page)
   await confirmGithub(page)
   const picker = page.getByRole('radiogroup', { name: c.promptPick.text })
-  await expect(picker.getByRole('radio')).toHaveCount(7)
+  await expect(picker.getByRole('radio')).toHaveCount(AGENTS.length)
   // Nothing picked yet: the generic steps.
   await expect(page.locator('[data-agent-steps="none"]')).toBeVisible()
 
@@ -182,10 +201,12 @@ test('the agent picker by keyboard, and the raw prompt unbroken', async ({ page 
 
 test('no agent', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/start')
+  await startFlow(page)
   await confirmGithub(page)
-  // Picking 「沒有 agent」 puts its one line on screen, with the skip just above it.
+  // Picking 「沒有 agent」 asks first (the terminal trade-off sheet), then puts its one line on
+  // screen, with the skip just above it.
   await radio(page, 'terminal').click()
+  await tradeoffSheet(page, 'terminal').confirm()
   await expect(radio(page, 'terminal')).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('button', { name: c.promptSkip.text })).toBeVisible()
   await expect(page.getByText(c.promptOpenTerminal.text)).toBeVisible()
@@ -201,45 +222,77 @@ test('no agent', async ({ page }) => {
 
 test('lookup busy: GitHub sign-in survives the round trip', async ({ page }) => {
   await mockLookup(page, 'unavailable')
-  await page.goto('/start')
+  await startFlow(page)
   await stepIs(page, 'github')
-  await loginField(page).fill('octo-cat')
   await page
-    .locator('[data-oauth-fallback]')
+    .locator('[data-github-signin]')
     .getByRole('button', { name: c.githubLogin.text })
     .click()
   await expect(page).toHaveURL(/\/start/, { timeout: 10_000 })
   await stepIs(page, 'github')
-  // The signed-in snapshot confirms the same login without asking again.
-  await expect(loginField(page)).toHaveValue('octo-cat')
+  // The signed-in snapshot confirms the login without asking again, and needs no sheet.
   await expect(page.locator('[data-confirm-card]')).toBeVisible()
   await next(page).click()
   await stepIs(page, 'prompt')
   await expect(page.locator('[data-prompt]').first()).toContainText('--github octo-cat')
 })
 
+test('public commits: read for the login, shown on the way back', async ({ page }) => {
+  await mockLookup(page, 'ok', { publicCommits: SOME_PUBLIC_COMMITS })
+  const asked = page.waitForRequest((r) =>
+    /\/v1\/github\/users\/octo-cat\/commits\?year=2026$/.test(r.url()),
+  )
+  await startFlow(page)
+  await confirmGithub(page)
+  await asked
+  await page.locator('[data-step="prompt"]').getByRole('button', { name: c.back.text }).click()
+  await stepIs(page, 'github')
+  await expect(page.locator('[data-public-count]')).toHaveText(
+    c.githubPublicCount.text.replace('{repos}', '1').replace('{commits}', '3'),
+  )
+})
+
+test('public commits unreadable: says so, and the next press goes on', async ({ page }) => {
+  await page.route(`${API}/v1/github/users/*/commits*`, (route) =>
+    route.fulfill({
+      status: 503,
+      headers: { 'access-control-allow-origin': '*', 'retry-after': '60' },
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'about:blank', title: 'Unavailable', status: 503 }),
+    }),
+  )
+  await startFlow(page)
+  await loginField(page).fill('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await next(page).click()
+  await tradeoffSheet(page, 'github-public').confirm()
+  await expect(page.locator('[data-public-commits="failed"]')).toHaveText(c.githubPublicFailed.text)
+  await stepIs(page, 'github')
+  await next(page).click()
+  await stepIs(page, 'prompt')
+})
+
 test('skip: no agent, GitHub only, after a sheet that says what is lost', async ({ page }) => {
-  await page.goto('/start')
+  await startFlow(page)
   await confirmGithub(page)
   const skip = page.getByRole('button', { name: c.promptSkip.text })
   // The skip only shows once the person says they have no agent.
   await expect(skip).toHaveCount(0)
   await radio(page, 'terminal').click()
+  // Picking the terminal is itself a second-best path: its sheet first.
+  await tradeoffSheet(page, 'terminal').confirm()
   // The command stays: they can still run it.
   await expect(page.locator('[data-prompt] p')).toHaveCount(1)
   await skip.click()
-  const sheet = page.locator('[data-sheet="skip"]')
+  const { sheet, cancel, confirm } = tradeoffSheet(page, 'skip-local')
   await expect(sheet).toBeVisible()
-  await expect(sheet).toContainText(c.skipAdvice.text)
+  await expect(sheet).toContainText(c.tradeoffSkipLocalAdvice.text)
   // Back is the default: nothing is skipped.
-  await sheet.getByRole('button', { name: c.skipCancel.text }).click()
+  await cancel()
   await expect(sheet).toHaveCount(0)
   await stepIs(page, 'prompt')
   await skip.click()
-  await page
-    .locator('[data-sheet="skip"]')
-    .getByRole('button', { name: c.skipConfirm.text })
-    .click()
+  await confirm()
   await expect(page).toHaveURL(/\/story/)
   await expect(page.locator('[data-story-player]')).toBeVisible({ timeout: 15_000 })
 })

@@ -1,24 +1,32 @@
-// The deal, said once and then kept in view: ① your GitHub, ② paste to your agent (it runs only
-// on your computer), ③ paste the string back. One component, two densities: `home` is the strip
-// under home's call to action, with icons and the privacy note on ②; `compact` is the labelled
-// step indicator of F2–F4 (storyboard F1–F4).
+// The deal, said once and then kept in view. Two densities: `home` is the strip under home's
+// call to action (① pick what to open, ② bring your data, ③ open your 2026), with icons;
+// `compact` is the labelled step indicator of /start, one ring per part the person chose
+// (choosing, then GitHub, coding agent, web AI as picked).
 
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type { ReactNode } from 'react'
 
 import { CheckIcon, cn } from '@/ui'
 
-import { AtIcon, GiftIcon, LaptopIcon } from './flow-icons'
+import { AtIcon, ChatIcon, GiftIcon, LaptopIcon, PickIcon } from './flow-icons'
+import type { ScopeId } from './scope'
 import { ActionBar, Enter } from './ui'
 
-type Step = 1 | 2 | 3
 type Variant = 'compact' | 'home'
+export type IndicatorPart = 'scope' | ScopeId
 
-const STEPS = [
-  { n: 1, label: flowCopy.step1.text, Icon: AtIcon },
+const HOME_STEPS = [
+  { n: 1, label: flowCopy.step1.text, Icon: PickIcon },
   { n: 2, label: flowCopy.step2.text, Icon: LaptopIcon },
   { n: 3, label: flowCopy.step3.text, Icon: GiftIcon },
 ] as const
+
+const PART: Record<IndicatorPart, { label: string; Icon: typeof AtIcon }> = {
+  scope: { label: flowCopy.stepScope.text, Icon: PickIcon },
+  github: { label: flowCopy.stepGithub.text, Icon: AtIcon },
+  local: { label: flowCopy.stepLocal.text, Icon: LaptopIcon },
+  web: { label: flowCopy.stepWeb.text, Icon: ChatIcon },
+}
 
 const RING: Record<Variant, string> = {
   compact: 'size-8 text-sm [&_svg]:size-4',
@@ -40,22 +48,30 @@ const MARK =
 
 export function FlowSteps({
   variant,
+  parts,
   current,
   className,
 }: {
   variant: Variant
-  /** The step this page is (F2 = 1, F3 = 2, F4 = 3); home has none. */
-  current?: Step
+  /** compact: the parts the person chose, in flow order. */
+  parts?: readonly IndicatorPart[]
+  /** compact: the 1-based ring this page belongs to; home has none. */
+  current?: number
   className?: string
 }) {
+  const steps =
+    variant === 'home' || !parts
+      ? HOME_STEPS
+      : parts.map((part, i) => ({ n: i + 1, ...PART[part] }))
   return (
     <ol
       aria-label={flowCopy.stepsLabel.text}
       data-legible
       data-flow-steps={variant}
-      className={cn('grid grid-cols-3 gap-2', className)}
+      // As many equal columns as there are parts (two to four).
+      className={cn('grid auto-cols-fr grid-flow-col gap-2', className)}
     >
-      {STEPS.map(({ n, label, Icon }) => {
+      {steps.map(({ n, label, Icon }) => {
         const state =
           current === undefined ? 'idle' : n < current ? 'done' : n === current ? 'now' : 'next'
         return (
@@ -133,17 +149,20 @@ export function FlowSteps({
 export function StepBar({
   at,
   aside,
+  note,
   children,
 }: {
   at: number
   aside?: ReactNode
+  /** Under the buttons, always in view: the browser-only promise on the AI steps. */
+  note?: ReactNode
   children: ReactNode
 }) {
   return (
     // The bar's top margin moves to the wrapper: inside it, it would be a transparent strip above
     // the fade that catches taps meant for the content showing through.
     <Enter at={at} className="sticky bottom-0 z-10 mt-6">
-      <ActionBar aside={aside} className="mt-0">
+      <ActionBar aside={aside} note={note} className="mt-0">
         {children}
       </ActionBar>
     </Enter>

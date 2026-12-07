@@ -156,6 +156,8 @@ export function rasterizeMask(input: MaskInput): MaskImage {
     const c1 = Math.min(cols - 1, Math.ceil((r.x + r.width + MASK_FEATHER) / sx))
     const r0 = Math.max(0, Math.floor((r.y - MASK_FEATHER) / sy))
     const r1 = Math.min(rows - 1, Math.ceil((r.y + r.height + MASK_FEATHER) / sy))
+    // Wholly off the frame (a slide scrolled aside, text leaving the screen): nothing to clear.
+    if (c1 < c0 || r1 < r0) continue
     const cx = r.x + r.width / 2
     const cy = r.y + r.height / 2
     // Per column, once per rect: how far the texel centre lies outside the padded box (0 inside).

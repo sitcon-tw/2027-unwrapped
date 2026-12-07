@@ -16,3 +16,7 @@ export const act2Stories: readonly StoryDefinition[] = [
   agentPersonaStory,
   universeTwinStory,
 ]
+
+// ── act 2 from a web AI's memory: after the agent stories, or alone (not agent data, so not
+// skipped with them) ──
+export { memoryStories } from './07-memory'

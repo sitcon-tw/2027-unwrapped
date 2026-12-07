@@ -9,7 +9,7 @@ publish.workspace = true
 askama = "0.16"
 axum = "0.8"
 base64 = "0.23"
-futures-util = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 hmac = "0.13"
 ipnet = "2"
 rand = "0.10"

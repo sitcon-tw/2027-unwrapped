@@ -120,6 +120,11 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
       return false
     }
 
+    /** Opaque floating controls (`data-floating-control`), as boxes on screen. */
+    const floating = Array.from(document.querySelectorAll('[data-floating-control]'))
+      .filter((e) => parseColor(getComputedStyle(e).backgroundColor)[3] >= 0.8)
+      .map((e) => e.getBoundingClientRect())
+
     /** The part of a box its scrolling or clipping ancestors leave visible (null when none). */
     const clipOf = (el: Element, r: DOMRect): DOMRect | null => {
       let { left, top, right, bottom } = r
@@ -131,6 +136,15 @@ export function readBoxes(page: Page): Promise<{ texts: TextBox[]; controls: Con
         top = Math.max(top, c.top)
         right = Math.min(right, c.right)
         bottom = Math.min(bottom, c.bottom)
+      }
+      // A floating control on its own opaque backing (the music toggle on its ink disc) hides
+      // the part of a page line that scrolls under it, as the action bar does: that part is
+      // not measured. The control's own text and glyph are measured as themselves.
+      for (const f of floating) {
+        if (el.closest('[data-floating-control]')) break
+        if (f.bottom <= top || f.top >= bottom) continue
+        if (f.left >= (left + right) / 2) right = Math.min(right, f.left)
+        else left = Math.max(left, f.right)
       }
       return right - left > 1 && bottom - top > 1
         ? new DOMRect(left, top, right - left, bottom - top)

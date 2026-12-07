@@ -3,7 +3,9 @@
  * for C2a's evidence. Never shipped.
  *
  * Flags:
- * - `fixture=<role>`   full | no-agent | no-github | github-only | sparse
+ * - `fixture=<role>`   full | no-agent | no-github | github-only | sparse | web-memory
+ *                      (web-memory: only a web AI's look back from memory, M1–M9)
+ * - `memory=1`         add that look back to the fixture (M1–M9 after act 2)
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion
@@ -29,7 +31,7 @@ import { type StoryUniverse, StoryUniverseProvider } from '@/stories/universe-co
 import { useUniverse } from '@/universe/host'
 
 import { StoryPage } from '../story-page'
-import { fixtureViewModel, isFixtureRole } from './fixtures'
+import { fixtureViewModel, fixtureWithMemory, isFixtureRole } from './fixtures'
 import { labStoryTemplate } from './share-template'
 
 const LAB_TWIN_STATES = ['not-joined', 'waiting', 'matched', 'off'] as const
@@ -226,16 +228,12 @@ export function StoryLab() {
     if (query.get('reduced') === '1') setOverride(true)
   }, [query, setOverride])
 
-  const vm = useMemo(
-    () =>
-      isFixtureRole(role)
-        ? withOverrides(fixtureViewModel(role), {
-            commits: query.get('commits'),
-            languages: query.get('languages'),
-          })
-        : null,
-    [role, query],
-  )
+  const vm = useMemo(() => {
+    if (role === 'web-memory') return fixtureWithMemory(role)
+    if (!isFixtureRole(role)) return null
+    const base = query.get('memory') === '1' ? fixtureWithMemory(role) : fixtureViewModel(role)
+    return withOverrides(base, { commits: query.get('commits'), languages: query.get('languages') })
+  }, [role, query])
   const stories = useMemo(() => (only ? registry.filter((s) => s.id === only) : registry), [only])
   const [ended, setEnded] = useState(false)
 

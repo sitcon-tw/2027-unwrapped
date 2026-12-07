@@ -41,8 +41,49 @@ const AVATAR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rec
 
 export type LookupMode = 'ok' | 'unavailable' | 'off'
 
-/** The shared world, plus the username lookup: answering, busy (503), or switched off. */
-export async function mockLookup(page: Page, mode: LookupMode) {
+/** A public repo and its commits, as GET /v1/github/users/{login}/commits answers. */
+export interface PublicCommitsMock {
+  repos: unknown[]
+  commits: unknown[][]
+}
+
+/** No public commits: the year falls back to the golden payloads' local git (role expectations). */
+const NO_PUBLIC_COMMITS: PublicCommitsMock = { repos: [], commits: [] }
+
+/** One public repo with three commits of 2026, for the public path's own checks. */
+export const SOME_PUBLIC_COMMITS: PublicCommitsMock = {
+  repos: [
+    {
+      id: 'R_kgDOpublic1',
+      nameWithOwner: 'octo-cat/hello-orbit',
+      isPrivate: false,
+      createdAt: '2025-03-01T00:00:00Z',
+      languages: { edges: [{ size: 4200, node: { name: 'TypeScript' } }] },
+    },
+  ],
+  commits: [
+    ['2026-02-03T01:42:00+08:00', '2026-05-04T23:10:00+08:00', '2026-11-30T14:00:00+08:00'].map(
+      (date, i) => ({
+        oid: `${'a'.repeat(39)}${i}`,
+        author: { date },
+        additions: 42 * (i + 1),
+        deletions: 7,
+        messageHeadline: `feat: step ${i + 1}`,
+        parents: { totalCount: 1 },
+      }),
+    ),
+  ],
+}
+
+/**
+ * The shared world, plus the username lookup: answering, busy (503), or switched off. Answering,
+ * octo-cat's public commits are `publicCommits` (none by default).
+ */
+export async function mockLookup(
+  page: Page,
+  mode: LookupMode,
+  { publicCommits = NO_PUBLIC_COMMITS }: { publicCommits?: PublicCommitsMock } = {},
+) {
   await mockWorld(page)
   await page.route(`${API}/v1/meta`, (route) =>
     route.fulfill({
@@ -66,6 +107,19 @@ export async function mockLookup(page: Page, mode: LookupMode) {
         status: 404,
         headers: { ...CORS, 'content-type': 'application/problem+json' },
         body: JSON.stringify({ type: 'about:blank', title: 'Not Found', status: 404 }),
+      })
+    }
+    const url = new URL(route.request().url())
+    if (url.pathname.split('/')[5] === 'commits') {
+      return route.fulfill({
+        headers: { ...CORS, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          login: 'octo-cat',
+          year: Number(url.searchParams.get('year') ?? 2026),
+          ...publicCommits,
+          truncated: false,
+          fetchedAt: '2026-12-07T00:00:00Z',
+        }),
       })
     }
     return route.fulfill({

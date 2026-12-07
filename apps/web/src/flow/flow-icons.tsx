@@ -23,7 +23,17 @@ function Line({ children, ...props }: IconProps) {
   )
 }
 
-/** Step 1: your GitHub username, the `@` the field starts with. */
+/** Step 1: pick the parts to open, a list with ticks. */
+export function PickIcon(props: IconProps) {
+  return (
+    <Line {...props}>
+      <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4.5 18h3" />
+      <path d="M11 7h9M11 13h9M11 18h9" />
+    </Line>
+  )
+}
+
+/** Your GitHub username, the `@` the field starts with. */
 export function AtIcon(props: IconProps) {
   return (
     <Line {...props}>

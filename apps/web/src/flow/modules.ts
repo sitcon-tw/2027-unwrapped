@@ -1,6 +1,6 @@
 // The six module switches of F2 and what they mean for the story count.
 
-import type { StoryId } from '@unwrapped/model'
+import type { MemoryStoryId, StoryId } from '@unwrapped/model'
 
 /** Collector modules, in prompt (and payload key) order. */
 export const LOCAL_MODULES = ['git', 'agent', 'shell', 'semantic', 'leaks'] as const
@@ -41,9 +41,10 @@ export function enabledLocalModules(sel: ModuleSelection): LocalModule[] {
 
 /**
  * Which switches a story needs (any one of them), from the skip column of storyboard §0.6.
- * An empty list means the story plays whatever is switched on.
+ * An empty list means the story plays whatever is switched on. The memory stories come from
+ * the web AI, not from these switches, so they are not counted here.
  */
-const NEEDS: Record<StoryId, readonly ModuleId[]> = {
+const NEEDS: Record<Exclude<StoryId, MemoryStoryId>, readonly ModuleId[]> = {
   'prologue-computing': [],
   'first-answer': ['git', 'agent'],
   'month-guess': ['git', 'github'],

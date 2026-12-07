@@ -17,12 +17,14 @@ import {
   identityStore,
   type LookupStatus,
   setLogin,
+  startPublicCommits,
   useConfirmed,
   useIdentity,
   useLoginLookup,
 } from './identity'
 import { modulesScene } from './scenes'
 import { useFlow } from './state'
+import { TradeoffSheet } from './tradeoff-sheet'
 import { Enter, useFlowScene } from './ui'
 
 const thousands = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 })
@@ -35,19 +37,22 @@ const STATUS_LINE: Partial<Record<LookupStatus, { text: string; tone: 'quiet' | 
 }
 
 /**
- * F2 (storyboard §F2): sign in with GitHub. Back from OAuth, a card confirms who it is (avatar,
- * name, this year's contributions). Only when this backend cannot do the sign-in does the step
- * fall back to typing a username for the public lookup. There is no way past it without a
- * GitHub account: the recap is built on it, and F3's skip leaves GitHub alone.
+ * The GitHub part (storyboard §F2): sign in, or, right under it, type a login to use public
+ * data only. Back from OAuth, a card confirms who it is. The public path is a second-best
+ * choice, so going on with it opens the trade-off sheet first; once chosen, the backend reads
+ * the login's public commits (act 1 needs them) and the step goes on when that is done.
+ * Without sign-in on this backend the typed login is the only way, with no sheet.
  */
-export function GithubStep({ onNext }: { onNext: () => void }) {
+export function GithubStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
   const backend = useStore((s) => s.backend)
+  const via = useStore((s) => s.github.via)
   const confirmed = useConfirmed()
-  // With sign-in on this backend, only a signed-in account goes on: a login remembered from an
-  // earlier visit is not one. The typed-login fallback keeps its own rule (canContinue).
-  const signInOnly = canUseGithubLogin(backend)
+  const canLogin = canUseGithubLogin(backend)
   const typedReady = useIdentity(canContinue)
-  const ready = signInOnly ? confirmed !== null : typedReady
+  const signedIn = confirmed !== null && via === 'oauth'
+  const ready = signedIn || typedReady
+  const [sheet, setSheet] = useState(false)
+  const [waiting, setWaiting] = useState(false)
   const modules = useFlow((s) => s.modules)
   const scene = useMemo(() => modulesScene(modules), [modules])
   useFlowScene(scene)
@@ -60,8 +65,48 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
     if (oauthLogin && identityStore.getState().login === '') setLogin(oauthLogin)
   }, [oauthLogin])
 
+  // The public path goes on once its commits are read. When they could not be, it says so and
+  // stays: the next press goes on without them (act 1 then falls back to local git, if any).
+  const login = useIdentity((s) => s.login)
+  const [failedFor, setFailedFor] = useState<string | null>(null)
+  const failed = failedFor !== null && failedFor === login
+  const stopWaiting = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopWaiting.current?.(), [])
+
+  const goPublic = () => {
+    setSheet(false)
+    // A login GitHub could not confirm (lookup busy or off) has no commits to read.
+    if (!confirmed) {
+      onNext()
+      return
+    }
+    stopWaiting.current?.()
+    setWaiting(true)
+    let done = false
+    /** Called on every store change, and once more when the read returns (`final`). */
+    const settle = (final: boolean) => {
+      const now = identityStore.getState().commits
+      const over = now === 'ready' || now === 'failed' || (final && now !== 'reading')
+      if (done || !over) return
+      done = true
+      unsubscribe()
+      stopWaiting.current = null
+      setWaiting(false)
+      if (now === 'ready') onNext()
+      else setFailedFor(identityStore.getState().login)
+    }
+    // A read already under way (started earlier) settles later: follow the store.
+    const unsubscribe = identityStore.subscribe(() => settle(false))
+    stopWaiting.current = unsubscribe
+    void startPublicCommits().then(() => settle(true))
+  }
+
   const submit = () => {
-    if (ready) onNext()
+    if (!ready || waiting) return
+    // Signed in, or the public read already failed and said so: go on.
+    if (signedIn || failed) onNext()
+    else if (canLogin) setSheet(true)
+    else goPublic()
   }
 
   return (
@@ -71,22 +116,45 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
           {flowCopy.githubTitle.text}
         </h1>
       </Enter>
-      <Enter at={160} className="mt-4">
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit()
-          }}
-        >
-          <GithubField labelledBy={titleId} />
-        </form>
+      <Enter at={160} className="mt-4 flex flex-col gap-6">
+        {signedIn ? (
+          <ConfirmCard snapshot={confirmed} onNotYou={signOut} />
+        ) : (
+          <>
+            {canLogin && <SignIn />}
+            {canLogin && <OrLine />}
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault()
+                submit()
+              }}
+            >
+              <LoginField labelledBy={titleId} publicLabel={canLogin} />
+            </form>
+          </>
+        )}
       </Enter>
 
       <div className="flex-1" />
 
-      <StepBar at={400}>
-        <Button variant="accent" size="lg" disabled={!ready} onClick={submit}>
+      <TradeoffSheet
+        kind="github-public"
+        open={sheet}
+        // 改用登入: the better path is one tap away, not back on the page to find.
+        onClose={() => setSheet(false)}
+        onCancel={() => {
+          setSheet(false)
+          void startGitHubLogin({ returnTo: '/start?step=github' }).catch(() => undefined)
+        }}
+        onConfirm={goPublic}
+      />
+
+      <StepBar at={400} aside={waiting ? <CommitsLine /> : failed ? <CommitsFailed /> : undefined}>
+        <Button variant="secondary" size="lg" onClick={onBack}>
+          {flowCopy.back.text}
+        </Button>
+        <Button variant="accent" size="lg" disabled={!ready || waiting} onClick={submit}>
           {flowCopy.next.text}
         </Button>
       </StepBar>
@@ -94,19 +162,53 @@ export function GithubStep({ onNext }: { onNext: () => void }) {
   )
 }
 
-/** Sign in with GitHub when this backend can; else type the login for the public lookup. */
-function GithubField({ labelledBy }: { labelledBy: string }) {
-  const backend = useStore((s) => s.backend)
-  const confirmed = useConfirmed()
-  if (!canUseGithubLogin(backend)) return <LoginField labelledBy={labelledBy} />
-  if (confirmed) return <ConfirmCard snapshot={confirmed} onNotYou={signOut} />
-  return <SignIn />
+/** "或", between signing in and the public path. */
+function OrLine() {
+  return (
+    <div aria-hidden="true" className="flex items-center gap-3 text-sm text-cream-muted">
+      <span className="h-px flex-1 bg-cream-line" />
+      {flowCopy.githubOr.text}
+      <span className="h-px flex-1 bg-cream-line" />
+    </div>
+  )
+}
+
+/** While the backend reads the public commits: what it is doing. */
+function CommitsLine() {
+  return (
+    <span role="status" aria-live="polite" className="flex items-center gap-2" data-public-commits>
+      <OrbitLoader size="sm" />
+      {flowCopy.githubPublicReading.text}
+    </span>
+  )
+}
+
+/** What the public path read, once it has (seen when coming back to this step). */
+function PublicCount() {
+  const read = useIdentity((s) => (s.commits === 'ready' ? s.commitsRead : null))
+  if (!read) return null
+  return (
+    <p data-legible data-public-count className="text-sm text-cream-muted tabular-nums">
+      {flowCopy.githubPublicCount.text
+        .replace('{repos}', thousands.format(read.repos))
+        .replace('{commits}', thousands.format(read.commits))}
+    </p>
+  )
+}
+
+/** The public commits could not be read: say so; the next press goes on without them. */
+function CommitsFailed() {
+  return (
+    <span role="status" aria-live="polite" data-public-commits="failed">
+      {flowCopy.githubPublicFailed.text}
+    </span>
+  )
 }
 
 /** Forget the signed-in account (its token and identity ticket) so another one can sign in. */
 function signOut() {
   void revokeAndForget()
-  updateSlice('github', { status: 'idle', snapshot: null, identityTicket: null })
+  updateSlice('github', { status: 'idle', snapshot: null, via: null, identityTicket: null })
   setLogin('')
 }
 
@@ -129,7 +231,7 @@ function SignIn() {
 }
 
 /** `@` + login, the state of its lookup, and what comes of it. */
-function LoginField({ labelledBy }: { labelledBy: string }) {
+function LoginField({ labelledBy, publicLabel }: { labelledBy: string; publicLabel: boolean }) {
   const login = useIdentity((s) => s.login)
   const status = useIdentity((s) => s.status)
   const confirmed = useConfirmed()
@@ -144,6 +246,11 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {publicLabel && (
+        <p id={`${labelledBy}-public`} data-legible className="text-sm font-bold text-cream-muted">
+          {flowCopy.githubPublicLabel.text}
+        </p>
+      )}
       <Field invalid={alert} data-legible>
         <div className="relative">
           <span
@@ -157,7 +264,7 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
             ref={input}
             value={login}
             onValueChange={(v) => setLogin(v)}
-            aria-labelledby={labelledBy}
+            aria-labelledby={publicLabel ? `${labelledBy}-public` : labelledBy}
             aria-invalid={alert || undefined}
             autoCapitalize="none"
             autoComplete="username"
@@ -188,7 +295,12 @@ function LoginField({ labelledBy }: { labelledBy: string }) {
       </p>
 
       {confirmed && <ConfirmCard snapshot={confirmed} onNotYou={editLogin} />}
-      {(status === 'unavailable' || status === 'off') && <OAuthFallback status={status} />}
+      {confirmed && <PublicCount />}
+      {status === 'unavailable' && (
+        <p data-legible className="text-sm text-cream-muted">
+          {flowCopy.githubUnavailable.text}
+        </p>
+      )}
     </div>
   )
 }
@@ -268,35 +380,5 @@ function Count({ value }: { value: number }) {
         {text}
       </m.span>
     </span>
-  )
-}
-
-/**
- * The lookup could not answer (busy, off, unreachable): the person goes on with the login, and
- * whoever wants their GitHub stories can still sign in.
- */
-function OAuthFallback({ status }: { status: 'unavailable' | 'off' }) {
-  const backend = useStore((s) => s.backend)
-  const [busy, setBusy] = useState(false)
-  if (!canUseGithubLogin(backend)) {
-    return status === 'unavailable' ? (
-      <p data-legible className="text-sm text-cream-muted">
-        {flowCopy.githubUnavailable.text}
-      </p>
-    ) : null
-  }
-  const signIn = () => {
-    setBusy(true)
-    startGitHubLogin({ returnTo: '/start?step=github' }).catch(() => setBusy(false))
-  }
-  return (
-    <div data-legible data-oauth-fallback className="flex flex-col items-start gap-2">
-      <p className="text-sm text-cream-muted">
-        {status === 'unavailable' ? flowCopy.githubUnavailable.text : flowCopy.githubLoginWhy.text}
-      </p>
-      <Button variant="secondary" onClick={signIn} disabled={busy}>
-        {flowCopy.githubLogin.text}
-      </Button>
-    </div>
   )
 }

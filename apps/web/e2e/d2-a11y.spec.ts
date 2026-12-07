@@ -43,8 +43,8 @@ const ROUTES: { name: string; open: (page: Page) => Promise<void> }[] = [
   {
     name: 'start-github',
     open: async (p) => {
-      await p.goto('/start')
-      await p.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+      await p.goto('/start?step=github')
+      await p.locator('[data-github-login]').fill('octo-cat')
       await expect(p.locator('[data-confirm-card]')).toBeVisible()
     },
   },
@@ -150,14 +150,27 @@ test('keyboard only: home to a downloaded card', async ({ page, browserName }) =
   await page.goto('/')
   await tabTo(page, page.getByRole('button', { name: c.homeStart.text }))
   await page.keyboard.press('Enter')
+  // F2 範圍: GitHub and the coding agent, ticked with Space.
+  await expect(page.locator('[data-step="scope"]')).toBeVisible()
+  for (const scope of ['github', 'local']) {
+    const card = page.locator(`[data-scope="${scope}"]`)
+    await tabTo(page, card)
+    await page.keyboard.press('Space')
+    await expect(card).toHaveAttribute('aria-checked', 'true')
+  }
+  await tabTo(page, page.locator('[data-scope-start]'))
+  await page.keyboard.press('Enter')
   await expect(page.locator('[data-step="github"]')).toBeVisible()
   // F2: type the username; the lookup confirms it with the card.
-  await tabTo(page, page.getByRole('textbox', { name: c.githubTitle.text }))
+  await tabTo(page, page.locator('[data-github-login]'))
   await page.keyboard.type('octo-cat')
   await expect(page.locator('[data-confirm-card]')).toBeVisible()
   await tabTo(page, page.getByRole('button', { name: c.next.text, exact: true }))
   await page.keyboard.press('Enter')
-  await expect(page.locator('[data-step="prompt"]')).toBeVisible()
+  // Public commits only: the trade-off sheet, confirmed from the keyboard.
+  await tabTo(page, page.locator('[data-tradeoff="github-public"] [data-tradeoff-confirm]'))
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-step="prompt"]')).toBeVisible({ timeout: 15_000 })
   // F3: the options open from the keyboard, and a module switch toggles with Space.
   const toggle = page.getByRole('button', { name: c.optionsToggle.text })
   await tabTo(page, toggle)

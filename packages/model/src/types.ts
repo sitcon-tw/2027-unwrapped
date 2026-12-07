@@ -19,6 +19,7 @@ export type {
 } from '@unwrapped/codec'
 
 import type { GitModule, Payload, RepoJourney, RepoStats } from '@unwrapped/codec'
+import type { MemoryRecall, MemoryReport, PeakSlot } from './memory'
 
 // ===========================================================================
 // Common
@@ -148,9 +149,11 @@ export interface GitHubSnapshot {
    */
   languageFirstYear?: { name: string; year: number }[]
   /**
-   * The year's git module computed from the user's commits on GitHub (OAuth only; never from
-   * the public lookup). When present it replaces the collector's git module for every story;
-   * without it the stories fall back to the local one. Absent from older snapshots.
+   * The year's git module computed from the user's commits on GitHub: after OAuth, or, without
+   * a sign-in, from the commits in public repos the backend reads by username
+   * (`GET /v1/github/users/{login}/commits`). When present it replaces the collector's git
+   * module for every story; without it the stories fall back to the local one. Absent from
+   * older snapshots.
    */
   git?: GitHubGit
   /** When the snapshot was taken. */
@@ -205,6 +208,16 @@ export const STORY_IDS = [
   'mostly-harmless',
   'agent-persona',
   'universe-twin',
+  // act 2, from a web AI's memory (ChatGPT, Claude.ai): plays after the data stories above
+  'memory-portrait',
+  'memory-topics',
+  'memory-peak-time',
+  'memory-dumbest',
+  'memory-harshest',
+  'memory-catchphrase',
+  'memory-group-chat',
+  'memory-persona',
+  'memory-unasked',
   // act 3, QUESTION
   'three-whys',
   'agent-verdict',
@@ -213,6 +226,23 @@ export const STORY_IDS = [
 ] as const
 
 export type StoryId = (typeof STORY_IDS)[number]
+
+/** The stories told from a web AI's memory (MemoryReport), not from the collector or GitHub. */
+export const MEMORY_STORY_IDS = [
+  'memory-portrait',
+  'memory-topics',
+  'memory-peak-time',
+  'memory-dumbest',
+  'memory-harshest',
+  'memory-catchphrase',
+  'memory-group-chat',
+  'memory-persona',
+  'memory-unasked',
+] as const satisfies readonly StoryId[]
+export type MemoryStoryId = (typeof MEMORY_STORY_IDS)[number]
+
+export const isMemoryStory = (id: StoryId): id is MemoryStoryId =>
+  (MEMORY_STORY_IDS as readonly StoryId[]).includes(id)
 export type Act = 0 | 1 | 2 | 3
 
 // ===========================================================================
@@ -241,6 +271,10 @@ export interface ViewModelMeta {
     semantic: boolean
     leaks: boolean
     github: boolean
+    /** A web AI's look back from memory (MemoryReport) was pasted. */
+    memory: boolean
+    /** Agent data includes a web chat export (ChatGPT, Claude.ai) read in the browser. */
+    webExport: boolean
   }
   /** "答案數": agent replies when agent data exists, else commits; null when neither. */
   answers: { count: number; source: 'agent' | 'git' } | null
@@ -659,6 +693,12 @@ export interface AgentVerdictVM {
   agentName: string | null
 }
 
+/**
+ * A story from the web AI's memory: what it wrote (untrusted text, render escaped) and its name
+ * as the narrator. Nothing in it is counted; it is the AI's recollection, labelled as such.
+ */
+export type MemoryVM<T> = T & { aiName: string }
+
 export interface BringYourQuestionVM {
   /** 'cfp' until 2027-01-15 23:59 Asia/Taipei, then 'tickets'. */
   cta: 'cfp' | 'tickets'
@@ -693,6 +733,17 @@ export interface ViewModel {
   'universe-twin': Section<UniverseTwinVM>
   'three-whys': Section<ThreeWhysVM>
   'agent-verdict': Section<AgentVerdictVM>
+  'memory-portrait': Section<MemoryVM<{ title: string; line: string; recall: MemoryRecall | null }>>
+  'memory-topics': Section<MemoryVM<{ topics: string[] }>>
+  'memory-peak-time': Section<MemoryVM<{ slot: PeakSlot; comment: string }>>
+  'memory-dumbest': Section<MemoryVM<{ question: string; comment: string }>>
+  'memory-harshest': Section<MemoryVM<{ quote: string; context: string; comment: string }>>
+  'memory-catchphrase': Section<MemoryVM<{ phrase: string; comment: string }>>
+  'memory-group-chat': Section<
+    MemoryVM<{ name: string; messages: { from: string; text: string }[] }>
+  >
+  'memory-persona': Section<MemoryVM<{ code: PersonaCode; why: string }>>
+  'memory-unasked': Section<MemoryVM<{ question: string }>>
   'bring-your-question': Section<BringYourQuestionVM>
   credits: Section<{ answers: number | null }>
   /** Card data, derived from the sections above (see data-matrix "Cards"). */
@@ -1060,11 +1111,6 @@ export interface PayloadSlice {
   expectedNonce: number | null
   /** Nickname typed when not using GitHub. */
   nickname: string | null
-  /**
-   * The person skipped the collector on F3 (no agent, nothing run): the stories play from the
-   * GitHub snapshot alone. Cleared when a payload is decoded.
-   */
-  githubOnly: boolean
 }
 
 /**
@@ -1081,6 +1127,11 @@ export interface IdentityTicket {
 export interface GitHubSlice {
   status: 'idle' | 'authorizing' | 'fetching' | 'ready' | 'error'
   snapshot: GitHubSnapshot | null
+  /**
+   * Where the snapshot came from: the OAuth sign-in (private repos included), or the public
+   * lookup of a typed login (public data only). Null without a snapshot.
+   */
+  via: 'oauth' | 'lookup' | null
   /** OAuth token. Memory only, cleared right after revoke. Never persisted or logged. */
   token: string | null
   /** From the last GitHub login on this page; null when there is none. */
@@ -1139,8 +1190,30 @@ export interface UploadsSlice {
   items: UploadRecord[]
 }
 
+/**
+ * The web AI part of the flow. Memory only, like the payload; lost on reload (PLAN-impl §2.5).
+ */
+export interface WebAiSlice {
+  /**
+   * Meta and agent module built in the browser from a ChatGPT / Claude.ai export. Merged into
+   * the collector's payload (mergeWebExport) before the view-model is built.
+   */
+  exportPayload: Payload | null
+  /** What the export was, for the summary and "資料期間". */
+  exportSummary: {
+    source: 'chatgpt' | 'claude-ai'
+    conversations: number
+    messages: number
+    first: number
+    last: number
+  } | null
+  /** The web AI's look back from memory, parsed and checked. */
+  memory: MemoryReport | null
+}
+
 export interface StoreState {
   payload: PayloadSlice
+  webai: WebAiSlice
   github: GitHubSlice
   selections: SelectionsSlice
   backend: BackendSlice
