@@ -7,9 +7,11 @@ import { flowCopy } from '@unwrapped/content/copy/flow'
 
 import { GOLDEN } from './c1-mocks'
 import { CONTRIBUTIONS, type LookupMode, mockLookup } from './helpers/lookup'
+import { chooseScopes, tradeoffSheet } from './helpers/scope'
 
 /*
- * U2a username-first flow: home → your GitHub (mocked lookup, confirm card) → prompt (ready at
+ * U2a username-first flow: home → the parts to open (GitHub and the coding agent) → your GitHub
+ * (mocked lookup, confirm card, public commits after the trade-off sheet) → prompt (ready at
  * once; copy; options expand and a toggle) → paste → data, on iPhone 15 and Pixel 7. Then the
  * lookup-unavailable paths. Evidence goes to <worktree>/evidence/U2a/
  * (gitignored).
@@ -27,6 +29,8 @@ const currentStep = (page: Page, step: string) =>
 const loginField = (page: Page) => page.locator('[data-github-login]')
 const promptText = (page: Page) => page.locator('[data-prompt]').first()
 const optionsToggle = (page: Page) => page.locator('[data-options-toggle]')
+/** Going on with a typed login (not signed in): the public-only sheet, confirmed. */
+const confirmPublic = (page: Page) => tradeoffSheet(page, 'github-public').confirm()
 
 async function noSeriousAxe(page: Page, label: string) {
   await page.waitForTimeout(900)
@@ -53,11 +57,18 @@ test('home → username → confirm → prompt → copy → options → paste', 
   await expect(home).toContainText(c.step1.text)
   await page.getByRole('button', { name: c.homeStart.text }).click()
 
-  // F2: one question, one field.
+  // F2 範圍: nothing ticked, nothing to start; then GitHub and the coding agent.
+  await stepIs(page, 'scope')
+  await expect(page.locator('[data-scope-start]')).toBeDisabled()
+  await noSeriousAxe(page, 'scope')
+  await chooseScopes(page, ['github', 'local'])
+
+  // F2: sign in, or one field for the public path.
   await stepIs(page, 'github')
-  await expect(currentStep(page, 'github')).toContainText(c.step1.text)
+  await expect(currentStep(page, 'github')).toContainText(c.stepGithub.text)
+  await expect(page.locator('[data-github-signin]')).toBeVisible()
   const field = loginField(page)
-  await expect(field).toHaveAccessibleName(c.githubTitle.text)
+  await expect(field).toHaveAccessibleName(c.githubPublicLabel.text)
   await expect(field).toHaveAttribute('autocapitalize', 'none')
   await expect(field).toHaveAttribute('autocomplete', 'username')
   await expect(field).toHaveAttribute('spellcheck', 'false')
@@ -91,10 +102,15 @@ test('home → username → confirm → prompt → copy → options → paste', 
   await field.fill('octo-cat')
   await expect(card).toBeVisible()
   await field.press('Enter')
+  // Not signing in: what the public path misses, said once before going on.
+  const publicOnly = tradeoffSheet(page, 'github-public')
+  await expect(publicOnly.sheet).toContainText(c.tradeoffPublicMiss1.text)
+  await noSeriousAxe(page, 'github public sheet')
+  await publicOnly.confirm()
 
   // F3: the prompt is ready at once, before any pick.
   await stepIs(page, 'prompt')
-  await expect(currentStep(page, 'prompt')).toContainText(c.step2.text)
+  await expect(currentStep(page, 'prompt')).toContainText(c.stepLocal.text)
   await expect(page.locator('[data-agent-picker] [aria-checked="true"]')).toHaveCount(0)
   await expect(page.locator('[data-agent-steps="none"]')).toBeVisible()
   await expect(page.getByText(c.hintOther.text)).toBeVisible()
@@ -141,6 +157,7 @@ test('home → username → confirm → prompt → copy → options → paste', 
   await expect(loginField(page)).toHaveValue('octo-cat')
   await expect(page.locator('[data-confirm-card]')).toBeVisible()
   await page.getByRole('button', { name: c.next.text, exact: true }).click()
+  await confirmPublic(page)
 
   await stepIs(page, 'prompt')
   await page.getByRole('button', { name: c.promptDone.text }).click()
@@ -152,15 +169,18 @@ test('home → username → confirm → prompt → copy → options → paste', 
 test('lookup unavailable: go on with the login, sign-in offered', async ({ page }) => {
   await mockLookup(page, 'unavailable')
   await page.goto('/start')
+  await chooseScopes(page, ['github', 'local'])
   await loginField(page).fill('octo-cat')
   await expect(page.getByText(c.githubUnavailable.text)).toBeVisible()
-  await expect(page.locator('[data-oauth-fallback]').getByRole('button')).toHaveText(
+  await expect(page.locator('[data-github-signin]').getByRole('button')).toHaveText(
     c.githubLogin.text,
   )
   await expect(page.locator('[data-confirm-card]')).toHaveCount(0)
   const next = page.getByRole('button', { name: c.next.text, exact: true })
   await expect(next).toBeEnabled()
   await next.click()
+  // Unconfirmed, so no public commits to read: on at once after the sheet.
+  await confirmPublic(page)
   await stepIs(page, 'prompt')
   await expect(promptText(page)).toContainText('--github octo-cat')
 })
@@ -168,9 +188,11 @@ test('lookup unavailable: go on with the login, sign-in offered', async ({ page 
 test('lookup switched off: sign-in is the way to GitHub data', async ({ page }) => {
   await mockLookup(page, 'off')
   await page.goto('/start')
+  await chooseScopes(page, ['github', 'local'])
   await loginField(page).fill('octo-cat')
   await expect(page.getByText(c.githubLoginWhy.text)).toBeVisible()
   await page.getByRole('button', { name: c.next.text, exact: true }).click()
+  await confirmPublic(page)
   await stepIs(page, 'prompt')
   await expect(promptText(page)).toContainText('--github octo-cat')
 })
@@ -218,6 +240,9 @@ test.describe('evidence', () => {
       await expect(page.locator('[data-flow-steps="home"]')).toBeVisible()
       await shot('0-home')
       await page.getByRole('button', { name: c.homeStart.text }).click()
+      await stepIs(page, 'scope')
+      await shot('1-scope-empty')
+      await chooseScopes(page, ['github', 'local', 'web'])
       await stepIs(page, 'github')
       await shot('1-github-empty')
       await loginField(page).fill('nobody-here')
@@ -228,6 +253,9 @@ test.describe('evidence', () => {
       await shot('1-github-confirmed')
 
       await page.getByRole('button', { name: c.next.text, exact: true }).click()
+      await expect(tradeoffSheet(page, 'github-public').sheet).toBeVisible()
+      await shot('1-github-public-sheet', false)
+      await confirmPublic(page)
       await stepIs(page, 'prompt')
       // Prompt first: the copy button is whole in the first screen, clear of the action bar.
       await settle(page)
@@ -269,9 +297,9 @@ test.describe('evidence', () => {
 
       for (const mode of ['unavailable', 'off'] as const) {
         const p = await freshPage(browser, size, mode)
-        await p.goto('/start')
+        await p.goto('/start?step=github')
         await loginField(p).fill('octo-cat')
-        await expect(p.locator('[data-oauth-fallback]')).toBeVisible()
+        await expect(p.locator('[data-github-signin]')).toBeVisible()
         await settle(p)
         await p.screenshot({ path: join(out, `${size.name}-1-github-${mode}.png`), fullPage: true })
         await p.context().close()

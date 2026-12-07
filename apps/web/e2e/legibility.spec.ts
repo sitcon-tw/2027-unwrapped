@@ -65,7 +65,7 @@ const github =
   (login: string, shown: string) =>
   async (page: Page): Promise<void> => {
     await mockLookup(page, 'ok')
-    await goto('/start')(page)
+    await goto('/start?step=github')(page)
     if (!login) return
     await page.locator('[data-github-login]').fill(login)
     await expect(page.locator(shown)).toBeVisible({ timeout: 10_000 })

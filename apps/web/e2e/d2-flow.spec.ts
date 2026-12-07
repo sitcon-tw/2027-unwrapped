@@ -17,6 +17,7 @@ import {
   tapForward,
 } from './helpers/d2-flow'
 import { dragBy, pressAt } from './helpers/gestures'
+import { chooseScopes, tradeoffSheet } from './helpers/scope'
 
 /*
  * D2: the whole flow (PLAN-impl §5.3) on iPhone 15 and Pixel 7, once per fixture, against a
@@ -216,7 +217,7 @@ for (const role of ROLES) {
   })
 }
 
-test('github-only: skip on F3 -> stories without act 2 -> own C, locked previews', async ({
+test('github-only: only GitHub chosen -> stories without act 2 -> own C, locked previews', async ({
   page,
 }, info) => {
   test.setTimeout(180_000)
@@ -225,16 +226,13 @@ test('github-only: skip on F3 -> stories without act 2 -> own C, locked previews
   page.on('pageerror', (e) => errors.push(e.message))
   await mockBackend(page)
   await page.goto('/start')
-  await page.getByRole('textbox', { name: flowCopy.githubTitle.text }).fill('octo-cat')
+  await chooseScopes(page, ['github'])
+  await page.locator('[data-github-login]').fill('octo-cat')
   await expect(page.locator('[data-confirm-card]')).toBeVisible()
   await page.getByRole('button', { name: flowCopy.next.text, exact: true }).click()
-  await page.locator('[data-agent="terminal"]').click()
-  await page.getByRole('button', { name: flowCopy.promptSkip.text }).click()
-  await page
-    .locator('[data-sheet="skip"]')
-    .getByRole('button', { name: flowCopy.skipConfirm.text })
-    .click()
-  await expect(page).toHaveURL(/\/story/)
+  // Not signing in: the public-only sheet, then the public commits, then the stories.
+  await tradeoffSheet(page, 'github-public').confirm()
+  await expect(page).toHaveURL(/\/story/, { timeout: 15_000 })
   await expect(player(page)).toBeVisible({ timeout: 15_000 })
 
   const seen = await playToCards(page, async (p, item) => {

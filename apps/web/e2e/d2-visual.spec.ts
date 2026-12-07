@@ -122,8 +122,8 @@ test('home and the entry steps', async ({ page }) => {
   await settleStill(page)
   await shot('home')
 
-  await page.goto('/start')
-  const field = page.getByRole('textbox', { name: c.githubTitle.text })
+  await page.goto('/start?step=github')
+  const field = page.locator('[data-github-login]')
   await expect(field).toBeVisible()
   await settleStill(page)
   await shot('start-github')
