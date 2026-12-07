@@ -118,6 +118,26 @@
 | M-H6 | 外部 PR 與被 merge 數 | `GH.externalPullRequests`、`GH.mergedExternalPullRequests` |
 | M-H7 | 公開 repo 清單 | `GH.publicRepos[].nameWithOwner` |
 | M-H8 | （退役）已驗證 email：登入不再要求 `user:email`，也不再讀 `/user/emails` | — |
+| M-H9 | 今年的 git 模組（取代本機 git） | `GH.git`：登入後讀自己的 commit；不登入時由後端用帳號代讀公開 repo 的 commit（`GET /v1/github/users/{login}/commits`），兩條路都經 `gitFromCommits` |
+
+### 網頁版 AI 的記憶回覆（`MemoryReport`，不經過字串）
+
+ChatGPT、Claude.ai 等憑記憶寫的 JSON，貼回來後由 `parseMemoryReport` 解析；全部是不可信文字，各欄截到 `MEMORY_LIMITS`，像金鑰的欄位丟掉。只在記憶體（store `webai.memory`）。
+
+| 列 | 欄位 | 來源 |
+| --- | --- | --- |
+| M-W1 | 敘事者名字 | 使用者在 F9 選的 AI，否則 `ai`，否則「AI」 |
+| M-W2 | 記得多少 | `recall`（rich / some / thin） |
+| M-W3 | 它眼中的你：稱號、一句話 | `portrait.title`、`portrait.line` |
+| M-W4 | 最常找它做的事（≤ 3） | `topics[]` |
+| M-W5 | 最常來的時段、評語 | `peak.slot`（`PEAK_SLOTS`）、`peak.comment` |
+| M-W6 | 最蠢的問題、評語 | `dumbest.question`、`dumbest.comment` |
+| M-W7 | 罵最兇的一次、情境、評語 | `harshest.quote`、`harshest.context`、`harshest.comment` |
+| M-W8 | 口頭禪、評語 | `catchphrase.phrase`、`catchphrase.comment` |
+| M-W9 | AI 群組：群名、訊息（≤ 8） | `groupChat.name`、`groupChat.messages[].from/text` |
+| M-W10 | 它猜的人格、理由 | `persona.code`（`[HL][DA][MF][IJ]`）、`persona.why` |
+| M-W11 | 想對你說的話（≤ 3） | `verdicts[]` |
+| M-W12 | 你還沒問的問題 | `unasked` |
 
 ### 問卷、使用者輸入、後端
 
@@ -212,6 +232,22 @@
 | `universe-twin`（2.6） | 上傳向量 | M-G4、M-G7、M-A15、M-S2 等，B3 定義成 32 維 i16 | | 沒有 agent → `module-off`；`svc.features.twins` 為 false 或離線 → `backend-unavailable`；`svc.twin.status` 是 `declined` → 跳過（player 在播放時判斷） |
 | | 互動 opt-in 與狀態 | M-B1、M-B2 | 狀態一 `not-joined`（邀請、18+ 勾選、城市）→ `svc.joinTwin`；狀態二 `matched`（城市、禮物指令）；狀態三 `waiting` | |
 
+### 第二幕　記憶版（網頁版 AI 憑記憶，M1–M9）
+
+每頁一件它記得的事，不做統計。全部讀 `vm['memory-*']`（`MemoryVM`：內容加上 M-W1）；沒有記憶回覆時全部 `module-off`，它那一項沒寫時 `too-little-data`。和 2.1–2.6 不同，**不需要 agent 資料**：只有記憶時第二幕就只有這一組。
+
+| Story | 欄位 | 來源 | 衍生 | 跳過 |
+| --- | --- | --- | --- | --- |
+| `memory-portrait`（M1） | 稱號、一句話、記得多少 | M-W3、M-W2 | `recall = thin` 時 clue 加註 | 沒寫 portrait |
+| `memory-topics`（M2） | 1–3 件事 | M-W4 | | topics 為空 |
+| `memory-peak-time`（M3） | 時段、評語 | M-W5 | 時段名稱 `memory.peak*` | slot 不在 `PEAK_SLOTS` 或沒評語 |
+| `memory-dumbest`（M4） | 問題、評語 | M-W6 | | 任一欄缺 |
+| `memory-harshest`（M5） | 原話、情境、評語 | M-W7 | | 任一欄缺 |
+| `memory-catchphrase`（M6） | 口頭禪、評語 | M-W8 | | 任一欄缺 |
+| `memory-group-chat`（M7） | 群名、訊息 | M-W9 | 時長 8–14s 依訊息數；敘事者（M-W1）的訊息靠右 | 少於兩則有效訊息 |
+| `memory-persona`（M8） | 代碼、理由 | M-W10 | 暱稱與一句話沿用 `act2.type{CODE}*` | 代碼不合法或沒理由 |
+| `memory-unasked`（M9） | 問題 | M-W12 | | 沒寫 |
+
 ### 第三幕　問題
 
 | Story | 欄位 | 來源 | 衍生 | 跳過 |
@@ -241,7 +277,7 @@
 | | 最常生氣、最常合作 | M-X1、M-X3 第一筆 | `bAnger {reason}{pct}`、`bCollab {type}{pct}` | 沒有 semantic 或問卷版時省略該行 |
 | | 資料期間 | M-M7 | `bRange {from}{to}` | 問卷版不顯示期間 |
 | C Agent 評語 | 問題數、三個為什麼 | `three-whys` | | 問卷版沒有數字 |
-| | agent、評語 | M-M2、M-X5[M-U2] | `cFrom {agent}` | 沒有評語時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
+| | agent、評語 | M-M2、M-X5[M-U2]；沒有語意評語時 M-W11，署名 M-W1 | `cFrom {agent}` | 沒有評語時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
 | | 行動呼籲、日期、場地、短網址、QR | 固定 + 日期 | `utm_content=card-c` | |
 | README | 類型代碼、名人、評語（可關） | B、A、C 卡 | 上傳 `CardCreate` | 後端沒有 `cards` → 不提供 |
 | Leak 小卡 | 類型與數量 | M-L1（只取貼上來源，依類型加總） | `leakCardItem {count}{type}` | 貼上數 0 → 不產生 |
