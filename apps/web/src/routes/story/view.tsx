@@ -26,9 +26,8 @@ export function useStoryViewModel(): ViewModel | null {
       year
         ? buildViewModel(year.payload, year.github, {
             memory: year.memory,
-            webExport: year.webExport,
             nickname,
-            expectedNonce: year.collector ? expectedNonce : null,
+            expectedNonce,
             now,
             selections: store.getState().selections,
           })

@@ -1,8 +1,8 @@
 // The steps of /start, in order, from the scope choices: first the scopes themselves, then
-// GitHub, then the coding agent (prompt, paste, data), then the web AI (how, then either the
-// export or the memory prompt and its answer). After the last step come the stories.
+// GitHub, then the coding agent (prompt, paste, data), then the web AI (the memory prompt and
+// its answer). After the last step come the stories.
 
-import type { Scopes, ScopeId, WebMethod } from './scope'
+import type { Scopes, ScopeId } from './scope'
 
 export const START_STEPS = [
   'scope',
@@ -10,8 +10,6 @@ export const START_STEPS = [
   'prompt',
   'paste',
   'data',
-  'web',
-  'export',
   'memory',
   'memory-paste',
 ] as const
@@ -27,8 +25,6 @@ const SCOPE_STEPS: Record<StartStep, 'scope' | ScopeId> = {
   prompt: 'local',
   paste: 'local',
   data: 'local',
-  web: 'web',
-  export: 'web',
   memory: 'web',
   'memory-paste': 'web',
 }
@@ -38,16 +34,12 @@ export function scopeOfStep(step: StartStep): 'scope' | ScopeId {
   return SCOPE_STEPS[step]
 }
 
-/** Every step for these choices, in order. Before a web method is picked, the web part is one step. */
-export function stepsFor(scopes: Scopes, webMethod: WebMethod | null): StartStep[] {
+/** Every step for these choices, in order. */
+export function stepsFor(scopes: Scopes): StartStep[] {
   const steps: StartStep[] = ['scope']
   if (scopes.github) steps.push('github')
   if (scopes.local) steps.push('prompt', 'paste', 'data')
-  if (scopes.web) {
-    steps.push('web')
-    if (webMethod === 'export') steps.push('export')
-    if (webMethod === 'memory') steps.push('memory', 'memory-paste')
-  }
+  if (scopes.web) steps.push('memory', 'memory-paste')
   return steps
 }
 
@@ -73,14 +65,10 @@ export function indicatorParts(scopes: Scopes): ('scope' | ScopeId)[] {
 }
 
 /**
- * A link straight to a step (`/start?step=paste`): the part that step belongs to, and for the
- * web AI's steps their method, as if they had been picked. Null for the scope step itself.
+ * A link straight to a step (`/start?step=paste`): the part that step belongs to, as if it had
+ * been picked. Null for the scope step itself.
  */
-export function adoptedScope(
-  step: StartStep,
-): { scope: ScopeId; webMethod: WebMethod | null } | null {
+export function adoptedScope(step: StartStep): ScopeId | null {
   const scope = scopeOfStep(step)
-  if (scope === 'scope') return null
-  const webMethod = step === 'export' ? 'export' : step.startsWith('memory') ? 'memory' : null
-  return { scope, webMethod }
+  return scope === 'scope' ? null : scope
 }

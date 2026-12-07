@@ -23,7 +23,7 @@ import { Enter, useFlowScene, usePageExit } from './ui'
  * `onNext` is there when more of the flow follows (the web AI part): the button goes on to it
  * instead of falling into the stories.
  */
-export function DataStep({ onNext }: { onNext?: () => void }) {
+export function DataStep({ onBack, onNext }: { onBack: () => void; onNext?: () => void }) {
   const payload = useStore((s) => s.payload.payload)
   const raw = useStore((s) => s.payload.raw)
   const nickname = useStore((s) => s.payload.nickname)
@@ -116,6 +116,9 @@ export function DataStep({ onNext }: { onNext?: () => void }) {
 
             <div className="flex-1" />
             <StepBar at={400} note={<BrowserOnlyNote />}>
+              <Button variant="secondary" size="lg" onClick={onBack}>
+                {flowCopy.back.text}
+              </Button>
               <Button variant="accent" size="lg" onClick={start}>
                 {onNext ? flowCopy.next.text : flowCopy.dataStart.text}
               </Button>

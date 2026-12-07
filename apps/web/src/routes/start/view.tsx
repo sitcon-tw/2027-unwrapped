@@ -6,13 +6,12 @@ import { storyMusic } from '@/audio/story-music'
 import { useStore } from '@/data/store'
 import { enterFlow } from '@/flow/agents'
 import { DataStep } from '@/flow/data-step'
-import { ExportStep } from '@/flow/export-step'
 import { FlowSteps } from '@/flow/flow-steps'
 import { GithubStep } from '@/flow/github-step'
 import { MemoryPasteStep, MemoryPromptStep } from '@/flow/memory-step'
 import { PasteStep } from '@/flow/paste-step'
 import { PromptStep } from '@/flow/prompt-step'
-import { scopeStore, setScope, setWebMethod, useScope } from '@/flow/scope'
+import { scopeStore, setScope, useScope } from '@/flow/scope'
 import { ScopeStep } from '@/flow/scope-step'
 import {
   adoptedScope,
@@ -25,7 +24,6 @@ import {
 } from '@/flow/sequence'
 import { ensureNonce, setNoAgent } from '@/flow/state'
 import { Enter, FlowFrame } from '@/flow/ui'
-import { WebStep } from '@/flow/web-step'
 
 import { startRoute, type StartSearch } from './route'
 
@@ -39,7 +37,6 @@ export function StartPage() {
   const navigate = useNavigate()
   const hasPayload = useStore((s) => s.payload.payload !== null)
   const scopes = useScope((s) => s.scopes)
-  const webMethod = useScope((s) => s.webMethod)
 
   const noAgent = search.mode === 'no-agent'
   useEffect(() => {
@@ -50,33 +47,20 @@ export function StartPage() {
   }, [noAgent])
 
   // A link straight to a step (a bookmark, `/start?step=paste`) whose part is not chosen picks
-  // that part (and, for the web AI, that method); the other choices stay as they are.
+  // that part; the other choices stay as they are.
   const linked = search.step ? adoptedScope(search.step) : null
-  const adopt =
-    linked &&
-    (!scopes[linked.scope] || (linked.webMethod !== null && linked.webMethod !== webMethod))
-      ? linked
-      : null
-  const adoptScope = adopt?.scope ?? null
-  const adoptMethod = adopt?.webMethod ?? null
-  // Kept when the URL names a new step, not whenever the choices change: a method switched on
-  // the way to another step (the export's 先用記憶版) must not be switched back meanwhile.
+  const adoptScope = linked && !scopes[linked] ? linked : null
+  // Kept when the URL names a new step, not whenever the choices change.
   const urlStep = search.step
   useEffect(() => {
     const want = urlStep ? adoptedScope(urlStep) : null
-    if (!want) return
-    const now = scopeStore.getState()
-    if (!now.scopes[want.scope]) setScope(want.scope, true)
-    if (want.webMethod && want.webMethod !== now.webMethod) setWebMethod(want.webMethod)
+    if (want && !scopeStore.getState().scopes[want]) setScope(want, true)
   }, [urlStep])
   const chosen = useMemo(
     () => (adoptScope ? { ...scopes, [adoptScope]: true } : scopes),
     [adoptScope, scopes],
   )
-  const steps = useMemo(
-    () => stepsFor(chosen, adoptMethod ?? webMethod),
-    [chosen, adoptMethod, webMethod],
-  )
+  const steps = useMemo(() => stepsFor(chosen), [chosen])
   let step: StartStep = search.step ?? 'scope'
   // A step the choices do not include (a reload that lost them, an edited URL): start over.
   if (!steps.includes(step)) step = 'scope'
@@ -85,7 +69,7 @@ export function StartPage() {
 
   // The data view hands over to the stories: fetch their chunk now so it never waits (D2).
   useEffect(() => {
-    if (step === 'data' || step === 'memory-paste' || step === 'export')
+    if (step === 'data' || step === 'memory-paste')
       void import('../story/view').catch(() => undefined)
   }, [step])
 
@@ -126,8 +110,7 @@ export function StartPage() {
             <ScopeStep
               onBack={() => void navigate({ to: '/' })}
               onNext={() => {
-                const chosen = scopeStore.getState()
-                go(neighbours(stepsFor(chosen.scopes, chosen.webMethod), 'scope').next)
+                go(neighbours(stepsFor(scopeStore.getState().scopes), 'scope').next)
               }}
             />
           )}
@@ -145,25 +128,11 @@ export function StartPage() {
           {step === 'paste' && (
             <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />
           )}
-          {step === 'data' && <DataStep onNext={afterData ? () => go(afterData) : undefined} />}
-          {step === 'web' && (
-            <WebStep
-              onBack={back}
-              onPick={(method) => go(method === 'memory' ? 'memory' : 'export')}
-            />
-          )}
-          {step === 'export' && (
-            <ExportStep
-              onBack={() => go('web')}
-              onNext={forward}
-              onUseMemory={() => {
-                setWebMethod('memory')
-                go('memory')
-              }}
-            />
+          {step === 'data' && (
+            <DataStep onBack={back} onNext={afterData ? () => go(afterData) : undefined} />
           )}
           {step === 'memory' && (
-            <MemoryPromptStep onBack={() => go('web')} onDone={() => go('memory-paste')} />
+            <MemoryPromptStep onBack={back} onDone={() => go('memory-paste')} />
           )}
           {step === 'memory-paste' && (
             <MemoryPasteStep onBack={() => go('memory')} onNext={forward} />

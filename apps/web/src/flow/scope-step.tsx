@@ -48,8 +48,8 @@ export function pruneDeselected(scopes: Scopes): void {
   if (!scopes.local && s.payload.payload) {
     updateSlice('payload', { raw: null, payload: null, error: null })
   }
-  if (!scopes.web && (s.webai.exportPayload || s.webai.memory)) {
-    updateSlice('webai', { exportPayload: null, exportSummary: null, memory: null })
+  if (!scopes.web && s.webai.memory) {
+    updateSlice('webai', { memory: null })
   }
 }
 

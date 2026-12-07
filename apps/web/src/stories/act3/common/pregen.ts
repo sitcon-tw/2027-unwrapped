@@ -20,7 +20,6 @@ export function cardJobs(): PregenJob[] {
   if (!year) return []
   const vm = buildViewModel(year.payload, year.github, {
     memory: year.memory,
-    webExport: year.webExport,
     nickname: s.payload.nickname,
     selections: s.selections,
   })

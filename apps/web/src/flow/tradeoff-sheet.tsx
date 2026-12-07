@@ -17,7 +17,7 @@ import {
 import { useDesktop } from '@/ui/use-desktop'
 
 /** Every second-best path the flow offers, each with its own sheet. */
-export type Tradeoff = 'skip-local' | 'terminal' | 'github-public' | 'web-memory'
+export type Tradeoff = 'skip-local' | 'terminal' | 'github-public'
 
 interface TradeoffCopy {
   title: string
@@ -60,14 +60,6 @@ export const TRADEOFFS: Record<Tradeoff, TradeoffCopy> = {
     advice: c.tradeoffPublicAdvice.text,
     confirm: c.tradeoffPublicConfirm.text,
     cancel: c.tradeoffPublicCancel.text,
-  },
-  'web-memory': {
-    title: c.tradeoffMemoryTitle.text,
-    lead: c.tradeoffMemoryLead.text,
-    misses: [c.tradeoffMemoryMiss1.text, c.tradeoffMemoryMiss2.text, c.tradeoffMemoryMiss3.text],
-    advice: c.tradeoffMemoryAdvice.text,
-    confirm: c.tradeoffMemoryConfirm.text,
-    cancel: c.tradeoffMemoryCancel.text,
   },
 }
 

@@ -16,7 +16,6 @@ function CardsFromStore() {
       year
         ? buildViewModel(year.payload, year.github, {
             memory: year.memory,
-            webExport: year.webExport,
             nickname,
             selections,
           })

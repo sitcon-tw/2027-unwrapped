@@ -23,4 +23,3 @@ export {
   type MemoryReport,
   type PeakSlot,
 } from './memory'
-export { mergeAgentModules, mergeWebExport } from './merge'

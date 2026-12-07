@@ -273,8 +273,6 @@ export interface ViewModelMeta {
     github: boolean
     /** A web AI's look back from memory (MemoryReport) was pasted. */
     memory: boolean
-    /** Agent data includes a web chat export (ChatGPT, Claude.ai) read in the browser. */
-    webExport: boolean
   }
   /** "答案數": agent replies when agent data exists, else commits; null when neither. */
   answers: { count: number; source: 'agent' | 'git' } | null
@@ -1194,19 +1192,6 @@ export interface UploadsSlice {
  * The web AI part of the flow. Memory only, like the payload; lost on reload (PLAN-impl §2.5).
  */
 export interface WebAiSlice {
-  /**
-   * Meta and agent module built in the browser from a ChatGPT / Claude.ai export. Merged into
-   * the collector's payload (mergeWebExport) before the view-model is built.
-   */
-  exportPayload: Payload | null
-  /** What the export was, for the summary and "資料期間". */
-  exportSummary: {
-    source: 'chatgpt' | 'claude-ai'
-    conversations: number
-    messages: number
-    first: number
-    last: number
-  } | null
   /** The web AI's look back from memory, parsed and checked. */
   memory: MemoryReport | null
 }

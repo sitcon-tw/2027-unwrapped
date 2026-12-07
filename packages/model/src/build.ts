@@ -62,8 +62,6 @@ export interface BuildOptions {
   selections?: Partial<SelectionsSlice>
   /** A web AI's look back from memory, when the person pasted one. */
   memory?: MemoryReport | null
-  /** The payload's agent data includes a web chat export read in the browser. */
-  webExport?: boolean
 }
 
 /** codes.json `source` ids per agent id (agents.json `source`): where its transcript range comes from. */
@@ -136,8 +134,7 @@ function buildMeta(
       semantic: !!p?.[4],
       leaks: !!p?.[5],
       github: gh !== null,
-      memory: memory !== null,
-      webExport: !!opts.webExport && !!p?.[2],
+      memory: (opts.memory ?? null) !== null,
     },
     answers,
   }

@@ -907,7 +907,6 @@ exports[`fixture snapshots > full 1`] = `
       "payload": true,
       "semantic": true,
       "shell": true,
-      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -1478,7 +1477,6 @@ exports[`fixture snapshots > github-only 1`] = `
       "payload": false,
       "semantic": false,
       "shell": false,
-      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [],
@@ -2108,7 +2106,6 @@ exports[`fixture snapshots > no-agent 1`] = `
       "payload": true,
       "semantic": false,
       "shell": true,
-      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -3265,7 +3262,6 @@ exports[`fixture snapshots > no-github 1`] = `
       "payload": true,
       "semantic": true,
       "shell": true,
-      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -3968,7 +3964,6 @@ exports[`fixture snapshots > sparse 1`] = `
       "payload": true,
       "semantic": false,
       "shell": false,
-      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [

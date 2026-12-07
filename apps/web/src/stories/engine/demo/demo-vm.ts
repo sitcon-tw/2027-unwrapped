@@ -26,7 +26,6 @@ export const demoViewModel = {
       leaks: true,
       github: true,
       memory: false,
-      webExport: false,
     },
     // full: 4,213 answers (3,500 Claude Code + 713 Codex).
     answers: { count: 4213, source: 'agent' },

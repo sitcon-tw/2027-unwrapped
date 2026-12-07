@@ -147,15 +147,6 @@ export const flowCopy = defineCopy({
   tradeoffPublicAdvice: { text: '登入只用來讀資料，讀完我們會立刻銷毀授權。', max: 22 },
   tradeoffPublicConfirm: { text: '只看公開的', max: 5 },
   tradeoffPublicCancel: { text: '改用登入', max: 4 },
-  // 網頁版 AI：讓它從記憶裡翻，而不是匯出完整對話
-  tradeoffMemoryTitle: { text: '讓 AI 憑記憶回顧？', max: 11 },
-  tradeoffMemoryLead: { text: '它記得多少就說多少，記不清的地方可能會用猜的。', max: 24 },
-  tradeoffMemoryMiss1: { text: '真實的數字：聊了幾次、打了多少字、幾點最常找它', max: 24 },
-  tradeoffMemoryMiss2: { text: '算出來的 Agent 人格；這裡的四個字母是它猜的', max: 25 },
-  tradeoffMemoryMiss3: { text: '沒開記憶功能的話，它可能幾乎想不起你', max: 18 },
-  tradeoffMemoryAdvice: { text: '想準一點就匯出完整對話，一樣只在你的瀏覽器裡處理。', max: 26 },
-  tradeoffMemoryConfirm: { text: '就讓它翻記憶', max: 6 },
-  tradeoffMemoryCancel: { text: '改用匯出', max: 4 },
 
   // 本地與網頁版 AI 的每一步底下都放這一行（flow/browser-only-note.tsx）
   browserOnly: {

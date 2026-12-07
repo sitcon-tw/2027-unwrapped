@@ -84,7 +84,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 | # | 畫面 | 幕 | 時長 | 跳過條件（摘要） |
 | --- | --- | --- | --- | --- |
-| F0–F10 | 進入流程（F0 範圍；F2 GitHub；F3–F5 coding agent；F7–F10 網頁版 AI） | — | 互動 | 沒選的範圍整段不出現 |
+| F0–F10 | 進入流程（F0 範圍；F2 GitHub；F3–F5 coding agent；F9–F10 網頁版 AI） | — | 互動 | 沒選的範圍整段不出現 |
 | P0 | 你的 Agent 們運算中 | 序幕 | 5s | 不跳過（問卷版除外） |
 | X1 | 換幕卡 EXPLORE | 一 | 1.6s | 第一幕全空時跳過 |
 | 1.1 | 第一個答案 | 一 | 7s | 無 git 也無 agent |
@@ -171,7 +171,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 開始 | `flow.scopeStart`；一個都沒選時停用（勾選卡本身已說明可以多選、可以取消，不另加說明） | `ActionBar`，accent | 唯一前進動作 | 400ms | 整頁 |
 | 上一步 | `flow.back` → 首頁 | 開始左側，secondary | | 400ms | 整頁 |
 
-- **之後的順序**：GitHub（F2）→ coding agent（F3 → F4 → F5）→ 網頁版 AI（F7 →〔F8〕或〔F9 → F10〕）→ `/story`，沒選的段落整段不出現（`flow/sequence.ts`）。步驟指示（`FlowSteps compact`）從 F2 起出現，一個環代表一段：選範圍、再加上選了的段落（2–4 環）。
+- **之後的順序**：GitHub（F2）→ coding agent（F3 → F4 → F5）→ 網頁版 AI（F9 → F10）→ `/story`，沒選的段落整段不出現（`flow/sequence.ts`）。步驟指示（`FlowSteps compact`）從 F2 起出現，一個環代表一段：選範圍、再加上選了的段落（2–4 環）。
 - **記憶**：選擇存在 sessionStorage（`unwrapped:scopes`，只有勾選與方式，沒有資料），GitHub 登入的整頁跳轉回來還在。取消勾選某段並重新開始時，該段已經讀進來的資料會一起丟掉，story 只播你選的。
 - **直接連結**：`/start?step=paste` 這類網址指到一段沒選的範圍時，會自動勾上那一段（網頁版 AI 的步驟也會選好對應的方式），其他選擇不變。
 
@@ -184,9 +184,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | `github-public` | F2 不登入，只用帳號 | `flow.tradeoffPublic*` | 只看公開的 / 改用登入 |
 | `terminal` | F3 選「沒有 agent」 | `flow.tradeoffTerminal*` | 自己跑 / 我有 agent |
 | `skip-local` | F3 跳過 coding agent 段 | `flow.tradeoffSkipLocal*` | 還是跳過 / 回去跑指令 |
-| `web-memory` | F7 選「從記憶裡翻」 | `flow.tradeoffMemory*` | 就讓它翻記憶 / 改用匯出 |
 
-- 版面：標題、（選用）一句 lead、2–3 項會錯過的東西（每項前一個 Signal 小圓點，不加小標）、（選用）一句建議（Celestial），最下面兩顆按鈕。lead 和建議只在標題、清單和按鈕沒說到的時候才放：`skip-local` 兩者都不放，`terminal` 不放建議。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入、`web-memory` 的「改用匯出」直接到 F8）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
+- 版面：標題、（選用）一句 lead、2–3 項會錯過的東西（每項前一個 Signal 小圓點，不加小標）、（選用）一句建議（Celestial），最下面兩顆按鈕。lead 和建議只在標題、清單和按鈕沒說到的時候才放：`skip-local` 兩者都不放，`terminal` 不放建議。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
 - 為什麼統一：同一種決定用同一種長相，使用者第二次看到就知道「這是在問我要不要退一步」；每條路只需要補文字。
 
 ### F2 你的 GitHub `/start`（`?step=github`）
@@ -281,32 +280,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 - **分享框**：無。
 - **無障礙**：每組是 `<section>`，組名為標題。
 
-### F7 你的網頁版 AI（`?step=web`）
-
-- **意圖**：「ChatGPT 的對話要怎麼給它？有快的、有準的，我挑一個。」
-- **主角**：兩張方式卡。
-
-| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
-| --- | --- | --- | --- | --- | --- |
-| 標題、說明 | `webai.methodTitle`、`webai.methodLead` | Z1 | | 80ms / 160ms | 整頁 |
-| 匯出完整對話 | `webai.methodExport` + `webai.methodExportWhat` + 徽章 `webai.methodExportBadge` | Z2 上 | 完整、準確的那條路放在前面 | 240ms | 整頁 |
-| 從記憶裡翻 | `webai.methodMemory` + `webai.methodMemoryWhat` | Z2 下 | 快、不用等信；點了先開 `web-memory` 取捨 sheet | 240ms | 整頁 |
-| 隱私聲明 | `flow.browserOnly` + 原始碼連結 `flow.browserOnlySource`（GitHub repo） | `ActionBar` 最下方一行，整段 F3–F5、F7–F10 都在 | 使用者要求「全程顯示」；放在黏住的 ActionBar 裡，捲到哪都看得到。GitHub 段（F2）不放：公開路徑確實經過 SITCON 的後端 | 400ms | 整頁 |
-
-### F8 匯出完整對話（`?step=export`）
-
-- **意圖**：「照著做就拿得到檔案，丟進來，它只數數字。」
-- **主角**：拖放區。
-- **處理**：zip 或 `conversations.json` 在瀏覽器裡的 worker 解析（`webai/export`），只留下今年的統計（對話數、你打的訊息數、時段、長度），轉成和 collector 同一份 agent 模組併進 payload；原文不留在記憶體。
-
-| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
-| --- | --- | --- | --- | --- | --- |
-| 標題 | `webai.exportTitle` | Z1 | | 80ms | 整頁 |
-| ChatGPT / Claude 分頁 | `webai.exportChatgptStep1–3`、`webai.exportClaudeStep1–3`；`webai.exportWait` | Z1–Z2 | 匯出的位置藏得深，三步寫清楚；等信可能要很久，先說 | 160ms | 整頁 |
-| 拖放區 | `webai.exportDrop`、`webai.exportDropHint`；讀取中 `webai.exportReading` / `webai.exportCounting` | Z2 | 主角 | 240ms | 整頁 |
-| 結果 | `webai.exportSummary` + `webai.exportRange`；錯誤 `webai.exportErr*` | 拖放區下方，`role="status"` | 給人確認「讀到的是我的、範圍對」 | 有狀態時 | — |
-| 先用記憶版 | `webai.exportUseMemory` | 結果下方，ghost | 信還沒來的人不必卡在這裡 | 320ms | 讀好後消失 |
-| 下一步 | `flow.next`（讀好才可按）；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
+網頁版 AI 只有記憶版一條路（原本的 F7 選拆法、F8 匯出完整對話已移除：匯出要等信、太難收集）。選了網頁版 AI 就直接進 F9。
 
 ### F9 讓它從記憶裡翻（`?step=memory`）
 
@@ -320,6 +294,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | AI 選擇 | `webai.memoryPick`（只給螢幕閱讀器）；ChatGPT / Claude / Gemini / 其他 | 標題下方 | 選了只換步驟文字和提示，也決定 story 裡的敘事者名字 | 160ms | 整頁 |
 | 三步驟 | `webai.memoryOpen`、`webai.memoryPaste`（內含複製鈕 `webai.memoryCopy`，下方 `webai.memoryShow` 收合整段內容，和 F3 同一款 ghost 膠囊）、`webai.memoryWait`；提示 `webai.memoryHint*`（記憶功能要打開） | Z2 | 和 F3 同一種版型 | 240ms | 整頁 |
 | 前進 | `webai.memoryDone`；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
+| 隱私聲明 | `flow.browserOnly` + 原始碼連結 `flow.browserOnlySource`（GitHub repo） | `ActionBar` 最下方一行，整段 F3–F5、F9–F10 都在 | 使用者要求「全程顯示」；放在黏住的 ActionBar 裡，捲到哪都看得到。GitHub 段（F2）不放：公開路徑確實經過 SITCON 的後端 | 400ms | 整頁 |
 
 ### F10 貼上它的回覆（`?step=memory-paste`）
 

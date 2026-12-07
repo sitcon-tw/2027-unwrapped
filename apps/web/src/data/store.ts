@@ -2,7 +2,6 @@ import {
   type BackendFeatures,
   type GitHubSnapshot,
   type MemoryReport,
-  mergeWebExport,
   type Payload,
   type StoreState,
 } from '@unwrapped/model'
@@ -56,7 +55,7 @@ export function initialState(): StoreState {
       expectedNonce: null,
       nickname: null,
     },
-    webai: { exportPayload: null, exportSummary: null, memory: null },
+    webai: { memory: null },
     github: { status: 'idle', snapshot: null, via: null, token: null, identityTicket: null },
     selections: { verdictIndex: null, question: null, questionToWall: false },
     backend: {
@@ -110,61 +109,36 @@ export function declineTwin(): void {
 
 /** What the view-model is built from: every source of the year the person gave. */
 export interface YearInputs {
-  /** The collector's payload with a web chat export folded in (mergeWebExport). */
+  /** The collector's payload. */
   payload: Payload | null
   github: GitHubSnapshot | null
   memory: MemoryReport | null
-  /** The payload's agent data includes a web chat export. */
-  webExport: boolean
-  /**
-   * The payload came from the collector (the prompt's nonce applies). A web export alone has
-   * nonce 0: checking it against the prompt's nonce would flag a mismatch that is not one.
-   */
-  collector: boolean
 }
 
 /** The year's inputs, or null when there is nothing to show. */
 export function yearInputs(
   payload: Payload | null,
-  exportPayload: Payload | null,
   github: GitHubSnapshot | null,
   memory: MemoryReport | null,
 ): YearInputs | null {
-  const merged = mergeWebExport(payload, exportPayload)
-  if (!merged && !github && !memory) return null
-  return {
-    payload: merged,
-    github,
-    memory,
-    webExport: exportPayload !== null,
-    collector: payload !== null,
-  }
+  if (!payload && !github && !memory) return null
+  return { payload, github, memory }
 }
 
 /** `yearInputs` from the store as it is now (non-React callers). */
 export function currentYearInputs(state: StoreState = store.getState()): YearInputs | null {
-  return yearInputs(
-    state.payload.payload,
-    state.webai.exportPayload,
-    state.github.snapshot,
-    state.webai.memory,
-  )
+  return yearInputs(state.payload.payload, state.github.snapshot, state.webai.memory)
 }
 
 /**
- * Whether there is a year to show, and from what: a decoded payload, a web chat export, the
- * web AI's memory or the GitHub snapshot, any of them alone. Story, cards and the card
+ * Whether there is a year to show, and from what: a decoded payload, the web AI's memory or the GitHub snapshot, any of them alone. Story, cards and the card
  * pre-render all ask this, so they agree on when to send someone home.
  */
 export function useYearInputs(): YearInputs | null {
   const payload = useStore((s) => s.payload.payload)
-  const exportPayload = useStore((s) => s.webai.exportPayload)
   const github = useStore((s) => s.github.snapshot)
   const memory = useStore((s) => s.webai.memory)
-  return useMemo(
-    () => yearInputs(payload, exportPayload, github, memory),
-    [payload, exportPayload, github, memory],
-  )
+  return useMemo(() => yearInputs(payload, github, memory), [payload, github, memory])
 }
 
 /**
@@ -176,7 +150,6 @@ export function holdsPersonalData(state: StoreState = store.getState()): boolean
   return (
     state.payload.raw !== null ||
     state.payload.payload !== null ||
-    state.webai.exportPayload !== null ||
     state.webai.memory !== null ||
     state.github.snapshot !== null ||
     state.github.token !== null ||
