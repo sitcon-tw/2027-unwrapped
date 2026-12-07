@@ -3,6 +3,10 @@ name: CI
 # Checks every PR and every push to main. On main, once every check passes, the web build is
 # deployed to Cloudflare Pages production. The API deploys itself through Dokploy
 # (deploy/README.md#api). Run workflow on main redeploys the web.
+#
+# Web and Rust run on Blacksmith runners (blacksmith.sh); actions/cache, setup-node's pnpm cache
+# and rust-cache go through Blacksmith's cache without changes. The short deploy job stays on
+# GitHub's runners.
 
 on:
   push:
@@ -24,7 +28,7 @@ env:
 jobs:
   web:
     name: Web
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +77,8 @@ jobs:
 
   rust:
     name: Rust
-    runs-on: ubuntu-24.04
+    # The slowest job (clippy and tests on a cold target/), so it gets the bigger runner.
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 40
     services:
       postgres:

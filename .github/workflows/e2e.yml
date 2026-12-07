@@ -24,7 +24,8 @@ env:
 jobs:
   playwright:
     name: Playwright (${{ matrix.project }})
-    runs-on: ubuntu-24.04
+    # Blacksmith (blacksmith.sh). The toHaveScreenshot baselines must match this runner image.
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -62,7 +63,7 @@ jobs:
         run: pnpm --filter web exec playwright test --project="$PROJECT" --workers="$PW_WORKERS"
         env:
           PROJECT: ${{ matrix.project }}
-          # GitHub's 4-vCPU runners; also keeps local `act` runs bounded.
+          # Blacksmith's 4-vCPU runners; also keeps local `act` runs bounded.
           PW_WORKERS: '2'
       - name: Upload report, traces, screenshots and videos
         if: failure()

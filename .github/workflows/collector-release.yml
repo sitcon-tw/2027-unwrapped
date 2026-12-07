@@ -6,7 +6,8 @@ name: Collector release
 # `next` dist-tag, anything else to `latest`.
 #
 # npm trusted publishing (OIDC): no npm token exists. npmjs.com trusts this file by name, so do
-# not rename it (deploy/README.md#npm).
+# not rename it (deploy/README.md#npm). It also needs a GitHub-hosted runner: npm accepts trusted
+# publishing and provenance only from cloud-hosted runners, so this job stays off Blacksmith.
 
 on:
   workflow_dispatch:
