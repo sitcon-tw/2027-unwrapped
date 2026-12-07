@@ -124,7 +124,10 @@ export type DictVersions = readonly [
 ]
 
 export interface Meta {
-  /** Collector semver, e.g. "1.0.0". 1..32 chars. */
+  /**
+   * Collector semver, e.g. "1.0.0". 1..32 chars. "web-export" when the browser built the
+   * payload from a ChatGPT or Claude.ai data export (agent module only, agent 0, nonce 0).
+   */
   [MetaKey.collector]: string
   /** agents.json id of the agent that ran the semantic step; 0 = none (ran in a terminal). */
   [MetaKey.agent]: AgentId

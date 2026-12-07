@@ -21,7 +21,7 @@
 | M-M4 | 產生時間 | meta 3 | |
 | M-M5 | 時區 | meta 4 | 沒有逐筆 offset 的資料用它 |
 | M-M6 | 啟用模組 | meta 5 | 決定 `module-off` |
-| M-M7 | 各來源起訖日 | meta 6 | 每個來源分開：GIT、CLAUDE_TRANSCRIPTS、CLAUDE_HISTORY、CODEX、SHELL_*；F5、2.1、B 卡「資料期間」 |
+| M-M7 | 各來源起訖日 | meta 6 | 每個來源分開：GIT、CLAUDE_TRANSCRIPTS、CLAUDE_HISTORY、CODEX、SHELL_*、CHATGPT_EXPORT、CLAUDE_AI_EXPORT；F5、2.1、B 卡「資料期間」 |
 | M-M8 | 字典版本 | meta 7 | 解碼時選字典 |
 | M-M9 | 年份 | meta 8 | 2026 |
 | M-M10 | collector 實際耗時（秒） | meta 9 | P0 完成句；欄位不存在時顯示不帶數字的備援句 |
