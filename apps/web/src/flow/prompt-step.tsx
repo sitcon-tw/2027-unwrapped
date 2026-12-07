@@ -118,7 +118,7 @@ export function PromptStep({
         </h1>
       </Enter>
       <Enter at={160} className="mt-4 flex flex-col gap-2">
-        <p id={pickId} data-legible className="text-sm font-bold text-cream-muted">
+        <p id={pickId} className="sr-only">
           {flowCopy.promptPick.text}
         </p>
         <AgentPicker value={agent} onChange={pick} labelledBy={pickId} />

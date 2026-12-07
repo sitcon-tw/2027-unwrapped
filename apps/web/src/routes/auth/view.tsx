@@ -167,10 +167,8 @@ export function AuthCallback() {
 
           {!failed && progress.preview && <PreviewPill preview={progress.preview} />}
 
-          {!failed && (
-            <p className="text-sm text-cream-muted">
-              {slow ? flowCopy.authSlowHint.text : flowCopy.authRevokeNote.text}
-            </p>
+          {!failed && slow && (
+            <p className="text-sm text-cream-muted">{flowCopy.authSlowHint.text}</p>
           )}
 
           {failed && (

@@ -141,7 +141,7 @@ export function MemoryPromptStep({ onBack, onDone }: { onBack: () => void; onDon
         </h1>
       </Enter>
       <Enter at={160} className="mt-4 flex flex-col gap-2">
-        <p id={pickId} data-legible className="text-sm font-bold text-cream-muted">
+        <p id={pickId} className="sr-only">
           {webaiCopy.memoryPick.text}
         </p>
         <WebAiPicker value={ai} onChange={setWebAi} labelledBy={pickId} />
@@ -244,7 +244,6 @@ export function MemoryPasteStep({ onBack, onNext }: { onBack: () => void; onNext
       <Enter at={80} className="mt-8">
         <div data-legible className="flex flex-col gap-1">
           <h1 className="text-2xl font-black text-cream">{webaiCopy.memoryPasteTitle.text}</h1>
-          <p className="text-base text-cream-muted">{webaiCopy.memoryPasteLead.text}</p>
         </div>
       </Enter>
       <Enter at={160} className="mt-6">
