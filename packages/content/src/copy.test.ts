@@ -5,7 +5,9 @@ import { act2Copy } from '../copy/act2'
 import { act3Copy } from '../copy/act3'
 import { cardsCopy } from '../copy/cards'
 import { flowCopy } from '../copy/flow'
+import { memoryCopy } from '../copy/memory'
 import { optinCopy } from '../copy/optin'
+import { webaiCopy } from '../copy/webai'
 import { type CopyDeck, graphemeLength } from './define-copy'
 
 const decks: Record<string, CopyDeck> = {
@@ -15,6 +17,8 @@ const decks: Record<string, CopyDeck> = {
   act3: act3Copy,
   cards: cardsCopy,
   optin: optinCopy,
+  webai: webaiCopy,
+  memory: memoryCopy,
 }
 
 describe('graphemeLength', () => {

@@ -19,14 +19,36 @@ export const flowCopy = defineCopy({
   homeMusicCreditLead: { text: 'Music from #Uppbeat (free for Creators!):', max: 41 },
   homeMusicLicense: { text: 'License code: XUB5N7IWGVNAH44J', max: 30 },
 
-  // F1–F4 三步驟：首頁的說明條與 F2–F4 的步驟指示，共用同一組標籤
-  stepsLabel: { text: '三個步驟', max: 4 },
-  step1: { text: '你的 GitHub', max: 10 },
-  step2: { text: '貼給你的 agent', max: 10 },
-  step3: { text: '貼回字串', max: 10 },
+  // 首頁的三步驟說明條
+  stepsLabel: { text: '步驟', max: 4 },
+  step1: { text: '選你想拆的部分', max: 10 },
+  step2: { text: '接上你的資料', max: 10 },
+  step3: { text: '拆開你的 2026', max: 10 },
+
+  // F2 選範圍：想拆開哪些部分（避開「紀錄」這類字眼）
+  scopeTitle: { text: '想拆開哪一部分的 2026？', max: 14 },
+  scopeLead: { text: '可以多選。每一部分都能單獨關掉，之後也能回來加。', max: 24 },
+  scopeGithub: { text: 'GitHub 上的 code', max: 14 },
+  scopeGithubWhat: { text: '你今年的 commit、最常寫的語言、熬夜的時段', max: 24 },
+  scopeLocal: { text: '電腦裡的 coding agent', max: 18 },
+  scopeLocalWhat: { text: '你和 Claude Code、Codex 這些 agent 之間的一年', max: 35 },
+  scopeWeb: { text: '網頁版的 AI 聊天', max: 12 },
+  scopeWebWhat: { text: '你和 ChatGPT、Claude 聊了些什麼', max: 24 },
+  scopeStart: { text: '開始', max: 4 },
+  scopeNone: { text: '至少選一個', max: 5 },
+  // F2–F4 的步驟指示：一個範圍一格
+  stepScope: { text: '選範圍', max: 4 },
+  stepGithub: { text: 'GitHub', max: 6 },
+  stepLocal: { text: 'coding agent', max: 12 },
+  stepWeb: { text: '網頁版 AI', max: 6 },
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub', max: 14 },
+  githubOr: { text: '或', max: 1 },
+  githubPublicLabel: { text: '不想登入？輸入帳號，只看公開的 commit', max: 22 },
+  githubPublicReading: { text: '正在讀你公開 repo 的 commit…', max: 22 },
+  githubPublicCount: { text: '{repos} 個公開 repo・{commits} 個 commit', max: 35 },
+  githubPublicFailed: { text: '現在讀不到公開的 commit，可以先繼續', max: 21 },
   githubChecking: { text: '查詢中', max: 3 },
   githubNotFound: { text: '找不到這個帳號', max: 7 },
   githubInvalid: { text: 'GitHub 帳號只有英數字和 -', max: 17 },
@@ -99,18 +121,53 @@ export const flowCopy = defineCopy({
   hintCline: { text: '用 Act 模式，執行指令時按 Run', max: 19 },
   hintOther: { text: '它要能在你的電腦上執行終端機指令', max: 16 },
   hintTerminal: { text: '需要 Node.js 20 以上', max: 16 },
-  promptSkip: { text: '跳過，只用 GitHub 看回顧', max: 16 },
-  skipTitle: { text: '確定要跳過嗎？', max: 7 },
-  skipBody: {
-    text: '不跑指令，回顧就只能用你在 GitHub 上公開的資料。你這一年都怎麼跟 AI 說話、你在它眼中是哪一型的人、它憋了一年想對你說的話，這些都看不到。',
-    max: 74,
+  promptSkip: { text: '跳過這一段', max: 5 },
+
+  // 退而求其次的選項：選之前，統一用一張 sheet 說清楚會錯過什麼（flow/tradeoff-sheet.tsx）。
+  // 預設按鈕是回頭（cancel），要多按一下才會走這條路（confirm）。
+  tradeoffMissLabel: { text: '選這條路，你會錯過', max: 9 },
+  // 跳過「電腦裡的 coding agent」
+  tradeoffSkipLocalTitle: { text: '確定要跳過嗎？', max: 7 },
+  tradeoffSkipLocalLead: { text: '不跑指令，就看不到你這一年和 agent 怎麼相處。', max: 26 },
+  tradeoffSkipLocalMiss1: { text: '你最常對 agent 生氣的理由、你們怎麼合作', max: 23 },
+  tradeoffSkipLocalMiss2: { text: '你在它眼中是哪一型的人（Agent 人格）', max: 22 },
+  tradeoffSkipLocalMiss3: { text: '它憋了一年想對你說的話', max: 12 },
+  tradeoffSkipLocalAdvice: { text: '建議到電腦上，把指令貼給你的 agent 跑一次。', max: 25 },
+  tradeoffSkipLocalConfirm: { text: '還是跳過', max: 4 },
+  tradeoffSkipLocalCancel: { text: '回去跑指令', max: 5 },
+  // 「沒有 agent」：在終端機自己跑
+  tradeoffTerminalTitle: { text: '沒有 agent，自己跑？', max: 13 },
+  tradeoffTerminalLead: { text: '自己在終端機跑也拿得到資料，只是沒有 agent 幫你讀懂對話。', max: 32 },
+  tradeoffTerminalMiss1: { text: '你最常對 AI 生氣的理由、你們怎麼合作', max: 22 },
+  tradeoffTerminalMiss2: { text: 'agent 讀完你這一年後寫給你的評語', max: 20 },
+  tradeoffTerminalAdvice: { text: '有 Claude Code、Codex 這類 agent 的話，交給它跑最完整。', max: 40 },
+  tradeoffTerminalConfirm: { text: '自己跑', max: 4 },
+  tradeoffTerminalCancel: { text: '我有 agent', max: 8 },
+  // 不登入 GitHub，只看公開的 commit
+  tradeoffPublicTitle: { text: '只看公開的 commit？', max: 13 },
+  tradeoffPublicLead: { text: '不登入的話，我們只讀得到你公開 repo 裡的 commit。', max: 31 },
+  tradeoffPublicMiss1: { text: '私人 repo 裡的 commit，一個都算不到', max: 24 },
+  tradeoffPublicMiss2: { text: '最常寫的專案和語言比例，可能跟你感覺的不一樣', max: 22 },
+  tradeoffPublicMiss3: { text: '你大多寫在私人 repo 的話，第一幕會很空', max: 22 },
+  tradeoffPublicAdvice: { text: '登入只用來讀資料，讀完我們會立刻銷毀授權。', max: 22 },
+  tradeoffPublicConfirm: { text: '只看公開的', max: 5 },
+  tradeoffPublicCancel: { text: '改用登入', max: 4 },
+  // 網頁版 AI：讓它從記憶裡翻，而不是匯出完整對話
+  tradeoffMemoryTitle: { text: '讓 AI 憑記憶回顧？', max: 11 },
+  tradeoffMemoryLead: { text: '它記得多少就說多少，記不清的地方可能會用猜的。', max: 24 },
+  tradeoffMemoryMiss1: { text: '真實的數字：聊了幾次、打了多少字、幾點最常找它', max: 24 },
+  tradeoffMemoryMiss2: { text: '算出來的 Agent 人格；這裡的四個字母是它猜的', max: 25 },
+  tradeoffMemoryMiss3: { text: '沒開記憶功能的話，它可能幾乎想不起你', max: 18 },
+  tradeoffMemoryAdvice: { text: '想準一點就匯出完整對話，一樣只在你的瀏覽器裡處理。', max: 26 },
+  tradeoffMemoryConfirm: { text: '就讓它翻記憶', max: 6 },
+  tradeoffMemoryCancel: { text: '改用匯出', max: 4 },
+
+  // 本地與網頁版 AI 的每一步底下都放這一行（flow/browser-only-note.tsx）
+  browserOnly: {
+    text: '你在這裡交出的資料只會在你的瀏覽器裡處理，永遠不會傳到 SITCON 或任何其他伺服器。',
+    max: 44,
   },
-  skipAdvice: {
-    text: '建議到電腦上，把指令貼給你的 agent 跑一次，拿到完整的年度回顧。',
-    max: 36,
-  },
-  skipConfirm: { text: '還是跳過', max: 4 },
-  skipCancel: { text: '回去跑指令', max: 5 },
+  browserOnlySource: { text: '原始碼都在 GitHub 上，歡迎檢查', max: 19 },
   promptShow: { text: '看看指令內容', max: 6 },
   promptIntro: { text: '請幫我跑 Unwrapped（SITCON 的 2026 程式人年度回顧）。', max: 38 },
   promptRun: { text: '{step}. 執行：{command}', max: 22 },
