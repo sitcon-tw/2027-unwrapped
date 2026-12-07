@@ -87,7 +87,7 @@ All in Dokploy's Environment tab (template: `deploy/dokploy/env.example`). `comp
 | `CORS_ALLOWED_ORIGIN_PATTERNS`                                                                                                                               | no                      | e.g. `https://*.unwrapped-staging.sitcon.party`                                                                        |
 | `CORS_PATTERN_SUFFIXES`                                                                                                                                      | with patterns           | `unwrapped-staging.sitcon.party`; must be a domain SITCON owns. Shared suffixes such as `pages.dev` are refused (D3-9) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`                                                                                                                   | for sign-in             | this environment's OAuth App (§4); empty turns `github` off                                                            |
-| `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns the lookup off (`githubLookup: false`, 503)                                 |
+| `GITHUB_LOOKUP_TOKEN`                                                                                                                                        | for the username lookup | a token with no scopes (§4.1); empty turns both lookups off (`githubLookup: false`, 503)                               |
 | `ADMIN_TOKEN_HASH`                                                                                                                                           | while `questions` is on | hex SHA-256 of the moderator token                                                                                     |
 | `HMAC_SECRET`                                                                                                                                                | yes                     | ≥ 32 bytes: `openssl rand -base64 48`                                                                                  |
 | `PUBLIC_BASE_URL`                                                                                                                                            | yes                     | `https://api-unwrapped.sitcon.party` (https in production)                                                             |
@@ -287,8 +287,10 @@ One OAuth App for production (and a separate one for local development, if neede
 
 The default flow asks for a GitHub username instead of a sign-in. The API then reads that
 user's public contribution calendar, PR and review counts and public repos through GitHub's
-GraphQL API (`GET /v1/github/users/{login}/snapshot`). GraphQL needs a token, so the API holds
-one: `GITHUB_LOOKUP_TOKEN`.
+GraphQL API (`GET /v1/github/users/{login}/snapshot`). People who choose "我不想登入 GitHub，只取
+公開紀錄" also get the year's commits in their public repos, which the stories of Act I need
+(`GET /v1/github/users/{login}/commits`). GraphQL needs a token, so the API holds one:
+`GITHUB_LOOKUP_TOKEN`.
 
 The token reads **public data only**. Give it no scopes and no permissions: it then sees exactly
 what an anonymous visitor to github.com sees, and nothing of the account that owns it. It is
@@ -309,8 +311,29 @@ never logged, sent to the browser or stored anywhere but the Dokploy environment
    `curl -s -H "Authorization: bearer $TOKEN" -d '{"query":"{ rateLimit { limit remaining resetAt } }"}' https://api.github.com/graphql`
 5. After 2027-03-13, delete the token.
 
-Answers are cached in memory for 10 minutes per (login, year) and concurrent requests for the
-same user share one GitHub lookup, so a venue full of people costs far less than one lookup each.
+Answers are cached in memory for 10 minutes per (login, year) (a commits answer cut short, 1
+minute; an unknown login, 1 minute) and concurrent requests for the same user share one GitHub
+lookup, so a venue full of people costs far less than one lookup each.
+
+**Budget.** Both lookups spend the token account's 5,000 GraphQL points an hour. GitHub prices a
+query by the nodes it may have to read, about one point per 100:
+
+| Lookup                      | GraphQL queries                                                                                                  | Points                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| snapshot (`/snapshot`)      | 2                                                                                                                | about 2                                                                                                                        |
+| public commits (`/commits`) | 1 for the repo list, then history queries of up to 5 repos each, one per page of 100 commits (≤ 10 pages a repo) | about 1 + one per repo page: ~15 for a typical year (10 repos, a few hundred commits), at most ~180 (100 repos, 6,000 commits) |
+
+A history query costs about one point per repo in it (it may read 100 commits with
+`parents(first: 2)` each, i.e. ~100 nodes a repo), so a full batch of 5 repos is about 5 points.
+A commits lookup starts only while at least 1,000 points are left, and stops reading (answering
+with what it has, `truncated: true`) below 200; snapshots go on down to 200. So a busy hour
+turns the commits off first, and the username step keeps working. With the 1,000-point reserve,
+one token serves roughly **250 typical commits lookups an hour** (4,000 / 15), or about 20 an
+hour of the heaviest accounts; if one person in ten is a heavy account, plan for about 130 an
+hour. Repeats within 10 minutes are free. Each commits lookup takes up to 25 s and three GraphQL
+calls at a time, and each client IP may start one every 20 s (burst 3). The API logs
+`github lookup budget below the floor` when fewer than 200 points are left; step 4 above shows the
+budget at any time.
 
 ---
 

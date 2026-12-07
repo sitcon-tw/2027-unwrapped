@@ -95,7 +95,7 @@ Unwrapped 只借 Wrapped 的聯想；視覺維持 SITCON 的 KV，不借用 Spot
 
 | 模組 | 讀什麼 | 進入字串的內容 | 預設 | 用在哪些 story |
 | --- | --- | --- | --- | --- |
-| GitHub | OAuth（`read:user`、`user:email`）：contribution 日曆、PR、review、被 merge 的外部 PR、歷年貢獻 | 不經過字串，網站直接取得 | 開 | 時光機、開源貢獻、程式人格的備援資料 |
+| GitHub | OAuth（`read:user`、`user:email`）或輸入帳號：contribution 日曆、PR、review、被 merge 的外部 PR、歷年貢獻；選「只取公開紀錄」時另讀公開 repo 今年的 commit | 不經過字串，網站直接取得；輸入帳號時由 SITCON 的伺服器代查，不留存 | 開 | 時光機、開源貢獻、程式人格的備援資料 |
 | 本機 git | 用使用者 email 篩出的 commit：時間戳（含時區）、改動量、副檔名、commit message | 時段直方圖與特徵值；commit message 只統計白名單內的常見字 | 開 | 第一幕大部分 |
 | Agent 對話統計 | Claude Code、Codex、Gemini CLI、Cursor、GitHub Copilot、opencode 等 20 多種 agent 的本機紀錄（各家的路徑與格式見 `packages/collector/src/agents/`）；用 SQLite 存的那幾家，Node 22.13 以上用內建的 `node:sqlite`，更舊的 Node 用 collector 內建的唯讀解析器 | session 數、回合數、你打的字數、問句數、時段、中斷、工具呼叫種類、模型 | 開 | 你的 Agent 陣容、Agent 人格 |
 | Shell 指令 | zsh、bash、fish 的 history | 前 20 名指令名稱、打錯字次數；參數一律丟掉 | 開 | 年度指令歌單、Stack Age |
@@ -163,7 +163,7 @@ meta 記 collector 版本、執行判讀的 agent（C 卡「來自 [agent] 的�
 ### 沒有 agent、沒有 GitHub 也能玩
 
 - 沒有 agent：在終端機直接跑同一行 `npx`，語意分析自動略過，C 卡的評語改放使用者自己寫的問題。
-- 不想登入 GitHub：只用本機資料，分享卡上的名字改成自填暱稱。
+- 不想登入 GitHub：選「我不想登入 GitHub，只取公開紀錄」，輸入帳號就好。SITCON 的伺服器用一把沒有任何 scope 的 token 查公開資料，再讀這個帳號 2026 年在公開 repo 的 commit，上限和登入時一樣（每個 repo 10 頁、全年 6,000 個）；最多讀 25 秒，讀不完就用已讀到的部分並標記。第一幕除了私人 repo 都照常播。連帳號都不想給的人只用本機資料，分享卡上的名字改成自填暱稱。
 - 兩邊都沒有：玩 13 題的心理測驗（見「人格系統」），拿到問卷版的 Agent 人格卡與 C 卡。
 
 ### 資料期間
@@ -372,6 +372,9 @@ SITCON 有很多高中生。Spotify 今年把 [Sound Status](https://newsroom.sp
 | 宇宙雙胞胎 | 32 維特徵向量、城市、最常用的指令 | 3 月 13 日年會結束 |
 | 社群卡 | 群組名稱、人格類型、commit 數、最常問的問題類型、GitHub 身分的 HMAC | 3 月 13 日年會結束；不到 10 人不顯示 |
 | 現場問題牆 | 使用者勾選的問題；待審期間另存當日 IP 的 HMAC 防灌水 | 3 月 13 日年會結束 |
+| 用帳號查 GitHub 公開紀錄 | GitHub 帳號 | 不寫資料庫、不記 log；查到的公開資料只在伺服器記憶體快取 10 分鐘（查不到的帳號、沒讀完的 commit 只留 1 分鐘） |
+
+用帳號查詢時，帳號只用來向 GitHub 查詢和當快取的鍵。token 沒有 scope，看不到私人 repo，伺服器也會再把非公開的 repo 濾掉一次。每個 commit 只帶時間（含時區）、增刪行數、標題（最多 120 字）與 parent 數；標題在瀏覽器裡比對完 fix、revert 這類字就丟掉，只留彙總。
 
 刪除靠上傳當下拿到的刪除連結；刪除連結只存在記憶體，不承諾「一鍵刪除」。年會結束後每小時的 purge 會清掉雙胞胎、社群卡與問題牆，資料庫備份在 3/16 前跟著刪除。
 
