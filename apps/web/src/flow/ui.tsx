@@ -215,14 +215,17 @@ export function FlowFrame({
  * (`data-action-bar-body`) that holds the aside and the buttons. Bar text therefore always sits
  * on solid ink: nothing scrolling behind can show through it. `aside` (a count, a hint) gets its
  * own line above the buttons and never collides with them. Children are the buttons, the primary
- * one last: it takes the remaining width.
+ * one last: it takes the remaining width. `note` (the browser-only promise) sits under the
+ * buttons, so it stays in view for the whole step.
  */
 export function ActionBar({
   aside,
+  note,
   className,
   children,
 }: {
   aside?: ReactNode
+  note?: ReactNode
   className?: string
   children: ReactNode
 }) {
@@ -249,6 +252,7 @@ export function ActionBar({
           {items}
           {primary != null && <div className="grid min-w-0 flex-1">{primary}</div>}
         </div>
+        {note != null && <div data-action-bar-note>{note}</div>}
       </div>
     </div>
   )

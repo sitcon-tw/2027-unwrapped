@@ -21,6 +21,12 @@ export const STORAGE_KEYS = {
   githubLogin: 'unwrapped:github-login',
   /** sessionStorage: the agent picked for the prompt (flow/agents.ts). */
   agentPick: 'unwrapped:agent',
+  /**
+   * sessionStorage: which parts of the year the person chose (GitHub, coding agent, web AI), how
+   * for the web AI, and which web AI (flow/scope.ts). It must survive the GitHub sign-in's
+   * redirect. Choices only, never data.
+   */
+  scopes: 'unwrapped:scopes',
   /** localStorage: `'off'` when the stories' music is muted; absent when it plays. */
   music: 'unwrapped.music',
 } as const
@@ -72,6 +78,7 @@ const FLOW_SESSION_KEYS = [
   STORAGE_KEYS.oauthPending,
   STORAGE_KEYS.githubLogin,
   STORAGE_KEYS.agentPick,
+  STORAGE_KEYS.scopes,
 ] as const
 
 /**

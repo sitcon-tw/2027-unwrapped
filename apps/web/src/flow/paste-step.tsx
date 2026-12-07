@@ -8,6 +8,7 @@ import { Button, cn, Field, FieldDescription, Textarea } from '@/ui'
 
 import { checkPaste, errorText, type PasteStatus, readDroppedFile } from './paste'
 import { pasteScene } from './scenes'
+import { BrowserOnlyNote } from './browser-only-note'
 import { StepBar } from './flow-steps'
 import { Enter, useFlowScene } from './ui'
 
@@ -48,7 +49,6 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
         raw: result.framed,
         payload: result.payload,
         error: null,
-        githubOnly: false,
       })
     } else if (result.kind === 'error') {
       updateSlice('payload', { raw: null, payload: null, error: result.error })
@@ -147,7 +147,7 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
 
       {/* No primary here: a valid string moves on by itself. The empty last slot keeps 上一步 at
           its own width instead of stretching it into what looks like the main action. */}
-      <StepBar at={400}>
+      <StepBar at={400} note={<BrowserOnlyNote />}>
         <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>

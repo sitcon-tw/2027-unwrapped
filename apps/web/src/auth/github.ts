@@ -315,7 +315,7 @@ export async function completeGitHubLogin(options: CompleteOptions = {}): Promis
         // known the page follows them.
         onCommits: (commits) => options.onProgress?.({ stage: 'commits', preview, commits }),
       })
-      updateSlice('github', { status: 'ready', snapshot, identityTicket: ticket })
+      updateSlice('github', { status: 'ready', snapshot, via: 'oauth', identityTicket: ticket })
     } catch (cause) {
       throw new AuthError('snapshot-failed', { cause })
     } finally {

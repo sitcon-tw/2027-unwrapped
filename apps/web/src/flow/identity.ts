@@ -31,10 +31,22 @@ export const LOOKUP_DEBOUNCE_MS = 400
 export type LookupStatus =
   'idle' | 'invalid' | 'checking' | 'ok' | 'not-found' | 'unavailable' | 'off'
 
+/**
+ * Reading the typed login's public commits (the public path, after its trade-off sheet).
+ * - `idle`: not asked.
+ * - `reading`: the backend is reading them.
+ * - `ready`: done; the snapshot carries the git module (or there were none this year).
+ * - `failed`: could not read them; the person goes on without (act 1 falls back to the calendar).
+ */
+export type CommitsStatus = 'idle' | 'reading' | 'ready' | 'failed'
+
 export interface IdentityState {
   /** What is in the field, as typed. */
   login: string
   status: LookupStatus
+  commits: CommitsStatus
+  /** Repos and commits read on the public path, for the line under the card. */
+  commitsRead: { repos: number; commits: number } | null
 }
 
 function session(): Storage | null {
@@ -65,7 +77,7 @@ function writeStoredLogin(login: string): void {
 
 function fresh(): IdentityState {
   const login = readStoredLogin()
-  return { login, status: login ? 'checking' : 'idle' }
+  return { login, status: login ? 'checking' : 'idle', commits: 'idle', commitsRead: null }
 }
 
 export const identityStore = createStore<IdentityState>(fresh())
@@ -95,14 +107,14 @@ export function sameLogin(a: string, b: string): boolean {
 function dropOtherSnapshot(login: string | null): void {
   const gh = store.getState().github
   if (gh.snapshot && (login === null || !sameLogin(gh.snapshot.login, login))) {
-    updateSlice('github', { snapshot: null, status: 'idle' })
+    updateSlice('github', { snapshot: null, via: null, status: 'idle' })
   }
 }
 
 export function setLogin(raw: string): void {
   const login = cleanLogin(raw)
   const status: LookupStatus = login === '' ? 'idle' : isGithubLogin(login) ? 'checking' : 'invalid'
-  identityStore.setState({ login, status })
+  identityStore.setState({ login, status, commits: 'idle', commitsRead: null })
   writeStoredLogin(login)
   dropOtherSnapshot(isGithubLogin(login) ? login : null)
 }
@@ -162,7 +174,7 @@ export function useLoginLookup(): void {
           const result = await lookupGithubUser(base, login, { signal: abort.signal })
           if (abort.signal.aborted) return
           if (result.kind === 'ok') {
-            updateSlice('github', { status: 'ready', snapshot: result.snapshot })
+            updateSlice('github', { status: 'ready', snapshot: result.snapshot, via: 'lookup' })
             // GitHub's own spelling from here on: the card, the session and --github.
             const canonical = result.snapshot.login
             if (canonical !== login && identityStore.getState().login === login) {
@@ -181,6 +193,50 @@ export function useLoginLookup(): void {
       abort.abort()
     }
   }, [login])
+}
+
+let commitsAbort: AbortController | null = null
+
+/**
+ * The public path: read the confirmed login's 2026 commits in public repos through the backend
+ * and put the git module on the snapshot, so act 1 plays as it does after signing in. Called
+ * once the person has chosen the public path (its sheet confirmed); resolves when done or failed.
+ */
+export async function startPublicCommits(): Promise<void> {
+  const { login, commits } = identityStore.getState()
+  const snapshot = store.getState().github.snapshot
+  if (!snapshot || !sameLogin(snapshot.login, login)) return
+  if (commits === 'reading' || commits === 'ready' || snapshot.git) {
+    if (snapshot.git) identityStore.setState({ commits: 'ready' })
+    return
+  }
+  commitsAbort?.abort()
+  const abort = new AbortController()
+  commitsAbort = abort
+  identityStore.setState({ commits: 'reading' })
+  const base = await lookupBase()
+  if (abort.signal.aborted) return
+  if (base === null) {
+    identityStore.setState({ commits: 'failed' })
+    return
+  }
+  try {
+    const { loadPublicCommits } = await import('./public-commits')
+    const result = await loadPublicCommits(base, snapshot.login, abort.signal)
+    if (abort.signal.aborted) return
+    const now = store.getState().github.snapshot
+    if (result.kind !== 'ok' || !now || !sameLogin(now.login, snapshot.login)) {
+      identityStore.setState({ commits: 'failed' })
+      return
+    }
+    if (result.git) updateSlice('github', { snapshot: { ...now, git: result.git } })
+    identityStore.setState({
+      commits: 'ready',
+      commitsRead: { repos: result.repos, commits: result.commits },
+    })
+  } catch {
+    if (!abort.signal.aborted) identityStore.setState({ commits: 'failed' })
+  }
 }
 
 /** Test hook: as a fresh page with an empty session. */

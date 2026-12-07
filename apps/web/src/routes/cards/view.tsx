@@ -2,23 +2,26 @@ import { Navigate } from '@tanstack/react-router'
 import { buildViewModel } from '@unwrapped/model'
 import { lazy, Suspense, useMemo } from 'react'
 
-import { hasYear, useStore } from '@/data/store'
+import { useStore, useYearInputs } from '@/data/store'
 
 import { CardsPage } from './cards-page'
 
-/** Cards from the store: payload (or GitHub alone) + selections. Nothing to show: home. */
+/** Cards from the store: the year's inputs + selections. Nothing to show: home. */
 function CardsFromStore() {
-  const payload = useStore((s) => s.payload.payload)
+  const year = useYearInputs()
   const nickname = useStore((s) => s.payload.nickname)
-  const github = useStore((s) => s.github.snapshot)
-  const githubOnly = useStore((s) => s.payload.githubOnly)
   const selections = useStore((s) => s.selections)
   const vm = useMemo(
     () =>
-      hasYear(payload, githubOnly, github)
-        ? buildViewModel(payload, github, { nickname, selections })
+      year
+        ? buildViewModel(year.payload, year.github, {
+            memory: year.memory,
+            webExport: year.webExport,
+            nickname,
+            selections,
+          })
         : null,
-    [payload, github, githubOnly, nickname, selections],
+    [year, nickname, selections],
   )
   if (!vm) return <Navigate to="/" replace />
   return <CardsPage vm={vm} />

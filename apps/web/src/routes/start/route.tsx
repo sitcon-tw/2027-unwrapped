@@ -1,12 +1,12 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from '@/app/root-route'
+import { isStartStep, type StartStep } from '@/flow/sequence'
 import { preloadToastViewport } from '@/ui/toast'
 
 const loadView = () => import('./view')
 
-export const START_STEPS = ['github', 'prompt', 'paste', 'data'] as const
-export type StartStep = (typeof START_STEPS)[number]
+export { START_STEPS, type StartStep } from '@/flow/sequence'
 
 export interface StartSearch {
   step?: StartStep
@@ -15,14 +15,12 @@ export interface StartSearch {
 
 function validateSearch(raw: Record<string, unknown>): StartSearch {
   const out: StartSearch = {}
-  if (typeof raw.step === 'string' && (START_STEPS as readonly string[]).includes(raw.step)) {
-    out.step = raw.step as StartStep
-  }
+  if (isStartStep(raw.step)) out.step = raw.step
   if (raw.mode === 'no-agent') out.mode = 'no-agent'
   return out
 }
 
-// F2–F5 are their own chunk (with the codec and the model): the home page ships only this
+// The steps of /start are their own chunk (with the codec and the model): the home page ships only this
 // route object, then fetches the chunk while idle so Start never waits on the network (D2).
 export const startRoute = createRoute({
   getParentRoute: () => rootRoute,

@@ -3,37 +3,37 @@ import { buildViewModel, type ViewModel } from '@unwrapped/model'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 
 import { useStoryServices } from '@/data/services'
-import { hasYear, store, useStore } from '@/data/store'
+import { store, useStore, useYearInputs } from '@/data/store'
 import { cardsNavigation } from '@/routes/cards/morph'
 
 import { StoryPage } from './story-page'
 
 /**
- * The stories' ViewModel from payload + GitHub, or from GitHub alone after the F3 skip; null
- * when there is neither. Never rebuilt
+ * The stories' ViewModel from whatever the person gave (payload, web export, web AI memory,
+ * GitHub, any of them alone); null when there is nothing. Never rebuilt
  * on `selections`: stories write those while they play (3.2 verdict, 3.3 question), and a new
  * VM would make the player reload the current story. Selections are read once, at the start
  * (a replay keeps an earlier draft); the cards page reads them live.
  */
 export function useStoryViewModel(): ViewModel | null {
-  const payload = useStore((s) => s.payload.payload)
+  const year = useYearInputs()
   const nickname = useStore((s) => s.payload.nickname)
   const expectedNonce = useStore((s) => s.payload.expectedNonce)
-  const github = useStore((s) => s.github.snapshot)
-  const githubOnly = useStore((s) => s.payload.githubOnly)
   // The CTA date switch (3.3) is decided once per visit.
   const [now] = useState(() => Date.now())
   return useMemo(
     () =>
-      hasYear(payload, githubOnly, github)
-        ? buildViewModel(payload, github, {
+      year
+        ? buildViewModel(year.payload, year.github, {
+            memory: year.memory,
+            webExport: year.webExport,
             nickname,
-            expectedNonce,
+            expectedNonce: year.collector ? expectedNonce : null,
             now,
             selections: store.getState().selections,
           })
         : null,
-    [payload, github, githubOnly, nickname, expectedNonce, now],
+    [year, nickname, expectedNonce, now],
   )
 }
 

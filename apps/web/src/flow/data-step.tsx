@@ -12,13 +12,18 @@ import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/ui'
 import { useUniverse } from '@/universe/host'
 
 import { type DataGroup, dataGroups, type FieldValue, rawView, verdictAgentName } from './data-view'
+import { BrowserOnlyNote } from './browser-only-note'
 import { StepBar } from './flow-steps'
 import { dataScene, fallInScene } from './scenes'
 import { flowStore } from './state'
 import { Enter, useFlowScene, usePageExit } from './ui'
 
-/** F5 這是你交出的全部資料 (storyboard §F5): everything the string holds, before any story. */
-export function DataStep() {
+/**
+ * F5 這是你交出的全部資料 (storyboard §F5): everything the string holds, before any story.
+ * `onNext` is there when more of the flow follows (the web AI part): the button goes on to it
+ * instead of falling into the stories.
+ */
+export function DataStep({ onNext }: { onNext?: () => void }) {
   const payload = useStore((s) => s.payload.payload)
   const raw = useStore((s) => s.payload.raw)
   const nickname = useStore((s) => s.payload.nickname)
@@ -52,6 +57,10 @@ export function DataStep() {
   const { prefix, json } = rawView(payload, raw)
 
   const start = () => {
+    if (onNext) {
+      onNext()
+      return
+    }
     // GitHub switched off: its data does not go into the stories.
     if (!flowStore.getState().modules.github && store.getState().github.snapshot) {
       updateSlice('github', { snapshot: null, status: 'idle' })
@@ -106,9 +115,9 @@ export function DataStep() {
             </div>
 
             <div className="flex-1" />
-            <StepBar at={400}>
+            <StepBar at={400} note={<BrowserOnlyNote />}>
               <Button variant="accent" size="lg" onClick={start}>
-                {flowCopy.dataStart.text}
+                {onNext ? flowCopy.next.text : flowCopy.dataStart.text}
               </Button>
             </StepBar>
           </div>
