@@ -148,6 +148,7 @@ export function PromptStep({
       <TradeoffSheet
         kind="skip-local"
         open={skipping}
+        onClose={() => setSkipping(false)}
         onCancel={() => setSkipping(false)}
         onConfirm={() => {
           setSkipping(false)
@@ -157,6 +158,7 @@ export function PromptStep({
       <TradeoffSheet
         kind="terminal"
         open={terminalAsk}
+        onClose={() => setTerminalAsk(false)}
         onCancel={() => setTerminalAsk(false)}
         onConfirm={() => {
           setTerminalAsk(false)

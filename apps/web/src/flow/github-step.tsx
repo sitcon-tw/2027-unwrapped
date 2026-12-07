@@ -141,7 +141,12 @@ export function GithubStep({ onBack, onNext }: { onBack: () => void; onNext: () 
       <TradeoffSheet
         kind="github-public"
         open={sheet}
-        onCancel={() => setSheet(false)}
+        // 改用登入: the better path is one tap away, not back on the page to find.
+        onClose={() => setSheet(false)}
+        onCancel={() => {
+          setSheet(false)
+          void startGitHubLogin({ returnTo: '/start?step=github' }).catch(() => undefined)
+        }}
         onConfirm={goPublic}
       />
 

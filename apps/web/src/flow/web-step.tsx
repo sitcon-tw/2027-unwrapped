@@ -76,6 +76,7 @@ export function WebStep({
       <TradeoffSheet
         kind="web-memory"
         open={ask}
+        onClose={() => setAsk(false)}
         onCancel={() => {
           setAsk(false)
           setWebMethod('export')

@@ -91,18 +91,23 @@ const DIALOG: Parts = { Title: DialogTitle, Description: DialogDescription, Foot
 export function TradeoffSheet({
   kind,
   open,
+  onClose,
   onCancel,
   onConfirm,
 }: {
   kind: Tradeoff
   open: boolean
+  /** Dismissed (Escape, the backdrop, a swipe): nothing chosen, the sheet just closes. */
+  onClose: () => void
+  /** The accent button: the better path (it may act, e.g. start the GitHub sign-in). */
   onCancel: () => void
+  /** The second-best path, taken on purpose. */
   onConfirm: () => void
 }) {
   const desktop = useDesktop()
   const copy = TRADEOFFS[kind]
   const onOpenChange = (next: boolean) => {
-    if (!next) onCancel()
+    if (!next) onClose()
   }
   const body = ({ Title, Description, Footer }: Parts) => (
     <>
