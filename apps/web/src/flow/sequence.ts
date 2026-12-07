@@ -73,8 +73,8 @@ export function indicatorParts(scopes: Scopes): ('scope' | ScopeId)[] {
 }
 
 /**
- * A link straight to a step (`/start?step=paste`) in a session that has chosen nothing yet:
- * the part that step belongs to, as if it had been picked. Null for the scope step itself.
+ * A link straight to a step (`/start?step=paste`): the part that step belongs to, and for the
+ * web AI's steps their method, as if they had been picked. Null for the scope step itself.
  */
 export function adoptedScope(
   step: StartStep,

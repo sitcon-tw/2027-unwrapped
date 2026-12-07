@@ -12,7 +12,7 @@ import { GithubStep } from '@/flow/github-step'
 import { MemoryPasteStep, MemoryPromptStep } from '@/flow/memory-step'
 import { PasteStep } from '@/flow/paste-step'
 import { PromptStep } from '@/flow/prompt-step'
-import { anyScope, scopeStore, setScope, setWebMethod, useScope } from '@/flow/scope'
+import { scopeStore, setScope, setWebMethod, useScope } from '@/flow/scope'
 import { ScopeStep } from '@/flow/scope-step'
 import {
   adoptedScope,
@@ -49,16 +49,26 @@ export function StartPage() {
     enterFlow(noAgent)
   }, [noAgent])
 
-  // A direct link to a step before anything was chosen picks that step's part (D2 deep links,
-  // a bookmarked paste step); a session that already chose keeps its choices.
-  const adopt = !anyScope(scopes) && search.step ? adoptedScope(search.step) : null
+  // A link straight to a step (a bookmark, `/start?step=paste`) whose part is not chosen picks
+  // that part (and, for the web AI, that method); the other choices stay as they are.
+  const linked = search.step ? adoptedScope(search.step) : null
+  const adopt =
+    linked &&
+    (!scopes[linked.scope] || (linked.webMethod !== null && linked.webMethod !== webMethod))
+      ? linked
+      : null
   const adoptScope = adopt?.scope ?? null
   const adoptMethod = adopt?.webMethod ?? null
+  // Kept when the URL names a new step, not whenever the choices change: a method switched on
+  // the way to another step (the export's 先用記憶版) must not be switched back meanwhile.
+  const urlStep = search.step
   useEffect(() => {
-    if (!adoptScope) return
-    setScope(adoptScope, true)
-    if (adoptMethod) setWebMethod(adoptMethod)
-  }, [adoptScope, adoptMethod])
+    const want = urlStep ? adoptedScope(urlStep) : null
+    if (!want) return
+    const now = scopeStore.getState()
+    if (!now.scopes[want.scope]) setScope(want.scope, true)
+    if (want.webMethod && want.webMethod !== now.webMethod) setWebMethod(want.webMethod)
+  }, [urlStep])
   const chosen = useMemo(
     () => (adoptScope ? { ...scopes, [adoptScope]: true } : scopes),
     [adoptScope, scopes],
@@ -135,11 +145,12 @@ export function StartPage() {
           {step === 'paste' && (
             <PasteStep onDecoded={() => go('data')} onBack={() => go('prompt')} />
           )}
-          {step === 'data' && (
-            <DataStep onNext={afterData ? () => go(afterData) : undefined} />
-          )}
+          {step === 'data' && <DataStep onNext={afterData ? () => go(afterData) : undefined} />}
           {step === 'web' && (
-            <WebStep onBack={back} onPick={(method) => go(method === 'memory' ? 'memory' : 'export')} />
+            <WebStep
+              onBack={back}
+              onPick={(method) => go(method === 'memory' ? 'memory' : 'export')}
+            />
           )}
           {step === 'export' && (
             <ExportStep

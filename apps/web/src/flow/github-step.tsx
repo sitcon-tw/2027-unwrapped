@@ -65,44 +65,46 @@ export function GithubStep({ onBack, onNext }: { onBack: () => void; onNext: () 
     if (oauthLogin && identityStore.getState().login === '') setLogin(oauthLogin)
   }, [oauthLogin])
 
-  // The public path goes on once its commits are read (or could not be).
+  // The public path goes on once its commits are read. When they could not be, it says so and
+  // stays: the next press goes on without them (act 1 then falls back to local git, if any).
+  const login = useIdentity((s) => s.login)
+  const [failedFor, setFailedFor] = useState<string | null>(null)
+  const failed = failedFor !== null && failedFor === login
   const stopWaiting = useRef<(() => void) | null>(null)
   useEffect(() => () => stopWaiting.current?.(), [])
 
   const goPublic = () => {
     setSheet(false)
-    // A login GitHub could not confirm (lookup busy or off) goes on without commits.
+    // A login GitHub could not confirm (lookup busy or off) has no commits to read.
     if (!confirmed) {
       onNext()
       return
     }
-    const settled = () => {
-      const now = identityStore.getState().commits
-      return now === 'ready' || now === 'failed'
-    }
     stopWaiting.current?.()
     setWaiting(true)
-    void startPublicCommits().then(() => {
-      if (!settled()) return
-      stopWaiting.current?.()
-      stopWaiting.current = null
-      setWaiting(false)
-      onNext()
-    })
-    // A read already under way (started earlier) settles later: follow the store.
-    const unsubscribe = identityStore.subscribe(() => {
-      if (!settled()) return
+    let done = false
+    /** Called on every store change, and once more when the read returns (`final`). */
+    const settle = (final: boolean) => {
+      const now = identityStore.getState().commits
+      const over = now === 'ready' || now === 'failed' || (final && now !== 'reading')
+      if (done || !over) return
+      done = true
       unsubscribe()
       stopWaiting.current = null
       setWaiting(false)
-      onNext()
-    })
+      if (now === 'ready') onNext()
+      else setFailedFor(identityStore.getState().login)
+    }
+    // A read already under way (started earlier) settles later: follow the store.
+    const unsubscribe = identityStore.subscribe(() => settle(false))
     stopWaiting.current = unsubscribe
+    void startPublicCommits().then(() => settle(true))
   }
 
   const submit = () => {
     if (!ready || waiting) return
-    if (signedIn) onNext()
+    // Signed in, or the public read already failed and said so: go on.
+    if (signedIn || failed) onNext()
     else if (canLogin) setSheet(true)
     else goPublic()
   }
@@ -143,7 +145,7 @@ export function GithubStep({ onBack, onNext }: { onBack: () => void; onNext: () 
         onConfirm={goPublic}
       />
 
-      <StepBar at={400} aside={waiting ? <CommitsLine /> : undefined}>
+      <StepBar at={400} aside={waiting ? <CommitsLine /> : failed ? <CommitsFailed /> : undefined}>
         <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>
@@ -172,6 +174,28 @@ function CommitsLine() {
     <span role="status" aria-live="polite" className="flex items-center gap-2" data-public-commits>
       <OrbitLoader size="sm" />
       {flowCopy.githubPublicReading.text}
+    </span>
+  )
+}
+
+/** What the public path read, once it has (seen when coming back to this step). */
+function PublicCount() {
+  const read = useIdentity((s) => (s.commits === 'ready' ? s.commitsRead : null))
+  if (!read) return null
+  return (
+    <p data-legible data-public-count className="text-sm text-cream-muted tabular-nums">
+      {flowCopy.githubPublicCount.text
+        .replace('{repos}', thousands.format(read.repos))
+        .replace('{commits}', thousands.format(read.commits))}
+    </p>
+  )
+}
+
+/** The public commits could not be read: say so; the next press goes on without them. */
+function CommitsFailed() {
+  return (
+    <span role="status" aria-live="polite" data-public-commits="failed">
+      {flowCopy.githubPublicFailed.text}
     </span>
   )
 }
@@ -266,6 +290,7 @@ function LoginField({ labelledBy, publicLabel }: { labelledBy: string; publicLab
       </p>
 
       {confirmed && <ConfirmCard snapshot={confirmed} onNotYou={editLogin} />}
+      {confirmed && <PublicCount />}
       {status === 'unavailable' && (
         <p data-legible className="text-sm text-cream-muted">
           {flowCopy.githubUnavailable.text}
