@@ -57,6 +57,8 @@ export const webaiCopy = defineCopy({
   memoryOpen: { text: '打開 {ai}，開一段新對話', max: 16 },
   memoryOpenYours: { text: '打開你的 AI，開一段新對話', max: 14 },
   memoryPaste: { text: '貼上這段話，送出', max: 8 },
+  memoryCopy: { text: '複製這段話', max: 5 },
+  memoryShow: { text: '看看這段話', max: 5 },
   memoryWait: { text: '等它回一段 JSON，整段複製起來', max: 17 },
   memoryHintChatgpt: { text: '先到設定確認「參考聊天紀錄」有打開，它才翻得到過去的對話', max: 28 },
   memoryHintClaude: { text: '先到設定確認「記憶」或「搜尋過去對話」有打開', max: 23 },

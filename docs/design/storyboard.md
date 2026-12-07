@@ -185,7 +185,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | `skip-local` | F3 跳過 coding agent 段 | `flow.tradeoffSkipLocal*` | 還是跳過 / 回去跑指令 |
 | `web-memory` | F7 選「從記憶裡翻」 | `flow.tradeoffMemory*` | 就讓它翻記憶 / 改用匯出 |
 
-- 版面：標題、一句 lead、小標 `flow.tradeoffMissLabel` 下列 2–3 項會錯過的東西（每項前一個空心圓）、一句建議（Celestial），最下面兩顆按鈕。取消是 accent：預設的是比較完整的那條路，確認才是退一步。
+- 版面：標題、一句 lead、小標 `flow.tradeoffMissLabel` 下列 2–3 項會錯過的東西（每項前一個 Signal 小圓點）、一句建議（Celestial），最下面兩顆按鈕。取消是 accent：預設的是比較完整的那條路，確認才是退一步。取消會直接走那條完整的路（`github-public` 的「改用登入」直接開始 GitHub 登入、`web-memory` 的「改用匯出」直接到 F8）；Esc、點背景、下滑只關掉 sheet，什麼都不選。
 - 為什麼統一：同一種決定用同一種長相，使用者第二次看到就知道「這是在問我要不要退一步」；每條路只需要補文字。
 
 ### F2 你的 GitHub `/start`（`?step=github`）
@@ -318,7 +318,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | --- | --- | --- | --- | --- | --- |
 | 標題 | `webai.memoryTitle` | Z1 | | 80ms | 整頁 |
 | AI 選擇 | `webai.memoryPick`；ChatGPT / Claude / Gemini / 其他 | 標題下方 | 選了只換步驟文字和提示，也決定 story 裡的敘事者名字 | 160ms | 整頁 |
-| 三步驟 | `webai.memoryOpen`、`webai.memoryPaste`（內含複製鈕）、`webai.memoryWait`；提示 `webai.memoryHint*`（記憶功能要打開） | Z2 | 和 F3 同一種版型 | 240ms | 整頁 |
+| 三步驟 | `webai.memoryOpen`、`webai.memoryPaste`（內含複製鈕 `webai.memoryCopy`，下方 `webai.memoryShow` 收合整段內容，和 F3 同一款 ghost 膠囊）、`webai.memoryWait`；提示 `webai.memoryHint*`（記憶功能要打開） | Z2 | 和 F3 同一種版型 | 240ms | 整頁 |
 | 前進 | `webai.memoryDone`；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |
 
 ### F10 貼上它的回覆（`?step=memory-paste`）

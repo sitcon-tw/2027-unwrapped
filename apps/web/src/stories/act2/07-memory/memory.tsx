@@ -270,14 +270,18 @@ export function MemoryGroupChat({ vm, active, progress, reducedMotion }: StoryPr
 
   return (
     <StoryStage z1={<Kicker>{withAi(memoryCopy.chatKicker.text, v.aiName)}</Kicker>}>
-      <div className="absolute inset-x-8 top-24/100 flex h-54/100 flex-col" data-hero>
+      <div className="absolute inset-x-8 top-24/100 flex h-52/100 flex-col" data-hero>
         <Reveal at={TM.hero} className="border-b border-hairline pb-2">
           <p className="text-lg font-black text-cream">{v.name}</p>
           <p className="text-xs text-cream-muted">
             {fill(memoryCopy.chatMembers.text, { count: members.length })}
           </p>
         </Reveal>
-        <div ref={windowRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden">
+        {/* Older messages scroll up and fade out under the group's name. */}
+        <div
+          ref={windowRef}
+          className="relative mt-2 min-h-0 flex-1 overflow-hidden mask-t-from-90%"
+        >
           <m.ol ref={listRef} className="flex flex-col gap-2" style={{ y }} data-chat>
             {v.messages.map((msg, i) => {
               const own = msg.from === v.aiName
@@ -290,8 +294,9 @@ export function MemoryGroupChat({ vm, active, progress, reducedMotion }: StoryPr
                     <p
                       className={cn(
                         'rounded-lg px-3 py-2 text-base text-pretty',
+                        // The stage's ink halo would smear dark text on the light bubble.
                         own
-                          ? 'bg-lavender text-ink'
+                          ? 'bg-lavender text-ink text-shadow-none'
                           : 'border border-hairline bg-surface text-cream',
                       )}
                     >
@@ -304,7 +309,7 @@ export function MemoryGroupChat({ vm, active, progress, reducedMotion }: StoryPr
           </m.ol>
         </div>
       </div>
-      <div className="absolute inset-x-8 top-78/100 h-8/100" data-zone="z4">
+      <div className="absolute inset-x-8 top-79/100 h-7/100" data-zone="z4">
         <Clue>{clueText(v.aiName)}</Clue>
       </div>
     </StoryStage>

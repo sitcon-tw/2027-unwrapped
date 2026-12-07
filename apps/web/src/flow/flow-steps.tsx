@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 
 import { CheckIcon, cn } from '@/ui'
 
-import { AtIcon, ChatIcon, GiftIcon, LaptopIcon } from './flow-icons'
+import { AtIcon, ChatIcon, GiftIcon, LaptopIcon, PickIcon } from './flow-icons'
 import type { ScopeId } from './scope'
 import { ActionBar, Enter } from './ui'
 
@@ -16,13 +16,13 @@ type Variant = 'compact' | 'home'
 export type IndicatorPart = 'scope' | ScopeId
 
 const HOME_STEPS = [
-  { n: 1, label: flowCopy.step1.text, Icon: AtIcon },
+  { n: 1, label: flowCopy.step1.text, Icon: PickIcon },
   { n: 2, label: flowCopy.step2.text, Icon: LaptopIcon },
   { n: 3, label: flowCopy.step3.text, Icon: GiftIcon },
 ] as const
 
 const PART: Record<IndicatorPart, { label: string; Icon: typeof AtIcon }> = {
-  scope: { label: flowCopy.stepScope.text, Icon: GiftIcon },
+  scope: { label: flowCopy.stepScope.text, Icon: PickIcon },
   github: { label: flowCopy.stepGithub.text, Icon: AtIcon },
   local: { label: flowCopy.stepLocal.text, Icon: LaptopIcon },
   web: { label: flowCopy.stepWeb.text, Icon: ChatIcon },

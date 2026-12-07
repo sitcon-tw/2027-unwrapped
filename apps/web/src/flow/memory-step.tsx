@@ -8,10 +8,11 @@ import {
   memoryStoryCount,
   parseMemoryReport,
 } from '@unwrapped/model'
+import { Collapsible as CollapsiblePrimitive } from '@base-ui/react/collapsible'
 import { type ReactNode, useId, useMemo, useState } from 'react'
 
 import { store, updateSlice, useStore } from '@/data/store'
-import { Button, CheckIcon, cn, Field, Textarea, ToastIcon, useToast } from '@/ui'
+import { Button, CheckIcon, cn, CollapsiblePanel, Field, Textarea, ToastIcon, useToast } from '@/ui'
 
 import { BrowserOnlyNote } from './browser-only-note'
 import { copyText } from './clipboard'
@@ -21,6 +22,7 @@ import { buildMemoryPrompt, memoryPlaceholders } from './memory-prompt'
 import { promptScene } from './scenes'
 import { scopeStore, setWebAi, useScope, WEB_AIS, type WebAiId } from './scope'
 import { looksLikeSecret } from './secrets'
+import { DisclosureToggle } from './disclosure-toggle'
 import { Enter, useFlowScene } from './ui'
 
 /** The narrator's name per pick; `other` lets the AI name itself. */
@@ -166,19 +168,9 @@ export function MemoryPromptStep({ onBack, onDone }: { onBack: () => void; onDon
               className="flex min-h-16 w-full motion-press cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-orbit bg-surface px-5 text-lg font-bold text-cream focus-ring motion-state hover:border-celestial data-copied:border-celestial [&_svg]:size-6 [&_svg]:text-celestial"
             >
               {copied ? <CheckIcon /> : <ClipboardIcon />}
-              {flowCopy.promptCopy.text}
+              {webaiCopy.memoryCopy.text}
             </button>
-            <details data-legible className="text-sm font-medium">
-              <summary className="cursor-pointer text-cream-muted">
-                {flowCopy.promptShow.text}
-              </summary>
-              <pre
-                data-memory-prompt
-                className="mt-2 max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-4 text-xs whitespace-pre-wrap text-cream"
-              >
-                {prompt}
-              </pre>
-            </details>
+            <MemoryPromptPreview prompt={prompt} />
           </StepItem>
           <StepItem icon={<HourglassIcon />} last>
             <p>{webaiCopy.memoryWait.text}</p>
@@ -335,5 +327,28 @@ function MemoryPreview({ report }: { report: MemoryReport }) {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** The message one tap away, folded, with the same control as F3's prompt preview. */
+function MemoryPromptPreview({ prompt }: { prompt: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <CollapsiblePrimitive.Root open={open} onOpenChange={setOpen} className="flex flex-col gap-3">
+      <div data-legible>
+        <DisclosureToggle open={open} data-show-prompt>
+          {webaiCopy.memoryShow.text}
+        </DisclosureToggle>
+      </div>
+      <CollapsiblePanel keepMounted>
+        <pre
+          data-memory-prompt
+          data-legible
+          className="max-h-80 overflow-auto rounded-md border border-hairline bg-surface p-4 text-xs whitespace-pre-wrap text-cream"
+        >
+          {prompt}
+        </pre>
+      </CollapsiblePanel>
+    </CollapsiblePrimitive.Root>
   )
 }
