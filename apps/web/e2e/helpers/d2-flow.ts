@@ -9,6 +9,7 @@ import { flowCopy as c } from '@unwrapped/content/copy/flow'
 
 import { API, GOLDEN } from './d2-backend'
 import { tapAt } from './gestures'
+import { chooseScopes, tradeoffSheet } from './scope'
 
 export const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
 export const EVIDENCE = join(ROOT, 'evidence', 'D2')
@@ -52,13 +53,15 @@ export async function seriousAxe(page: Page, include?: string): Promise<string[]
 }
 
 /**
- * Home -> F2 your GitHub (the mocked lookup confirms octo-cat | is busy, so no GitHub data)
- * -> F3 prompt (copied) -> F4 paste -> F5 data. Ends on F5 with the decoded data on screen.
+ * Home -> F0 scope (GitHub and the coding agent) -> F2 your GitHub (the mocked lookup confirms
+ * octo-cat | is busy, so no GitHub data; public commits only, after its sheet) -> F3 prompt
+ * (copied) -> F4 paste -> F5 data. Ends on F5 with the decoded data on screen.
  */
 export async function enterData(page: Page, role: Role): Promise<void> {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: c.homeTitle.text })).toBeVisible()
   await page.getByRole('button', { name: c.homeStart.text }).click()
+  await chooseScopes(page, ['github', 'local'])
   await stepIs(page, 'github')
 
   if (role === 'no-github' || role === 'sparse') {
@@ -71,15 +74,19 @@ export async function enterData(page: Page, role: Role): Promise<void> {
         body: JSON.stringify({ type: 'about:blank', title: 'Unavailable', status: 503 }),
       }),
     )
-    await page.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+    await page.locator('[data-github-login]').fill('octo-cat')
     await expect(page.getByText(c.githubUnavailable.text)).toBeVisible()
   } else {
-    await page.getByRole('textbox', { name: c.githubTitle.text }).fill('octo-cat')
+    await page.locator('[data-github-login]').fill('octo-cat')
     await expect(page.locator('[data-confirm-card]')).toBeVisible()
   }
   await page.getByRole('button', { name: c.next.text, exact: true }).click()
+  await tradeoffSheet(page, 'github-public').confirm()
   await stepIs(page, 'prompt')
-  if (role === 'no-agent') await page.locator('[data-agent="terminal"]').click()
+  if (role === 'no-agent') {
+    await page.locator('[data-agent="terminal"]').click()
+    await tradeoffSheet(page, 'terminal').confirm()
+  }
   await page.getByRole('button', { name: c.promptCopy.text }).click()
   await expect(page.getByText(c.promptCopied.text)).toBeVisible()
   await page.getByRole('button', { name: c.promptDone.text }).click()

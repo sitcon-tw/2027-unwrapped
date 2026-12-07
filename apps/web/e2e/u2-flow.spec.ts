@@ -265,7 +265,7 @@ test.describe('evidence', () => {
       expect(copyBox && barTop && copyBox.y >= 0).toBeTruthy()
       expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(barTop!.y)
       // The bar's buttons sit on solid ink.
-      await expect(body).toHaveCSS('background-color', 'rgb(6, 9, 18)')
+      await expect(body).toHaveCSS('background-color', 'rgb(6, 3, 14)')
       await shot('2-prompt-collapsed')
       await shot('2-prompt-collapsed-viewport', false)
       await page.locator('[data-copy]').click()

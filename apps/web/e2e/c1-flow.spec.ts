@@ -5,8 +5,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { flowCopy } from '@unwrapped/content/copy/flow'
 
-import { GOLDEN, SELF_HOSTED } from './c1-mocks'
-import { mockLookup } from './helpers/lookup'
+import { AGENTS } from '../src/flow/agents'
+import { API, GOLDEN, SELF_HOSTED } from './c1-mocks'
+import { mockLookup, SOME_PUBLIC_COMMITS } from './helpers/lookup'
 import { chooseScopes, tradeoffSheet } from './helpers/scope'
 
 /*
@@ -165,7 +166,7 @@ test('the agent picker by keyboard, and the raw prompt unbroken', async ({ page 
   await startFlow(page)
   await confirmGithub(page)
   const picker = page.getByRole('radiogroup', { name: c.promptPick.text })
-  await expect(picker.getByRole('radio')).toHaveCount(7)
+  await expect(picker.getByRole('radio')).toHaveCount(AGENTS.length)
   // Nothing picked yet: the generic steps.
   await expect(page.locator('[data-agent-steps="none"]')).toBeVisible()
 
@@ -234,6 +235,41 @@ test('lookup busy: GitHub sign-in survives the round trip', async ({ page }) => 
   await next(page).click()
   await stepIs(page, 'prompt')
   await expect(page.locator('[data-prompt]').first()).toContainText('--github octo-cat')
+})
+
+test('public commits: read for the login, shown on the way back', async ({ page }) => {
+  await mockLookup(page, 'ok', { publicCommits: SOME_PUBLIC_COMMITS })
+  const asked = page.waitForRequest((r) =>
+    /\/v1\/github\/users\/octo-cat\/commits\?year=2026$/.test(r.url()),
+  )
+  await startFlow(page)
+  await confirmGithub(page)
+  await asked
+  await page.locator('[data-step="prompt"]').getByRole('button', { name: c.back.text }).click()
+  await stepIs(page, 'github')
+  await expect(page.locator('[data-public-count]')).toHaveText(
+    c.githubPublicCount.text.replace('{repos}', '1').replace('{commits}', '3'),
+  )
+})
+
+test('public commits unreadable: says so, and the next press goes on', async ({ page }) => {
+  await page.route(`${API}/v1/github/users/*/commits*`, (route) =>
+    route.fulfill({
+      status: 503,
+      headers: { 'access-control-allow-origin': '*', 'retry-after': '60' },
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'about:blank', title: 'Unavailable', status: 503 }),
+    }),
+  )
+  await startFlow(page)
+  await loginField(page).fill('octo-cat')
+  await expect(page.locator('[data-confirm-card]')).toBeVisible()
+  await next(page).click()
+  await tradeoffSheet(page, 'github-public').confirm()
+  await expect(page.locator('[data-public-commits="failed"]')).toHaveText(c.githubPublicFailed.text)
+  await stepIs(page, 'github')
+  await next(page).click()
+  await stepIs(page, 'prompt')
 })
 
 test('skip: no agent, GitHub only, after a sheet that says what is lost', async ({ page }) => {
