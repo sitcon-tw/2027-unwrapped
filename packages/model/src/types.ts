@@ -149,9 +149,11 @@ export interface GitHubSnapshot {
    */
   languageFirstYear?: { name: string; year: number }[]
   /**
-   * The year's git module computed from the user's commits on GitHub (OAuth only; never from
-   * the public lookup). When present it replaces the collector's git module for every story;
-   * without it the stories fall back to the local one. Absent from older snapshots.
+   * The year's git module computed from the user's commits on GitHub: after OAuth, or, without
+   * a sign-in, from the commits in public repos the backend reads by username
+   * (`GET /v1/github/users/{login}/commits`). When present it replaces the collector's git
+   * module for every story; without it the stories fall back to the local one. Absent from
+   * older snapshots.
    */
   git?: GitHubGit
   /** When the snapshot was taken. */
