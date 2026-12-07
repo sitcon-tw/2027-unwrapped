@@ -37,8 +37,10 @@ export {
   isWhy,
 } from './agent-lexicon'
 export {
+  AgentAccumulator,
   aggregateAgents,
   type AgentAggregate,
+  type AgentInputSink,
   type AgentEvent,
   type AgentInput,
   type AgentSession,

@@ -26,8 +26,11 @@ import { AgentAxesKey, AgentKey, type AgentModule, type AgentUsage, type Stamp }
 export type AgentEvent =
   /** A message the human typed. `text` stays in memory; only counts leave the collector. */
   | { kind: 'human'; at: number; offset: number; text: string }
-  /** One assistant reply (an API message), with the raw model id. */
-  | { kind: 'reply'; at: number; offset: number; model: string }
+  /**
+   * One assistant reply (an API message), with the raw model id. `model` is absent when the log
+   * does not name one (a chat export): the reply counts, but in no model family.
+   */
+  | { kind: 'reply'; at: number; offset: number; model?: string }
   /** One tool call, by tool name only (never its input or result). */
   | { kind: 'tool'; at: number; offset: number; name: string }
   /** The human interrupted a turn. */
@@ -78,187 +81,262 @@ export interface AgentAggregate {
 }
 
 /**
+ * One input (one adapter's data, or one chat export) being fed to an AgentAccumulator: all of
+ * its sessions first, then its history, then `end()`.
+ */
+export interface AgentInputSink {
+  /** Count one session. Only numbers are kept (and, with a quoter, the human messages' text). */
+  session(s: AgentSession): void
+  /** Extra human messages outside the transcripts; call after the input's last session. */
+  history(entries: Iterable<readonly [number, number, string?]>): void
+  /** Close the input. */
+  end(): void
+}
+
+/**
+ * The agent aggregation fed one session at a time, so a caller can drop each session (and its
+ * text) as soon as it is counted. `aggregateAgents` is the batch form. Without a quoter no
+ * message text is kept at all.
+ */
+export class AgentAccumulator {
+  private readonly fullYear: Moment[] = []
+  private readonly usage = new Map<
+    number,
+    { sessions: number; messages: number; replies: number }
+  >()
+  private readonly models = new Map<number, number>()
+  private readonly tools = new Map<number, number>()
+  private readonly transcriptDays = new Map<number, number[]>()
+  private readonly historyDays: number[] = []
+
+  private sessions = 0
+  private transcriptMessages = 0
+  private chars = 0
+  private questions = 0
+  private replies = 0
+  private interrupts = 0
+  private planSessions = 0
+  private longestLoop = 0
+  private detailed = 0
+  private feeling = 0
+  private shortFollowups = 0
+  private specFirst = 0
+  private whyLex = 0
+  private confirmLex = 0
+  private overrideLex = 0
+  private thanks = 0
+  private swears = 0
+  private loopAt: Stamp | undefined
+  private readonly year: number
+  private readonly quote: Quoter | undefined
+
+  constructor(year: number, quote?: Quoter) {
+    this.year = year
+    this.quote = quote
+  }
+
+  private inYear(at: number, offset: number): boolean {
+    return localTime(at, offset).year === this.year
+  }
+
+  private use(agent: number) {
+    let u = this.usage.get(agent)
+    if (!u) this.usage.set(agent, (u = { sessions: 0, messages: 0, replies: 0 }))
+    return u
+  }
+
+  /** Start one input for `agent` (agents.json id). */
+  begin(agent: number): AgentInputSink {
+    const daysWithTranscript = new Set<number>()
+    const dayList: number[] = []
+    return {
+      session: (s) => this.addSession(agent, s, daysWithTranscript, dayList),
+      history: (entries) => this.addHistory(agent, entries, daysWithTranscript),
+      end: () => {
+        if (dayList.length) this.transcriptDays.set(agent, dayList)
+      },
+    }
+  }
+
+  private addSession(
+    agent: number,
+    s: AgentSession,
+    daysWithTranscript: Set<number>,
+    dayList: number[],
+  ): void {
+    for (const e of s.events) {
+      if (!this.inYear(e.at, e.offset)) continue
+      if (e.kind === 'tool')
+        this.tools.set(toolId(e.name), (this.tools.get(toolId(e.name)) ?? 0) + 1)
+    }
+    if (!s.human) return
+    if (!s.events.some((e) => e.kind === 'human' && this.inYear(e.at, e.offset))) return
+    const u = this.use(agent)
+    this.sessions++
+    u.sessions++
+    if (s.plan) this.planSessions++
+
+    let loop = 0
+    let loopStart: Stamp | undefined
+    let seenHuman = false
+    let firstHuman = true
+    for (const e of s.events) {
+      if (!this.inYear(e.at, e.offset)) continue
+      if (e.kind === 'reply') {
+        this.replies++
+        u.replies++
+        if (e.model !== undefined) {
+          const m = modelId(e.model)
+          this.models.set(m, (this.models.get(m) ?? 0) + 1)
+        }
+        continue
+      }
+      if (e.kind === 'interrupt') {
+        this.interrupts++
+        continue
+      }
+      if (e.kind !== 'human') continue
+      const day = localTime(e.at, e.offset).day
+      daysWithTranscript.add(day)
+      dayList.push(day)
+      this.fullYear.push({
+        at: e.at,
+        offset: e.offset,
+        agent,
+        text: this.quote ? e.text : undefined,
+      })
+      u.messages++
+      this.transcriptMessages++
+      const text = e.text
+      const len = graphemes(text)
+      this.chars += len
+      const q = isQuestion(text)
+      if (q) this.questions++
+      if (q && isWhy(text)) this.whyLex++
+      if (isConfirm(text)) this.confirmLex++
+      if (seenHuman && isOverride(text)) this.overrideLex++
+      if (isDetailed(text)) this.detailed++
+      if (hasFeeling(text)) this.feeling++
+      if (isThanks(text)) this.thanks++
+      if (isSwear(text)) this.swears++
+      if (firstHuman && isNumberedSpec(text)) this.specFirst++
+      firstHuman = false
+      seenHuman = true
+      if (isShortCorrection(text, len)) {
+        this.shortFollowups++
+        loop++
+        if (loop === 1) loopStart = [e.at, e.offset]
+        if (loop > this.longestLoop) {
+          this.longestLoop = loop
+          this.loopAt = loopStart
+        }
+      } else loop = 0
+    }
+  }
+
+  private addHistory(
+    agent: number,
+    entries: Iterable<readonly [number, number, string?]>,
+    daysWithTranscript: Set<number>,
+  ): void {
+    for (const [at, offset, text] of entries) {
+      if (!this.inYear(at, offset)) continue
+      const day = localTime(at, offset).day
+      this.historyDays.push(day)
+      if (daysWithTranscript.has(day)) continue
+      this.fullYear.push({ at, offset, agent, text: this.quote ? text : undefined })
+      this.use(agent).messages++
+    }
+  }
+
+  /** The agent module (null without a human message in the year) and the day lists. */
+  finish(): AgentAggregate {
+    const { fullYear, transcriptDays, historyDays } = this
+    if (fullYear.length === 0) return { module: null, transcriptDays, historyDays }
+
+    fullYear.sort((a, b) => a.at - b.at || a.agent - b.agent)
+    const hourWeek = new Array<number>(168).fill(0)
+    for (const m of fullYear) {
+      const t = localTime(m.at, m.offset)
+      hourWeek[t.weekday * 24 + t.hour]!++
+    }
+    const stamp = (m: Moment): Stamp => [m.at, m.offset]
+    const first = fullYear[0]!
+    // The first message with readable text on the first message's day stands in for it, so a
+    // leading slash command or pasted log does not hide the question.
+    const firstDay = localTime(first.at, first.offset).day
+    let firstText: string | undefined
+    if (this.quote) {
+      for (const m of fullYear) {
+        if (localTime(m.at, m.offset).day !== firstDay) break
+        firstText = m.text === undefined ? undefined : this.quote(m.text)
+        if (firstText) break
+      }
+    }
+
+    const usageList: AgentUsage[] = [...this.usage.entries()]
+      .filter(([, u]) => u.messages + u.sessions + u.replies > 0)
+      .sort((a, b) => b[1].messages - a[1].messages || a[0] - b[0])
+      .map(([agent, u]) => [agent, u.sessions, u.messages, u.replies] as const)
+
+    const { sessions, transcriptMessages, chars, loopAt } = this
+    const module: AgentModule = {
+      [AgentKey.usage]: usageList,
+      [AgentKey.models]: descending(this.models).slice(0, 8),
+      [AgentKey.sessions]: sessions,
+      [AgentKey.messages]: fullYear.length,
+      [AgentKey.chars]: chars,
+      [AgentKey.questions]: this.questions,
+      [AgentKey.replies]: this.replies,
+      [AgentKey.hourWeek]: hourWeek,
+      [AgentKey.firstRequest]: stamp(fullYear[0]!),
+      [AgentKey.message42]: fullYear.length >= 42 ? stamp(fullYear[41]!) : null,
+      [AgentKey.interrupts]: this.interrupts,
+      [AgentKey.planSessions]: this.planSessions,
+      [AgentKey.longestLoop]: this.longestLoop,
+      [AgentKey.tools]: descending(this.tools).slice(0, 12),
+      [AgentKey.axes]: {
+        [AgentAxesKey.charsPerMessage]: transcriptMessages
+          ? Math.round(chars / transcriptMessages)
+          : 0,
+        [AgentAxesKey.messagesPerSession]: sessions
+          ? Math.round((transcriptMessages * 10) / sessions)
+          : 0,
+        [AgentAxesKey.detailed]: permille(this.detailed, transcriptMessages),
+        [AgentAxesKey.feeling]: permille(this.feeling, transcriptMessages),
+        [AgentAxesKey.shortFollowups]: permille(this.shortFollowups, transcriptMessages),
+        [AgentAxesKey.interruptRate]: permille(this.interrupts, transcriptMessages),
+        [AgentAxesKey.planRate]: permille(this.planSessions, sessions),
+        [AgentAxesKey.specFirst]: permille(this.specFirst, sessions),
+      },
+      [AgentKey.whyLex]: this.whyLex,
+      [AgentKey.confirmLex]: this.confirmLex,
+      [AgentKey.overrideLex]: this.overrideLex,
+      [AgentKey.transcriptMessages]: transcriptMessages,
+      ...(firstText === undefined ? {} : { [AgentKey.firstText]: firstText }),
+      [AgentKey.firstAgent]: first.agent,
+      ...(loopAt === undefined ? {} : { [AgentKey.loopAt]: loopAt }),
+      [AgentKey.warmth]: [this.thanks, this.swears] as const,
+    }
+    return { module, transcriptDays, historyDays }
+  }
+}
+
+/**
  * Merge the per-agent data for one year. The full-year message list is the transcripts plus,
  * for days without any transcript prompt from that agent, its history timestamps.
  */
 export function aggregateAgents(
   inputs: AgentInput[],
   year: number,
-  quote: Quoter = () => undefined,
+  quote?: Quoter,
 ): AgentAggregate {
-  const inYear = (at: number, offset: number) => localTime(at, offset).year === year
-
-  const fullYear: Moment[] = []
-  const usage = new Map<number, { sessions: number; messages: number; replies: number }>()
-  const models = new Map<number, number>()
-  const tools = new Map<number, number>()
-  const transcriptDays = new Map<number, number[]>()
-  const historyDays: number[] = []
-
-  let sessions = 0
-  let transcriptMessages = 0
-  let chars = 0
-  let questions = 0
-  let replies = 0
-  let interrupts = 0
-  let planSessions = 0
-  let longestLoop = 0
-  let detailed = 0
-  let feeling = 0
-  let shortFollowups = 0
-  let specFirst = 0
-  let whyLex = 0
-  let confirmLex = 0
-  let overrideLex = 0
-  let thanks = 0
-  let swears = 0
-  let loopAt: Stamp | undefined
-
-  const use = (agent: number) => {
-    let u = usage.get(agent)
-    if (!u) usage.set(agent, (u = { sessions: 0, messages: 0, replies: 0 }))
-    return u
-  }
-
+  const acc = new AgentAccumulator(year, quote)
   for (const { agent, data } of inputs) {
-    const daysWithTranscript = new Set<number>()
-    const dayList: number[] = []
-    for (const s of data.sessions) {
-      for (const e of s.events) {
-        if (!inYear(e.at, e.offset)) continue
-        if (e.kind === 'tool') tools.set(toolId(e.name), (tools.get(toolId(e.name)) ?? 0) + 1)
-      }
-      if (!s.human) continue
-      const humans = s.events.filter((e) => e.kind === 'human' && inYear(e.at, e.offset))
-      if (humans.length === 0) continue
-      const u = use(agent)
-      sessions++
-      u.sessions++
-      if (s.plan) planSessions++
-
-      let loop = 0
-      let loopStart: Stamp | undefined
-      let seenHuman = false
-      let firstHuman = true
-      for (const e of s.events) {
-        if (!inYear(e.at, e.offset)) continue
-        if (e.kind === 'reply') {
-          replies++
-          u.replies++
-          const m = modelId(e.model)
-          models.set(m, (models.get(m) ?? 0) + 1)
-          continue
-        }
-        if (e.kind === 'interrupt') {
-          interrupts++
-          continue
-        }
-        if (e.kind !== 'human') continue
-        const day = localTime(e.at, e.offset).day
-        daysWithTranscript.add(day)
-        dayList.push(day)
-        fullYear.push({ at: e.at, offset: e.offset, agent, text: e.text })
-        u.messages++
-        transcriptMessages++
-        const text = e.text
-        const len = graphemes(text)
-        chars += len
-        const q = isQuestion(text)
-        if (q) questions++
-        if (q && isWhy(text)) whyLex++
-        if (isConfirm(text)) confirmLex++
-        if (seenHuman && isOverride(text)) overrideLex++
-        if (isDetailed(text)) detailed++
-        if (hasFeeling(text)) feeling++
-        if (isThanks(text)) thanks++
-        if (isSwear(text)) swears++
-        if (firstHuman && isNumberedSpec(text)) specFirst++
-        firstHuman = false
-        seenHuman = true
-        if (isShortCorrection(text, len)) {
-          shortFollowups++
-          loop++
-          if (loop === 1) loopStart = [e.at, e.offset]
-          if (loop > longestLoop) {
-            longestLoop = loop
-            loopAt = loopStart
-          }
-        } else loop = 0
-      }
-    }
-    if (dayList.length) transcriptDays.set(agent, dayList)
-    for (const [at, offset, text] of data.history) {
-      if (!inYear(at, offset)) continue
-      const day = localTime(at, offset).day
-      historyDays.push(day)
-      if (daysWithTranscript.has(day)) continue
-      fullYear.push({ at, offset, agent, text })
-      use(agent).messages++
-    }
+    const sink = acc.begin(agent)
+    for (const s of data.sessions) sink.session(s)
+    sink.history(data.history)
+    sink.end()
   }
-
-  if (fullYear.length === 0) return { module: null, transcriptDays, historyDays }
-
-  fullYear.sort((a, b) => a.at - b.at || a.agent - b.agent)
-  const hourWeek = new Array<number>(168).fill(0)
-  for (const m of fullYear) {
-    const t = localTime(m.at, m.offset)
-    hourWeek[t.weekday * 24 + t.hour]!++
-  }
-  const stamp = (m: Moment): Stamp => [m.at, m.offset]
-  const first = fullYear[0]!
-  // The first message with readable text on the first message's day stands in for it, so a
-  // leading slash command or pasted log does not hide the question.
-  const firstDay = localTime(first.at, first.offset).day
-  let firstText: string | undefined
-  for (const m of fullYear) {
-    if (localTime(m.at, m.offset).day !== firstDay) break
-    firstText = m.text === undefined ? undefined : quote(m.text)
-    if (firstText) break
-  }
-
-  const usageList: AgentUsage[] = [...usage.entries()]
-    .filter(([, u]) => u.messages + u.sessions + u.replies > 0)
-    .sort((a, b) => b[1].messages - a[1].messages || a[0] - b[0])
-    .map(([agent, u]) => [agent, u.sessions, u.messages, u.replies] as const)
-
-  const module: AgentModule = {
-    [AgentKey.usage]: usageList,
-    [AgentKey.models]: descending(models).slice(0, 8),
-    [AgentKey.sessions]: sessions,
-    [AgentKey.messages]: fullYear.length,
-    [AgentKey.chars]: chars,
-    [AgentKey.questions]: questions,
-    [AgentKey.replies]: replies,
-    [AgentKey.hourWeek]: hourWeek,
-    [AgentKey.firstRequest]: stamp(fullYear[0]!),
-    [AgentKey.message42]: fullYear.length >= 42 ? stamp(fullYear[41]!) : null,
-    [AgentKey.interrupts]: interrupts,
-    [AgentKey.planSessions]: planSessions,
-    [AgentKey.longestLoop]: longestLoop,
-    [AgentKey.tools]: descending(tools).slice(0, 12),
-    [AgentKey.axes]: {
-      [AgentAxesKey.charsPerMessage]: transcriptMessages
-        ? Math.round(chars / transcriptMessages)
-        : 0,
-      [AgentAxesKey.messagesPerSession]: sessions
-        ? Math.round((transcriptMessages * 10) / sessions)
-        : 0,
-      [AgentAxesKey.detailed]: permille(detailed, transcriptMessages),
-      [AgentAxesKey.feeling]: permille(feeling, transcriptMessages),
-      [AgentAxesKey.shortFollowups]: permille(shortFollowups, transcriptMessages),
-      [AgentAxesKey.interruptRate]: permille(interrupts, transcriptMessages),
-      [AgentAxesKey.planRate]: permille(planSessions, sessions),
-      [AgentAxesKey.specFirst]: permille(specFirst, sessions),
-    },
-    [AgentKey.whyLex]: whyLex,
-    [AgentKey.confirmLex]: confirmLex,
-    [AgentKey.overrideLex]: overrideLex,
-    [AgentKey.transcriptMessages]: transcriptMessages,
-    ...(firstText === undefined ? {} : { [AgentKey.firstText]: firstText }),
-    [AgentKey.firstAgent]: first.agent,
-    ...(loopAt === undefined ? {} : { [AgentKey.loopAt]: loopAt }),
-    [AgentKey.warmth]: [thanks, swears] as const,
-  }
-  return { module, transcriptDays, historyDays }
+  return acc.finish()
 }
