@@ -6,10 +6,13 @@ import recordedCommits from './fixtures/github-commits.json'
 import {
   type CommitNode,
   type CommitProgress,
+  type GraphQL,
   fetchCommits,
   gitFromCommits,
   historyQuery,
   languageIdOf,
+  listRepos,
+  REPOS_PER_WINDOW,
   type RepoMeta,
   type ReposResponse,
 } from './commits'
@@ -178,5 +181,87 @@ describe('fetchCommits', () => {
 
   it('quotes ids and cursors as GraphQL strings', () => {
     expect(historyQuery([{ id: 'R"x', after: 'a b' }])).toContain('node(id: "R\\"x")')
+  })
+})
+
+describe('listRepos past GitHub’s cap of a window', () => {
+  /** (id, day, commits): 150 repos in March, 5 a day, and 20 in June. */
+  const contributions = [
+    ...Array.from({ length: 150 }, (_, i) => ({
+      id: `M${i}`,
+      day: `2026-03-${String((i % 30) + 1).padStart(2, '0')}`,
+      count: i + 2,
+    })),
+    ...Array.from({ length: 20 }, (_, i) => ({ id: `J${i}`, day: '2026-06-10', count: 1 })),
+  ]
+  const meta = (id: string): RepoMeta => ({
+    id,
+    nameWithOwner: `octo/${id}`,
+    isPrivate: false,
+    createdAt: '2025-01-01T00:00:00Z',
+  })
+  const between = (from: string, to: string) =>
+    contributions
+      .filter((c) => c.day >= from.slice(0, 10) && c.day <= to.slice(0, 10))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, REPOS_PER_WINDOW)
+
+  function fake() {
+    const queries: string[] = []
+    const answer = <T>(query: string, variables: Record<string, unknown>): T => {
+      queries.push(query)
+      if (query.includes('UnwrappedRepos(')) {
+        const list = between(variables.from as string, variables.to as string)
+        return {
+          viewer: {
+            id: 'U_1',
+            contributionsCollection: {
+              commitContributionsByRepository: list.map((c) => ({
+                contributions: { totalCount: c.count },
+                repository: meta(c.id),
+              })),
+            },
+          },
+        } as T
+      }
+      if (query.includes('UnwrappedRepoWindows')) {
+        const viewer: Record<string, unknown> = {}
+        for (const m of query.matchAll(
+          /(w\d+): contributionsCollection\(from: "([^"]+)", to: "([^"]+)"\)/g,
+        ))
+          viewer[m[1]!] = {
+            commitContributionsByRepository: between(m[2]!, m[3]!).map((c) => ({
+              contributions: { totalCount: c.count },
+              repository: { id: c.id },
+            })),
+          }
+        return { viewer } as T
+      }
+      return { nodes: (variables.ids as string[]).map(meta) } as T
+    }
+    const graphql: GraphQL = (query, variables) => Promise.resolve(answer(query, variables))
+    return { graphql, queries }
+  }
+
+  it('reads the year by month and a full month by day, most commits first', async () => {
+    const { graphql, queries } = fake()
+    const { viewerId, repos } = await listRepos(graphql, 2026, 160)
+    expect(viewerId).toBe('U_1')
+    expect(repos).toHaveLength(160)
+    expect(new Set(repos.map((r) => r.id)).size).toBe(160)
+    expect(repos.slice(0, 2).map((r) => r.id)).toEqual(['M149', 'M148'])
+    // All 150 March repos, then 10 of June's.
+    expect(repos.filter((r) => r.id.startsWith('M'))).toHaveLength(150)
+    // Year, months (one query), March's days (three queries), details of those not in the year's list.
+    expect(queries.filter((q) => q.includes('UnwrappedRepoWindows'))).toHaveLength(4)
+    expect(queries.filter((q) => q.includes('UnwrappedRepoMeta'))).toHaveLength(1)
+  })
+
+  it('reads the year once when it is under the cap', async () => {
+    contributions.splice(50)
+    const { graphql, queries } = fake()
+    const { repos } = await listRepos(graphql, 2026)
+    expect(repos).toHaveLength(50)
+    expect(queries).toHaveLength(1)
   })
 })

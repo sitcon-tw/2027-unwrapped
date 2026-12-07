@@ -130,7 +130,9 @@ export interface paths {
      *     OAuth (`fetchCommits` in apps/web/src/auth/commits.ts, same field names), so the web
      *     builds the same git module with `gitFromCommits`. The server queries GitHub GraphQL with
      *     `GITHUB_LOOKUP_TOKEN`, a token with no scopes: first the repos with the user's commit
-     *     contributions in `year` (GitHub lists at most 100), then the user's commits on each
+     *     contributions in `year`, the most commits first, up to 500 (GitHub lists at most 100 per
+     *     time window, so past that the year is read by month, and a full month by day), then the
+     *     user's commits on each
      *     repo's default branch, 5 repos per query and 3 queries at a time, at most 10 pages of 100
      *     per repo, and no new query once 6,000 commits were read. Only public repos are listed.
      *     `features.githubLookup` in `/v1/meta` says whether a token is configured.
@@ -670,11 +672,11 @@ export interface components {
       /** @description Canonical login as GitHub spells it. */
       login: string
       year: number
-      /** @description Public repos with the user's commit contributions in `year` (GitHub lists at most 100). */
+      /** @description Public repos with the user's commit contributions in `year`, the most commits first, at most 500. */
       repos: components['schemas']['RepoMeta'][]
       /** @description `commits[i]` holds the user's commits on the default branch of `repos[i]`, newest first, from Dec 30 of the year before to Jan 2 of the year after (the web keeps those of the year by each commit's own offset). Merges included. */
       commits: components['schemas']['CommitNode'][][]
-      /** @description True when commits were left unread: a repo had more than 1,000, the year passed 6,000, or the lookup was cut short by the 25 s deadline, a GitHub failure or GitHub's limits. */
+      /** @description True when commits were left unread: the year had more than 500 repos, a repo had more than 1,000 commits, the year passed 6,000, or the lookup was cut short by the 25 s deadline, a GitHub failure or GitHub's limits. */
       truncated: boolean
       /**
        * Format: date-time

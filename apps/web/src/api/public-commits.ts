@@ -12,6 +12,7 @@ import {
   gitFromCommits,
   MAX_COMMITS,
   MAX_PAGES_PER_REPO,
+  MAX_REPOS,
   REPOS_PER_QUERY,
   type RepoMeta,
 } from '../auth/commits'
@@ -31,8 +32,8 @@ export type PublicCommits = Extract<PublicCommitsResult, { kind: 'ok' }>
 
 /** The server reads for up to 25 s; leave room for the network. */
 export const PUBLIC_COMMITS_TIMEOUT_MS = 35_000
-/** GitHub lists at most 100 repos with commit contributions. */
-export const MAX_PUBLIC_REPOS = 100
+/** The server lists at most MAX_REPOS repos, as fetchCommits does. */
+export const MAX_PUBLIC_REPOS = MAX_REPOS
 /** A repo's pages of 100. */
 export const MAX_REPO_COMMITS = MAX_PAGES_PER_REPO * 100
 /** MAX_COMMITS, plus the history queries still in flight when it is reached. */
