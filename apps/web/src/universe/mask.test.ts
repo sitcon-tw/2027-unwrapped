@@ -76,6 +76,16 @@ describe('rasterizeMask', () => {
   const box = { x: 100, y: 300, width: 200, height: 40, strength: 1 }
   const img = rasterizeMask({ width: W, height: H, quiet: [box], dim: [] })
 
+  it('skips a zone wholly off the frame (a slide scrolled aside) instead of throwing', () => {
+    const aside = [
+      { x: -W - 400, y: 300, width: 200, height: 40, strength: 1 },
+      { x: W + 400, y: 300, width: 200, height: 40, strength: 1 },
+      { x: 100, y: H + 400, width: 200, height: 40, strength: 1 },
+    ]
+    const off = rasterizeMask({ width: W, height: H, quiet: aside, dim: [] })
+    expect(off.data.every((v) => v === 0)).toBe(true)
+  })
+
   it('is about one texel per 4 CSS px', () => {
     expect(img.cols).toBe(W / MASK_TEXEL)
     expect(img.rows).toBe(H / MASK_TEXEL)
