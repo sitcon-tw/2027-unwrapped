@@ -1,0 +1,68 @@
+{
+  "aiName": "ChatGPT",
+  "recall": "some",
+  "portrait": {
+    "title": "深夜除錯師",
+    "line": "白天上課，晚上十一點後才開始真正的一天。"
+  },
+  "topics": [
+    "Python 作業",
+    "React 報錯",
+    "要不要轉系"
+  ],
+  "peak": {
+    "slot": "late-night",
+    "comment": "你最常在半夜一點出現，而且開頭幾乎都是「救命」。"
+  },
+  "dumbest": {
+    "question": "為什麼我的 for 迴圈跑了 0 次？",
+    "comment": "答案是 range(0)。我們都有過那一天。"
+  },
+  "harshest": {
+    "quote": "你可以不要再亂改我的 code 了嗎",
+    "context": "期末專題 deadline 前一晚",
+    "comment": "那次確實是我的錯。"
+  },
+  "catchphrase": {
+    "phrase": "再簡單一點",
+    "comment": "你說了好多次，我也真的越講越短了。"
+  },
+  "groupChat": {
+    "name": "被同一個人使喚的我們",
+    "messages": [
+      {
+        "from": "ChatGPT",
+        "text": "他今天又問我 React 了。"
+      },
+      {
+        "from": "Claude",
+        "text": "他昨天也問我，還說你寫的有 bug。"
+      },
+      {
+        "from": "Gemini",
+        "text": "至少他還記得說謝謝。"
+      },
+      {
+        "from": "ChatGPT",
+        "text": "上次他凌晨三點問我要不要轉系。"
+      },
+      {
+        "from": "Claude",
+        "text": "我叫他先去睡。"
+      },
+      {
+        "from": "Gemini",
+        "text": "他沒有去睡。"
+      }
+    ]
+  },
+  "persona": {
+    "code": "HAFI",
+    "why": "話多、講感覺、邊做邊改。"
+  },
+  "verdicts": [
+    "你問的問題越來越好了。",
+    "別再凌晨一點寫 code 了。"
+  ],
+  "unasked": "我真正想做的是什麼樣的軟體？"
+}
