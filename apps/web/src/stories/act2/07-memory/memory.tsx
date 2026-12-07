@@ -346,14 +346,7 @@ export function MemoryPersona({ vm, active }: StoryProps) {
           </Reveal>
         </div>
       }
-      support={
-        <>
-          <Reply ai={v.aiName} comment={v.why} at={TM.support + 600} />
-          <Reveal at={TM.support + 900} className="text-xs text-cream-muted">
-            <p>{memoryCopy.personaGuess.text}</p>
-          </Reveal>
-        </>
-      }
+      support={<Reply ai={v.aiName} comment={v.why} at={TM.support + 600} />}
       clue={clueText(v.aiName)}
     />
   )

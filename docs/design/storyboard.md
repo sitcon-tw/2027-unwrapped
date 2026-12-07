@@ -490,7 +490,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 月份刻度 | 1–12（數字，非 copy） | Z2 頂端 | 時間軸的座標；數字不用翻譯 | 240ms | 整頁 |
 | 軌跡 ×3 | 從 `repo.startDate` 畫到年底的線，用 `pathLength` 畫出 | Z2，三列 | 主角；開始日由起點位置表達，不用寫字 | 480ms 起，每條間隔 600ms | 整頁 |
 | repo 名 ×3 | 公開 repo 名，或 `act1.privateRepo` | 每條軌跡左端上方 | 認得出是哪個；私人 repo 不洩漏名稱（PLAN） | 隨軌跡 | 整頁 |
-| 最熱月 | 實心點 + `act1.journeyPeak`（只在第一條標字） | 各軌跡上 | 用一個點標出高峰；字只標一次，其餘靠圖例學會 | 軌跡畫完 +200ms | 整頁 |
+| 最熱月 | 實心點 + `act1.journeyPeak`（只在第一條標字） | 各軌跡上 | 用一個點標出高峰；字只標一次，其餘靠第一條學會（不另放圖例） | 軌跡畫完 +200ms | 整頁 |
 | 最長連續 | 該段軌跡加粗 + `act1.journeyStreak` | 加粗段下方 | 堅持的證據 | 最熱月 +300ms | 整頁 |
 
 - **跳過規則**：repo < 1 跳過；只有 1 或 2 個就畫 1 或 2 條。最長連續 < 3 天不標。
@@ -791,7 +791,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | M5 | 你罵它最兇的一次 | `memory.harshestKicker` | `memory.harshestQuote`（Signal Pink）+ 情境 | 評語 | 8s | 沒寫 harshest |
 | M6 | 你對它的口頭禪 | `memory.catchphraseKicker` | `memory.catchphraseQuote` | 評語 | 8s | 沒寫 catchphrase |
 | M7 | 如果 AI 們有一個關於你的群組 | `memory.chatKicker` | 群組視窗：群名、`memory.chatMembers`；訊息一則則跳出（第一則 1.4s，之後每 1.1s），敘事者自己的訊息靠右 Lavender，視窗跟著捲到最新 | — | 8–14s，依訊息數 | 少於兩則訊息 |
-| M8 | 它猜你是 | `memory.personaKicker` | 四字母（同 2.5 的逐字母揭曉）+ `act2.type{CODE}Name` / `Line` | 它的理由 + `memory.personaGuess` | 10s | 沒寫或代碼不合法 |
+| M8 | 它猜你是 | `memory.personaKicker` | 四字母（同 2.5 的逐字母揭曉）+ `act2.type{CODE}Name` / `Line` | 它的理由（「猜」已在 kicker 和底部的 clue） | 10s | 沒寫或代碼不合法 |
 | M9 | 它覺得你還沒問的問題 | `memory.unaskedKicker` | `memory.unaskedQuote` | `memory.unaskedBridge`（接第三幕） | 8s | 沒寫 unasked |
 
 - **卡片 C**：沒有 agent 語意分析的評語時，改用記憶回覆裡的 `verdicts`，署名用 AI 的名字。
