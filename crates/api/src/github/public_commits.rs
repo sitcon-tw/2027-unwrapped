@@ -32,7 +32,7 @@ use tokio::time::{Instant, timeout_at};
 use utoipa::ToSchema;
 
 use super::lookup::{
-    BUDGET_FLOOR, CACHE_TTL, DEFAULT_RETRY, GraphqlBody, LookupRuntime, Outcome, YearQuery,
+    BUDGET_FLOOR, CACHE_TTL, Cached, DEFAULT_RETRY, GraphqlBody, LookupRuntime, Outcome, YearQuery,
     graphql, valid_login, validate,
 };
 use super::snapshot::iso_millis;
@@ -87,6 +87,10 @@ pub const COMMITS_BUDGET_FLOOR: u64 = 1000;
 /// How long an answer cut short (deadline, failure, GitHub's limits) is served from memory, so a
 /// retry a little later can read it whole.
 pub const PARTIAL_TTL: Duration = Duration::from_secs(60);
+/// Cache bound in pages of 100 commits (an answer weighs one per page, plus one): 200,000
+/// commits, a few dozen MB. The hourly budget reads about 400,000 at most; typical answers weigh
+/// under 5, so the bound still holds hundreds of them.
+pub const COMMITS_CACHE_CAPACITY: usize = 2_000;
 /// Ids and cursors go into the query text (JSON-escaped): anything longer is not GitHub's.
 const MAX_OPAQUE_LEN: usize = 256;
 
@@ -181,13 +185,20 @@ pub struct Fetched {
     cut_short: bool,
 }
 
-impl Fetched {
+impl Cached for Fetched {
+    const CAPACITY: usize = COMMITS_CACHE_CAPACITY;
+
     fn ttl(&self) -> Duration {
         if self.cut_short {
             PARTIAL_TTL
         } else {
             CACHE_TTL
         }
+    }
+
+    /// One per 100 commits (a GitHub page), plus one.
+    fn weight(&self) -> usize {
+        1 + self.body.commits.iter().map(Vec::len).sum::<usize>() / 100
     }
 }
 
@@ -655,10 +666,7 @@ pub(super) async fn get_public_commits(
     let rt = Arc::clone(&runtime);
     let fetch =
         || async move { fetch_commits(&state, &rt, &token, &login, year, COMMITS_TIMEOUT).await };
-    let fetched = runtime
-        .commits
-        .get_or_fetch(key, fetch, Fetched::ttl)
-        .await?;
+    let fetched = runtime.commits.get_or_fetch(key, fetch).await?;
 
     let mut response = Json(&fetched.body).into_response();
     response.headers_mut().insert(
@@ -877,5 +885,15 @@ mod tests {
         .unwrap();
         assert!(!fetched.cut_short && !fetched.body.truncated);
         assert_eq!(fetched.ttl(), CACHE_TTL);
+        // The cache bound counts pages of 100 commits.
+        assert_eq!(fetched.weight(), 1);
+        let mut body = fetched.body.clone();
+        let one = body.commits[0][0].clone();
+        body.commits = vec![vec![one.clone(); 150], vec![one; 99]];
+        let fetched = Fetched {
+            body,
+            cut_short: false,
+        };
+        assert_eq!(fetched.weight(), 3);
     }
 }

@@ -70,16 +70,37 @@ type Key = (String, i32);
 /// A lookup's answer, shared by the cache and every caller that waited for it.
 pub(super) type Outcome<T> = Result<Arc<T>, ApiError>;
 
+/// An answer a [`LookupCache`] keeps: for how long, and how much of the cache's bound it takes.
+pub(super) trait Cached {
+    /// The cache's bound, in units of [`Cached::weight`].
+    const CAPACITY: usize;
+    /// How long the answer is served from memory.
+    fn ttl(&self) -> Duration {
+        CACHE_TTL
+    }
+    /// Its share of [`Cached::CAPACITY`]; "no such user" weighs 1.
+    fn weight(&self) -> usize {
+        1
+    }
+}
+
+impl Cached for GithubSnapshot {
+    const CAPACITY: usize = CACHE_CAPACITY;
+}
+
 struct Entry<T> {
     outcome: Outcome<T>,
     expires: Instant,
     last_used: u64,
+    weight: usize,
 }
 
 struct Cache<T> {
     entries: HashMap<Key, Entry<T>>,
     inflight: HashMap<Key, Arc<OnceCell<Outcome<T>>>>,
     clock: u64,
+    /// Sum of the entries' weights.
+    weight: usize,
 }
 
 impl<T> Default for Cache<T> {
@@ -88,11 +109,12 @@ impl<T> Default for Cache<T> {
             entries: HashMap::new(),
             inflight: HashMap::new(),
             clock: 0,
+            weight: 0,
         }
     }
 }
 
-impl<T> Cache<T> {
+impl<T: Cached> Cache<T> {
     fn hit(&mut self, key: &Key, now: Instant) -> Option<Outcome<T>> {
         self.clock += 1;
         let clock = self.clock;
@@ -102,40 +124,60 @@ impl<T> Cache<T> {
                 Some(e.outcome.clone())
             }
             Some(_) => {
-                self.entries.remove(key);
+                self.remove(key);
                 None
             }
             None => None,
         }
     }
 
+    fn remove(&mut self, key: &Key) {
+        if let Some(e) = self.entries.remove(key) {
+            self.weight -= e.weight;
+        }
+    }
+
     fn insert(&mut self, key: Key, outcome: Outcome<T>, ttl: Duration, now: Instant) {
-        if self.entries.len() >= CACHE_CAPACITY && !self.entries.contains_key(&key) {
-            self.entries.retain(|_, e| e.expires > now);
-            if self.entries.len() >= CACHE_CAPACITY
-                && let Some(oldest) = self
-                    .entries
-                    .iter()
+        let weight = match &outcome {
+            Ok(answer) => answer.weight().max(1),
+            Err(_) => 1,
+        };
+        self.remove(&key);
+        if self.weight + weight > T::CAPACITY {
+            let expired: Vec<Key> = (self.entries.iter())
+                .filter(|(_, e)| e.expires <= now)
+                .map(|(k, _)| k.clone())
+                .collect();
+            for k in &expired {
+                self.remove(k);
+            }
+            // Least recently used out first, until the new answer fits (or nothing is left).
+            while self.weight + weight > T::CAPACITY {
+                let Some(oldest) = (self.entries.iter())
                     .min_by_key(|(_, e)| e.last_used)
                     .map(|(k, _)| k.clone())
-            {
-                self.entries.remove(&oldest);
+                else {
+                    break;
+                };
+                self.remove(&oldest);
             }
         }
         self.clock += 1;
+        self.weight += weight;
         self.entries.insert(
             key,
             Entry {
                 outcome,
                 expires: now + ttl,
                 last_used: self.clock,
+                weight,
             },
         );
     }
 }
 
 /// One route's answers per (lowercased login, year): kept for a TTL, bounded to
-/// [`CACHE_CAPACITY`] entries (least recently used out first), with single-flight misses.
+/// [`Cached::CAPACITY`] (least recently used out first), with single-flight misses.
 pub(super) struct LookupCache<T>(Mutex<Cache<T>>);
 
 impl<T> Default for LookupCache<T> {
@@ -144,17 +186,12 @@ impl<T> Default for LookupCache<T> {
     }
 }
 
-impl<T> LookupCache<T> {
+impl<T: Cached> LookupCache<T> {
     /// The cached outcome for `key`, or the one `fetch` produces. Concurrent callers with the
     /// same key share one `fetch`; if its caller goes away, a waiting caller takes over. An
-    /// answer is kept for `ttl(answer)` and "no such user" for [`NOT_FOUND_TTL`]; other errors
-    /// are not kept.
-    pub(super) async fn get_or_fetch<F, Fut>(
-        &self,
-        key: Key,
-        fetch: F,
-        ttl: fn(&T) -> Duration,
-    ) -> Outcome<T>
+    /// answer is kept for its [`Cached::ttl`] and "no such user" for [`NOT_FOUND_TTL`]; other
+    /// errors are not kept.
+    pub(super) async fn get_or_fetch<F, Fut>(&self, key: Key, fetch: F) -> Outcome<T>
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = Outcome<T>>,
@@ -175,7 +212,7 @@ impl<T> LookupCache<T> {
         {
             cache.inflight.remove(&key);
             let ttl = match &outcome {
-                Ok(answer) => Some(ttl(answer)),
+                Ok(answer) => Some(answer.ttl()),
                 Err(e) if e.status() == StatusCode::NOT_FOUND => Some(NOT_FOUND_TTL),
                 Err(_) => None,
             };
@@ -544,10 +581,7 @@ pub(super) async fn get_snapshot(
             }
         }
     };
-    let snapshot = runtime
-        .snapshots
-        .get_or_fetch(key, fetch, |_| CACHE_TTL)
-        .await?;
+    let snapshot = runtime.snapshots.get_or_fetch(key, fetch).await?;
 
     let mut response = Json(&*snapshot).into_response();
     response.headers_mut().insert(
@@ -616,6 +650,39 @@ mod tests {
         assert!(!c.entries.contains_key(&("1".into(), 2026)));
         // Expired entries are dropped on read.
         assert!(c.hit(&("0".into(), 2026), now + CACHE_TTL).is_none());
+    }
+
+    struct Heavy(usize);
+    impl Cached for Heavy {
+        const CAPACITY: usize = 10;
+        fn weight(&self) -> usize {
+            self.0
+        }
+    }
+
+    #[test]
+    fn cache_bound_counts_weight() {
+        let mut c = Cache::<Heavy>::default();
+        let now = Instant::now();
+        let key = |k: &str| (k.to_owned(), 2026);
+        c.insert(key("a"), Ok(Arc::new(Heavy(4))), CACHE_TTL, now);
+        c.insert(key("b"), Ok(Arc::new(Heavy(4))), CACHE_TTL, now);
+        c.insert(key("gone"), Err(ApiError::not_found()), CACHE_TTL, now);
+        assert_eq!(c.weight, 9);
+        // Replacing an entry frees its old weight first.
+        c.insert(key("b"), Ok(Arc::new(Heavy(5))), CACHE_TTL, now);
+        assert_eq!((c.entries.len(), c.weight), (3, 10));
+        // Another 5 evicts the least recently used until it fits: "a", then "gone".
+        assert!(c.hit(&key("b"), now).is_some());
+        c.insert(key("c"), Ok(Arc::new(Heavy(5))), CACHE_TTL, now);
+        assert_eq!((c.entries.len(), c.weight), (2, 10));
+        assert!(c.entries.contains_key(&key("b")) && c.entries.contains_key(&key("c")));
+        // An answer heavier than the bound still goes in, alone.
+        c.insert(key("d"), Ok(Arc::new(Heavy(50))), CACHE_TTL, now);
+        assert_eq!((c.entries.len(), c.weight), (1, 50));
+        // Expired entries leave first, and take their weight with them.
+        assert!(c.hit(&key("d"), now + CACHE_TTL).is_none());
+        assert_eq!((c.entries.len(), c.weight), (0, 0));
     }
 
     #[test]
