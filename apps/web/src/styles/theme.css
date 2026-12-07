@@ -214,6 +214,64 @@
   }
 }
 
+/*
+ * Story type that fits its frame. The stage's zones are fractions of the frame (stage.tsx), but
+ * the type and spacing tokens are fixed rem: on a frame smaller than the one the stories were
+ * laid out on (390 × 844, iPhone 15), a zone's text outgrew its band and ran into the next one
+ * (z3 over z4 at 375 × 667, the hero over the kicker at 320 × 568, everything past the frame on
+ * a phone held sideways). `story-frame` makes the 9:16 frame a size container; inside it,
+ * `story-type` redefines every text token and the spacing step as their size on that frame:
+ * scaled by the frame's width over 390 px or its height over 844 px, whichever is smaller, and
+ * never above the token itself (larger frames keep the design). Text stays at least 11 px on any
+ * frame 568 px tall or more, and controls (a button, link, field or label) keep the page's
+ * spacing there, so their touch targets stay 44 px (min-h-11). Only a shorter frame (a phone held
+ * sideways) shrinks both, so its layout is the 568 px one scaled down. The chrome around a story
+ * (progress, close, share) keeps its sizes.
+ */
+@utility story-frame {
+  container-type: size;
+}
+@utility story-type {
+  /* One rem on this frame: 16 px × min(1, width / 390 px, height / 844 px). */
+  --story-rem: min(1rem, 4.1026cqw, 1.8957cqh);
+  /* 11 px, relaxed only on frames shorter than 568 px (a phone held sideways), where the floor
+   * would blow small text up past its share of the frame and stack its lines again. */
+  --story-type-floor: min(0.6875rem, 1.937cqh);
+  --spacing: calc(0.25 * var(--story-rem));
+  --text-xs: max(var(--story-type-floor), calc(0.75 * var(--story-rem)));
+  --text-sm: max(var(--story-type-floor), calc(0.875 * var(--story-rem)));
+  --text-base: max(var(--story-type-floor), var(--story-rem));
+  --text-lg: max(var(--story-type-floor), calc(1.125 * var(--story-rem)));
+  --text-xl: max(var(--story-type-floor), calc(1.375 * var(--story-rem)));
+  --text-2xl: max(var(--story-type-floor), calc(1.75 * var(--story-rem)));
+  --text-3xl: max(var(--story-type-floor), calc(2.25 * var(--story-rem)));
+  --text-4xl: max(var(--story-type-floor), calc(3 * var(--story-rem)));
+  --text-5xl: max(var(--story-type-floor), calc(4 * var(--story-rem)));
+  --text-6xl: max(var(--story-type-floor), calc(5.5 * var(--story-rem)));
+  --text-7xl: max(var(--story-type-floor), calc(7.5 * var(--story-rem)));
+  /* The inherited size too: a wrapper without a text class (a Reveal around a span) sets each
+   * line's strut, and at the page's 16 px it kept list rows 24 px tall on any frame. */
+  font-size: var(--text-base);
+  /* Controls keep 44 px targets (min-h-11) on any frame 568 px tall or more, like the 11 px. */
+  & :where(button, a[href], input, select, textarea, label, [role='button'], [role='radio']) {
+    --spacing: min(--theme(--spacing inline), 0.7042cqh);
+  }
+  /* SVG text sizes are in the drawing's user units, which already scale with the SVG. */
+  & svg {
+    --text-xs: --theme(--text-xs inline);
+    --text-sm: --theme(--text-sm inline);
+    --text-base: --theme(--text-base inline);
+    --text-lg: --theme(--text-lg inline);
+    --text-xl: --theme(--text-xl inline);
+    --text-2xl: --theme(--text-2xl inline);
+    --text-3xl: --theme(--text-3xl inline);
+    --text-4xl: --theme(--text-4xl inline);
+    --text-5xl: --theme(--text-5xl inline);
+    --text-6xl: --theme(--text-6xl inline);
+    --text-7xl: --theme(--text-7xl inline);
+  }
+}
+
 /* ── Widths that follow a parent's custom property ─────────────────────── */
 /* The flow column (--col, set by the flow layout), 80% without one. */
 @utility w-col {

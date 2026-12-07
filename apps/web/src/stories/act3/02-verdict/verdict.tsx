@@ -113,10 +113,12 @@ export function Verdict(props: StoryProps) {
     let dy = 0
     if (box && rect && rail) {
       dx = box.left + box.width / 2 - (rect.left + rect.width / 2)
-      // Up to Z2's centre, but never out of the rail, which clips its overflow.
+      // Up to Z2's centre, but never out of the rail, which clips its overflow: the card grows
+      // by PICK_SCALE about its centre, so its scaled top must stay inside too (a short frame,
+      // 320 × 568, cut the picked card's top edge off).
       dy = Math.max(
         box.top + box.height * Z2_CENTRE - (rect.top + rect.height / 2),
-        rail.top - rect.top,
+        rail.top - rect.top + (rect.height * (PICK_SCALE - 1)) / 2,
       )
     }
     setPick({ index: order, dx, dy })

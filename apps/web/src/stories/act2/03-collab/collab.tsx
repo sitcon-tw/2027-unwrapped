@@ -26,7 +26,7 @@ const LABEL_R = 290
 export function CollabStyles({ vm, active }: StoryProps) {
   const stage = useRef<HTMLDivElement>(null)
   const rect = usePlanetRect(stage, active)
-  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2])
+  useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z4])
   const c = collabValue(vm)
   if (!c) return null
   const pct = percent(c.top.share)
@@ -65,13 +65,17 @@ export function CollabStyles({ vm, active }: StoryProps) {
           <Reveal at={lineAt} className="text-lg font-bold text-cream-muted">
             <p>{typeLine(c.top.code)}</p>
           </Reveal>
-          {example ? (
-            <Reveal at={lineAt + 1200} className="mt-2 flex flex-col text-sm" data-collab-example>
-              <span className="font-bold">{example[0]}</span>
-              <span className="text-cream-muted tabular-nums">{example[1]}</span>
-            </Reveal>
-          ) : null}
         </div>
+      }
+      z4={
+        // Below the arcs: under the type line, the example ran into the legend labels that sit
+        // above the planet (12 o'clock), even on the 390 × 844 frame.
+        example ? (
+          <Reveal at={lineAt + 1200} className="flex flex-col text-sm" data-collab-example>
+            <span className="font-bold">{example[0]}</span>
+            <span className="text-cream-muted tabular-nums">{example[1]}</span>
+          </Reveal>
+        ) : null
       }
     >
       <PlanetOverlay rect={rect}>
