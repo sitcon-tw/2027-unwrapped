@@ -1,7 +1,14 @@
 // buildViewModel: payload + GitHub snapshot -> ViewModel. Pure: no DOM, no network, no
 // clock (the caller passes `now`). Provenance of every value: docs/contracts/data-matrix.md.
 
-import { AgentKey, GitKey, MetaKey, type GitModule, type Payload } from '@unwrapped/codec'
+import {
+  AgentKey,
+  GitKey,
+  MetaKey,
+  SemanticKey,
+  type GitModule,
+  type Payload,
+} from '@unwrapped/codec'
 import agentsDict from '@unwrapped/codec/dict/agents.json' with { type: 'json' }
 
 import {
@@ -27,6 +34,7 @@ import {
 } from './act2'
 import { agentVerdict, threeWhys, verdictAgentOf } from './act3'
 import { celebrityMatch } from './celebrity'
+import type { MemoryReport } from './memory'
 import { callToAction } from './cta'
 import { code, languageName } from './data'
 import { missing, ok, YEAR } from './section'
@@ -35,6 +43,7 @@ import {
   type CardsVM,
   type DateRange,
   type GitHubSnapshot,
+  type MemoryStoryId,
   type SelectionsSlice,
   type StoryId,
   type ViewModel,
@@ -51,6 +60,10 @@ export interface BuildOptions {
   nickname?: string | null
   /** Card-page selections: verdict index, own question. */
   selections?: Partial<SelectionsSlice>
+  /** A web AI's look back from memory, when the person pasted one. */
+  memory?: MemoryReport | null
+  /** The payload's agent data includes a web chat export read in the browser. */
+  webExport?: boolean
 }
 
 /** codes.json `source` ids per agent id (agents.json `source`): where its transcript range comes from. */
@@ -95,10 +108,14 @@ function buildMeta(
     : git
       ? { count: git[GitKey.commits], source: 'git' }
       : null
+  const memory = opts.memory ?? null
+  // The collector's semantic step wrote the verdicts when there are any; else the web AI did.
+  const semanticVerdicts = (p?.[4]?.[SemanticKey.verdicts].length ?? 0) > 0
+  const memoryVerdicts = !semanticVerdicts && (memory?.verdicts.length ?? 0) > 0
   return {
     displayName: displayName ?? null,
     seed: fnv1a(`${seedName}${YEAR}`),
-    verdictAgent: p ? verdictAgentOf(p) : null,
+    verdictAgent: memoryVerdicts ? { id: 0, name: memory!.aiName } : p ? verdictAgentOf(p) : null,
     ranges: p
       ? p[0][MetaKey.ranges].map(([s, first, last]) => ({
           source: code('source', s),
@@ -119,6 +136,8 @@ function buildMeta(
       semantic: !!p?.[4],
       leaks: !!p?.[5],
       github: gh !== null,
+      memory: memory !== null,
+      webExport: !!opts.webExport && !!p?.[2],
     },
     answers,
   }
@@ -154,7 +173,8 @@ function buildSections(
     'agent-persona': persona,
     'universe-twin': universeTwin(p, persona),
     'three-whys': threeWhys(p),
-    'agent-verdict': agentVerdict(p, meta.answers),
+    ...memorySections(opts.memory ?? null),
+    'agent-verdict': verdictWithMemory(agentVerdict(p, meta.answers), opts.memory ?? null, meta),
     'bring-your-question': ok({
       cta: callToAction(opts.now ?? 0),
       draft: opts.selections?.question ?? null,
@@ -346,13 +366,66 @@ export function buildViewModel(
   opts: BuildOptions = {},
 ): ViewModel {
   const meta = buildMeta(payload, github, opts)
-  const base = payload ?? (github ? NO_MODULES : null)
+  const memory = opts.memory ?? null
+  const base = payload ?? (github || memory ? NO_MODULES : null)
   const source = base && github?.git ? withGit(base, github.git.module) : base
   const sections: Sections = source
     ? buildSections(source, github, meta, opts)
     : (Object.fromEntries(STORY_IDS.map((id: StoryId) => [id, missing('module-off')])) as Sections)
-  if (!payload && github) sections['prologue-computing'] = ok({ seconds: null })
+  if (!payload && (github || memory)) sections['prologue-computing'] = ok({ seconds: null })
   return { meta, ...sections, cards: buildCards(payload, github, sections, meta, opts) }
+}
+
+type MemorySectionId = MemoryStoryId
+
+/**
+ * The memory stories: each plays when the web AI filled its part. Without a report every one is
+ * `module-off`; a part it left out (it did not remember) is `too-little-data`.
+ */
+function memorySections(m: MemoryReport | null): Pick<Sections, MemorySectionId> {
+  if (!m) {
+    const off = missing<never>('module-off')
+    return {
+      'memory-portrait': off,
+      'memory-topics': off,
+      'memory-peak-time': off,
+      'memory-dumbest': off,
+      'memory-harshest': off,
+      'memory-catchphrase': off,
+      'memory-group-chat': off,
+      'memory-persona': off,
+      'memory-unasked': off,
+    }
+  }
+  const aiName = m.aiName
+  const of = <T extends object>(v: T | null) =>
+    v ? ok({ ...v, aiName }) : missing<T & { aiName: string }>('too-little-data')
+  return {
+    'memory-portrait': of(m.portrait ? { ...m.portrait, recall: m.recall } : null),
+    'memory-topics': of(m.topics.length > 0 ? { topics: [...m.topics] } : null),
+    'memory-peak-time': of(m.peak),
+    'memory-dumbest': of(m.dumbest),
+    'memory-harshest': of(m.harshest),
+    'memory-catchphrase': of(m.catchphrase),
+    'memory-group-chat': of(
+      m.groupChat ? { name: m.groupChat.name, messages: m.groupChat.messages.map((x) => ({ ...x })) } : null,
+    ),
+    'memory-persona': of(m.persona),
+    'memory-unasked': of(m.unasked ? { question: m.unasked } : null),
+  }
+}
+
+/**
+ * Story 3.2 and card C: the collector's verdicts when its semantic step wrote some; else the
+ * web AI's lines from memory, signed with its name.
+ */
+function verdictWithMemory(
+  fromPayload: Sections['agent-verdict'],
+  m: MemoryReport | null,
+  meta: ViewModelMeta,
+): Sections['agent-verdict'] {
+  if (fromPayload.ok || !m || m.verdicts.length === 0) return fromPayload
+  return ok({ mode: 'agent', verdicts: [...m.verdicts], answers: meta.answers, agentName: m.aiName })
 }
 
 /**

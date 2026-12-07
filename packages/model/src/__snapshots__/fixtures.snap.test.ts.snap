@@ -852,6 +852,42 @@ exports[`fixture snapshots > full 1`] = `
       "historyCut": null,
     },
   },
+  "memory-catchphrase": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-dumbest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-group-chat": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-harshest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-peak-time": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-portrait": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-topics": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "meta": {
     "agentRange": {
       "from": "2026-11-05",
@@ -867,9 +903,11 @@ exports[`fixture snapshots > full 1`] = `
       "git": true,
       "github": true,
       "leaks": true,
+      "memory": false,
       "payload": true,
       "semantic": true,
       "shell": true,
+      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -1391,6 +1429,42 @@ exports[`fixture snapshots > github-only 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-catchphrase": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-dumbest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-group-chat": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-harshest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-peak-time": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-portrait": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-topics": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "meta": {
     "agentRange": null,
     "answers": null,
@@ -1400,9 +1474,11 @@ exports[`fixture snapshots > github-only 1`] = `
       "git": false,
       "github": true,
       "leaks": false,
+      "memory": false,
       "payload": false,
       "semantic": false,
       "shell": false,
+      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [],
@@ -1980,6 +2056,42 @@ exports[`fixture snapshots > no-agent 1`] = `
       "historyCut": null,
     },
   },
+  "memory-catchphrase": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-dumbest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-group-chat": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-harshest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-peak-time": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-portrait": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-topics": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "meta": {
     "agentRange": null,
     "answers": {
@@ -1992,9 +2104,11 @@ exports[`fixture snapshots > no-agent 1`] = `
       "git": true,
       "github": true,
       "leaks": true,
+      "memory": false,
       "payload": true,
       "semantic": false,
       "shell": true,
+      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -3096,6 +3210,42 @@ exports[`fixture snapshots > no-github 1`] = `
       "historyCut": null,
     },
   },
+  "memory-catchphrase": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-dumbest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-group-chat": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-harshest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-peak-time": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-portrait": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-topics": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "meta": {
     "agentRange": {
       "from": "2026-09-01",
@@ -3111,9 +3261,11 @@ exports[`fixture snapshots > no-github 1`] = `
       "git": true,
       "github": false,
       "leaks": true,
+      "memory": false,
       "payload": true,
       "semantic": true,
       "shell": true,
+      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
@@ -3761,6 +3913,42 @@ exports[`fixture snapshots > sparse 1`] = `
       },
     },
   },
+  "memory-catchphrase": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-dumbest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-group-chat": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-harshest": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-peak-time": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-persona": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-portrait": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-topics": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "meta": {
     "agentRange": {
       "from": "2026-11-28",
@@ -3776,9 +3964,11 @@ exports[`fixture snapshots > sparse 1`] = `
       "git": true,
       "github": false,
       "leaks": false,
+      "memory": false,
       "payload": true,
       "semantic": false,
       "shell": false,
+      "webExport": false,
     },
     "nonceMismatch": false,
     "ranges": [
