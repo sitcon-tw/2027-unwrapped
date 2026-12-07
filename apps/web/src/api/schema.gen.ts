@@ -117,6 +117,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/github/users/{login}/commits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A user's commits of the year in public repos, read with the server's token.
+     * @description For people who do not sign in to GitHub. Returns the repos and commits the web reads after
+     *     OAuth (`fetchCommits` in apps/web/src/auth/commits.ts, same field names), so the web
+     *     builds the same git module with `gitFromCommits`. The server queries GitHub GraphQL with
+     *     `GITHUB_LOOKUP_TOKEN`, a token with no scopes: first the repos with the user's commit
+     *     contributions in `year` (GitHub lists at most 100), then the user's commits on each
+     *     repo's default branch, 5 repos per query and 3 queries at a time, at most 10 pages of 100
+     *     per repo, and no new query once 6,000 commits were read. Only public repos are listed.
+     *     `features.githubLookup` in `/v1/meta` says whether a token is configured.
+     *
+     *     Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+     *     for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+     *     never logged or stored, and nothing is written to the database.
+     *
+     *     The whole lookup has 25 s. Once the repo list is read the answer is a 200: when the
+     *     deadline, a GitHub failure or GitHub's limits stop the reading, what was read so far
+     *     comes back with `truncated: true`, cached for 1 minute only (and sent with
+     *     `Cache-Control: private, max-age=60`). Without the repo list in time the answer is 503.
+     *
+     *     Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+     *     `upstream` (502), `unavailable` (503). 503 covers "no token configured", "GitHub's
+     *     remaining budget is low" (a lookup starts only with at least 1,000 points left, while
+     *     snapshots go on down to 200) and "no repo list in time"; all carry `Retry-After`.
+     */
+    get: operations['getGithubPublicCommits']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/cards': {
     parameters: {
       query?: never
@@ -532,7 +573,7 @@ export interface components {
       questions: boolean
       /** @description OAuth token exchange and revoke. */
       github: boolean
-      /** @description Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can still answer 503 while GitHub's budget is low. */
+      /** @description Lookups by username (public snapshot and the year's public commits); true when `GITHUB_LOOKUP_TOKEN` is set. They can still answer 503 while GitHub's budget is low. */
       githubLookup: boolean
     }
     Meta: {
@@ -623,6 +664,63 @@ export interface components {
       nameWithOwner: string
       stars: number
       prs: number
+    }
+    /** @description A user's commits of the year in public repos. `repos` and `commits` have the shapes of `RepoMeta[]` and `CommitNode[][]` in apps/web/src/auth/commits.ts, for `gitFromCommits`. */
+    PublicCommits: {
+      /** @description Canonical login as GitHub spells it. */
+      login: string
+      year: number
+      /** @description Public repos with the user's commit contributions in `year` (GitHub lists at most 100). */
+      repos: components['schemas']['RepoMeta'][]
+      /** @description `commits[i]` holds the user's commits on the default branch of `repos[i]`, newest first, from Dec 30 of the year before to Jan 2 of the year after (the web keeps those of the year by each commit's own offset). Merges included. */
+      commits: components['schemas']['CommitNode'][][]
+      /** @description True when commits were left unread: a repo had more than 1,000, the year passed 6,000, or the lookup was cut short by the 25 s deadline, a GitHub failure or GitHub's limits. */
+      truncated: boolean
+      /**
+       * Format: date-time
+       * @description When GitHub was queried; a cached answer keeps its time.
+       */
+      fetchedAt: string
+    }
+    /** @description `RepoMeta` in apps/web/src/auth/commits.ts. Public repos only. */
+    RepoMeta: {
+      /** @description GitHub's node id of the repo. */
+      id: string
+      nameWithOwner: string
+      /** @description Always false. */
+      isPrivate: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** @description The repo's languages by size, largest first (at most 10). */
+      languages: {
+        edges: {
+          /** @description Bytes of the language in the repo. */
+          size: number
+          node: {
+            /** @description Linguist's name, e.g. "TypeScript". */
+            name: string
+          }
+        }[]
+      }
+    }
+    /** @description `CommitNode` in apps/web/src/auth/commits.ts: one commit on a default branch. */
+    CommitNode: {
+      oid: string
+      author: {
+        /**
+         * Format: date-time
+         * @description Author time with the author's offset, e.g. "2026-03-01T23:10:00+08:00".
+         */
+        date: string
+      }
+      additions: number
+      deletions: number
+      /** @description The subject, cut to 120 characters. */
+      messageHeadline: string
+      parents: {
+        /** @description More than 1 is a merge. */
+        totalCount: number
+      }
     }
     /**
      * @description Which server-rendered card the fields are for; both images are always available.
@@ -1029,6 +1127,65 @@ export interface operations {
       429: components['responses']['TooManyRequests']
       502: components['responses']['Upstream']
       /** @description Lookup unavailable, no server token, or GitHub's budget is nearly spent. */
+      503: {
+        headers: {
+          'Retry-After': components['headers']['RetryAfter']
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getGithubPublicCommits: {
+    parameters: {
+      query?: {
+        /** @description Year of the commits, 2008 to the current year (400 otherwise). */
+        year?: number
+      }
+      header?: never
+      path: {
+        /** @description GitHub login, case-insensitive. */
+        login: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The year's commits in public repos; `truncated` when some were left unread. */
+      200: {
+        headers: {
+          'x-request-id': components['headers']['RequestId']
+          /** @description `private, max-age=60` when the lookup was cut short. */
+          'cache-control'?: 'private, max-age=300' | 'private, max-age=60'
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicCommits']
+        }
+      }
+      400: components['responses']['BadRequest']
+      /** @description GitHub has no such user. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+      429: components['responses']['TooManyRequests']
+      /** @description GitHub failed before the repo list was read. */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+      /** @description Lookup unavailable, no server token, GitHub's budget is low, or no repo list in time. */
       503: {
         headers: {
           'Retry-After': components['headers']['RetryAfter']

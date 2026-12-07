@@ -196,6 +196,9 @@ async fn lookup_logins_and_token_never_reach_the_logs() {
         "/v1/github/users/CANARYMISSING/snapshot",
         "/v1/github/users/CANARYFAILING/snapshot?year=2026",
         "/v1/github/users/CANARY--BAD/snapshot",
+        "/v1/github/users/CANARYMISSING/commits",
+        "/v1/github/users/CANARYFAILING/commits?year=2026",
+        "/v1/github/users/CANARY--BAD/commits",
     ] {
         send(&router, Request::get(uri).body(Body::empty()).unwrap()).await;
     }
@@ -207,7 +210,8 @@ async fn lookup_logins_and_token_never_reach_the_logs() {
         &logs,
     );
     assert!(
-        logs.contains("path=/v1/github/users/{login}/snapshot"),
+        logs.contains("path=/v1/github/users/{login}/snapshot")
+            && logs.contains("path=/v1/github/users/{login}/commits"),
         "no request spans captured:\n{logs}"
     );
     assert!(logs.contains("github lookup failed"), "{logs}");

@@ -68,8 +68,8 @@ pub struct Features {
     pub questions: bool,
     /// OAuth token exchange and revoke.
     pub github: bool,
-    /// Public snapshot lookup by username (`GET /v1/github/users/{login}/snapshot`); true when
-    /// `GITHUB_LOOKUP_TOKEN` is set. It can still answer 503 while GitHub's budget is low.
+    /// Lookups by username (`GET /v1/github/users/{login}/snapshot` and `.../commits`); true
+    /// when `GITHUB_LOOKUP_TOKEN` is set. They can still answer 503 while GitHub's budget is low.
     #[serde(rename = "githubLookup")]
     pub github_lookup: bool,
 }

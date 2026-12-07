@@ -1,10 +1,12 @@
 //! GitHub OAuth token exchange and revoke, the GitHub identity helpers (including the signed
-//! identity [`ticket`]), and the public snapshot lookup ([`lookup`]).
+//! identity [`ticket`]), and the lookups by username with the server's token: the public
+//! snapshot ([`lookup`]) and the year's commits in public repos ([`public_commits`]).
 //!
 //! Tokens and tickets pass through memory only: they are never stored, logged, or echoed in
 //! errors. Request types redact themselves in `Debug`, and upstream bodies never reach a log line.
 
 pub mod lookup;
+pub mod public_commits;
 pub mod snapshot;
 pub mod ticket;
 
@@ -530,6 +532,7 @@ pub const REVOKE_PERIOD: Duration = Duration::from_millis(500);
 
 pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
     let trusted = &state.config.trusted_proxies;
+    let lookups = Arc::new(lookup::LookupRuntime::new());
     // Sized for conference Wi-Fi, where hundreds of people share one NAT address (T1 F-WEB-4).
     // Each route has its own bucket, so a burst of logins never blocks the revokes after them.
     // token: burst 30, 1 per second. Abuse is bounded by PKCE: no verifier, no token.
@@ -547,8 +550,11 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
         REVOKE_PERIOD,
         trusted,
     ))
-    // lookup: burst 10, one every 2 s. Served even without a token (it then answers 503), so
-    // the route and its contract do not depend on configuration.
+    // The lookups share one runtime: their caches, and the budget guard of the one token they
+    // spend. Each has its own bucket. snapshot: burst 10, one every 2 s. commits: burst 3, one
+    // every 20 s, since one lookup is up to dozens of GitHub calls. Both are served even without
+    // a token (they then answer 503), so the routes and their contract do not depend on
+    // configuration.
     .merge(
         rate_limited(
             OpenApiRouter::new().routes(routes!(lookup::get_snapshot)),
@@ -556,7 +562,16 @@ pub fn router(state: &AppState) -> OpenApiRouter<AppState> {
             lookup::LOOKUP_PERIOD,
             trusted,
         )
-        .layer(axum::Extension(Arc::new(lookup::LookupRuntime::new()))),
+        .layer(axum::Extension(Arc::clone(&lookups))),
+    )
+    .merge(
+        rate_limited(
+            OpenApiRouter::new().routes(routes!(public_commits::get_public_commits)),
+            public_commits::COMMITS_BURST,
+            public_commits::COMMITS_PERIOD,
+            trusted,
+        )
+        .layer(axum::Extension(lookups)),
     )
 }
 

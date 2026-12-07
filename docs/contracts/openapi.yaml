@@ -218,6 +218,81 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /v1/github/users/{login}/commits:
+    get:
+      tags: [core]
+      operationId: getGithubPublicCommits
+      summary: A user's commits of the year in public repos, read with the server's token.
+      description: |
+        For people who do not sign in to GitHub. Returns the repos and commits the web reads after
+        OAuth (`fetchCommits` in apps/web/src/auth/commits.ts, same field names), so the web
+        builds the same git module with `gitFromCommits`. The server queries GitHub GraphQL with
+        `GITHUB_LOOKUP_TOKEN`, a token with no scopes: first the repos with the user's commit
+        contributions in `year` (GitHub lists at most 100), then the user's commits on each
+        repo's default branch, 5 repos per query and 3 queries at a time, at most 10 pages of 100
+        per repo, and no new query once 6,000 commits were read. Only public repos are listed.
+        `features.githubLookup` in `/v1/meta` says whether a token is configured.
+
+        Answers are cached in memory for 10 minutes per (lowercased login, year), "no such user"
+        for 1 minute, and concurrent requests for one key share one GitHub lookup. The login is
+        never logged or stored, and nothing is written to the database.
+
+        The whole lookup has 25 s. Once the repo list is read the answer is a 200: when the
+        deadline, a GitHub failure or GitHub's limits stop the reading, what was read so far
+        comes back with `truncated: true`, cached for 1 minute only (and sent with
+        `Cache-Control: private, max-age=60`). Without the repo list in time the answer is 503.
+
+        Problem `type` slugs: `bad-request` (400), `not-found` (404), `rate-limited` (429),
+        `upstream` (502), `unavailable` (503). 503 covers "no token configured", "GitHub's
+        remaining budget is low" (a lookup starts only with at least 1,000 points left, while
+        snapshots go on down to 200) and "no repo list in time"; all carry `Retry-After`.
+      x-rate-limit: { burst: 3, per_second: 0.05 }
+      parameters:
+        - name: login
+          in: path
+          required: true
+          description: GitHub login, case-insensitive.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 39
+            pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+        - name: year
+          in: query
+          required: false
+          description: Year of the commits, 2008 to the current year (400 otherwise).
+          schema: { type: integer, minimum: 2008, default: 2026 }
+      responses:
+        '200':
+          description: The year's commits in public repos; `truncated` when some were left unread.
+          headers:
+            x-request-id: { $ref: '#/components/headers/RequestId' }
+            cache-control:
+              description: '`private, max-age=60` when the lookup was cut short.'
+              schema: { type: string, enum: ['private, max-age=300', 'private, max-age=60'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicCommits' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404':
+          description: GitHub has no such user.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502':
+          description: GitHub failed before the repo list was read.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Lookup unavailable, no server token, GitHub's budget is low, or no repo list in time.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /v1/cards:
     post:
       tags: [cards]
@@ -879,8 +954,8 @@ components:
         githubLookup:
           type: boolean
           description: >-
-            Public snapshot lookup by username; true when `GITHUB_LOOKUP_TOKEN` is set. It can
-            still answer 503 while GitHub's budget is low.
+            Lookups by username (public snapshot and the year's public commits); true when
+            `GITHUB_LOOKUP_TOKEN` is set. They can still answer 503 while GitHub's budget is low.
     Meta:
       type: object
       required: [version, features, github_client_id, purge_after]
@@ -1011,6 +1086,83 @@ components:
         nameWithOwner: { type: string }
         stars: { type: integer, minimum: 0 }
         prs: { type: integer, minimum: 0 }
+    PublicCommits:
+      type: object
+      description: >-
+        A user's commits of the year in public repos. `repos` and `commits` have the shapes of
+        `RepoMeta[]` and `CommitNode[][]` in apps/web/src/auth/commits.ts, for `gitFromCommits`.
+      required: [login, year, repos, commits, truncated, fetchedAt]
+      properties:
+        login: { type: string, description: Canonical login as GitHub spells it. }
+        year: { type: integer }
+        repos:
+          type: array
+          description: Public repos with the user's commit contributions in `year` (GitHub lists at most 100).
+          items: { $ref: '#/components/schemas/RepoMeta' }
+        commits:
+          type: array
+          description: >-
+            `commits[i]` holds the user's commits on the default branch of `repos[i]`, newest
+            first, from Dec 30 of the year before to Jan 2 of the year after (the web keeps those
+            of the year by each commit's own offset). Merges included.
+          items:
+            type: array
+            items: { $ref: '#/components/schemas/CommitNode' }
+        truncated:
+          type: boolean
+          description: >-
+            True when commits were left unread: a repo had more than 1,000, the year passed
+            6,000, or the lookup was cut short by the 25 s deadline, a GitHub failure or GitHub's
+            limits.
+        fetchedAt: { type: string, format: date-time, description: When GitHub was queried; a cached answer keeps its time. }
+    RepoMeta:
+      type: object
+      description: '`RepoMeta` in apps/web/src/auth/commits.ts. Public repos only.'
+      required: [id, nameWithOwner, isPrivate, createdAt, languages]
+      properties:
+        id: { type: string, description: GitHub's node id of the repo. }
+        nameWithOwner: { type: string }
+        isPrivate: { type: boolean, description: Always false. }
+        createdAt: { type: string, format: date-time }
+        languages:
+          type: object
+          description: The repo's languages by size, largest first (at most 10).
+          required: [edges]
+          properties:
+            edges:
+              type: array
+              items:
+                type: object
+                required: [size, node]
+                properties:
+                  size: { type: integer, minimum: 0, description: Bytes of the language in the repo. }
+                  node:
+                    type: object
+                    required: [name]
+                    properties:
+                      name: { type: string, description: 'Linguist''s name, e.g. "TypeScript".' }
+    CommitNode:
+      type: object
+      description: '`CommitNode` in apps/web/src/auth/commits.ts: one commit on a default branch.'
+      required: [oid, author, additions, deletions, messageHeadline, parents]
+      properties:
+        oid: { type: string }
+        author:
+          type: object
+          required: [date]
+          properties:
+            date:
+              type: string
+              format: date-time
+              description: 'Author time with the author''s offset, e.g. "2026-03-01T23:10:00+08:00".'
+        additions: { type: integer, minimum: 0 }
+        deletions: { type: integer, minimum: 0 }
+        messageHeadline: { type: string, maxLength: 120, description: 'The subject, cut to 120 characters.' }
+        parents:
+          type: object
+          required: [totalCount]
+          properties:
+            totalCount: { type: integer, minimum: 0, description: More than 1 is a merge. }
 
     CardKind:
       type: string

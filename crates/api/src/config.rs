@@ -246,7 +246,7 @@ pub struct Config {
     /// `None` when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are unset; github is then off.
     pub github: Option<GithubConfig>,
     /// `GITHUB_LOOKUP_TOKEN`: a token with no scopes, used only to read public data for
-    /// `GET /v1/github/users/{login}/snapshot`. `None` turns the lookup off (503).
+    /// `GET /v1/github/users/{login}/snapshot` and `.../commits`. `None` turns both off (503).
     pub github_lookup_token: Option<Secret>,
     /// `https://github.com`; tests point it at a mock server.
     pub github_oauth_base: Url,
