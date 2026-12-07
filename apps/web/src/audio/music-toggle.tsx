@@ -135,7 +135,8 @@ export function SiteMusic() {
   if (mode === null) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-end pt-safe-2 px-safe-3">
-      <div className="pointer-events-auto">
+      {/* On an ink disc: flow pages scroll under it, and text must not run into the glyph. */}
+      <div className="pointer-events-auto rounded-full bg-ink/85" data-floating-control>
         <MusicToggle />
       </div>
     </div>
