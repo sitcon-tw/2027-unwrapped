@@ -45,7 +45,6 @@ export const memoryCopy = defineCopy({
   chatAnnounce: { text: '如果 AI 們有一個關於你的群組：{name}。', max: 40 },
 
   personaKicker: { text: '{ai} 猜你是', max: 20 },
-  personaGuess: { text: '它猜的，不是算的', max: 8 },
   personaAnnounce: { text: '{ai} 猜你是 {code}，{name}。{why}', max: 110 },
 
   unaskedKicker: { text: '{ai} 覺得你還沒問的問題', max: 22 },

@@ -286,7 +286,7 @@ test('skip: no agent, GitHub only, after a sheet that says what is lost', async 
   await skip.click()
   const { sheet, cancel, confirm } = tradeoffSheet(page, 'skip-local')
   await expect(sheet).toBeVisible()
-  await expect(sheet).toContainText(c.tradeoffSkipLocalAdvice.text)
+  await expect(sheet).toContainText(c.tradeoffSkipLocalMiss1.text)
   // Back is the default: nothing is skipped.
   await cancel()
   await expect(sheet).toHaveCount(0)

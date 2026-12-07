@@ -102,10 +102,6 @@ function LockedBadge() {
       <span className="rounded-full bg-orbit px-5 py-2 text-2xl font-black text-navy">
         {cardsCopy.lockedBadge.text}
       </span>
-      <span className="text-xl font-black text-cream">{cardsCopy.lockedTitle.text}</span>
-      <span className="text-base font-bold text-pretty text-cream">
-        {cardsCopy.lockedBody.text}
-      </span>
     </div>
   )
 }

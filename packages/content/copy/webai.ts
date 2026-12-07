@@ -86,7 +86,6 @@ export const webaiCopy = defineCopy({
 
   // 記憶版：貼回它的回覆
   memoryPasteTitle: { text: '貼上它的回覆', max: 6 },
-  memoryPasteLead: { text: '整段貼上就好，多複製到前後的字也沒關係。', max: 20 },
   memoryPastePlaceholder: { text: '{ "unwrapped": "unwrapped-memory-1", … }', max: 40 },
   memoryErrNotFound: { text: '找不到它的回覆，確認有複製到大括號 { } 裡的內容', max: 26 },
   memoryErrNotJson: { text: '這段回覆的格式壞了，請它「只輸出 JSON」再試一次', max: 26 },

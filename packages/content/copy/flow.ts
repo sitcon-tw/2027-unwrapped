@@ -27,7 +27,6 @@ export const flowCopy = defineCopy({
 
   // F2 選範圍：想拆開哪些部分（避開「紀錄」這類字眼）
   scopeTitle: { text: '想拆開哪一部分的 2026？', max: 14 },
-  scopeLead: { text: '可以多選。每一部分都能單獨關掉，之後也能回來加。', max: 24 },
   scopeGithub: { text: 'GitHub 上的 code', max: 14 },
   scopeGithubWhat: { text: '你今年的 commit、最常寫的語言、熬夜的時段', max: 24 },
   scopeLocal: { text: '電腦裡的 coding agent', max: 18 },
@@ -35,7 +34,6 @@ export const flowCopy = defineCopy({
   scopeWeb: { text: '網頁版的 AI 聊天', max: 12 },
   scopeWebWhat: { text: '你和 ChatGPT、Claude 聊了些什麼', max: 24 },
   scopeStart: { text: '開始', max: 4 },
-  scopeNone: { text: '至少選一個', max: 5 },
   // F2–F4 的步驟指示：一個範圍一格
   stepScope: { text: '選範圍', max: 4 },
   stepGithub: { text: 'GitHub', max: 6 },
@@ -45,7 +43,7 @@ export const flowCopy = defineCopy({
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub', max: 14 },
   githubOr: { text: '或', max: 1 },
-  githubPublicLabel: { text: '不想登入？輸入帳號，只看公開的 commit', max: 22 },
+  githubPublicLabel: { text: '只看公開的 commit', max: 12 },
   githubPublicReading: { text: '正在讀你公開 repo 的 commit…', max: 22 },
   githubPublicCount: { text: '{repos} 個公開 repo・{commits} 個 commit', max: 35 },
   githubPublicFailed: { text: '現在讀不到公開的 commit，可以先繼續', max: 21 },
@@ -55,30 +53,28 @@ export const flowCopy = defineCopy({
   githubYear: { text: '2026 年的貢獻', max: 9 },
   githubNotYou: { text: '不是你？', max: 4 },
   githubUnavailable: { text: '現在查不到 GitHub 資料，可以先繼續', max: 21 },
-  githubLoginWhy: { text: '登入 GitHub，故事裡才有你的貢獻', max: 19 },
   githubRepoScope: {
     text: 'GitHub 會請你授權私人 repo：要讀你今年的 commit，我們只讀不寫',
     max: 40,
   },
 
   // F3 調整要讀的資料（收合在 prompt 下方）
-  modulesIntro: { text: '指令會跟著你的選擇即時更新', max: 13 },
   moduleGit: { text: '你電腦裡的 commit', max: 12 },
-  moduleGitReads: { text: '會讀你每次 commit 的時間、改了多少行，和改了哪些類型的檔案', max: 33 },
+  moduleGitReads: { text: '每次 commit 的時間、改了多少行、改了哪些類型的檔案', max: 29 },
   moduleAgent: { text: '和 AI agent 的對話', max: 14 },
-  moduleAgentReads: { text: '會讀你和 Claude Code、Codex 等 agent 的對話紀錄', max: 36 },
+  moduleAgentReads: { text: '你和 Claude Code、Codex 等 agent 的對話紀錄', max: 34 },
   moduleShell: { text: '終端機指令', max: 5 },
-  moduleShellReads: { text: '會讀你在 zsh、bash、fish 裡下過的指令紀錄', max: 27 },
+  moduleShellReads: { text: '你在 zsh、bash、fish 裡下過的指令紀錄', max: 25 },
   moduleSemantic: { text: '讓 agent 讀懂你的提問', max: 14 },
   moduleSemanticNeedsAgent: { text: '要有 agent 才能判讀', max: 13 },
   moduleSemanticReads: {
-    text: '會挑一些你問 agent 的話，遮掉敏感內容後交給你的 agent 判讀',
-    max: 36,
+    text: '挑一些你問 agent 的話，遮掉敏感內容後交給你的 agent 判讀',
+    max: 35,
   },
   moduleLeaks: { text: '金鑰小收據', max: 6 },
   githubLogin: { text: '用 GitHub 登入', max: 11 },
   emailLabel: { text: '其他 commit email', max: 15 },
-  emailHint: { text: '用公司或學校信箱 commit 的話，加在這裡', max: 23 },
+  emailHint: { text: '公司或學校信箱', max: 7 },
   emailInvalid: { text: '這不像 email，不會寫進指令', max: 16 },
   emailAdd: { text: '再加一個', max: 4 },
   next: { text: '下一步', max: 3 },
@@ -125,14 +121,11 @@ export const flowCopy = defineCopy({
 
   // 退而求其次的選項：選之前，統一用一張 sheet 說清楚會錯過什麼（flow/tradeoff-sheet.tsx）。
   // 預設按鈕是回頭（cancel），要多按一下才會走這條路（confirm）。
-  tradeoffMissLabel: { text: '選這條路，你會錯過', max: 9 },
   // 跳過「電腦裡的 coding agent」
   tradeoffSkipLocalTitle: { text: '確定要跳過嗎？', max: 7 },
-  tradeoffSkipLocalLead: { text: '不跑指令，就看不到你這一年和 agent 怎麼相處。', max: 26 },
   tradeoffSkipLocalMiss1: { text: '你最常對 agent 生氣的理由、你們怎麼合作', max: 23 },
   tradeoffSkipLocalMiss2: { text: '你在它眼中是哪一型的人（Agent 人格）', max: 22 },
   tradeoffSkipLocalMiss3: { text: '它憋了一年想對你說的話', max: 12 },
-  tradeoffSkipLocalAdvice: { text: '建議到電腦上，把指令貼給你的 agent 跑一次。', max: 25 },
   tradeoffSkipLocalConfirm: { text: '還是跳過', max: 4 },
   tradeoffSkipLocalCancel: { text: '回去跑指令', max: 5 },
   // 「沒有 agent」：在終端機自己跑
@@ -143,10 +136,6 @@ export const flowCopy = defineCopy({
   },
   tradeoffTerminalMiss1: { text: '你最常對 AI 生氣的理由、你們怎麼合作', max: 22 },
   tradeoffTerminalMiss2: { text: 'agent 讀完你這一年後寫給你的評語', max: 20 },
-  tradeoffTerminalAdvice: {
-    text: '有 Claude Code、Codex 這類 agent 的話，交給它跑最完整。',
-    max: 40,
-  },
   tradeoffTerminalConfirm: { text: '自己跑', max: 4 },
   tradeoffTerminalCancel: { text: '我有 agent', max: 8 },
   // 不登入 GitHub，只看公開的 commit
@@ -196,7 +185,6 @@ export const flowCopy = defineCopy({
 
   // F4 貼上字串
   pasteTitle: { text: '貼上你拿到的字串', max: 8 },
-  pasteNext: { text: '貼上後，先給你看它包含的全部資料', max: 16 },
   pastePlaceholder: { text: 'SC42.1.…', max: 8 },
   pasteDrop: { text: '或拖進 sc42.txt', max: 12 },
   pasteChecking: { text: '解碼中', max: 3 },
@@ -247,7 +235,6 @@ export const flowCopy = defineCopy({
   authStageCommits: { text: '正在讀你今年 {repos} 個 repo 的 commit…', max: 31 },
   authCommitsCount: { text: '{done} / {repos} 個 repo・已讀 {commits} 個 commit', max: 45 },
   authSlowHint: { text: '你的紀錄有點豐富，GitHub 正在翻箱倒櫃…', max: 24 },
-  authRevokeNote: { text: '讀完資料後，我們會立刻把授權權杖銷毀', max: 22 },
   authFailed: { text: '登入沒有成功', max: 6 },
   authRetry: { text: '再試一次', max: 4 },
   authSkip: { text: '先不登入', max: 4 },

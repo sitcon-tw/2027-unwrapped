@@ -70,10 +70,7 @@ export function OptionsPanel({
       </div>
       <CollapsiblePanel>
         <div className="flex flex-col pt-2">
-          <p data-legible className="text-sm text-cream-muted">
-            {flowCopy.modulesIntro.text}
-          </p>
-          <ul className="mt-2 flex flex-col">
+          <ul className="flex flex-col">
             {SWITCHED_MODULES.map((id) => (
               <li key={id} className="border-b border-cream-line py-3">
                 <ModuleRow

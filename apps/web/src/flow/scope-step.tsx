@@ -79,11 +79,6 @@ export function ScopeStep({ onBack, onNext }: { onBack: () => void; onNext: () =
           {flowCopy.scopeTitle.text}
         </h1>
       </Enter>
-      <Enter at={160} className="mt-2">
-        <p data-legible className="text-sm text-pretty text-cream-muted">
-          {flowCopy.scopeLead.text}
-        </p>
-      </Enter>
       <Enter at={240} className="mt-6">
         <div className="flex flex-col gap-3" role="group" aria-label={flowCopy.scopeTitle.text}>
           {CARDS.map((card) => (
@@ -102,7 +97,7 @@ export function ScopeStep({ onBack, onNext }: { onBack: () => void; onNext: () =
 
       <div className="flex-1" />
 
-      <StepBar at={400} aside={ready ? undefined : flowCopy.scopeNone.text}>
+      <StepBar at={400}>
         <Button variant="secondary" size="lg" onClick={onBack}>
           {flowCopy.back.text}
         </Button>

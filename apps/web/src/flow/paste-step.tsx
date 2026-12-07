@@ -84,7 +84,6 @@ export function PasteStep({ onDecoded, onBack }: { onDecoded: () => void; onBack
       <Enter at={80} className="mt-8">
         <div data-legible className="flex flex-col gap-1">
           <h1 className="text-2xl font-black text-cream">{flowCopy.pasteTitle.text}</h1>
-          <p className="text-base text-cream-muted">{flowCopy.pasteNext.text}</p>
         </div>
       </Enter>
 

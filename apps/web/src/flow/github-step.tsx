@@ -221,7 +221,6 @@ function SignIn() {
   }
   return (
     <div data-legible data-github-signin className="flex flex-col items-start gap-3">
-      <p className="text-sm text-cream-muted">{flowCopy.githubLoginWhy.text}</p>
       <p className="text-sm text-cream-muted">{flowCopy.githubRepoScope.text}</p>
       <Button variant="accent" size="lg" onClick={signIn} disabled={busy}>
         {flowCopy.githubLogin.text}
