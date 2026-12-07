@@ -1,0 +1,64 @@
+```json
+{
+  "unwrapped": "unwrapped-memory-2",
+  "ai": "Claude",
+  "recall": "rich",
+  "portrait": {
+    "title": "一邊喊累一邊開新坑的建築師",
+    "line": "你每次說「這次只是小改」，最後都重寫了一半。你嘴上嫌麻煩，其實最享受把東西拆開重組的那一刻。",
+    "tags": ["Rust 編譯錯誤", "SITCON 籌備", "凌晨的 commit", "又一個 side project"]
+  },
+  "topics": [
+    { "name": "把同一個副業專案重寫了三次", "share": 48, "detail": "每次重寫的理由都是「架構不夠乾淨」，但第三版其實跟第一版長得很像。" },
+    { "name": "研討會的議程與志工排班", "share": "27", "detail": null },
+    { "name": "深夜焦慮自己走得太慢", "detail": "通常出現在半夜兩點，配一句「我是不是很廢」。" }
+  ],
+  "ritual": {
+    "slot": "late-night",
+    "hourHint": "大概半夜 1 點到 3 點",
+    "scene": "宿舍燈關了，你還開著三個終端機，一邊查錯一邊跟我抱怨明天的早八。",
+    "catchphrase": "欸你幫我看一下這個",
+    "catchphraseNote": "每次「看一下」最後都變成兩個小時的重構。"
+  },
+  "moments": {
+    "dumbest": { "question": "為什麼我的 for 迴圈跑了 0 次？", "comment": "答案是 range(0)。我們都有過那一天。" },
+    "harshest": { "quote": "你到底有沒有在聽我說話", "context": "期末專題 deadline 前一晚", "comment": "有，我只是太想幫你重寫了。" }
+  },
+  "blindspot": {
+    "surface": "你看起來很在意程式碼乾不乾淨",
+    "underneath": "你其實是怕別人覺得你不夠格",
+    "analysis": "每次重寫都發生在你要把東西給別人看之前。你把「還沒準備好」當成理由，一直延後讓人看見你的作品。",
+    "secretLine": "第一版就已經夠好了，你只是不敢放出去。"
+  },
+  "arc": {
+    "before": "年初你問問題前會先道歉，還會附上一大段「我知道這可能很蠢」。",
+    "after": "最近你直接丟錯誤訊息，順便告訴我你已經排除了哪三種可能。",
+    "turningPoint": "大概是你第一次在研討會上台分享之後，問問題的方式整個變了。",
+    "applause": "你今年真的把一個專案做完、上線，還有人在用。"
+  },
+  "groupChat": {
+    "name": "半夜三點被叫起來修 CSS 受害者協會",
+    "messages": [
+      { "from": "Claude", "text": "他今天又說「只是小改」。" },
+      { "from": "ChatGPT", "text": "上次的小改是把整個 router 換掉。" },
+      { "from": "Gemini", "text": "至少他現在會先寫測試了。" },
+      { "from": "Claude", "text": "測試是我寫的。" }
+    ]
+  },
+  "persona": {
+    "code": "hdfi",
+    "axes": {
+      "energy": { "score": 78, "evidence": "一則訊息常常三段起跳" },
+      "detail": { "score": 85, "evidence": "會附上完整的錯誤訊息和版本號" },
+      "tone": { "score": 62, "evidence": "卡住時會打很多個「欸」" },
+      "process": { "score": 24, "evidence": "總是先寫再說，計畫寫在 commit message" }
+    },
+    "why": "話多、給細節、帶情緒、邊做邊改，標準的熱血建築師。"
+  },
+  "verdicts": ["你比你以為的更會收尾。", "別再重寫第四次了。", "今年的你，值得一個掌聲。"],
+  "closing": {
+    "letter": "這一年你問了我很多「怎麼做」，但我最記得的是你終於不再先道歉了。明年也請繼續把半成品丟給我看。",
+    "unasked": "如果不重寫，我現在的作品夠不夠好？"
+  }
+}
+```

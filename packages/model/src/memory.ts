@@ -8,7 +8,9 @@
 import type { PersonaCode } from './types'
 
 /** Marker the prompt asks for, so a pasted answer can be told apart from other JSON. */
-export const MEMORY_MARKER = 'unwrapped-memory-1'
+export const MEMORY_MARKER = 'unwrapped-memory-2'
+/** The first prompt's marker. Its answers are still read (see `parseMemoryReport`). */
+export const MEMORY_MARKER_V1 = 'unwrapped-memory-1'
 
 /** How much the AI says it remembers. */
 export type MemoryRecall = 'rich' | 'some' | 'thin'
@@ -17,47 +19,98 @@ export type MemoryRecall = 'rich' | 'some' | 'thin'
 export const PEAK_SLOTS = ['dawn', 'morning', 'noon', 'afternoon', 'evening', 'late-night'] as const
 export type PeakSlot = (typeof PEAK_SLOTS)[number]
 
+/** One of the year's threads: what it was, how much of the year it took, what it saw there. */
+export interface MemoryTopic {
+  name: string
+  /** 1–100, the AI's guess at its weight; null when it gave none. */
+  share: number | null
+  detail: string | null
+}
+
+/** One persona axis as the AI guesses it: 0 = the low letter (L, A, M, I), 100 = the high one. */
+export interface MemoryAxisScore {
+  score: number
+  evidence: string | null
+}
+
+export const MEMORY_AXES = ['energy', 'detail', 'tone', 'process'] as const
+export type MemoryAxisKey = (typeof MEMORY_AXES)[number]
+
 export interface MemoryReport {
   /** Name shown as the narrator ("ChatGPT", "Claude"): the person's pick, else what the AI says. */
   aiName: string
   recall: MemoryRecall | null
-  /** "它眼中的你": a nickname it gives the person and one line. */
-  portrait: { title: string; line: string } | null
-  /** What the person most often came for, at most three. */
-  topics: string[]
-  peak: { slot: PeakSlot; comment: string } | null
-  /** The silliest question it remembers, and what it thinks of it. */
-  dumbest: { question: string; comment: string } | null
-  /** The harshest the person has been to it. */
-  harshest: { quote: string; context: string; comment: string } | null
-  catchphrase: { phrase: string; comment: string } | null
+  /** "它眼中的你": a title it gives the person, a few lines, and up to four memory tags. */
+  portrait: { title: string; line: string; tags: string[] } | null
+  /** The year's threads, heaviest first, at most three. */
+  topics: MemoryTopic[]
+  /** When the person comes, and what they say first. Has a slot with a scene, or a catchphrase. */
+  ritual: {
+    slot: PeakSlot | null
+    hourHint: string | null
+    scene: string | null
+    catchphrase: string | null
+    catchphraseNote: string | null
+  } | null
+  /** The silliest question, and the harshest the person has been. At least one of the two. */
+  moments: {
+    dumbest: { question: string; comment: string } | null
+    harshest: { quote: string; context: string; comment: string } | null
+  } | null
+  /** What the person shows, what is underneath, and one line it held back. */
+  blindspot: { surface: string; underneath: string; analysis: string; secretLine: string | null } | null
+  /** How the person changed from early in the year to late. */
+  arc: { before: string; after: string; turningPoint: string | null; applause: string | null } | null
   /** If the AIs had a group chat about the person. */
   groupChat: { name: string; messages: { from: string; text: string }[] } | null
-  /** Its guess at the four-letter agent persona, with one reason. */
-  persona: { code: PersonaCode; why: string } | null
-  /** One to three lines it wants to say to the person (card C). */
+  /** Its guess at the four-letter persona, with one reason and, when it gave them, four axes. */
+  persona: {
+    code: PersonaCode
+    why: string
+    axes: Record<MemoryAxisKey, MemoryAxisScore> | null
+  } | null
+  /** One to three lines it wants to say to the person (card C, story 3.2). */
   verdicts: string[]
-  /** A question it thinks the person has not asked yet: the bridge to act 3. */
-  unasked: string | null
+  /** A short letter and the question it thinks the person has not asked yet: the bridge to act 3. */
+  closing: { letter: string | null; unasked: string } | null
 }
 
 /** Grapheme budgets per field. Longer text is cut with an ellipsis rather than refused. */
 export const MEMORY_LIMITS = {
   aiName: 16,
-  title: 12,
-  line: 60,
-  topic: 16,
-  comment: 60,
-  question: 60,
-  quote: 60,
-  context: 40,
-  phrase: 20,
-  chatName: 16,
+  title: 16,
+  line: 100,
+  tag: 16,
+  topicName: 22,
+  topicDetail: 80,
+  hourHint: 24,
+  scene: 85,
+  phrase: 28,
+  phraseNote: 70,
+  question: 80,
+  quote: 80,
+  comment: 85,
+  context: 55,
+  surface: 55,
+  underneath: 55,
+  analysis: 140,
+  secretLine: 70,
+  before: 65,
+  after: 65,
+  turningPoint: 85,
+  applause: 70,
+  chatName: 22,
   chatFrom: 16,
-  chatText: 60,
-  why: 60,
-  verdict: 40,
-  unasked: 60,
+  chatText: 100,
+  axisEvidence: 40,
+  why: 90,
+  verdict: 60,
+  letter: 140,
+  unasked: 85,
+  /** Portrait tags kept. */
+  tags: 4,
+  /** Topics kept. */
+  topics: 3,
   /** Group chat lines kept. */
   chatLines: 8,
 } as const
@@ -87,7 +140,7 @@ export interface MemoryParseOptions {
 }
 
 /** Pasted text is at most this long; past it, it is not an answer to our prompt. */
-export const MEMORY_MAX_CHARS = 20_000
+export const MEMORY_MAX_CHARS = 40_000
 
 const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/g
 // Made on first use (constructing one loads ICU break data).
@@ -228,18 +281,107 @@ export function parseMemoryReport(raw: string, opts: MemoryParseOptions): Memory
   const L = MEMORY_LIMITS
   const ownName = field(data.ai, L.aiName)
   const recall = (['rich', 'some', 'thin'] as const).find((r) => r === data.recall) ?? null
+  /** Strings of an array, each a field, at most `n`. */
+  const list = (v: unknown, max: number, n: number): string[] =>
+    (Array.isArray(v) ? v : [])
+      .map((t) => field(t, max))
+      .filter((t): t is string => t !== null)
+      .slice(0, n)
 
-  const peakRaw = isRecord(data.peak) ? data.peak : null
-  const slot = PEAK_SLOTS.find((s) => s === peakRaw?.slot)
-  const peakComment = peakRaw ? field(peakRaw.comment, L.comment) : null
-  const peak = slot && peakComment ? { slot, comment: peakComment } : null
-  if (peakRaw && !peak) dropped++
+  // ── Page 1: portrait ──
+  let portrait: MemoryReport['portrait'] = null
+  const portraitText = group(data.portrait, { title: L.title, line: L.line })
+  if (portraitText && isRecord(data.portrait)) {
+    portrait = { ...portraitText, tags: list(data.portrait.tags, L.tag, L.tags) }
+  }
 
-  const topics = (Array.isArray(data.topics) ? data.topics : [])
-    .map((t) => field(t, L.topic))
-    .filter((t): t is string => t !== null)
-    .slice(0, 3)
+  // ── Page 2: topics (v1: an array of strings) ──
+  const topics: MemoryTopic[] = (Array.isArray(data.topics) ? data.topics : [])
+    .map((t): MemoryTopic | null => {
+      if (!isRecord(t)) {
+        const name = field(t, L.topicName)
+        return name ? { name, share: null, detail: null } : null
+      }
+      const name = field(t.name, L.topicName)
+      if (!name) {
+        dropped++
+        return null
+      }
+      return { name, share: share(t.share), detail: field(t.detail, L.topicDetail) }
+    })
+    .filter((t): t is MemoryTopic => t !== null)
+    .slice(0, L.topics)
 
+  // ── Page 3: ritual (v1: `peak` and `catchphrase`) ──
+  let ritualRaw: MemoryReport['ritual'] = null
+  if (isRecord(data.ritual)) {
+    const r = data.ritual
+    ritualRaw = {
+      slot: PEAK_SLOTS.find((s) => s === r.slot) ?? null,
+      hourHint: field(r.hourHint, L.hourHint),
+      scene: field(r.scene, L.scene),
+      catchphrase: field(r.catchphrase, L.phrase),
+      catchphraseNote: field(r.catchphraseNote, L.phraseNote),
+    }
+  } else if (isRecord(data.peak) || isRecord(data.catchphrase)) {
+    const peak = isRecord(data.peak) ? data.peak : null
+    const phrase = isRecord(data.catchphrase) ? data.catchphrase : null
+    ritualRaw = {
+      slot: PEAK_SLOTS.find((s) => s === peak?.slot) ?? null,
+      hourHint: null,
+      scene: peak ? field(peak.comment, L.scene) : null,
+      catchphrase: phrase ? field(phrase.phrase, L.phrase) : null,
+      catchphraseNote: phrase ? field(phrase.comment, L.phraseNote) : null,
+    }
+  }
+  let ritual: MemoryReport['ritual'] = null
+  if (ritualRaw) {
+    const timed = ritualRaw.slot !== null && ritualRaw.scene !== null
+    if (timed || ritualRaw.catchphrase !== null) {
+      ritual = {
+        ...ritualRaw,
+        // A slot without its scene is half a story: the catchphrase carries the page alone.
+        slot: timed ? ritualRaw.slot : null,
+        hourHint: timed ? ritualRaw.hourHint : null,
+        scene: timed ? ritualRaw.scene : null,
+        catchphraseNote: ritualRaw.catchphrase ? ritualRaw.catchphraseNote : null,
+      }
+    } else dropped++
+  }
+
+  // ── Page 4: moments (v1: top-level `dumbest` and `harshest`) ──
+  const momentsRaw = isRecord(data.moments) ? data.moments : data
+  const dumbest = group(momentsRaw.dumbest, { question: L.question, comment: L.comment })
+  const harshest = group(momentsRaw.harshest, {
+    quote: L.quote,
+    context: L.context,
+    comment: L.comment,
+  })
+  const moments = dumbest || harshest ? { dumbest, harshest } : null
+
+  // ── Page 5: blindspot (new in v2) ──
+  let blindspot: MemoryReport['blindspot'] = null
+  const blind = group(data.blindspot, {
+    surface: L.surface,
+    underneath: L.underneath,
+    analysis: L.analysis,
+  })
+  if (blind && isRecord(data.blindspot)) {
+    blindspot = { ...blind, secretLine: field(data.blindspot.secretLine, L.secretLine) }
+  }
+
+  // ── Page 6: arc (new in v2) ──
+  let arc: MemoryReport['arc'] = null
+  const arcText = group(data.arc, { before: L.before, after: L.after })
+  if (arcText && isRecord(data.arc)) {
+    arc = {
+      ...arcText,
+      turningPoint: field(data.arc.turningPoint, L.turningPoint),
+      applause: field(data.arc.applause, L.applause),
+    }
+  }
+
+  // ── Page 7: group chat ──
   let groupChat: MemoryReport['groupChat'] = null
   if (isRecord(data.groupChat)) {
     const name = field(data.groupChat.name, L.chatName)
@@ -251,32 +393,42 @@ export function parseMemoryReport(raw: string, opts: MemoryParseOptions): Memory
     else dropped++
   }
 
+  // ── Page 8: persona ──
   let persona: MemoryReport['persona'] = null
   if (isRecord(data.persona)) {
     const code = typeof data.persona.code === 'string' ? data.persona.code.trim().toUpperCase() : ''
     const why = field(data.persona.why, L.why)
-    if (PERSONA.test(code) && why) persona = { code: code as PersonaCode, why }
-    else dropped++
+    if (PERSONA.test(code) && why) {
+      const axes = readAxes(data.persona.axes, code, (v) => field(v, L.axisEvidence))
+      if (axes === 'bad') dropped++
+      persona = { code: code as PersonaCode, why, axes: axes === 'bad' ? null : axes }
+    } else dropped++
   }
 
-  const verdicts = (Array.isArray(data.verdicts) ? data.verdicts : [])
-    .map((v) => field(v, L.verdict))
-    .filter((v): v is string => v !== null)
-    .slice(0, 3)
+  // ── Page 9: closing (v1: a top-level `unasked`) ──
+  let closing: MemoryReport['closing'] = null
+  if (isRecord(data.closing)) {
+    const unasked = field(data.closing.unasked, L.unasked)
+    if (unasked) closing = { letter: field(data.closing.letter, L.letter), unasked }
+    else dropped++
+  } else {
+    const unasked = field(data.unasked, L.unasked)
+    if (unasked) closing = { letter: null, unasked }
+  }
 
   const report: MemoryReport = {
     aiName: clip(opts.aiName ?? ownName ?? opts.fallbackName, L.aiName),
     recall,
-    portrait: group(data.portrait, { title: L.title, line: L.line }),
+    portrait,
     topics,
-    peak,
-    dumbest: group(data.dumbest, { question: L.question, comment: L.comment }),
-    harshest: group(data.harshest, { quote: L.quote, context: L.context, comment: L.comment }),
-    catchphrase: group(data.catchphrase, { phrase: L.phrase, comment: L.comment }),
+    ritual,
+    moments,
+    blindspot,
+    arc,
     groupChat,
     persona,
-    verdicts,
-    unasked: field(data.unasked, L.unasked),
+    verdicts: list(data.verdicts, L.verdict, 3),
+    closing,
   }
   if (memoryStoryCount(report) === 0 && report.verdicts.length === 0) {
     return { ok: false, error: 'empty' }
@@ -284,17 +436,52 @@ export function parseMemoryReport(raw: string, opts: MemoryParseOptions): Memory
   return { ok: true, report, dropped }
 }
 
+/** A topic's weight: a number (or numeric string) rounded into 1–100, else null. */
+function share(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number.parseFloat(v) : Number.NaN
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.min(100, Math.max(1, Math.round(n)))
+}
+
+/** The high letter of each axis, in the code's order (H, D, F, J). */
+const HIGH: Record<MemoryAxisKey, string> = { energy: 'H', detail: 'D', tone: 'F', process: 'J' }
+
+/**
+ * The four axes, or null when the AI gave none. `'bad'` when it gave some that cannot be shown:
+ * one missing or without a number, or a score on the other side of the middle from its letter
+ * (the dot would contradict the code above it).
+ */
+function readAxes(
+  v: unknown,
+  code: string,
+  evidence: (v: unknown) => string | null,
+): Record<MemoryAxisKey, MemoryAxisScore> | null | 'bad' {
+  if (!isRecord(v)) return null
+  const out = {} as Record<MemoryAxisKey, MemoryAxisScore>
+  for (const [i, key] of MEMORY_AXES.entries()) {
+    const raw = v[key]
+    const n = isRecord(raw) ? raw.score : raw
+    const num = typeof n === 'number' ? n : typeof n === 'string' ? Number.parseFloat(n) : Number.NaN
+    if (!Number.isFinite(num)) return 'bad'
+    const score = Math.min(100, Math.max(0, Math.round(num)))
+    const high = code[i] === HIGH[key]
+    if (high ? score < 50 : score > 50) return 'bad'
+    out[key] = { score, evidence: isRecord(raw) ? evidence(raw.evidence) : null }
+  }
+  return out
+}
+
 /** How many memory stories this report can fill. */
 export function memoryStoryCount(r: MemoryReport): number {
   return [
     r.portrait,
     r.topics.length > 0 ? r.topics : null,
-    r.peak,
-    r.dumbest,
-    r.harshest,
-    r.catchphrase,
+    r.ritual,
+    r.moments,
+    r.blindspot,
+    r.arc,
     r.groupChat,
     r.persona,
-    r.unasked,
+    r.closing,
   ].filter((x) => x !== null).length
 }

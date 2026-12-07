@@ -19,7 +19,7 @@ export type {
 } from '@unwrapped/codec'
 
 import type { GitModule, Payload, RepoJourney, RepoStats } from '@unwrapped/codec'
-import type { MemoryRecall, MemoryReport, PeakSlot } from './memory'
+import type { MemoryRecall, MemoryReport, MemoryTopic } from './memory'
 
 // ===========================================================================
 // Common
@@ -208,19 +208,21 @@ export const STORY_IDS = [
   'mostly-harmless',
   'agent-persona',
   'universe-twin',
-  // act 2, from a web AI's memory (ChatGPT, Claude.ai): plays after the data stories above
-  'memory-portrait',
-  'memory-topics',
-  'memory-peak-time',
-  'memory-dumbest',
-  'memory-harshest',
-  'memory-catchphrase',
-  'memory-group-chat',
-  'memory-persona',
-  'memory-unasked',
-  // act 3, QUESTION
+  // act 2, the agent's own close: how you questioned it, then its verdict on you
   'three-whys',
   'agent-verdict',
+  // act 2, from a web AI's memory (ChatGPT, Claude.ai): plays after the agent stories above
+  'memory-portrait',
+  'memory-topics',
+  'memory-ritual',
+  'memory-moments',
+  'memory-blindspot',
+  'memory-arc',
+  'memory-group-chat',
+  'memory-persona',
+  'memory-verdict',
+  'memory-unasked',
+  // act 3, QUESTION
   'bring-your-question',
   'credits',
 ] as const
@@ -231,12 +233,13 @@ export type StoryId = (typeof STORY_IDS)[number]
 export const MEMORY_STORY_IDS = [
   'memory-portrait',
   'memory-topics',
-  'memory-peak-time',
-  'memory-dumbest',
-  'memory-harshest',
-  'memory-catchphrase',
+  'memory-ritual',
+  'memory-moments',
+  'memory-blindspot',
+  'memory-arc',
   'memory-group-chat',
   'memory-persona',
+  'memory-verdict',
   'memory-unasked',
 ] as const satisfies readonly StoryId[]
 export type MemoryStoryId = (typeof MEMORY_STORY_IDS)[number]
@@ -624,8 +627,11 @@ export interface MostlyHarmlessVM {
   } | null
 }
 
-/** Where the dot sits on one axis: continuous permille, derived from the agent data. */
-export type AxisPosition = { kind: 'data'; permille: Permille }
+/**
+ * Where the dot sits on one axis, as continuous permille: derived from the agent data, or the web
+ * AI's 0..100 score from its memory (B card, memory basis).
+ */
+export type AxisPosition = { kind: 'data' | 'memory'; permille: Permille }
 
 export interface AxisVM {
   axis: AxisKey
@@ -731,17 +737,20 @@ export interface ViewModel {
   'universe-twin': Section<UniverseTwinVM>
   'three-whys': Section<ThreeWhysVM>
   'agent-verdict': Section<AgentVerdictVM>
-  'memory-portrait': Section<MemoryVM<{ title: string; line: string; recall: MemoryRecall | null }>>
-  'memory-topics': Section<MemoryVM<{ topics: string[] }>>
-  'memory-peak-time': Section<MemoryVM<{ slot: PeakSlot; comment: string }>>
-  'memory-dumbest': Section<MemoryVM<{ question: string; comment: string }>>
-  'memory-harshest': Section<MemoryVM<{ quote: string; context: string; comment: string }>>
-  'memory-catchphrase': Section<MemoryVM<{ phrase: string; comment: string }>>
+  'memory-portrait': Section<
+    MemoryVM<{ title: string; line: string; tags: string[]; recall: MemoryRecall | null }>
+  >
+  'memory-topics': Section<MemoryVM<{ topics: MemoryTopic[] }>>
+  'memory-ritual': Section<MemoryVM<NonNullable<MemoryReport['ritual']>>>
+  'memory-moments': Section<MemoryVM<NonNullable<MemoryReport['moments']>>>
+  'memory-blindspot': Section<MemoryVM<NonNullable<MemoryReport['blindspot']>>>
+  'memory-arc': Section<MemoryVM<NonNullable<MemoryReport['arc']>>>
   'memory-group-chat': Section<
     MemoryVM<{ name: string; messages: { from: string; text: string }[] }>
   >
-  'memory-persona': Section<MemoryVM<{ code: PersonaCode; why: string }>>
-  'memory-unasked': Section<MemoryVM<{ question: string }>>
+  'memory-persona': Section<MemoryVM<NonNullable<MemoryReport['persona']>>>
+  'memory-verdict': Section<MemoryVM<{ verdicts: string[] }>>
+  'memory-unasked': Section<MemoryVM<NonNullable<MemoryReport['closing']>>>
   'bring-your-question': Section<BringYourQuestionVM>
   credits: Section<{ answers: number | null }>
   /** Card data, derived from the sections above (see data-matrix "Cards"). */
@@ -790,8 +799,12 @@ export interface CardsVM {
   }>
   B: Section<{
     code: PersonaCode
-    basis: 'data'
-    axes: [AxisVM, AxisVM, AxisVM, AxisVM]
+    /** 'data': from the agent data; 'memory': what the web AI thinks, from its memory. */
+    basis: 'data' | 'memory'
+    /** The four axes; null when the web AI gave none (memory basis only). */
+    axes: [AxisVM, AxisVM, AxisVM, AxisVM] | null
+    /** Memory only: the web AI's name for "{ai} 覺得你是"; null on data. */
+    aiName: string | null
     /** Top agent name (e.g. "Claude Code"); null when unknown. */
     primaryAgent: string | null
     /** Characters typed to agents; null when unknown. */
@@ -817,6 +830,12 @@ export interface CardsVM {
     /** Chosen verdict or the user's own question. Untrusted text. */
     text: string | null
     basis: 'agent' | 'own-question'
+  }>
+  /** The web AI's verdict card (from its memory): its name and the chosen line. */
+  CHAT: Section<{
+    aiName: string
+    /** Chosen verdict. Untrusted text. */
+    text: string
   }>
   LEAK: Section<{
     byType: { code: string; count: number }[]
@@ -1142,8 +1161,10 @@ export interface TwinSlice {
 }
 
 export interface SelectionsSlice {
-  /** Index (0..2) of the chosen verdict for card C. */
+  /** Index (0..2) of the chosen agent verdict for card C. */
   verdictIndex: number | null
+  /** Index (0..2) of the chosen web AI verdict for the Chat card. */
+  memoryVerdictIndex: number | null
   /** The question the user wrote on bring-your-question. Untrusted, <= 80 graphemes. */
   question: string | null
   /** Opt-in: show the question on the wall. */

@@ -10,7 +10,7 @@ export function buildMemoryPrompt(): string {
   return [
     c.memoryPromptIntro.text,
     c.memoryPromptRules.text,
-    c.memoryPromptChat.text,
+    c.memoryPromptGuide.text,
     `\`\`\`json\n${c.memoryPromptTemplate.text}\n\`\`\``,
   ].join('\n\n')
 }

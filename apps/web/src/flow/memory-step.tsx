@@ -1,12 +1,15 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { flowCopy } from '@unwrapped/content/copy/flow'
+import { memoryCopy } from '@unwrapped/content/copy/memory'
 import { webaiCopy } from '@unwrapped/content/copy/webai'
 import {
+  MEMORY_AXES,
   type MemoryParseError,
   type MemoryReport,
   memoryStoryCount,
   parseMemoryReport,
+  type PeakSlot,
 } from '@unwrapped/model'
 import { Collapsible as CollapsiblePrimitive } from '@base-ui/react/collapsible'
 import { type ReactNode, useId, useMemo, useState } from 'react'
@@ -294,22 +297,88 @@ export function MemoryPasteStep({ onBack, onNext }: { onBack: () => void; onNext
   )
 }
 
-/** Everything the answer holds, as text: what the stories will show. Untrusted: text nodes only. */
+/** The ritual's time of day, as the stories name it. */
+const SLOT_TEXT: Record<PeakSlot, string> = {
+  dawn: memoryCopy.peakDawn.text,
+  morning: memoryCopy.peakMorning.text,
+  noon: memoryCopy.peakNoon.text,
+  afternoon: memoryCopy.peakAfternoon.text,
+  evening: memoryCopy.peakEvening.text,
+  'late-night': memoryCopy.peakLateNight.text,
+}
+
+const joined = (...parts: (string | null | undefined)[]) =>
+  parts.filter((p): p is string => typeof p === 'string' && p.length > 0).join(' · ')
+
+/**
+ * Everything the answer holds, as text, one group per story in the order they play (verdicts,
+ * for act 3, before the last): what the stories will show. Untrusted: text nodes only.
+ */
+export function memoryPreviewGroups(report: MemoryReport): string[][] {
+  const { portrait, ritual, moments, blindspot, arc, groupChat, persona, closing } = report
+  const axes = persona?.axes
+  const groups: (string | null | undefined)[][] = [
+    portrait ? [portrait.title, portrait.line, joined(...portrait.tags)] : [],
+    report.topics.map((t) =>
+      joined(t.name, t.share === null ? null : memoryCopy.topicsShare.text.replace('{share}', () => String(t.share)), t.detail),
+    ),
+    ritual
+      ? [
+          joined(ritual.slot ? SLOT_TEXT[ritual.slot] : null, ritual.hourHint, ritual.scene),
+          joined(ritual.catchphrase, ritual.catchphraseNote),
+        ]
+      : [],
+    moments
+      ? [
+          moments.dumbest && joined(moments.dumbest.question, moments.dumbest.comment),
+          moments.harshest &&
+            joined(moments.harshest.context, moments.harshest.quote, moments.harshest.comment),
+        ]
+      : [],
+    blindspot
+      ? [
+          joined(memoryCopy.blindspotSurfaceLabel.text, blindspot.surface),
+          joined(memoryCopy.blindspotUnderneathLabel.text, blindspot.underneath),
+          blindspot.analysis,
+          blindspot.secretLine,
+        ]
+      : [],
+    arc
+      ? [
+          joined(memoryCopy.arcEarlyLabel.text, arc.before),
+          arc.turningPoint,
+          joined(memoryCopy.arcLateLabel.text, arc.after),
+          arc.applause,
+        ]
+      : [],
+    groupChat
+      ? [groupChat.name, ...groupChat.messages.map((m) =>
+            // One pass with a function: AI text may hold `$&` or `{text}` of its own.
+            memoryCopy.chatLine.text.replace(/\{(from|text)\}/g, (_, k) =>
+              k === 'from' ? m.from : m.text,
+            ),
+          )]
+      : [],
+    persona
+      ? [
+          joined(persona.code, persona.why),
+          ...(axes
+            ? MEMORY_AXES.map((k, i) =>
+                joined(`${persona.code[i]} ${axes[k].score}`, axes[k].evidence),
+              )
+            : []),
+        ]
+      : [],
+    report.verdicts,
+    closing ? [closing.letter, closing.unasked] : [],
+  ]
+  return groups
+    .map((g) => g.filter((x): x is string => typeof x === 'string' && x.length > 0))
+    .filter((g) => g.length > 0)
+}
+
 function MemoryPreview({ report }: { report: MemoryReport }) {
-  const lines: string[] = [
-    report.portrait && `${report.portrait.title} · ${report.portrait.line}`,
-    ...report.topics,
-    report.peak?.comment,
-    report.dumbest && `${report.dumbest.question} · ${report.dumbest.comment}`,
-    report.harshest &&
-      `${report.harshest.quote} · ${report.harshest.context} · ${report.harshest.comment}`,
-    report.catchphrase && `${report.catchphrase.phrase} · ${report.catchphrase.comment}`,
-    report.groupChat?.name,
-    ...(report.groupChat?.messages.map((m) => `${m.from}: ${m.text}`) ?? []),
-    report.persona && `${report.persona.code} · ${report.persona.why}`,
-    ...report.verdicts,
-    report.unasked,
-  ].filter((x): x is string => typeof x === 'string' && x.length > 0)
+  const groups = memoryPreviewGroups(report)
   return (
     <section data-legible data-memory-preview className="mt-4 flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3 border-b border-cream-line pb-1">
@@ -318,10 +387,14 @@ function MemoryPreview({ report }: { report: MemoryReport }) {
           {webaiCopy.memoryPreviewStories.text.replace('{count}', String(memoryStoryCount(report)))}
         </span>
       </div>
-      <ul className="flex flex-col gap-2 text-sm text-cream">
-        {lines.map((line, i) => (
-          <li key={i} className="text-pretty">
-            {line}
+      <ul className="flex flex-col gap-4 text-sm text-cream">
+        {groups.map((lines, i) => (
+          <li key={i} className="flex flex-col gap-1">
+            {lines.map((line, j) => (
+              <p key={j} className={cn('text-pretty', j > 0 && 'text-cream-muted')}>
+                {line}
+              </p>
+            ))}
           </li>
         ))}
       </ul>

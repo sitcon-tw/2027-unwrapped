@@ -5,7 +5,6 @@ import {
   AgentKey,
   GitKey,
   MetaKey,
-  SemanticKey,
   type GitModule,
   type Payload,
 } from '@unwrapped/codec'
@@ -34,16 +33,18 @@ import {
 } from './act2'
 import { agentVerdict, threeWhys, verdictAgentOf } from './act3'
 import { celebrityMatch } from './celebrity'
-import type { MemoryReport } from './memory'
+import type { MemoryAxisKey, MemoryAxisScore, MemoryReport } from './memory'
 import { callToAction } from './cta'
 import { code, languageName } from './data'
 import { missing, ok, YEAR } from './section'
 import {
   STORY_IDS,
+  type AxisVM,
   type CardsVM,
   type DateRange,
   type GitHubSnapshot,
   type MemoryStoryId,
+  type PersonaCode,
   type SelectionsSlice,
   type StoryId,
   type ViewModel,
@@ -106,14 +107,10 @@ function buildMeta(
     : git
       ? { count: git[GitKey.commits], source: 'git' }
       : null
-  const memory = opts.memory ?? null
-  // The collector's semantic step wrote the verdicts when there are any; else the web AI did.
-  const semanticVerdicts = (p?.[4]?.[SemanticKey.verdicts].length ?? 0) > 0
-  const memoryVerdicts = !semanticVerdicts && (memory?.verdicts.length ?? 0) > 0
   return {
     displayName: displayName ?? null,
     seed: fnv1a(`${seedName}${YEAR}`),
-    verdictAgent: memoryVerdicts ? { id: 0, name: memory!.aiName } : p ? verdictAgentOf(p) : null,
+    verdictAgent: p ? verdictAgentOf(p) : null,
     ranges: p
       ? p[0][MetaKey.ranges].map(([s, first, last]) => ({
           source: code('source', s),
@@ -171,7 +168,7 @@ function buildSections(
     'universe-twin': universeTwin(p, persona),
     'three-whys': threeWhys(p),
     ...memorySections(opts.memory ?? null),
-    'agent-verdict': verdictWithMemory(agentVerdict(p, meta.answers), opts.memory ?? null, meta),
+    'agent-verdict': agentVerdict(p, meta.answers),
     'bring-your-question': ok({
       cta: callToAction(opts.now ?? 0),
       draft: opts.selections?.question ?? null,
@@ -257,8 +254,9 @@ function buildCards(
     })
   }
 
-  // B: agent persona card (agent data only).
+  // B: agent persona card from the agent data; else what the web AI thinks, from its memory.
   const persona = s['agent-persona']
+  const memoryPersona = s['memory-persona']
   const anger = s['anger-reasons']
   const lineup = s['agent-lineup']
   let B: CardsVM['B']
@@ -275,6 +273,20 @@ function buildCards(
       topAnger: topAnger ? { code: topAnger.code, share: topAnger.share } : null,
       topCollab: collab.ok ? collab.value.top : null,
       range: meta.agentRange,
+      aiName: null,
+    })
+  } else if (memoryPersona.ok) {
+    B = ok({
+      code: memoryPersona.value.code,
+      basis: 'memory',
+      axes: memoryAxes(memoryPersona.value.code, memoryPersona.value.axes),
+      aiName: memoryPersona.value.aiName,
+      primaryAgent: null,
+      charsTyped: null,
+      sessions: null,
+      topAnger: null,
+      topCollab: null,
+      range: null,
     })
   } else {
     B = missing(p ? persona.reason : 'not-started')
@@ -297,7 +309,7 @@ function buildCards(
       text: verdicts[Math.min(Math.max(0, i), verdicts.length - 1)] ?? null,
       basis: 'agent',
     })
-  } else if (ownQuestion && (p || meta.has.github)) {
+  } else if (ownQuestion && (p || meta.has.github) && !s['memory-verdict'].ok) {
     C = ok({
       // No agent: the black hole shows the answer count fallback (commits; null on GitHub only).
       questions: whys.ok ? whys.value.questions : (meta.answers?.count ?? null),
@@ -327,7 +339,17 @@ function buildCards(
           maxLevel: harmless.value.maxLevel,
         })
 
-  return { A, B, C, LEAK }
+  // CHAT: the web AI's verdict, from its memory (its own story plays after the memory pages).
+  const mv = s['memory-verdict']
+  const chatText = mv.ok
+    ? mv.value.verdicts[Math.min(Math.max(0, sel.memoryVerdictIndex ?? 0), mv.value.verdicts.length - 1)]
+    : undefined
+  const CHAT: CardsVM['CHAT'] =
+    mv.ok && chatText
+      ? ok({ aiName: mv.value.aiName, text: chatText })
+      : missing(opts.memory ? 'too-little-data' : 'module-off')
+
+  return { A, B, C, CHAT, LEAK }
 }
 
 /**
@@ -385,12 +407,13 @@ function memorySections(m: MemoryReport | null): Pick<Sections, MemorySectionId>
     return {
       'memory-portrait': off,
       'memory-topics': off,
-      'memory-peak-time': off,
-      'memory-dumbest': off,
-      'memory-harshest': off,
-      'memory-catchphrase': off,
+      'memory-ritual': off,
+      'memory-moments': off,
+      'memory-blindspot': off,
+      'memory-arc': off,
       'memory-group-chat': off,
       'memory-persona': off,
+      'memory-verdict': off,
       'memory-unasked': off,
     }
   }
@@ -398,38 +421,64 @@ function memorySections(m: MemoryReport | null): Pick<Sections, MemorySectionId>
   const of = <T extends object>(v: T | null) =>
     v ? ok({ ...v, aiName }) : missing<T & { aiName: string }>('too-little-data')
   return {
-    'memory-portrait': of(m.portrait ? { ...m.portrait, recall: m.recall } : null),
-    'memory-topics': of(m.topics.length > 0 ? { topics: [...m.topics] } : null),
-    'memory-peak-time': of(m.peak),
-    'memory-dumbest': of(m.dumbest),
-    'memory-harshest': of(m.harshest),
-    'memory-catchphrase': of(m.catchphrase),
+    'memory-portrait': of(
+      m.portrait ? { ...m.portrait, tags: [...m.portrait.tags], recall: m.recall } : null,
+    ),
+    'memory-topics': of(m.topics.length > 0 ? { topics: m.topics.map((t) => ({ ...t })) } : null),
+    'memory-ritual': of(m.ritual ? { ...m.ritual } : null),
+    'memory-moments': of(
+      m.moments
+        ? {
+            dumbest: m.moments.dumbest ? { ...m.moments.dumbest } : null,
+            harshest: m.moments.harshest ? { ...m.moments.harshest } : null,
+          }
+        : null,
+    ),
+    'memory-blindspot': of(m.blindspot ? { ...m.blindspot } : null),
+    'memory-arc': of(m.arc ? { ...m.arc } : null),
     'memory-group-chat': of(
       m.groupChat
         ? { name: m.groupChat.name, messages: m.groupChat.messages.map((x) => ({ ...x })) }
         : null,
     ),
-    'memory-persona': of(m.persona),
-    'memory-unasked': of(m.unasked ? { question: m.unasked } : null),
+    'memory-persona': of(
+      m.persona
+        ? {
+            code: m.persona.code,
+            why: m.persona.why,
+            axes: m.persona.axes
+              ? {
+                  energy: { ...m.persona.axes.energy },
+                  detail: { ...m.persona.axes.detail },
+                  tone: { ...m.persona.axes.tone },
+                  process: { ...m.persona.axes.process },
+                }
+              : null,
+          }
+        : null,
+    ),
+    'memory-verdict': of(m.verdicts.length > 0 ? { verdicts: [...m.verdicts] } : null),
+    'memory-unasked': of(m.closing ? { ...m.closing } : null),
   }
 }
 
-/**
- * Story 3.2 and card C: the collector's verdicts when its semantic step wrote some; else the
- * web AI's lines from memory, signed with its name.
- */
-function verdictWithMemory(
-  fromPayload: Sections['agent-verdict'],
-  m: MemoryReport | null,
-  meta: ViewModelMeta,
-): Sections['agent-verdict'] {
-  if (fromPayload.ok || !m || m.verdicts.length === 0) return fromPayload
-  return ok({
-    mode: 'agent',
-    verdicts: [...m.verdicts],
-    answers: meta.answers,
-    agentName: m.aiName,
-  })
+/** The web AI's four 0..100 axis scores as the B card's axes; null when it gave none. */
+function memoryAxes(
+  code: PersonaCode,
+  axes: Record<MemoryAxisKey, MemoryAxisScore> | null,
+): [AxisVM, AxisVM, AxisVM, AxisVM] | null {
+  if (!axes) return null
+  const keys = ['energy', 'detail', 'tone', 'process'] as const
+  const [a, b, c, d] = keys.map(
+    (axis, i): AxisVM => ({
+      axis,
+      position: { kind: 'memory', permille: axes[axis].score * 10 },
+      letter: code[i] as AxisVM['letter'],
+      inputs: {},
+      semantic: false,
+    }),
+  )
+  return [a!, b!, c!, d!]
 }
 
 /**

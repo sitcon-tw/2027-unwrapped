@@ -444,6 +444,7 @@ exports[`fixture snapshots > full 1`] = `
     "B": {
       "ok": true,
       "value": {
+        "aiName": null,
         "axes": [
           {
             "axis": "energy",
@@ -543,6 +544,10 @@ exports[`fixture snapshots > full 1`] = `
           },
         },
       },
+    },
+    "CHAT": {
+      "ok": false,
+      "reason": "module-off",
     },
     "LEAK": {
       "ok": true,
@@ -852,11 +857,11 @@ exports[`fixture snapshots > full 1`] = `
       "historyCut": null,
     },
   },
-  "memory-catchphrase": {
+  "memory-arc": {
     "ok": false,
     "reason": "module-off",
   },
-  "memory-dumbest": {
+  "memory-blindspot": {
     "ok": false,
     "reason": "module-off",
   },
@@ -864,11 +869,7 @@ exports[`fixture snapshots > full 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-harshest": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "memory-peak-time": {
+  "memory-moments": {
     "ok": false,
     "reason": "module-off",
   },
@@ -880,11 +881,19 @@ exports[`fixture snapshots > full 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-ritual": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "memory-topics": {
     "ok": false,
     "reason": "module-off",
   },
   "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-verdict": {
     "ok": false,
     "reason": "module-off",
   },
@@ -1401,6 +1410,10 @@ exports[`fixture snapshots > github-only 1`] = `
       "ok": false,
       "reason": "not-started",
     },
+    "CHAT": {
+      "ok": false,
+      "reason": "module-off",
+    },
     "LEAK": {
       "ok": false,
       "reason": "module-off",
@@ -1428,11 +1441,11 @@ exports[`fixture snapshots > github-only 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-catchphrase": {
+  "memory-arc": {
     "ok": false,
     "reason": "module-off",
   },
-  "memory-dumbest": {
+  "memory-blindspot": {
     "ok": false,
     "reason": "module-off",
   },
@@ -1440,11 +1453,7 @@ exports[`fixture snapshots > github-only 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-harshest": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "memory-peak-time": {
+  "memory-moments": {
     "ok": false,
     "reason": "module-off",
   },
@@ -1456,11 +1465,19 @@ exports[`fixture snapshots > github-only 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-ritual": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "memory-topics": {
     "ok": false,
     "reason": "module-off",
   },
   "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-verdict": {
     "ok": false,
     "reason": "module-off",
   },
@@ -1857,6 +1874,10 @@ exports[`fixture snapshots > no-agent 1`] = `
       "ok": false,
       "reason": "not-started",
     },
+    "CHAT": {
+      "ok": false,
+      "reason": "module-off",
+    },
     "LEAK": {
       "ok": false,
       "reason": "module-off",
@@ -2054,11 +2075,11 @@ exports[`fixture snapshots > no-agent 1`] = `
       "historyCut": null,
     },
   },
-  "memory-catchphrase": {
+  "memory-arc": {
     "ok": false,
     "reason": "module-off",
   },
-  "memory-dumbest": {
+  "memory-blindspot": {
     "ok": false,
     "reason": "module-off",
   },
@@ -2066,11 +2087,7 @@ exports[`fixture snapshots > no-agent 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-harshest": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "memory-peak-time": {
+  "memory-moments": {
     "ok": false,
     "reason": "module-off",
   },
@@ -2082,11 +2099,19 @@ exports[`fixture snapshots > no-agent 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-ritual": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "memory-topics": {
     "ok": false,
     "reason": "module-off",
   },
   "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-verdict": {
     "ok": false,
     "reason": "module-off",
   },
@@ -2799,6 +2824,7 @@ exports[`fixture snapshots > no-github 1`] = `
     "B": {
       "ok": true,
       "value": {
+        "aiName": null,
         "axes": [
           {
             "axis": "energy",
@@ -2898,6 +2924,10 @@ exports[`fixture snapshots > no-github 1`] = `
           },
         },
       },
+    },
+    "CHAT": {
+      "ok": false,
+      "reason": "module-off",
     },
     "LEAK": {
       "ok": true,
@@ -3207,11 +3237,11 @@ exports[`fixture snapshots > no-github 1`] = `
       "historyCut": null,
     },
   },
-  "memory-catchphrase": {
+  "memory-arc": {
     "ok": false,
     "reason": "module-off",
   },
-  "memory-dumbest": {
+  "memory-blindspot": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3219,11 +3249,7 @@ exports[`fixture snapshots > no-github 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-harshest": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "memory-peak-time": {
+  "memory-moments": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3235,11 +3261,19 @@ exports[`fixture snapshots > no-github 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-ritual": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "memory-topics": {
     "ok": false,
     "reason": "module-off",
   },
   "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-verdict": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3786,6 +3820,7 @@ exports[`fixture snapshots > sparse 1`] = `
     "B": {
       "ok": true,
       "value": {
+        "aiName": null,
         "axes": [
           {
             "axis": "energy",
@@ -3857,6 +3892,10 @@ exports[`fixture snapshots > sparse 1`] = `
       "ok": false,
       "reason": "not-started",
     },
+    "CHAT": {
+      "ok": false,
+      "reason": "module-off",
+    },
     "LEAK": {
       "ok": false,
       "reason": "module-off",
@@ -3909,11 +3948,11 @@ exports[`fixture snapshots > sparse 1`] = `
       },
     },
   },
-  "memory-catchphrase": {
+  "memory-arc": {
     "ok": false,
     "reason": "module-off",
   },
-  "memory-dumbest": {
+  "memory-blindspot": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3921,11 +3960,7 @@ exports[`fixture snapshots > sparse 1`] = `
     "ok": false,
     "reason": "module-off",
   },
-  "memory-harshest": {
-    "ok": false,
-    "reason": "module-off",
-  },
-  "memory-peak-time": {
+  "memory-moments": {
     "ok": false,
     "reason": "module-off",
   },
@@ -3937,11 +3972,19 @@ exports[`fixture snapshots > sparse 1`] = `
     "ok": false,
     "reason": "module-off",
   },
+  "memory-ritual": {
+    "ok": false,
+    "reason": "module-off",
+  },
   "memory-topics": {
     "ok": false,
     "reason": "module-off",
   },
   "memory-unasked": {
+    "ok": false,
+    "reason": "module-off",
+  },
+  "memory-verdict": {
     "ok": false,
     "reason": "module-off",
   },
