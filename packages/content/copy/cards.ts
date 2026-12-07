@@ -140,6 +140,5 @@ export const cardsCopy = defineCopy({
   previewVerdict: { text: '你很少問為什麼，但你說不對的時候，通常是對的。', max: 23 },
   lockedAlt: { text: '範例卡片（不是你的資料）：{card}', max: 74 },
   lockedBadge: { text: '用 agent 才拿得到', max: 12 },
-  lockedTitle: { text: '這張是範例', max: 5 },
   lockedBody: { text: '到電腦上用 agent 跑一次，就能拿到你自己的這張卡。', max: 28 },
 })
