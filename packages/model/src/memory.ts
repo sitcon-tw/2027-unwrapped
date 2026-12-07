@@ -71,8 +71,7 @@ export type MemoryParseError =
   | 'empty'
 
 export type MemoryParseResult =
-  | { ok: true; report: MemoryReport; dropped: number }
-  | { ok: false; error: MemoryParseError }
+  { ok: true; report: MemoryReport; dropped: number } | { ok: false; error: MemoryParseError }
 
 export interface MemoryParseOptions {
   /** Narrator name when the person picked one; else the AI's own `ai` field, else `fallbackName`. */
@@ -90,7 +89,7 @@ export interface MemoryParseOptions {
 /** Pasted text is at most this long; past it, it is not an answer to our prompt. */
 export const MEMORY_MAX_CHARS = 20_000
 
-const ZERO_WIDTH = /[​-‍⁠﻿]/g
+const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/g
 // Made on first use (constructing one loads ICU break data).
 let segmenter: Intl.Segmenter | null = null
 
@@ -103,7 +102,12 @@ function graphemes(text: string): string[] {
 export function clip(text: string, max: number): string {
   const flat = text.replace(ZERO_WIDTH, '').replace(/\s+/g, ' ').trim()
   const g = graphemes(flat)
-  return g.length <= max ? flat : `${g.slice(0, max - 1).join('').trimEnd()}…`
+  return g.length <= max
+    ? flat
+    : `${g
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`
 }
 
 /** The JSON object in the pasted text: from the first `{` to its matching `}`. */

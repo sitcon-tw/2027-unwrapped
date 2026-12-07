@@ -36,7 +36,8 @@ function readStored(): ScopeState {
   if (isRecord(v) && isRecord(v.scopes)) {
     for (const id of SCOPES) scopes[id] = v.scopes[id] === true
   }
-  const webMethod = isRecord(v) && (v.webMethod === 'memory' || v.webMethod === 'export') ? v.webMethod : null
+  const webMethod =
+    isRecord(v) && (v.webMethod === 'memory' || v.webMethod === 'export') ? v.webMethod : null
   const webAi =
     isRecord(v) && (WEB_AIS as readonly unknown[]).includes(v.webAi) ? (v.webAi as WebAiId) : null
   return { scopes, webMethod, webAi }

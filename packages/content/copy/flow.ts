@@ -137,10 +137,16 @@ export const flowCopy = defineCopy({
   tradeoffSkipLocalCancel: { text: '回去跑指令', max: 5 },
   // 「沒有 agent」：在終端機自己跑
   tradeoffTerminalTitle: { text: '沒有 agent，自己跑？', max: 13 },
-  tradeoffTerminalLead: { text: '自己在終端機跑也拿得到資料，只是沒有 agent 幫你讀懂對話。', max: 32 },
+  tradeoffTerminalLead: {
+    text: '自己在終端機跑也拿得到資料，只是沒有 agent 幫你讀懂對話。',
+    max: 32,
+  },
   tradeoffTerminalMiss1: { text: '你最常對 AI 生氣的理由、你們怎麼合作', max: 22 },
   tradeoffTerminalMiss2: { text: 'agent 讀完你這一年後寫給你的評語', max: 20 },
-  tradeoffTerminalAdvice: { text: '有 Claude Code、Codex 這類 agent 的話，交給它跑最完整。', max: 40 },
+  tradeoffTerminalAdvice: {
+    text: '有 Claude Code、Codex 這類 agent 的話，交給它跑最完整。',
+    max: 40,
+  },
   tradeoffTerminalConfirm: { text: '自己跑', max: 4 },
   tradeoffTerminalCancel: { text: '我有 agent', max: 8 },
   // 不登入 GitHub，只看公開的 commit

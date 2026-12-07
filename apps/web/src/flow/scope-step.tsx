@@ -26,7 +26,12 @@ const CARDS: { id: ScopeId; title: string; what: string; icon: ReactNode }[] = [
     what: flowCopy.scopeLocalWhat.text,
     icon: <TerminalIcon />,
   },
-  { id: 'web', title: flowCopy.scopeWeb.text, what: flowCopy.scopeWebWhat.text, icon: <ChatIcon /> },
+  {
+    id: 'web',
+    title: flowCopy.scopeWeb.text,
+    what: flowCopy.scopeWebWhat.text,
+    icon: <ChatIcon />,
+  },
 ]
 
 /**

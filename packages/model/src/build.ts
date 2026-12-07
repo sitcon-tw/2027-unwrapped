@@ -408,7 +408,9 @@ function memorySections(m: MemoryReport | null): Pick<Sections, MemorySectionId>
     'memory-harshest': of(m.harshest),
     'memory-catchphrase': of(m.catchphrase),
     'memory-group-chat': of(
-      m.groupChat ? { name: m.groupChat.name, messages: m.groupChat.messages.map((x) => ({ ...x })) } : null,
+      m.groupChat
+        ? { name: m.groupChat.name, messages: m.groupChat.messages.map((x) => ({ ...x })) }
+        : null,
     ),
     'memory-persona': of(m.persona),
     'memory-unasked': of(m.unasked ? { question: m.unasked } : null),
@@ -425,7 +427,12 @@ function verdictWithMemory(
   meta: ViewModelMeta,
 ): Sections['agent-verdict'] {
   if (fromPayload.ok || !m || m.verdicts.length === 0) return fromPayload
-  return ok({ mode: 'agent', verdicts: [...m.verdicts], answers: meta.answers, agentName: m.aiName })
+  return ok({
+    mode: 'agent',
+    verdicts: [...m.verdicts],
+    answers: meta.answers,
+    agentName: m.aiName,
+  })
 }
 
 /**

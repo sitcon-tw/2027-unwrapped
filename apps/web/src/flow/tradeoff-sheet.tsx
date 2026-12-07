@@ -113,7 +113,10 @@ export function TradeoffSheet({
         <ul className="flex flex-col gap-2" data-tradeoff-misses>
           {copy.misses.map((miss) => (
             <li key={miss} className="flex gap-2 text-base text-pretty text-cream">
-              <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-signal" />
+              <span
+                aria-hidden="true"
+                className="mt-2.5 size-1.5 shrink-0 rounded-full bg-signal"
+              />
               <span>{miss}</span>
             </li>
           ))}

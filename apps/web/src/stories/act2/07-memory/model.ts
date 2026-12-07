@@ -30,7 +30,10 @@ function clean<T>(value: T): T {
   if (Array.isArray(value)) return value.map(clean) as T
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, k === 'aiName' ? safeText(String(v), NAME) : clean(v)]),
+      Object.entries(value).map(([k, v]) => [
+        k,
+        k === 'aiName' ? safeText(String(v), NAME) : clean(v),
+      ]),
     ) as T
   }
   return value

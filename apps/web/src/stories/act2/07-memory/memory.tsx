@@ -290,7 +290,9 @@ export function MemoryGroupChat({ vm, active, progress, reducedMotion }: StoryPr
                     <p
                       className={cn(
                         'rounded-lg px-3 py-2 text-base text-pretty',
-                        own ? 'bg-lavender text-ink' : 'border border-hairline bg-surface text-cream',
+                        own
+                          ? 'bg-lavender text-ink'
+                          : 'border border-hairline bg-surface text-cream',
                       )}
                     >
                       {msg.text}

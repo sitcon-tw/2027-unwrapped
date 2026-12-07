@@ -27,9 +27,7 @@ function sumPairs(
 ): [number, number][] {
   const sums = new Map<number, number>()
   for (const [id, n] of [...a, ...b]) sums.set(id, (sums.get(id) ?? 0) + n)
-  return [...sums]
-    .sort((x, y) => y[1] - x[1] || x[0] - y[0])
-    .slice(0, max)
+  return [...sums].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, max)
 }
 
 function mergeUsage(a: readonly AgentUsage[], b: readonly AgentUsage[]): AgentUsage[] {
@@ -91,8 +89,7 @@ function message42(a: AgentModule, b: AgentModule): Stamp | null {
 /** One agent module out of two. */
 export function mergeAgentModules(a: AgentModule, b: AgentModule): AgentModule {
   const K = AgentKey
-  const add = (k: (typeof K)[keyof typeof K]) =>
-    (a[k] as number) + (b[k] as number)
+  const add = (k: (typeof K)[keyof typeof K]) => (a[k] as number) + (b[k] as number)
   const firstFromA = a[K.firstRequest][0] <= b[K.firstRequest][0]
   const first = firstFromA ? a : b
   const loopFromA = a[K.longestLoop] >= b[K.longestLoop]

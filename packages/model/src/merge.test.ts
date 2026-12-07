@@ -19,7 +19,7 @@ function webExport(module: AgentModule): Payload {
       [MetaKey.ranges]: [[8, 20454, 20818]],
     },
     2: module,
-  } as Payload
+  }
 }
 
 describe('mergeAgentModules', () => {
@@ -39,7 +39,8 @@ describe('mergeAgentModules', () => {
     const b = clone(agent) as AgentModule & Record<number, unknown>
     const axes = { ...agent[AgentKey.axes], [AgentAxesKey.charsPerMessage]: 0 }
     ;(b as Record<number, unknown>)[AgentKey.axes] = axes
-    ;(b as Record<number, unknown>)[AgentKey.transcriptMessages] = agent[AgentKey.transcriptMessages] * 3
+    ;(b as Record<number, unknown>)[AgentKey.transcriptMessages] =
+      agent[AgentKey.transcriptMessages] * 3
     const m = mergeAgentModules(agent, b)
     expect(m[AgentKey.axes][AgentAxesKey.charsPerMessage]).toBe(
       Math.round(agent[AgentKey.axes][AgentAxesKey.charsPerMessage] / 4),
@@ -54,8 +55,8 @@ describe('mergeAgentModules', () => {
   it('keeps the 42nd message when the other side starts after it', () => {
     const m42 = agent[AgentKey.message42]
     if (!m42) return
-    const later = clone(agent) as AgentModule
-    ;(later as Record<number, unknown>)[AgentKey.firstRequest] = [m42[0] + 86400, m42[1]]
+    const later = clone(agent)
+    later[AgentKey.firstRequest] = [m42[0] + 86400, m42[1]]
     expect(mergeAgentModules(agent, later)[AgentKey.message42]).toEqual(m42)
   })
 })
