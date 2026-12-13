@@ -140,6 +140,11 @@
 }
 
 /* ── Safe-area padding (viewport-fit=cover is set in index.html) ────────── */
+/* A fixed-height fade at the top edge (2rem), for a scrolling window whose content starts
+   below it (pt-8), so nothing is under the fade until it scrolls up. */
+@utility mask-fade-top {
+  mask-image: linear-gradient(to bottom, transparent, black 2rem);
+}
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }

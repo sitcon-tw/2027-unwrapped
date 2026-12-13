@@ -88,9 +88,9 @@ export function topicTimes(v: Ok<'memory-topics'>) {
   let at = TM.hero
   for (const t of v.topics) {
     rows.push(at)
-    at += 1400 + chars(t.name, t.detail) * 45
+    at += 700 + chars(t.name, t.detail) * 20
   }
-  return { rows, total: Math.round(clamp(at + 2200, MEMORY_MS, 15_000)) }
+  return { rows, total: Math.round(clamp(at + 1800, MEMORY_MS, 12_000)) }
 }
 
 /** 3 · ritual: the time of day first, then what the person types. */
@@ -147,10 +147,10 @@ export function arcTimes(v: Ok<'memory-arc'>) {
 }
 
 /** 7 · group chat: each message appears after the previous one had time to be read. */
-export const CHAT_FIRST = 1400
-export const CHAT_STEP = 1100
-const CHAT_STEP_MAX = 3200
-const CHAT_READ_MS = 28
+export const CHAT_FIRST = 800
+export const CHAT_STEP = 500
+const CHAT_STEP_MAX = 1800
+const CHAT_READ_MS = 16
 export function chatTimes(messages: readonly { text: string }[]): number[] {
   const out: number[] = []
   let at = CHAT_FIRST

@@ -169,12 +169,13 @@ function ShareBar({ fraction, at, lead }: { fraction: number; at: number; lead: 
   const scaleX = useTransform(t, (v) => (reducedMotion ? fraction : fraction * easeCount(v)))
   const opacity = useTransform(t, (v) => (v > 0 ? 1 : 0))
   return (
-    <div className="relative h-2 flex-1 rounded-full bg-cream-line" aria-hidden="true">
+    // The empty track appears with its row, not before: a bare track reads as a wait.
+    <m.div className="relative h-2 flex-1 rounded-full bg-cream-line" style={{ opacity }} aria-hidden="true">
       <m.div
         className={cn('absolute inset-0 origin-left rounded-full', lead ? 'bg-lavender' : 'bg-cream-muted')}
-        style={{ scaleX, opacity }}
+        style={{ scaleX }}
       />
-    </div>
+    </m.div>
   )
 }
 
@@ -222,7 +223,7 @@ export function MemoryTopics({ vm, active }: StoryProps) {
                   ) : null}
                 </div>
                 {topic.detail ? (
-                  <Reveal at={at + 800} className="text-sm text-pretty text-cream-muted">
+                  <Reveal at={at + 600} className="text-sm text-pretty text-cream-muted">
                     <p>{topic.detail}</p>
                   </Reveal>
                 ) : null}
@@ -677,8 +678,8 @@ export function MemoryGroupChat({ vm, active, progress, reducedMotion }: StoryPr
           </span>
         </Reveal>
         {/* Older messages scroll up and fade out under the group's name. */}
-        <div ref={windowRef} className="relative mt-2 min-h-0 flex-1 overflow-hidden mask-t-from-90%">
-          <m.ol ref={listRef} className="flex flex-col gap-2" style={{ y }} data-chat>
+        <div ref={windowRef} className="relative min-h-0 flex-1 overflow-hidden mask-fade-top">
+          <m.ol ref={listRef} className="flex flex-col gap-2 pt-8" style={{ y }} data-chat>
             {v.messages.map((msg, i) => {
               const own = msg.from === v.aiName
               const prev = v.messages[i - 1]

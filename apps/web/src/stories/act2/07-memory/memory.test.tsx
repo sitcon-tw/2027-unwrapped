@@ -248,7 +248,7 @@ describe('memory stories', () => {
     const msgs = (n: number, len = 10) =>
       Array.from({ length: n }, () => ({ from: 'a', text: '字'.repeat(len) }))
     expect(chatMs([])).toBe(MEMORY_MS)
-    expect(chatMs(msgs(8))).toBeGreaterThan(chatMs(msgs(3)))
+    expect(chatMs(msgs(16))).toBeGreaterThan(chatMs(msgs(3)))
     expect(chatMs(msgs(3, 90))).toBeGreaterThan(chatMs(msgs(3, 10)))
     expect(chatMs(msgs(50, 100))).toBe(24_000)
     const times = chatTimes(msgs(3, 0))
@@ -421,12 +421,12 @@ describe('chatScroll', () => {
 
   it('stays put until the list outgrows the window', () => {
     expect(chatScroll(0, layout, times, false)).toBe(0)
-    expect(chatScroll(CHAT_FIRST + CHAT_STEP + 1000, layout, times, false)).toBe(0)
+    expect(chatScroll(CHAT_FIRST + CHAT_STEP + 400, layout, times, false)).toBe(0)
   })
 
   it('brings the newest message to the bottom once it is shown', () => {
     const third = CHAT_FIRST + 2 * CHAT_STEP
-    expect(chatScroll(third + 1000, layout, times, false)).toBe(-120)
+    expect(chatScroll(third + 400, layout, times, false)).toBe(-120)
     expect(chatScroll(third + 3 * CHAT_STEP, layout, times, false)).toBe(-300)
   })
 
