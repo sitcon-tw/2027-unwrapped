@@ -1,7 +1,8 @@
 // The deal, said once and then kept in view. Two densities: `home` is the strip under home's
 // call to action (① pick what to open, ② bring your data, ③ open your 2026), with icons;
-// `compact` is the labelled step indicator of /start, one ring per part the person chose
-// (choosing, then GitHub, coding agent, web AI as picked).
+// `compact` is the step indicator of /start, one glyph ring per part the person chose (choosing,
+// then GitHub, coding agent, web AI as picked); done parts carry a tick, and only the current
+// part is named under its ring.
 
 import { flowCopy } from '@unwrapped/content/copy/flow'
 import type { ReactNode } from 'react'
@@ -29,7 +30,7 @@ const PART: Record<IndicatorPart, { label: string; Icon: typeof AtIcon }> = {
 }
 
 const RING: Record<Variant, string> = {
-  compact: 'size-8 text-sm [&_svg]:size-4',
+  compact: 'size-8 [&_svg]:size-4',
   home: 'size-10 [&_svg]:size-5',
 }
 
@@ -41,10 +42,6 @@ const LINK: Record<Variant, string> = {
 
 /** The current ring waits for its line to fill before it lights (motion-state carries the colour). */
 const RING_NOW = 'delay-(--duration-ui) motion-reduce:delay-0'
-
-/** One of the compact ring's two stacked marks (the number, the check). */
-const MARK =
-  'absolute inset-0 flex items-center justify-center transition-opacity duration-crossfade ease-move motion-reduce:transition-none'
 
 export function FlowSteps({
   variant,
@@ -96,44 +93,50 @@ export function FlowSteps({
                 />
               </span>
             )}
-            <span
-              aria-hidden="true"
-              className={cn(
-                'relative flex items-center justify-center rounded-full border bg-navy font-bold tabular-nums motion-state',
-                RING[variant],
-                state === 'now' && 'border-2 border-orbit text-celestial',
-                state === 'now' && n > 1 && RING_NOW,
-                state === 'done' && 'border-cream-muted text-cream',
-                state === 'next' && 'border-cream-line text-cream-muted',
-                state === 'idle' && 'border-cream-line text-cream',
-              )}
-            >
-              {variant === 'compact' ? (
-                // Number and check share the ring's centre and crossfade, so a step turning done
-                // swaps its mark in place instead of jumping.
-                <>
-                  <span className={cn(MARK, state === 'done' ? 'opacity-0' : 'opacity-100')}>
-                    {n}
-                  </span>
-                  <span className={cn(MARK, state === 'done' ? 'opacity-100' : 'opacity-0')}>
-                    <CheckIcon />
-                  </span>
-                </>
-              ) : (
+            <span aria-hidden="true" className="relative">
+              <span
+                className={cn(
+                  'flex items-center justify-center rounded-full border bg-navy motion-state',
+                  RING[variant],
+                  state === 'now' && 'border-2 border-orbit text-celestial',
+                  state === 'now' && n > 1 && RING_NOW,
+                  state === 'done' && 'border-cream-muted text-cream',
+                  state === 'next' && 'border-cream-line text-cream-muted',
+                  state === 'idle' && 'border-cream-line text-cream',
+                )}
+              >
                 <Icon />
+              </span>
+              {variant === 'compact' && (
+                // A done part keeps its glyph and gains a small tick at the ring's foot, so the
+                // finished parts stay told apart without a label.
+                <span
+                  className={cn(
+                    'absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-cream text-navy ring-2 ring-navy transition duration-crossfade ease-move motion-reduce:transition-none [&_svg]:size-3 [&_svg]:stroke-3',
+                    state === 'done' ? 'scale-100 opacity-100' : 'scale-50 opacity-0',
+                  )}
+                >
+                  <CheckIcon />
+                </span>
               )}
             </span>
-            <span
-              className={cn(
-                'flex flex-col gap-1 text-xs',
-                state === 'now' || state === 'idle' ? 'font-bold text-cream' : 'text-cream-muted',
-              )}
-            >
-              <span>
-                {variant !== 'compact' && <span className="tabular-nums">{`${n}. `}</span>}
+            {variant === 'compact' ? (
+              // Only the current part is named; the page's own title says the rest. The others
+              // keep their names for screen readers, so the list still reads in full.
+              <span
+                className={cn(
+                  'text-xs whitespace-nowrap',
+                  state === 'now' ? 'font-bold text-cream' : 'sr-only',
+                )}
+              >
                 {label}
               </span>
-            </span>
+            ) : (
+              <span className="text-xs font-bold text-cream">
+                <span className="tabular-nums">{`${n}. `}</span>
+                {label}
+              </span>
+            )}
           </li>
         )
       })}

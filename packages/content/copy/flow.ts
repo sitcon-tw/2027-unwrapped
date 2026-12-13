@@ -34,11 +34,11 @@ export const flowCopy = defineCopy({
   scopeWeb: { text: '網頁版的 AI 聊天', max: 12 },
   scopeWebWhat: { text: '你和 ChatGPT、Claude 聊了些什麼', max: 24 },
   scopeStart: { text: '開始', max: 4 },
-  // F2–F4 的步驟指示：一個範圍一格
+  // F2–F4 的步驟指示：一個範圍一格，只在目前這格下方顯示
   stepScope: { text: '選範圍', max: 4 },
   stepGithub: { text: 'GitHub', max: 6 },
-  stepLocal: { text: 'coding agent', max: 12 },
-  stepWeb: { text: '網頁版 AI', max: 6 },
+  stepLocal: { text: 'Coding agent', max: 12 },
+  stepWeb: { text: 'AI 聊天', max: 6 },
 
   // F2 GitHub 帳號（{count} 是 2026 年的貢獻數）
   githubTitle: { text: '你的 GitHub', max: 14 },
