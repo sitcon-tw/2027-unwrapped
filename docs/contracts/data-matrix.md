@@ -135,8 +135,8 @@ ChatGPT、Claude.ai 等憑記憶寫的 JSON，貼回來後由 `parseMemoryReport
 | M-W7 | 罵最兇的一次、情境、評語 | `harshest.quote`、`harshest.context`、`harshest.comment` |
 | M-W8 | 口頭禪、評語 | `catchphrase.phrase`、`catchphrase.comment` |
 | M-W9 | AI 群組：群名、訊息（≤ 8） | `groupChat.name`、`groupChat.messages[].from/text` |
-| M-W10 | 它猜的人格、理由 | `persona.code`（`[HL][DA][MF][IJ]`）、`persona.why` |
-| M-W11 | 想對你說的話（≤ 3） | `verdicts[]` |
+| M-W10 | 它覺得你是的人格、理由、四軸分數（0–100，可缺） | `persona.code`（`[HL][DA][MF][IJ]`）、`persona.why` |
+| M-W11 | 想對你說的話（≤ 3，每句 ≤ 40） | `verdicts[]` |
 | M-W12 | 你還沒問的問題 | `unasked` |
 
 ### 問卷、使用者輸入、後端
@@ -231,33 +231,34 @@ ChatGPT、Claude.ai 等憑記憶寫的 JSON，貼回來後由 `parseMemoryReport
 | | 問卷對照 | M-Q1、M-Q2 | 不同的字母清單 | 沒做問卷時省略 |
 | `universe-twin`（2.6） | 上傳向量 | M-G4、M-G7、M-A15、M-S2 等，B3 定義成 32 維 i16 | | 沒有 agent → `module-off`；`svc.features.twins` 為 false 或離線 → `backend-unavailable`；`svc.twin.status` 是 `declined` → 跳過（player 在播放時判斷） |
 | | 互動 opt-in 與狀態 | M-B1、M-B2 | 狀態一 `not-joined`（邀請、18+ 勾選、城市）→ `svc.joinTwin`；狀態二 `matched`（城市、禮物指令）；狀態三 `waiting` | |
+| `three-whys`（2.7，原 3.1） | 問題數、三個數字 | 見下方〈三個為什麼〉 | 某個數字為 0 也照樣顯示 | 沒有 agent → 不播（`AGENT_ACT`） |
+| `agent-verdict`（2.8，原 3.2） | 評語、產生評語的 agent、答案數 | M-X5、M-M2、M-A7 | 有幾句顯示幾句；選擇存 `selections.verdictIndex` | 沒有 agent、semantic 關閉或 0 句 → 不播；不再用 M-W11 補位 |
 
-### 第二幕　記憶版（網頁版 AI 憑記憶，M1–M9）
+### 第二幕　記憶版（網頁版 AI 憑記憶，M1–M10）
 
-每頁一件它記得的事，不做統計。全部讀 `vm['memory-*']`（`MemoryVM`：內容加上 M-W1）；沒有記憶回覆時全部 `module-off`，它那一項沒寫時 `too-little-data`。和 2.1–2.6 不同，**不需要 agent 資料**：只有記憶時第二幕就只有這一組。
+每頁一件它記得的事，不做統計。全部讀 `vm['memory-*']`（`MemoryVM`：內容加上 M-W1）；沒有記憶回覆時全部 `module-off`，它那一項沒寫時 `too-little-data`。和 2.1–2.8 不同，**不需要 agent 資料**：只有記憶時第二幕就只有這一組。接在 2.8 之後，以它自己的評語（M9）收尾。
 
 | Story | 欄位 | 來源 | 衍生 | 跳過 |
 | --- | --- | --- | --- | --- |
-| `memory-portrait`（M1） | 稱號、一句話、記得多少 | M-W3、M-W2 | `recall = thin` 時 clue 加註 | 沒寫 portrait |
+| `memory-portrait`（M1） | 稱號、一句話、標籤、記得多少 | M-W3、M-W2 | | 沒寫 portrait |
 | `memory-topics`（M2） | 1–3 件事 | M-W4 | | topics 為空 |
-| `memory-peak-time`（M3） | 時段、評語 | M-W5 | 時段名稱 `memory.peak*` | slot 不在 `PEAK_SLOTS` 或沒評語 |
-| `memory-dumbest`（M4） | 問題、評語 | M-W6 | | 任一欄缺 |
-| `memory-harshest`（M5） | 原話、情境、評語 | M-W7 | | 任一欄缺 |
-| `memory-catchphrase`（M6） | 口頭禪、評語 | M-W8 | | 任一欄缺 |
-| `memory-group-chat`（M7） | 群名、訊息 | M-W9 | 時長 8–14s 依訊息數；敘事者（M-W1）的訊息靠右 | 少於兩則有效訊息 |
-| `memory-persona`（M8） | 代碼、理由 | M-W10 | 暱稱與一句話沿用 `act2.type{CODE}*` | 代碼不合法或沒理由 |
-| `memory-unasked`（M9） | 問題 | M-W12 | | 沒寫 |
+| `memory-ritual`（M3） | 時段、場景、開場白 | 記憶回覆 `ritual` | | 沒寫 |
+| `memory-moments`（M4） | 最蠢的問題、最兇的一次 | 記憶回覆 `moments` | | 兩件都沒寫 |
+| `memory-blindspot`（M5） | 表面、底下、分析、沒說出口的一句 | 記憶回覆 `blindspot` | | 沒寫 |
+| `memory-arc`（M6） | 年初、年底、轉折、掌聲 | 記憶回覆 `arc` | | 沒寫 |
+| `memory-group-chat`（M7） | 群名、訊息 | M-W9 | 敘事者（M-W1）的訊息靠右 | 少於兩則有效訊息 |
+| `memory-persona`（M8） | 代碼、理由、四軸 | M-W10 | 暱稱與一句話沿用 `act2.type{CODE}*` | 代碼不合法或沒理由 |
+| `memory-verdict`（M9） | 評語、敘事者 | M-W11、M-W1 | 同 2.8 的頁面；選擇存 `selections.memoryVerdictIndex` | 沒寫或清理後 0 句 |
+| `memory-unasked`（M10） | 給你的話、問題 | 記憶回覆 `closing`（M-W12） | | 沒寫 |
 
 ### 第三幕　問題
 
 | Story | 欄位 | 來源 | 衍生 | 跳過 |
 | --- | --- | --- | --- | --- |
-| `three-whys`（3.1） | 問題數、三個數字 | 見下方〈三個為什麼〉 | 某個數字為 0 也照樣顯示 | 沒有 agent → `module-off` |
-| `agent-verdict`（3.2） | 評語、產生評語的 agent、答案數 | M-X5、M-M2、M-A7（沒有 agent 時 M-G1） | 有幾句顯示幾句 | semantic 關閉或 0 句 → `module-off`／`too-little-data`；C 卡改放 M-U3 |
 | `bring-your-question`（3.3） | 問題、上牆、行動呼籲 | M-U3（預填 M-Q3） | 2027-01-15 23:59（台北）前 `cfp`，之後 `tickets` | 不跳過 |
 | `credits`（3.4） | 答案數 | M-A7 或 M-G1 | | 不跳過 |
 
-**三個為什麼（3.1、C 卡）**：data-needs G-4。
+**三個為什麼（2.7、C 卡）**：data-needs G-4。
 
 | 數字 | 有 semantic | semantic 關閉時的備援 | 結論 |
 | --- | --- | --- | --- |
@@ -273,13 +274,14 @@ ChatGPT、Claude.ai 等憑記憶寫的 JSON，貼回來後由 `parseMemoryReport
 | A 程式人格 | 名人、相似度、0–2 個理由 | `celebrity-match.matches[0]` | 理由是 `CelebrityReason`：名人有值且 z(u)·z(c) > 0，取前兩個 | `celebrity-match` 不可用時不產生 |
 | | commit 數、最大的語言、午夜之後 | M-G1、M-G7 第一筆、M-G10 | `aAfterMidnight` 顯示 `git 10` 的百分比 | |
 | | 感情狀態徽章 | `relationship-status` | 不可用時省略徽章 | |
-| B Agent 人格 | 類型、暱稱、一句話、四軸位置 | `agent-persona` | 問卷版的位置用四段 | `agent-persona` 不可用時不產生；只有問卷時標「問卷版」 |
+| B Agent 人格 | 類型、暱稱、一句話、四軸位置 | `agent-persona`；沒有時 `memory-persona`（`basis: 'memory'`，署名 M-W1） | 問卷版的位置用四段；記憶版的位置 = 分數 × 10（`kind: 'memory'`），沒給分數時省略四軸 | 兩者都不可用時不產生；只有問卷時標「問卷版」 |
 | | 最常生氣、最常合作 | M-X1、M-X3 第一筆 | `bAnger {reason}{pct}`、`bCollab {type}{pct}` | 沒有 semantic 或問卷版時省略該行 |
 | | 資料期間 | M-M7 | `bRange {from}{to}` | 問卷版不顯示期間 |
 | C Agent 評語 | 問題數、三個為什麼 | `three-whys` | | 問卷版沒有數字 |
-| | agent、評語 | M-M2、M-X5[M-U2]；沒有語意評語時 M-W11，署名 M-W1 | `cFrom {agent}` | 沒有評語時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
+| | agent、評語 | M-M2、M-X5[M-U2] | `cFrom {agent}` | 沒有 agent 評語、也沒有 Chat 卡時改放 M-U3，再沒有用 M-Q3；都沒有時不產生 |
 | | 行動呼籲、日期、場地、短網址、QR | 固定 + 日期 | `utm_content=card-c` | |
-| README | 類型代碼、名人、評語（可關） | B、A、C 卡 | 上傳 `CardCreate` | 後端沒有 `cards` → 不提供 |
+| CHAT 聊天真心話 | AI 名字、評語 | M-W1、M-W11[`selections.memoryVerdictIndex`] | C 卡版型，不放數字；`cChatNote {ai}`；`utm_content=card-chat` | 沒有記憶回覆或沒寫 verdicts → 不產生 |
+| README | 類型代碼、名人、評語（可關） | B（只收 `basis: 'data'`）、A、C 卡；C 沒有評語時用 CHAT 的（`verdict_agent` 為 null） | 上傳 `CardCreate` | 後端沒有 `cards` → 不提供 |
 | Leak 小卡 | 類型與數量 | M-L1（只取貼上來源，依類型加總） | `leakCardItem {count}{type}` | 貼上數 0 → 不產生 |
 | story 分享框 | 各 story 的主數字 | 各 story 的 VM | `utm_content=story-<id>` | 跟著 story |
 

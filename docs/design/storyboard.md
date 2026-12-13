@@ -39,7 +39,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 分享鈕 | 圖示，無文字 | `Z4` 右下，44px，只在 story 播完 70% 後淡入 | 每個 story 都能分享；太早出現會搶主角 |
 | 長按存圖頁 | 分享卡圖片（alt 與 dialog 名稱 `flow.playerShareImage`）、提示 `flow.playerSaveHint`、關閉鈕（圖示，`flow.close`） | 全螢幕，portal 到 player 之外 | iOS 沒有檔案分享時，按分享鈕的唯一存圖方式是長按圖片；放在 player 外，才不會被 player 關掉 iOS 長按選單的手勢層擋住。開著時計時暫停，關閉後恢復（使用者自己的暫停不受影響） |
 
-分享鈕只出現在「這一刻能分享」的頁：story 可以宣告某個狀態不能分享（2.6 的 A、B），也可以在畫面狀態改變時換掉分享卡（2.6 配對成功、3.2 選定評語後）。實作見 `apps/web/src/stories/engine/README.md`。
+分享鈕只出現在「這一刻能分享」的頁：story 可以宣告某個狀態不能分享（2.6 的 A、B），也可以在畫面狀態改變時換掉分享卡（2.6 配對成功、2.8 與 M9 選定評語後）。實作見 `apps/web/src/stories/engine/README.md`。
 
 手勢、時長、計時規則見 PLAN-impl §2.3-3。互動卡在等作答時，點擊左 1/3 仍可回上一張，但右 2/3 交給互動元素。
 
@@ -105,17 +105,21 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 2.4 | Mostly Harmless? | 二 | 8s | Leak 模組關閉 |
 | 2.5 | 你的 Agent 人格 | 二 | 10s | 人類訊息 < 30 |
 | 2.6 | 你的宇宙雙胞胎 | 二 | 互動或 7s | 後端未宣告、或已拒絕過 |
-| M1–M9 | 記憶版：網頁版 AI 憑記憶回顧你 | 二 | 8s（M7 8–14s、M8 10s） | 沒貼記憶回覆，或它那一項沒寫 |
+| 2.7 | 三個為什麼（原 3.1） | 二 | 12s | 沒有 agent |
+| 2.8 | Agent 給你的評語（原 3.2） | 二 | 互動 | 沒有 agent，或語意關閉（沒有評語） |
+| M1–M8 | 記憶版：網頁版 AI 憑記憶回顧你 | 二 | 依字數 8–24s | 沒貼記憶回覆，或它那一項沒寫 |
+| M9 | 網頁版 AI 給你的評語 | 二 | 互動 | 記憶回覆沒寫 verdicts |
+| M10 | 它覺得你還沒問的問題 | 二 | 依字數 | 沒寫 closing |
 | X3 | 換幕卡 QUESTION | 三 | 3.2s | 不跳過 |
-| 3.1 | 三個為什麼 | 三 | 12s | 沒有 agent |
-| 3.2 | Agent 給你的評語 | 三 | 互動 | 語意關閉（沒有評語） |
 | 3.3 | 由你帶著問題來 | 三 | 互動 | 不跳過 |
 | 3.4 | 片尾 | 三 | 8s | 不跳過 |
 | K | 卡片頁 | — | 互動 | — |
 | Q0–Q14 | 問卷 | — | 互動 | — |
 | O1–O6 | /wall、/settings、/me、/privacy、/groups、/admin | — | — | — |
 
-21 個 story = P0 + 1.1–1.10 + 2.1–2.6 + 3.1–3.4。換幕卡（X1–X3）和 2.0 不計入。記憶版 M1–M9 另計 9 個，只在貼了網頁版 AI 的記憶回覆時出現（接在 2.6 之後；只有記憶時第二幕就只有它們）。
+21 個 story = P0 + 1.1–1.10 + 2.1–2.8 + 3.3–3.4。換幕卡（X1–X3）和 2.0 不計入。記憶版 M1–M10 另計 10 個，只在貼了網頁版 AI 的記憶回覆時出現（接在 2.8 之後；只有記憶時第二幕就只有它們）。
+
+**順序原則：每個來源自己收尾。** Agent 的回顧以 2.7 三個為什麼、2.8 它給你的評語收尾，接著才是網頁版 AI 的回顧，同樣以它自己的評語（M9）收尾，再由 M10 還沒問的問題接到 X3。第三幕只留兩個來源共用的結尾（3.3、3.4）。3.1、3.2 移到第二幕後改編為 2.7、2.8；3.3、3.4 保留原編號，方便對照既有的驗證報告。
 
 ---
 
@@ -747,29 +751,74 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 ---
 
+### 2.7 三個為什麼（原 3.1，第二幕）
+
+- **意圖**：「我還在追問嗎？」溫和地照鏡子。
+- **主角**：起司（洞＝你問過的「為什麼」）。
+- **時長**：12s，分三段（`stagger.beat` 約 3.6s）。
+- **宇宙**：第二幕的星空，調暗（亮度 40%），鏡頭上移讓你的星球落到起司下方；起司插畫浮在前景。黑洞留到 X3。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 起司 | 插畫（見 illustration-briefs）；洞的數量 = min(為什麼問句數, 42) | Z2，置中 | 主角；主題文案「起司越多，洞也越多」，洞越多越好 | 120ms 起司出現；第一段開始後洞一個一個打開（每個 40ms） | 整頁 |
+| 問題總數 | `agent.questions` + `act3.whyQuestionsUnit` | Z1，中字級 | 三個數字的分母；也是 C 卡的主數字，先在這裡出現 | 240ms，count-up | 整頁 |
+| 第一段 | `act3.whyKnow` / 百分比 + `act3.whyAskLabel` | Z3 | 主題文案第一問配第一個數字 | 1200ms | 4800ms `duration.exit` |
+| 第二段 | `act3.whyTrust` / 次數 + `act3.timesUnit` + `act3.whyDoubtLabel` | Z3 同位置 | 第二問；你懷疑過 agent 幾次 | 4800ms | 8400ms `duration.exit` |
+| 第三段 | `act3.whyChoose` / 次數 + `act3.timesUnit` + `act3.whyOverrideLabel` | Z3 同位置 | 第三問；你做過幾次自己的決定 | 8400ms | 整頁 |
+| 三數並列 | 三個數字與標籤縮小並排（C 卡的排法） | Z4 | 最後一幀就是 C 卡的中段，讓分享框完整 | 10800ms | 整頁 |
+
+- **跳過規則**：沒有 agent 資料跳過（和 2.1–2.6 一起，見 `AGENT_ACT`）。語意關閉時，三個數字改用詞庫統計（B3）；某一個數字為 0 也照樣顯示（0 本身就是答案）。
+- **分享框**：最後一幀：起司 + 問題總數 + 三數並列。
+- **無障礙**：announce `act3.whyAnnounce`（一次播完，不分段）。
+
+### 2.8 Agent 給你的評語（原 3.2，第二幕）
+
+- **意圖**：「換它評我了。」一整年都是你在評它的答案。
+- **主角**：三句評語卡（三選一）。
+- **時長**：互動（等選擇），選完揭曉 4s。
+- **宇宙**：第二幕的星空全亮，軌道帶 Signal Pink（換它評你了）；沒有黑洞，黑洞留到 X3。M9 同一頁，星空稍暗。
+
+| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
+| --- | --- | --- | --- | --- | --- |
+| 答案數 | `act3.verdictAnswers`（`{count}` = agent 回覆數，沒有時用 commit 數） | Z1 | PLAN 的鋪陳：你拿了這麼多答案 | 120ms | 2400ms `duration.exit` |
+| 鋪陳 | `act3.verdictListen`（「換它來評價一下你了。」；不再說「最後」，後面還有網頁版 AI） | Z1 同位置 | 換它說話的轉場句 | 2400ms | 選擇後 |
+| 來源 | `act3.verdictFrom`（meta 的 agent 名） | Z2 上緣，Signal Pink 小字 | 說清楚是誰評的；也是 C 卡的標題 | 3000ms | 整頁 |
+| 評語 ×3 | `act3.verdictQuote` 包 `semantic.verdicts[i]`（跳脫後顯示） | Z2–Z3，三張可點的卡，垂直排列 | 主角；三選一，選擇權在使用者（PLAN） | 3200ms 起，`stagger.line`，逐字 | 未選的 `duration.exit`；選中的移到中央 |
+| 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 4400ms | 選擇後 |
+
+- **選擇後**：選中的評語以 `spring.calm` 移到 Z2 中央放大（不過衝；評語不是慶祝），400ms 後開始 4s 揭曉，進度條恢復。
+- **計時（P2b，V1 X-6）**：主階段長 4880ms（`interactive.introMs` = 指示的 4400ms + `duration.enter`，讓指示完整進場），表上的 120 / 2400 / 3000 / 3200 / 4400 照原樣播；答案數在畫面上約 2.3s。揭曉維持引擎預設 4.4s。選定後分享卡換成選中的那句。
+- **跳過規則**：沒有 agent 資料、或語意關閉（沒有評語）時跳過。網頁版 AI 的評語不再補位到這頁，改在 M9 自己播。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。兩邊都沒有評語時，C 卡改放 3.3 寫下的問題。
+- **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
+- **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。
+- **V1 追認（D-9）**：三張評語卡改成水平 snap 捲動、左右翻看（依 C4 spec），不是垂直排列。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
+
 ### M 記憶版（網頁版 AI 憑記憶回顧你）
 
 - **意圖**：「ChatGPT 記得我問過最蠢的問題！」不是統計，是它記得的故事。
-- **為什麼另外一組**：AI 憑記憶回答，數字（聊了幾次、幾點最常來）是猜的，做成統計圖會假裝精確。這一組每頁只放一件它記得的事，用它自己的話，並在每頁 Z4 標明 `memory.clue`（「憑 {ai} 的記憶，不是統計」）。
-- **共用版型**：Z1 kicker（帶 AI 名字）；Z2 主角（引號裡的原話，或大字）；Z3 它的評語，以 `memory.aiSays`（「{ai}：…」）呈現；Z4 `memory.clue`。所有內容是 AI 寫的不可信文字：截到上限、去掉控制與 bidi 字元，只以文字節點渲染。
+- **為什麼另外一組**：AI 憑記憶回答，數字（聊了幾次、幾點最常來）不可靠，做成統計圖會假裝精確。這一組每頁只放一件它記得的事，用它自己的話。
+- **共用版型**：Z1 kicker（帶 AI 名字）；Z2 主角（引號裡的原話，或大字）；Z3 它的評語，以 `memory.aiSays`（「{ai}：…」）呈現。所有內容是 AI 寫的不可信文字：截到上限、去掉控制與 bidi 字元，只以文字節點渲染。
 - **宇宙**：沿用第二幕（你的星球在中央）；沒有 git 也沒有 agent 資料時給一片安靜的粒子（420 顆），不讓星球孤零零。
-- **順序**：接在 2.6 之後；只有記憶資料時第二幕只有這一組（X2 換幕卡照常）。
+- **順序**：接在 2.8（Agent 的評語）之後；只有記憶資料時第二幕只有這一組（X2 換幕卡照常）。以它自己的評語（M9）收尾，M10 接第三幕。
+- **時長**：依它寫的字數，8s 起（各頁上限見 `07-memory/model.ts`）。
 
-| # | 頁面 | kicker | 主角 | Z3 | 時長 | 跳過 |
-| --- | --- | --- | --- | --- | --- | --- |
-| M1 | 它眼中的你 | `memory.portraitKicker` | `memory.portraitLead` + 稱號（Lavender，大字，celebrate） | 一句描述 | 8s | 沒寫 portrait |
-| M2 | 你最常找它做的事 | `memory.topicsKicker` | 最多三項，編號，逐項進場 | — | 8s | topics 為空 |
-| M3 | 你最常找它的時候 | `memory.peakKicker` | 時段（`memory.peak*`：天剛亮／早上／中午／下午／晚上／深夜） | 評語 | 8s | 沒寫 peak |
-| M4 | 你問過它最蠢的問題 | `memory.dumbestKicker` | `memory.dumbestQuote` | 評語 | 8s | 沒寫 dumbest |
-| M5 | 你罵它最兇的一次 | `memory.harshestKicker` | `memory.harshestQuote`（Signal Pink）+ 情境 | 評語 | 8s | 沒寫 harshest |
-| M6 | 你對它的口頭禪 | `memory.catchphraseKicker` | `memory.catchphraseQuote` | 評語 | 8s | 沒寫 catchphrase |
-| M7 | 如果 AI 們有一個關於你的群組 | `memory.chatKicker` | 群組視窗：群名、`memory.chatMembers`；訊息一則則跳出（第一則 1.4s，之後每 1.1s），敘事者自己的訊息靠右 Lavender，視窗跟著捲到最新 | — | 8–14s，依訊息數 | 少於兩則訊息 |
-| M8 | 它猜你是 | `memory.personaKicker` | 四字母（同 2.5 的逐字母揭曉）+ `act2.type{CODE}Name` / `Line` | 它的理由（「猜」已在 kicker 和底部的 clue） | 10s | 沒寫或代碼不合法 |
-| M9 | 它覺得你還沒問的問題 | `memory.unaskedKicker` | `memory.unaskedQuote` | `memory.unaskedBridge`（接第三幕） | 8s | 沒寫 unasked |
+| # | 頁面 | kicker | 跳過 |
+| --- | --- | --- | --- |
+| M1 | 它記憶裡的你 | `memory.portraitKicker` | 沒寫 portrait |
+| M2 | 你最常拿來煩它的事 | `memory.topicsKicker` | topics 為空 |
+| M3 | 出沒時段與開場白 | `memory.ritualKicker`（只有開場白時 `memory.ritualCatchphraseOnlyKicker`） | 沒寫 ritual |
+| M4 | 它印象最深的兩次 | `memory.momentsKicker` | 兩件都沒寫 |
+| M5 | 它看到的另一面 | `memory.blindspotKicker` | 沒寫 blindspot |
+| M6 | 這一年你變了哪裡 | `memory.arcKicker` | 沒寫 arc |
+| M7 | 如果 AI 們有一個關於你的群組 | `memory.chatKicker` | 少於兩則訊息 |
+| M8 | 它覺得你是 | `memory.personaKicker` | 沒寫或代碼不合法 |
+| M9 | 它給你的評語 | `act3.verdictFrom`（AI 名字） | 沒寫 verdicts，或清理後 0 句 |
+| M10 | 最後它想對你說／還沒問出口的問題 | `memory.closingKicker`（只有問題時 `memory.closingUnaskedOnlyKicker`） | 沒寫 closing |
 
-- **卡片 C**：沒有 agent 語意分析的評語時，改用記憶回覆裡的 `verdicts`，署名用 AI 的名字。
-- **分享框**：kicker、主角、Z3、clue；M7 只放前四則訊息。
-- **無障礙**：每頁 announce 對應 `memory.*Announce`；M7 依序讀出每則訊息（`memory.chatLine`）。
+- **M8 用詞**：四軸是我們定義的，不是現成的標準，所以不說它「猜」你是哪一型，只說「{ai} 覺得你是」。
+- **M9 評語**：和 2.8 同一個頁面（`06b-verdict`），只換來源：鋪陳第一句改為 `memory.verdictLead`（記憶沒有可信的次數，不報答案數），其餘沿用 `act3.verdict*`。選中的那句存在 `selections.memoryVerdictIndex`，印在 Chat 真心話卡，和 2.8 的選擇各自獨立。評語上限 40 字（和 agent 評語、README 卡相同；prompt 也要求 40 字內）。
+- **分享框**：kicker、主角、Z3；M7 只放前四則訊息；M9 為來源 + 選中的評語。
+- **無障礙**：每頁 announce 對應 `memory.*Announce`；M7 依序讀出每則訊息（`memory.chatLine`）；M9 同 2.8。
 
 ## X3 換幕卡 QUESTION
 
@@ -785,51 +834,12 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 轉折句 | `act3.actTurnA` + `act3.actTurnB`，中間以「……」連接 | Z3 | PLAN 指定的第三幕轉折；不加任何自己的話 | 900ms，逐行（`stagger.line`）；1400–2980ms 停留給人讀完 | 2980ms |
 
 - **跳過規則**：不跳過。
+- **黑洞**：2.7、2.8、M9 都留在第二幕的星空（沒有黑洞），黑洞仍在這張換幕卡第一次出現。
 - **無障礙**：announce `act3.actName` + 轉折句。
 
 ## 第三幕 問題（QUESTION，Signal Pink）
 
-### 3.1 三個為什麼
-
-- **意圖**：「我還在追問嗎？」溫和地照鏡子。
-- **主角**：起司（洞＝你問過的「為什麼」）。
-- **時長**：12s，分三段（`stagger.beat` 約 3.6s）。
-- **宇宙**：黑洞在背景緩慢旋轉，亮度 40%；起司插畫浮在前景。
-
-| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
-| --- | --- | --- | --- | --- | --- |
-| 起司 | 插畫（見 illustration-briefs）；洞的數量 = min(為什麼問句數, 42) | Z2，置中 | 主角；主題文案「起司越多，洞也越多」，洞越多越好 | 120ms 起司出現；第一段開始後洞一個一個打開（每個 40ms） | 整頁 |
-| 問題總數 | `agent.questions` + `act3.whyQuestionsUnit` | Z1，中字級 | 三個數字的分母；也是 C 卡的主數字，先在這裡出現 | 240ms，count-up | 整頁 |
-| 第一段 | `act3.whyKnow` / 百分比 + `act3.whyAskLabel` | Z3 | 主題文案第一問配第一個數字 | 1200ms | 4800ms `duration.exit` |
-| 第二段 | `act3.whyTrust` / 次數 + `act3.timesUnit` + `act3.whyDoubtLabel` | Z3 同位置 | 第二問；你懷疑過 agent 幾次 | 4800ms | 8400ms `duration.exit` |
-| 第三段 | `act3.whyChoose` / 次數 + `act3.timesUnit` + `act3.whyOverrideLabel` | Z3 同位置 | 第三問；你做過幾次自己的決定 | 8400ms | 整頁 |
-| 三數並列 | 三個數字與標籤縮小並排（C 卡的排法） | Z4 | 最後一幀就是 C 卡的中段，讓分享框完整 | 10800ms | 整頁 |
-
-- **跳過規則**：沒有 agent 資料跳過。語意關閉時，三個數字改用詞庫統計（B3）；某一個數字為 0 也照樣顯示（0 本身就是答案）。
-- **分享框**：最後一幀：起司 + 問題總數 + 三數並列。
-- **無障礙**：announce `act3.whyAnnounce`（一次播完，不分段）。
-
-### 3.2 Agent 給你的評語
-
-- **意圖**：「換它評我了。」一整年都是你在評它的答案。
-- **主角**：三句評語卡（三選一）。
-- **時長**：互動（等選擇），選完揭曉 4s。
-- **宇宙**：黑洞亮度升到 100%，漩渦加速；評語卡像從黑洞邊緣被吐出來。
-
-| 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
-| --- | --- | --- | --- | --- | --- |
-| 答案數 | `act3.verdictAnswers`（`{count}` = agent 回覆數，沒有時用 commit 數） | Z1 | PLAN 的鋪陳：你拿了這麼多答案 | 120ms | 2400ms `duration.exit` |
-| 鋪陳 | `act3.verdictListen` | Z1 同位置 | 換它說話的轉場句 | 2400ms | 選擇後 |
-| 來源 | `act3.verdictFrom`（meta 的 agent 名） | Z2 上緣，Signal Pink 小字 | 說清楚是誰評的；也是 C 卡的標題 | 3000ms | 整頁 |
-| 評語 ×3 | `act3.verdictQuote` 包 `semantic.verdicts[i]`（跳脫後顯示） | Z2–Z3，三張可點的卡，垂直排列 | 主角；三選一，選擇權在使用者（PLAN） | 3200ms 起，`stagger.line`，逐字 | 未選的 `duration.exit`；選中的移到中央 |
-| 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 4400ms | 選擇後 |
-
-- **選擇後**：選中的評語以 `spring.calm` 移到 Z2 中央放大（不過衝；評語不是慶祝），400ms 後開始 4s 揭曉，進度條恢復。
-- **計時（P2b，V1 X-6）**：主階段長 4880ms（`interactive.introMs` = 指示的 4400ms + `duration.enter`，讓指示完整進場），表上的 120 / 2400 / 3000 / 3200 / 4400 照原樣播；答案數在畫面上約 2.3s。揭曉維持引擎預設 4.4s。選定後分享卡換成選中的那句。
-- **跳過規則**：語意關閉（沒有評語）時跳過；C 卡改放 3.3 寫下的問題。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。
-- **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
-- **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。
-- **V1 追認（D-9）**：三張評語卡改成水平 snap 捲動、左右翻看（依 C4 spec），不是垂直排列。見 [`docs/verification/V1-report.md`](../verification/V1-report.md)。
+第三幕只有 3.3、3.4。原本的 3.1、3.2 移到第二幕 agent 部分的結尾，改編為 2.7、2.8（見第二幕；時間軸常數仍叫 T31、T32）。
 
 ### 3.3 那麼，就由你帶著問題來吧
 
@@ -885,7 +895,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 卡片輪播 | C、B、A（依序；問卷版只有 B、C），可左右滑；4:5 時同樣 | 畫面中央，卡片佔 80% 寬 | 主角；收藏卡的心智模型；C 放第一張因為它導向 SITCON | morph | — |
+| 卡片輪播 | C、Chat、B、A（依序，有哪張放哪張；問卷版只有 B、C），可左右滑；4:5 時同樣 | 畫面中央，卡片佔 80% 寬 | 主角；收藏卡的心智模型；C 放第一張因為它導向 SITCON；Chat 緊接在後，因為兩張都是評語 | morph | — |
 | 頁碼點 | 3 個點 | 輪播下方 | 知道還有幾張，不寫字 | 跟隨 | — |
 | 分享 | `cards.share` | 底部左，主要按鈕 | 在 click handler 裡同步呼叫 `navigator.share({files})` | 600ms | — |
 | 下載 | `cards.download` | 底部右 | 不支援 share 時的主要出口 | 600ms | — |
@@ -916,6 +926,8 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 ### K-B Agent 人格卡（Lavender；依 CONCEPT.jpg B）
 
+沒有 agent 資料、但網頁版 AI 寫了人格（M8）時，B 卡改用它的看法：標籤 `cards.tagBMemory`、kicker `cards.bKickerMemory`（「{ai} 覺得我是」，不用「猜」）、四軸用它給的 0–100 分數（沒給就整段省略），主力／生氣／合作三行省略，底部 `cards.bMemoryNote` 取代資料期間。README 卡只收 agent 資料算出的人格，不收這個版本。
+
 | 元素 | 內容 | 位置 | 為什麼 |
 | --- | --- | --- | --- |
 | 品牌列、標籤 | `cards.brand`、`cards.tagB`（問卷版加 `cards.quizEdition`） | `brand` | 共用框；問卷版要誠實標示 |
@@ -943,6 +955,18 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 日期場地 | `cards.footerDateFull`、`cards.footerVenue` | `foot` 左 | C 卡要放完整場地，因為它導向投稿／索票 |
 | 網址、hashtag、QR | `cards.url`、`cards.hashtag`、QR（帶 `utm_content=card-c`） | `foot` 右 | 每張卡都有 QR，各帶自己的 `utm_content` |
 | 主體 | 黑洞漩渦 | Z2 | VI 指定 C 卡主體 |
+
+- **只有網頁版 AI 記憶時**：沒有 agent 評語，C 卡以範例鎖住（同其他需要 agent 的卡）；不再另外出「我想帶來的問題」C 卡，因為 Chat 卡已經是這個人的評語卡。
+
+### K-C Chat 真心話卡（Signal Pink；與 C 同版型）
+
+| 元素 | 內容 | 位置 | 為什麼 |
+| --- | --- | --- | --- |
+| 品牌列、標籤 | `cards.brand`、`cards.tagChat` | `brand` | 共用框 |
+| 評語標題 | `cards.cFrom`（署名網頁版 AI 的名字） | Z3 | 說清楚是誰說的 |
+| 評語 | M9 選中的那句（`selections.memoryVerdictIndex`，沒選時第一句），粗體大字 | Z3 | 同 C |
+| 來源註記 | `cards.cChatNote`（「憑 {ai} 的聊天記憶，不是統計」），取代 C 的數字列 | Z3 下緣 | 記憶裡沒有可信的數字，不放統計，也不放三個為什麼 |
+| 底框 | 同 C；QR 帶 `utm_content=card-chat` | `foot` | 共用框 |
 
 ### K-L Leak 小卡（可選）
 
@@ -1144,6 +1168,6 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 4 | 042° 座標 | 每頁宇宙某條軌道旁、每張分享卡角落 | `cards.coordinate`，renderer 依種子決定是哪條軌道 |
 | 5 | 連點 42 十三下 | 3.4 片尾 | 6 × 7 = 42 → 6 + 7 = 13 → 3 月 13 日 |
 | 6 | 謊稱 42 題 | Q0、Q1 | `quiz.introCount`，Q2 揭穿 |
-| 7 | 起司最多 42 個洞 | 3.1 | 洞數上限是 42，不說明 |
+| 7 | 起司最多 42 個洞 | 2.7 | 洞數上限是 42，不說明 |
 | 8 | 42 位名人 | 1.10 的名單規模 | 不在畫面上說明（G2 的名單規模） |
 | 9 | ASCII 星系 | collector 終端機輸出 | B4 實作 |
