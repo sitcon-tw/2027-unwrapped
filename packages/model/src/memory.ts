@@ -104,7 +104,8 @@ export const MEMORY_LIMITS = {
   chatText: 100,
   axisEvidence: 40,
   why: 90,
-  verdict: 60,
+  /** Same cap as the agent's verdicts: the story page, card and README card show 40. */
+  verdict: 40,
   letter: 140,
   unasked: 85,
   /** Portrait tags kept. */

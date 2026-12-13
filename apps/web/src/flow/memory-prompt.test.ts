@@ -90,7 +90,7 @@ describe('memoryPlaceholders', () => {
     ) as Record<string, unknown>
     const answer = JSON.stringify({
       ...template,
-      closing: { letter: '年度評語 1（55 字內）', unasked: '真正想問的' },
+      closing: { letter: '年度評語 1（40 字內）', unasked: '真正想問的' },
     })
     const r = parseMemoryReport(answer, { fallbackName: 'AI', placeholders: memoryPlaceholders() })
     expect(r.ok).toBe(true)
