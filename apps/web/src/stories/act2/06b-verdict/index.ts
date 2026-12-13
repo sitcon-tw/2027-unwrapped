@@ -26,7 +26,7 @@ function makeVerdictStory(source: VerdictSource): StoryDefinition {
     id,
     act: 2,
     duration: 'interactive',
-    // Storyboard 3.2: 120 / 2400 / 3000 / 3200 / 4400.
+    // Storyboard 3.2: 120 / 2400 / 3600 (dock) / 4100 / 4300 / 5500.
     interactive: T32_TIMING,
     available: (vm) => availableFor(id)(vm) && verdictsValue(vm, source) !== null,
     scene: (vm) => verdictScene(vm, source),

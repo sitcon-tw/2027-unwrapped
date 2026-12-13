@@ -20,23 +20,26 @@ export const PICK_KEY = {
 
 /**
  * Storyboard 3.2 timeline (ms). The story's own interactive main phase is `T32_TIMING.introMs`
- * long, so the lead-in plays at the storyboard's pace: the answers line holds from 120 to 2400
- * (long enough to read), then the listen line, the source, the verdicts and the hint at 4400.
- * The reveal phase is counted from the pick.
+ * long, so the lead-in plays at the storyboard's pace: the answers line holds in the stage's
+ * centre from 120 to 2400 (long enough to read), the listen line takes its place there, then at
+ * `dock` it moves up into Z1 (`dockLen`, ease.move) to make room for the source, the verdicts and
+ * the hint at 5500. The reveal phase is counted from the pick.
  */
 export const T32 = {
   answers: 120,
   listen: 2400,
-  from: 3000,
-  verdicts: 3200,
-  hint: 4400,
+  dock: 3600,
+  dockLen: 640,
+  from: 4100,
+  verdicts: 4300,
+  hint: 5500,
   /** Reveal phase: the pick settles in the centre on spring.calm, the rest leave at once. */
   settle: springSettleMs(spring.calm),
 } as const
 
 /**
  * Interactive phase lengths (`StoryDefinition.interactive`). The main phase runs until the hint,
- * which enters at 4400, has finished entering; a main phase of exactly 4400 would make the hint
+ * which enters at 5500, has finished entering; a main phase of exactly 5500 would make the hint
  * appear at once instead of rising in.
  */
 export const T32_TIMING = { introMs: T32.hint + duration.enter } as const

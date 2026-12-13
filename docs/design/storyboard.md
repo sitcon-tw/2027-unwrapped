@@ -783,14 +783,14 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 答案數 | `act3.verdictAnswers`（`{count}` = agent 回覆數，沒有時用 commit 數） | Z1 | PLAN 的鋪陳：你拿了這麼多答案 | 120ms | 2400ms `duration.exit` |
-| 鋪陳 | `act3.verdictListen`（「換它來評價一下你了。」；不再說「最後」，後面還有網頁版 AI） | Z1 同位置 | 換它說話的轉場句 | 2400ms | 選擇後 |
-| 來源 | `act3.verdictFrom`（meta 的 agent 名） | Z2 上緣，Signal Pink 小字 | 說清楚是誰評的；也是 C 卡的標題 | 3000ms | 整頁 |
-| 評語 ×3 | `act3.verdictQuote` 包 `semantic.verdicts[i]`（跳脫後顯示） | Z2–Z3，三張可點的卡，垂直排列 | 主角；三選一，選擇權在使用者（PLAN） | 3200ms 起，`stagger.line`，逐字 | 未選的 `duration.exit`；選中的移到中央 |
-| 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 4400ms | 選擇後 |
+| 答案數 | `act3.verdictAnswers`（`{count}` = agent 回覆數，沒有時用 commit 數；M9 用 `memory.verdictLead`） | 畫面正中（Z2 中心），獨佔 | PLAN 的鋪陳：你拿了這麼多答案 | 120ms | 2400ms `duration.exit` |
+| 鋪陳 | `act3.verdictListen`（「換它來評價一下你了。」；不再說「最後」，後面還有網頁版 AI） | 先在畫面正中同位置；3600ms 起 640ms `ease.move` 上移到 Z1（底緣貼 Z1 底緣） | 換它說話的轉場句；讓出空間給評語 | 2400ms | 選擇後 |
+| 來源 | `act3.verdictFrom`（meta 的 agent 名） | Z2 上緣，Signal Pink 小字 | 說清楚是誰評的；也是 C 卡的標題 | 4100ms | 整頁 |
+| 評語 ×3 | `act3.verdictQuote` 包 `semantic.verdicts[i]`（跳脫後顯示） | Z2–Z3，三張可點的卡，垂直排列 | 主角；三選一，選擇權在使用者（PLAN） | 4300ms 起，`stagger.line`，卡片上浮進場、字逐字 | 未選的 `duration.exit`；選中的移到中央 |
+| 指示 | `act3.verdictPick` | Z4 | 唯一的互動提示 | 5500ms | 選擇後 |
 
 - **選擇後**：選中的評語以 `spring.calm` 移到 Z2 中央放大（不過衝；評語不是慶祝），400ms 後開始 4s 揭曉，進度條恢復。
-- **計時（P2b，V1 X-6）**：主階段長 4880ms（`interactive.introMs` = 指示的 4400ms + `duration.enter`，讓指示完整進場），表上的 120 / 2400 / 3000 / 3200 / 4400 照原樣播；答案數在畫面上約 2.3s。揭曉維持引擎預設 4.4s。選定後分享卡換成選中的那句。
+- **計時（P2b，V1 X-6）**：主階段長 5980ms（`interactive.introMs` = 指示的 5500ms + `duration.enter`，讓指示完整進場），表上的 120 / 2400 / 3600（上移）/ 4100 / 4300 / 5500 照原樣播；答案數在畫面正中約 2.3s，鋪陳句獨佔正中約 1.2s 再上移，卡片在上移結束後才進場。減少動態時不移動：兩句都直接在 Z1 淡入淡出。揭曉維持引擎預設 4.4s。選定後分享卡換成選中的那句。
 - **跳過規則**：沒有 agent 資料、或語意關閉（沒有評語）時跳過。網頁版 AI 的評語不再補位到這頁，改在 M9 自己播。三句裡若有被 finalize 拒收的，剩幾句就顯示幾句；0 句則跳過。兩邊都沒有評語時，C 卡改放 3.3 寫下的問題。
 - **分享框**：來源 + 選中的評語；這就是 C 卡的下半部。
 - **無障礙**：評語是 `radiogroup`；announce `act3.verdictFrom`，然後逐句 announce 評語。

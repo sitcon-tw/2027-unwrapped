@@ -71,9 +71,12 @@ describe('2.8 agent verdict', () => {
 
   it('plays the storyboard lead-in in its own intro', () => {
     expect(verdictStory.interactive).toEqual(T32_TIMING)
-    expect([T32.answers, T32.listen, T32.from, T32.verdicts, T32.hint]).toEqual([
-      120, 2400, 3000, 3200, 4400,
+    expect([T32.answers, T32.listen, T32.dock, T32.from, T32.verdicts, T32.hint]).toEqual([
+      120, 2400, 3600, 4100, 4300, 5500,
     ])
+    // The listen line holds alone in the centre, then has moved up before the verdicts enter.
+    expect(T32.dock - T32.listen).toBeGreaterThanOrEqual(1000)
+    expect(T32.dock + T32.dockLen).toBeLessThanOrEqual(T32.verdicts)
     expect(T32.hint).toBeLessThan(lengths.introMs)
     // The answers line is on screen for at least 2s before the listen line replaces it.
     expect(T32.listen - T32.answers).toBeGreaterThanOrEqual(2000)

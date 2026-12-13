@@ -1,21 +1,25 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
 import type { StoryProps } from '@unwrapped/model'
-import { m, useTransform } from 'motion/react'
+import { cubicBezier, m, useTransform } from 'motion/react'
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 
 import { updateSlice } from '@/data/store'
 import { KineticText, Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
-import { duration, spring, springEase, stagger } from '@/styles/motion'
+import { duration, ease, offset, spring, springEase, stagger } from '@/styles/motion'
 
 import { answersText, fromText, quote, T32, type VerdictSource, verdictsValue } from './model'
 import { verdictShareFrame } from './share'
 
 const settleEase = springEase(spring.calm)
+const moveEase = cubicBezier(...ease.move)
+const enterEase = cubicBezier(...ease.enter)
 /** The pick grows a little as it settles: a verdict is not a celebration (no overshoot). */
 const PICK_SCALE = 1.08
 /** Where the pick settles: the centre of Z2 (24–60% of the stage). */
 const Z2_CENTRE = 0.42
+/** Z1's bottom edge (13–24%): where a docked lead-in line rests. */
+const Z1_BOTTOM = 0.24
 
 interface Pick {
   index: number
@@ -32,6 +36,44 @@ function LeaveOnPick({ children, className }: { children: ReactNode; className?:
   return (
     <m.div className={className} style={{ opacity }}>
       {children}
+    </m.div>
+  )
+}
+
+/**
+ * A lead-in line in the stage's centre: the answers line, then the listen line, hold there
+ * alone. With `dockAt`, the line then moves up into Z1, its bottom edge on Z1's, to make room for
+ * the verdicts. Under reduced motion nothing moves: every lead-in line sits in Z1, as a crossfade.
+ */
+function CentreLine({
+  children,
+  at,
+  exitAt,
+  dockAt,
+}: {
+  children: ReactNode
+  at: number
+  exitAt?: number
+  dockAt?: number
+}) {
+  const { reducedMotion } = useStoryTimeline()
+  const dock = useLocalProgress(dockAt ?? Number.POSITIVE_INFINITY, T32.dockLen)
+  const k = useTransform(dock, (t) => (reducedMotion ? 1 : moveEase(t)))
+  // Moves only by transforms: a stage-sized layer carries the line down from Z1's bottom edge
+  // to Z2's centre (a percentage of its own height is one of the stage's), and the line hangs
+  // from that point by its middle there and by its bottom edge once docked.
+  const layerY = useTransform(k, (v) => `${(Z2_CENTRE - Z1_BOTTOM) * 100 * (1 - v)}%`)
+  const lineY = useTransform(k, (v) => `${-50 - 50 * v}%`)
+  return (
+    <m.div className="pointer-events-none absolute inset-0" style={{ y: layerY }}>
+      <m.div
+        className="absolute inset-x-8 top-24/100 text-2xl font-black text-balance"
+        style={{ y: lineY }}
+      >
+        <Reveal at={at} exitAt={exitAt}>
+          {children}
+        </Reveal>
+      </m.div>
     </m.div>
   )
 }
@@ -60,10 +102,21 @@ function VerdictCard({
   // After the pick: the chosen card settles in the centre, the others leave fast.
   const settle = useLocalProgress(0, reducedMotion ? 0 : T32.settle, 'reveal')
   const leave = useLocalProgress(0, reducedMotion ? duration.crossfade : duration.exit, 'reveal')
+  // Before the pick: each card rises in with its words, once the listen line has moved up.
+  const enter = useLocalProgress(at, reducedMotion ? duration.crossfade : duration.enter)
   const x = useTransform(settle, (t) => (isPicked && pick ? pick.dx * settleEase(t) : 0))
-  const y = useTransform(settle, (t) => (isPicked && pick ? pick.dy * settleEase(t) : 0))
+  const y = useTransform(() => {
+    const e = enter.get()
+    const t = settle.get()
+    const rise = reducedMotion ? 0 : (1 - enterEase(e)) * offset.enterY
+    return rise + (isPicked && pick ? pick.dy * settleEase(t) : 0)
+  })
   const scale = useTransform(settle, (t) => (isPicked ? 1 + (PICK_SCALE - 1) * settleEase(t) : 1))
-  const opacity = useTransform(leave, (t) => (pick && !isPicked ? 1 - t : 1))
+  const opacity = useTransform(() => {
+    const e = enter.get()
+    const t = leave.get()
+    return (reducedMotion ? e : enterEase(e)) * (pick && !isPicked ? 1 - t : 1)
+  })
   return (
     <m.button
       ref={cardRef}
@@ -169,20 +222,6 @@ function VerdictPage(props: StoryProps & { source: VerdictSource }) {
   return (
     <StoryStage
       stageRef={stage}
-      z1={
-        <div className="grid text-2xl font-black">
-          {answers ? (
-            <Reveal at={T32.answers} exitAt={T32.listen} className="col-start-1 row-start-1">
-              <p>{answers}</p>
-            </Reveal>
-          ) : null}
-          <LeaveOnPick className="col-start-1 row-start-1">
-            <Reveal at={T32.listen}>
-              <h2>{act3Copy.verdictListen.text}</h2>
-            </Reveal>
-          </LeaveOnPick>
-        </div>
-      }
       z4={
         <LeaveOnPick>
           <Reveal at={T32.hint} className="text-base font-bold text-cream-muted">
@@ -191,6 +230,16 @@ function VerdictPage(props: StoryProps & { source: VerdictSource }) {
         </LeaveOnPick>
       }
     >
+      {answers ? (
+        <CentreLine at={T32.answers} exitAt={T32.listen}>
+          <p>{answers}</p>
+        </CentreLine>
+      ) : null}
+      <LeaveOnPick>
+        <CentreLine at={T32.listen} dockAt={T32.dock}>
+          <h2>{act3Copy.verdictListen.text}</h2>
+        </CentreLine>
+      </LeaveOnPick>
       {from ? (
         <Reveal
           at={T32.from}
