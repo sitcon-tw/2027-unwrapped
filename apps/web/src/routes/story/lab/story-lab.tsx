@@ -144,9 +144,14 @@ function FrozenStory({
   }, [ready, setScene, scene, story, vm])
   const spec = useMemo(() => {
     const d = resolveDuration(story, vm)
-    return d === 'interactive'
-      ? ({ kind: 'interactive' } as const)
-      : ({ kind: 'timed', durationMs: d } as const)
+    if (d !== 'interactive') return { kind: 'timed', durationMs: d } as const
+    // The story's own phase lengths, as the player uses them (playlist `timelineOf`).
+    const { introMs, revealMs } = story.interactive ?? {}
+    return {
+      kind: 'interactive',
+      ...(introMs === undefined ? {} : { introMs }),
+      ...(revealMs === undefined ? {} : { revealMs }),
+    } as const
   }, [story, vm])
   return (
     <main data-route="story" data-frozen={at} data-ready={settled || undefined}>
