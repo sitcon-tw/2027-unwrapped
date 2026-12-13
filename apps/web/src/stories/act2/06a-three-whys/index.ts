@@ -20,9 +20,9 @@ import { ThreeWhys } from './three-whys'
 function shareFrame(vm: ViewModel) {
   const w = whysValue(vm)
   const scene = threeWhysScene(vm)
-  if (!w) return storyFrame('three-whys', 3, scene, { kicker: null, hero: '' })
+  if (!w) return storyFrame('three-whys', 2, scene, { kicker: null, hero: '' })
   // The cheese is the frame's art, with as many holes open as the story ended with.
-  return storyFrame('three-whys', 3, scene, {
+  return storyFrame('three-whys', 2, scene, {
     kicker: null,
     hero: formatNumber(w.questions),
     heroUnit: act3Copy.whyQuestionsUnit.text,
@@ -33,7 +33,7 @@ function shareFrame(vm: ViewModel) {
 
 export const threeWhysStory: StoryDefinition = {
   id: 'three-whys',
-  act: 3,
+  act: 2,
   duration: WHYS_MS,
   available: (vm) => availableFor('three-whys')(vm) && vm.meta.has.agent,
   scene: threeWhysScene,

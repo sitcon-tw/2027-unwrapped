@@ -8,7 +8,7 @@ import { call } from '@/api/client'
 import { ApiError } from '@/api/problem'
 import { recordUpload } from '@/data/uploads'
 
-import { safeText } from '../common/text'
+import { safeText } from '@/stories/common/untrusted-text'
 
 /** The question's length limit (QuestionSubmit: <= 80 graphemes). */
 export const QUESTION_MAX = 80

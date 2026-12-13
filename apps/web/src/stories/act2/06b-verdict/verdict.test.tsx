@@ -1,4 +1,5 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
+import { memoryCopy } from '@unwrapped/content/copy/memory'
 import type { ViewModel } from '@unwrapped/model'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,9 +8,17 @@ import { initialState, store } from '@/data/store'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { interactiveLengths } from '@/stories/engine/timeline'
 
-import { frames, mountAct3, settle, setupFrames } from '../common/player.test-helper'
-import { verdictStory } from './index'
-import { quote, T32, T32_TIMING, VERDICT_MAX, verdictAnnounce, verdictsValue } from './model'
+import { frames, mountAct3, settle, setupFrames } from '../../act3/common/player.test-helper'
+import { memoryVerdictStory, verdictStory } from './index'
+import {
+  answersText,
+  quote,
+  T32,
+  T32_TIMING,
+  VERDICT_MAX,
+  verdictAnnounce,
+  verdictsValue,
+} from './model'
 
 /** The story's own phase lengths, not the engine defaults. */
 const lengths = interactiveLengths({ kind: 'interactive', ...verdictStory.interactive })
@@ -44,7 +53,12 @@ async function mountVerdict(vm: ViewModel = full) {
   return p
 }
 
-describe('3.2 agent verdict', () => {
+describe('2.8 agent verdict', () => {
+  it('closes act 2 in its sky, without the black hole', () => {
+    expect(verdictStory.act).toBe(2)
+    expect(verdictStory.scene(full).blackHole.radius).toBe(0)
+  })
+
   it.each([
     ['full', true],
     ['no-agent', false],
@@ -136,5 +150,51 @@ describe('3.2 agent verdict', () => {
     const frame = verdictStory.shareFrame!(full)
     expect(frame.data.hero).toBe(quote(verdictsValue(full)!.items[2]!.text))
     expect(frame.data.kicker).toBe(act3Copy.verdictFrom.text.replace('{agent}', 'Claude Code'))
+  })
+})
+
+/** The full fixture plus a web AI's verdicts (memory). */
+function withMemoryVerdicts(verdicts: string[], aiName = 'ChatGPT'): ViewModel {
+  return { ...full, 'memory-verdict': { ok: true, value: { verdicts, aiName } } }
+}
+
+describe('M9 web AI verdict', () => {
+  const vm = withMemoryVerdicts(['你問的問題越來越好了。', '少道歉，多出手。', '<b>x</b>'])
+
+  it('plays only with the web AI verdicts, agent data or not', () => {
+    expect(memoryVerdictStory.id).toBe('memory-verdict')
+    expect(memoryVerdictStory.act).toBe(2)
+    expect(memoryVerdictStory.available(full)).toBe(false)
+    expect(memoryVerdictStory.available(vm)).toBe(true)
+    // The agent's page reads its own verdicts, never the web AI's.
+    const noAgent = { ...fixtureViewModel('no-agent'), 'memory-verdict': vm['memory-verdict'] }
+    expect(verdictStory.available(noAgent)).toBe(false)
+    expect(memoryVerdictStory.available(noAgent)).toBe(true)
+  })
+
+  it('leads in without a count and names the web AI', () => {
+    const v = verdictsValue(vm, 'memory')!
+    expect(v.answers).toBeNull()
+    expect(answersText(v)).toBe(memoryCopy.verdictLead.text.replace('{ai}', 'ChatGPT'))
+    expect(verdictAnnounce(vm, 'memory')).toContain(
+      act3Copy.verdictFrom.text.replace('{agent}', 'ChatGPT'),
+    )
+  })
+
+  it('keeps its pick apart from the agent pick, for the Chat card', async () => {
+    const p = await mountAct3([memoryVerdictStory], vm)
+    expect(p.item()).toBe('memory-verdict')
+    frames(interactiveLengths({ kind: 'interactive', ...memoryVerdictStory.interactive }).introMs)
+    await settle()
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(3)
+    expect(document.querySelector('[data-page="memory-verdict"] b')).toBeNull()
+    fireEvent.click(radios[1]!)
+    await settle()
+    expect(store.getState().selections.memoryVerdictIndex).toBe(1)
+    expect(store.getState().selections.verdictIndex).toBeNull()
+    const frame = memoryVerdictStory.shareFrame!(vm)
+    expect(frame.storyId).toBe('memory-verdict')
+    expect(frame.data.hero).toBe(quote('少道歉，多出手。'))
   })
 })

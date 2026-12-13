@@ -107,10 +107,11 @@ export const demoViewModel = {
   'memory-arc': unused,
   'memory-group-chat': unused,
   'memory-persona': unused,
+  'memory-verdict': unused,
   'memory-unasked': unused,
   'three-whys': unused,
   'agent-verdict': unused,
   'bring-your-question': unused,
   credits: unused,
-  cards: { A: unused, B: unused, C: unused, LEAK: unused },
+  cards: { A: unused, B: unused, C: unused, CHAT: unused, LEAK: unused },
 } satisfies ViewModel

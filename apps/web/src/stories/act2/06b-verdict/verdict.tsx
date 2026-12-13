@@ -8,7 +8,7 @@ import { KineticText, Reveal, useLocalProgress, useStoryTimeline } from '@/motio
 import { StoryStage, useTextDim, ZONE_DIM } from '@/stories/common'
 import { duration, spring, springEase, stagger } from '@/styles/motion'
 
-import { answersText, fromText, quote, T32, verdictsValue } from './model'
+import { answersText, fromText, quote, T32, type VerdictSource, verdictsValue } from './model'
 import { verdictShareFrame } from './share'
 
 const settleEase = springEase(spring.calm)
@@ -88,13 +88,25 @@ function VerdictCard({
 }
 
 /**
- * 3.2 Agent 給你的評語: after a year of judging its answers, the agent judges you. Up to three
+ * 2.8 Agent 給你的評語: after a year of judging its answers, the agent judges you. Up to three
  * verdicts, swiped through left and right; the one you pick goes on card C (selections).
  * Verdicts are untrusted text: only ever React text nodes.
  */
 export function Verdict(props: StoryProps) {
-  const { vm, active } = props
-  const v = verdictsValue(vm)
+  return <VerdictPage {...props} source="agent" />
+}
+
+/**
+ * M9 the web AI's verdict: the same page at the end of the memory stories; the pick goes on
+ * the Chat card.
+ */
+export function MemoryVerdict(props: StoryProps) {
+  return <VerdictPage {...props} source="memory" />
+}
+
+function VerdictPage(props: StoryProps & { source: VerdictSource }) {
+  const { vm, active, source } = props
+  const v = verdictsValue(vm, source)
   const [pick, setPick] = useState<Pick | null>(null)
   const [focus, setFocus] = useState(0)
   const stage = useRef<HTMLDivElement>(null)
@@ -122,9 +134,14 @@ export function Verdict(props: StoryProps) {
       )
     }
     setPick({ index: order, dx, dy })
-    if (item) updateSlice('selections', { verdictIndex: item.index })
+    if (item) {
+      updateSlice(
+        'selections',
+        source === 'memory' ? { memoryVerdictIndex: item.index } : { verdictIndex: item.index },
+      )
+    }
     // The share frame was made when the page opened; it now carries the pick.
-    props.setShareFrame?.(verdictShareFrame(vm))
+    props.setShareFrame?.(verdictShareFrame(vm, source))
     props.onInteractiveDone()
   }
 

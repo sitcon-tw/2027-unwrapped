@@ -1,5 +1,5 @@
 /**
- * User and agent text in act 3 (verdicts, the user's question, server problem details) is
+ * User and AI text (verdicts, the web AI's memory, the user's question, server problem details) is
  * untrusted. It is only ever rendered as a React text node (escaped), never as HTML; these
  * helpers also drop control and bidi-override characters and cap the length.
  */

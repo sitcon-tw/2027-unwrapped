@@ -4,7 +4,7 @@ import type { ThreeWhysVM, UniverseScene, ViewModel } from '@unwrapped/model'
 import { CHEESE_HOLES } from '@/assets/illustrations'
 import { fill, formatNumber, percent } from '@/stories/common'
 
-import { whysScene } from '../common/scene'
+import { act2Scene } from '../common/scene'
 
 export const WHYS_MS = 12_000
 
@@ -27,16 +27,22 @@ export const BEAT_AT = [T31.beat1, T31.beat2, T31.beat3] as const
 export const BEAT_EXIT = [T31.beat2, T31.beat3, T31.row] as const
 
 /**
- * The camera looks up by this much (world units), so the black hole drops below the cheese
+ * The camera looks up by this much (world units), so your planet drops below the cheese
  * (V1-8): the cheese keeps the hero zone to itself and reads as cheese, not as a ring.
  */
-export const HOLE_DROP = 2.6
+export const PLANET_DROP = 2.6
 
-/** 3.1's universe: act 3's black hole, shifted down out of the hero zone. */
+/**
+ * The three whys' universe: act 2's sky, dim, with your planet shifted down out of the hero
+ * zone. The black hole stays for act 3 (it first appears on X3).
+ */
 export function threeWhysScene(vm: ViewModel): UniverseScene {
-  const scene = whysScene(vm)
+  const scene = act2Scene(vm, { orbits: 1, litRatio: 0.4, nebula: 0.5 })
   const { center } = scene.camera
-  return { ...scene, camera: { ...scene.camera, center: { x: center.x, y: center.y + HOLE_DROP } } }
+  return {
+    ...scene,
+    camera: { ...scene.camera, center: { x: center.x, y: center.y + PLANET_DROP } },
+  }
 }
 
 /**

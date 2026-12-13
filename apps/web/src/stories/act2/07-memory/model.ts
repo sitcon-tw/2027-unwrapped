@@ -10,13 +10,19 @@ import {
 import { personaLine, personaName } from '@/cards/templates/labels'
 import { fill } from '@/stories/common'
 
-import { graphemeCount, safeText } from '../../act3/common/text'
+import { graphemeCount, safeText } from '@/stories/common/untrusted-text'
 import { spoken } from '../common'
 
 // The memory stories (act 2, web AI): what ChatGPT, Claude.ai or another web AI wrote about the
 // person from its memory. Every string from the report is untrusted text written by a model: the
 // model package already cut it to its budget; here it is also stripped of control and bidi marks
 // (safeText) and only ever rendered as a text node.
+
+/**
+ * The memory pages this folder draws: every memory story but its verdict, which is the shared
+ * verdict page (06b-verdict) with the web AI as the source.
+ */
+export type MemoryPageId = Exclude<MemoryStoryId, 'memory-verdict'>
 
 type Ok<K extends MemoryStoryId> = Extract<ViewModel[K], { ok: true }>['value']
 export type MemoryValue<K extends MemoryStoryId> = Ok<K>
@@ -182,7 +188,7 @@ export function closingTimes(v: Ok<'memory-unasked'>) {
 }
 
 /** How long each memory story plays, from what the AI wrote for it. */
-export function memoryDuration(vm: ViewModel, id: MemoryStoryId): number {
+export function memoryDuration(vm: ViewModel, id: MemoryPageId): number {
   switch (id) {
     case 'memory-portrait': {
       const v = memoryValue(vm, id)
@@ -241,7 +247,8 @@ export const withAi = (text: string, ai: string, vars: Record<string, string | n
   fill(text, { ai, ...vars })
 
 /** "{ai}：…", the AI's own aside. */
-export const aiSays = (ai: string, comment: string) => withAi(memoryCopy.aiSays.text, ai, { comment })
+export const aiSays = (ai: string, comment: string) =>
+  withAi(memoryCopy.aiSays.text, ai, { comment })
 
 /** Distinct speakers in the group chat, in order of first message. */
 export function chatMembers(messages: readonly { from: string }[]): string[] {
@@ -274,7 +281,7 @@ export function topicFractions(shares: readonly (number | null)[]): number[] {
 
 const quoteOf = (text: string) => fill(memoryCopy.momentsQuote.text, { text })
 
-export function memoryAnnounce(vm: ViewModel, id: MemoryStoryId): string {
+export function memoryAnnounce(vm: ViewModel, id: MemoryPageId): string {
   switch (id) {
     case 'memory-portrait': {
       const v = memoryValue(vm, id)
@@ -380,14 +387,11 @@ export function memoryAnnounce(vm: ViewModel, id: MemoryStoryId): string {
     case 'memory-persona': {
       const v = memoryValue(vm, id)
       return v
-        ? spoken(
-            withAi(memoryCopy.personaAnnounce.text, v.aiName, {
-              code: v.code,
-              name: personaName(v.code),
-              why: v.why,
-            }),
-            memoryCopy.personaGuess.text,
-          )
+        ? withAi(memoryCopy.personaAnnounce.text, v.aiName, {
+            code: v.code,
+            name: personaName(v.code),
+            why: v.why,
+          })
         : ''
     }
     case 'memory-unasked': {

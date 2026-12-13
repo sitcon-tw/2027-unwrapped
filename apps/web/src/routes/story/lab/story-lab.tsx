@@ -4,8 +4,8 @@
  *
  * Flags:
  * - `fixture=<role>`   full | no-agent | no-github | github-only | sparse | web-memory
- *                      (web-memory: only a web AI's look back from memory, M1–M9)
- * - `memory=1`         add that look back to the fixture (M1–M9 after act 2)
+ *                      (web-memory: only a web AI's look back from memory, M1–M10)
+ * - `memory=1`         add that look back to the fixture (M1–M10 after 2.8)
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion

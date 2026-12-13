@@ -68,10 +68,12 @@ export const memoryCopy = defineCopy({
 
   // Page 8 · 它眼中的你：四軸人格側寫
   personaKicker: { text: '{ai} 覺得你是', max: 20 },
-  personaGuess: { text: '憑記憶猜的', max: 6 },
   personaAnnounce: { text: '{ai} 覺得你是 {code}，{name}。{why}', max: 150 },
 
-  // Page 9 · 結尾與還沒問出口的問題
+  // Page 9 · 它給你的評語（共用評語頁，三選一印上 Chat 卡；其餘文字沿用 act3.verdict*）
+  verdictLead: { text: '{ai} 記得的你，大概就是這些。', max: 28 },
+
+  // Page 10 · 結尾與還沒問出口的問題
   closingKicker: { text: '最後，{ai} 想對你說', max: 24 },
   closingUnaskedOnlyKicker: { text: '{ai} 覺得你今年還沒問出口的問題', max: 26 },
   closingUnaskedLabel: { text: '它覺得你今年還沒問出口的問題', max: 16 },

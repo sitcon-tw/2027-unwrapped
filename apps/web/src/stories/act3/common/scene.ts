@@ -1,5 +1,5 @@
 /**
- * Act 3 universe (storyboard §0.5, X3–3.4): the camera turns from the planet to the galaxy
+ * Act 3 universe (storyboard §0.5, X3, 3.3–3.4): the camera turns from the planet to the galaxy
  * centre, where the black hole (unanswered questions) sits. Neighbouring stories change only
  * the black hole's size, its swirl and the camera, so the tweens between them stay short.
  */
@@ -25,16 +25,6 @@ function blackHoleScene(
     blackHole: { center: CENTRE, radius: opts.radius },
     vortexSpeed: opts.vortex,
   }
-}
-
-/** 3.1: the black hole turns slowly in the back, dim (40%), under the cheese. */
-export function whysScene(vm: ViewModel): UniverseScene {
-  return blackHoleScene(vm, { radius: 0.32, vortex: 0.4, nebula: 0.4, zoom: 0.9 })
-}
-
-/** 3.2: full brightness, the swirl speeds up; the verdicts come out of its edge. */
-export function verdictScene(vm: ViewModel): UniverseScene {
-  return blackHoleScene(vm, { radius: 0.4, vortex: 2, nebula: 1, zoom: 1 })
 }
 
 /** 3.3: the black hole in the middle, taking in the question being typed. */

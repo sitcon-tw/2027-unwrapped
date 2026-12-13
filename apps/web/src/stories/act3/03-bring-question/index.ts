@@ -5,7 +5,7 @@ import { store } from '@/data/store'
 import { preloadStoryText, storyFrame } from '@/stories/common'
 
 import { questionScene } from '../common/scene'
-import { safeText } from '../common/text'
+import { safeText } from '@/stories/common/untrusted-text'
 import { BringQuestion } from './bring-question'
 import { placeLines, questionAnnounce, STARTERS } from './model'
 import { QUESTION_MAX } from './submit'

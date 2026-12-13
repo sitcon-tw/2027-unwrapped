@@ -1,4 +1,4 @@
-import type { MemoryStoryId, StoryDefinition, StoryProps } from '@unwrapped/model'
+import type { StoryDefinition, StoryProps } from '@unwrapped/model'
 import type { ComponentType } from 'react'
 
 import { preloadStoryText } from '@/stories/common'
@@ -14,13 +14,14 @@ import {
   MemoryTopics,
   MemoryUnasked,
 } from './memory'
-import { memoryAnnounce, memoryDuration, memoryValue } from './model'
+import { memoryAnnounce, memoryDuration, type MemoryPageId, memoryValue } from './model'
+import { memoryVerdictStory } from '../06b-verdict'
 import { memoryScene } from './scene'
 import { memoryPageText, memoryShareFrame } from './share'
 
 export { frameContent, memoryPageText } from './share'
 
-function memoryStory(id: MemoryStoryId, Component: ComponentType<StoryProps>): StoryDefinition {
+function memoryStory(id: MemoryPageId, Component: ComponentType<StoryProps>): StoryDefinition {
   return {
     id,
     act: 2,
@@ -36,9 +37,10 @@ function memoryStory(id: MemoryStoryId, Component: ComponentType<StoryProps>): S
 
 /**
  * Act 2 from a web AI's memory (ChatGPT, Claude.ai…): after the agent stories, or on its own
- * when the person brought only that. Nine pages with an arc: recognised (portrait, topics,
- * ritual), the peak (moments, blind spot), the warm turn (arc, group chat, persona), and a quiet
- * close that hands over to act 3.
+ * when the person brought only that. Ten pages with an arc: recognised (portrait, topics,
+ * ritual), the peak (moments, blind spot), the warm turn (arc, group chat, persona), its verdict
+ * on you (the shared verdict page, picked for the Chat card), and a quiet close that hands over
+ * to act 3.
  */
 export const memoryStories: readonly StoryDefinition[] = [
   memoryStory('memory-portrait', MemoryPortrait),
@@ -49,5 +51,6 @@ export const memoryStories: readonly StoryDefinition[] = [
   memoryStory('memory-arc', MemoryArc),
   memoryStory('memory-group-chat', MemoryGroupChat),
   memoryStory('memory-persona', MemoryPersona),
+  memoryVerdictStory,
   memoryStory('memory-unasked', MemoryUnasked),
 ]

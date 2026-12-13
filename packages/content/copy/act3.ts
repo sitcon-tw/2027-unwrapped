@@ -29,7 +29,7 @@ export const act3Copy = defineCopy({
 
   // 3.2 Agent 給你的評語（三選一）
   verdictAnswers: { text: '今年你從它那裡拿了 {count} 個答案。', max: 24 },
-  verdictListen: { text: '最後，換它來評價一下你。', max: 14 },
+  verdictListen: { text: '換它來評價一下你了。', max: 14 },
   verdictFrom: { text: '來自 {agent} 的真心話', max: 20 },
   verdictPick: { text: '挑一句印上你的分享卡', max: 12 },
   verdictQuote: { text: '「{verdict}」', max: 42 },

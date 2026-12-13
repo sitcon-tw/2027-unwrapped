@@ -1,5 +1,5 @@
 import { memoryCopy } from '@unwrapped/content/copy/memory'
-import type { CardSpec, MemoryStoryId, ViewModel } from '@unwrapped/model'
+import type { CardSpec, ViewModel } from '@unwrapped/model'
 
 import { fill, storyFrame, type StoryFrameContent } from '@/stories/common'
 
@@ -7,6 +7,7 @@ import { AXIS_ENDS } from '../05-persona/model'
 import {
   afterLabel,
   aiSays,
+  type MemoryPageId,
   memoryValue,
   personaLine,
   personaName,
@@ -30,7 +31,7 @@ const present = (...lines: (string | null | undefined | false)[]) =>
  */
 export function frameContent(
   vm: ViewModel,
-  id: MemoryStoryId,
+  id: MemoryPageId,
   secretOpen = false,
 ): StoryFrameContent | null {
   switch (id) {
@@ -64,7 +65,9 @@ export function frameContent(
     case 'memory-ritual': {
       const v = memoryValue(vm, id)
       if (!v) return null
-      const phrase = v.catchphrase ? fill(memoryCopy.ritualQuote.text, { phrase: v.catchphrase }) : null
+      const phrase = v.catchphrase
+        ? fill(memoryCopy.ritualQuote.text, { phrase: v.catchphrase })
+        : null
       const note = v.catchphraseNote ? aiSays(v.aiName, v.catchphraseNote) : null
       return v.slot
         ? {
@@ -162,7 +165,11 @@ export function frameContent(
   }
 }
 
-export function memoryShareFrame(vm: ViewModel, id: MemoryStoryId, secretOpen = false): CardSpec<'story'> {
+export function memoryShareFrame(
+  vm: ViewModel,
+  id: MemoryPageId,
+  secretOpen = false,
+): CardSpec<'story'> {
   return storyFrame(
     id,
     2,
@@ -184,7 +191,7 @@ function strings(value: unknown): string[] {
 }
 
 /** Copy the pages draw besides the AI's own text. */
-const PAGE_COPY: Record<MemoryStoryId, readonly string[]> = {
+const PAGE_COPY: Record<MemoryPageId, readonly string[]> = {
   'memory-portrait': [
     memoryCopy.portraitLead.text,
     memoryCopy.recallRich.text,
@@ -210,15 +217,12 @@ const PAGE_COPY: Record<MemoryStoryId, readonly string[]> = {
     memoryCopy.arcApplauseLabel.text,
   ],
   'memory-group-chat': [memoryCopy.chatMembers.text],
-  'memory-persona': [
-    memoryCopy.personaGuess.text,
-    ...Object.values(AXIS_ENDS).flatMap((e) => [e.low, e.high]),
-  ],
+  'memory-persona': Object.values(AXIS_ENDS).flatMap((e) => [e.low, e.high]),
   'memory-unasked': [memoryCopy.closingUnaskedLabel.text, memoryCopy.closingQuote.text],
 }
 
 /** Everything a memory page draws: its frame, all of the AI's text for it, the page's copy. */
-export function memoryPageText(vm: ViewModel, id: MemoryStoryId): string[] {
+export function memoryPageText(vm: ViewModel, id: MemoryPageId): string[] {
   const c = frameContent(vm, id, true)
   return [
     ...(c ? [c.kicker, c.hero, c.heroUnit, c.clue, ...(c.support ?? [])] : []),

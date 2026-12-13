@@ -1,4 +1,9 @@
-import { buildViewModel, type MemoryReport, MEMORY_STORY_IDS, parseMemoryReport } from '@unwrapped/model'
+import {
+  buildViewModel,
+  type MemoryReport,
+  MEMORY_STORY_IDS,
+  parseMemoryReport,
+} from '@unwrapped/model'
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -26,6 +31,7 @@ import {
   chatMs,
   chatTimes,
   MEMORY_MS,
+  type MemoryPageId,
   memoryAnnounce,
   memoryDuration,
   RECALL_LABEL,
@@ -100,7 +106,7 @@ const withMemory = (patch: Partial<MemoryReport>) =>
   buildViewModel(null, null, { memory: { ...REPORT, ...patch } })
 
 describe('memory stories', () => {
-  it('follow STORY_IDS order: nine pages', () => {
+  it('follow STORY_IDS order: ten pages, its verdict just before the closing', () => {
     expect(memoryStories.map((s) => s.id)).toEqual([...MEMORY_STORY_IDS])
     expect(MEMORY_STORY_IDS).toEqual([
       'memory-portrait',
@@ -111,6 +117,7 @@ describe('memory stories', () => {
       'memory-arc',
       'memory-group-chat',
       'memory-persona',
+      'memory-verdict',
       'memory-unasked',
     ])
   })
@@ -176,7 +183,7 @@ describe('memory stories', () => {
       if (story.id === 'memory-arc') expect(text).toMatch(/\S/)
       else expect([story.id, text]).toEqual([story.id, expect.stringContaining('ChatGPT')])
     }
-    const say = (id: (typeof MEMORY_STORY_IDS)[number]) => memoryAnnounce(memoryOnly, id)
+    const say = (id: MemoryPageId) => memoryAnnounce(memoryOnly, id)
     expect(say('memory-portrait')).toContain('深夜除錯師')
     expect(say('memory-portrait')).toContain('凌晨的 commit')
     expect(say('memory-topics')).toContain('60%')
@@ -206,7 +213,9 @@ describe('memory stories', () => {
   })
 
   it('keeps the held-back line out of the share frame until it is opened', () => {
-    expect(frameContent(memoryOnly, 'memory-blindspot')?.support).not.toContain('第一版就已經夠好了。')
+    expect(frameContent(memoryOnly, 'memory-blindspot')?.support).not.toContain(
+      '第一版就已經夠好了。',
+    )
     expect(frameContent(memoryOnly, 'memory-blindspot', true)?.support).toContain(
       '第一版就已經夠好了。',
     )
@@ -222,6 +231,8 @@ describe('memory stories', () => {
 
   it('plays longer for more text, within bounds', () => {
     for (const id of MEMORY_STORY_IDS) {
+      // The verdict is interactive (the shared verdict page), not timed by its text.
+      if (id === 'memory-verdict') continue
       const ms = memoryDuration(memoryOnly, id)
       expect([id, ms >= MEMORY_MS && ms <= 24_000]).toEqual([id, true])
     }
@@ -324,7 +335,9 @@ describe('memory pages', () => {
     expect(button!.closest('[data-no-tap]')).not.toBeNull()
     expect(container.querySelector('[data-memory-secret]')?.textContent).toBe('')
     fireEvent.click(button!)
-    expect(container.querySelector('[data-memory-secret]')?.textContent).toBe('第一版就已經夠好了。')
+    expect(container.querySelector('[data-memory-secret]')?.textContent).toBe(
+      '第一版就已經夠好了。',
+    )
     expect(container.querySelector('[data-memory-secret-button]')).toBeNull()
   })
 
@@ -409,7 +422,12 @@ describe('memory pages', () => {
 
 describe('chatScroll', () => {
   const layout = { window: 300, bottoms: [100, 250, 420, 600] }
-  const times = [CHAT_FIRST, CHAT_FIRST + CHAT_STEP, CHAT_FIRST + 2 * CHAT_STEP, CHAT_FIRST + 3 * CHAT_STEP]
+  const times = [
+    CHAT_FIRST,
+    CHAT_FIRST + CHAT_STEP,
+    CHAT_FIRST + 2 * CHAT_STEP,
+    CHAT_FIRST + 3 * CHAT_STEP,
+  ]
 
   it('stays put until the list outgrows the window', () => {
     expect(chatScroll(0, layout, times, false)).toBe(0)

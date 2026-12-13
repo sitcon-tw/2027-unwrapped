@@ -4,8 +4,10 @@
 import type { StoryId, StoryServices, ViewModel } from './types'
 
 /**
- * Act 2 is the agent act: without agent data none of it plays (no act card either, the player
- * only inserts one before a story that plays), and the person goes from act 1 straight to act 3.
+ * Act 2's agent part, closed by the three whys and the agent's verdict: without agent data none
+ * of it plays. The web AI's memory stories (and their verdict) are not agent data; they play
+ * on their own when the person brought only that. With neither, no act card either (the player
+ * only inserts one before a story that plays) and the person goes from act 1 straight to act 3.
  */
 const AGENT_ACT: ReadonlySet<StoryId> = new Set<StoryId>([
   'agent-lineup',
@@ -14,11 +16,13 @@ const AGENT_ACT: ReadonlySet<StoryId> = new Set<StoryId>([
   'mostly-harmless',
   'agent-persona',
   'universe-twin',
+  'three-whys',
+  'agent-verdict',
 ])
 
 /**
  * True when the story has data to show. Rules beyond `vm[id].ok`:
- * - act 2 (2.1–2.6) also needs agent data, see AGENT_ACT.
+ * - act 2's agent part (2.1–2.8) also needs agent data, see AGENT_ACT.
  * - universe-twin additionally depends on live backend state; see `availableWithServices`.
  */
 export function available(vm: ViewModel, id: StoryId): boolean {

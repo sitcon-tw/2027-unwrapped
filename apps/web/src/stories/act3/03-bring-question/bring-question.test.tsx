@@ -12,7 +12,7 @@ import { FIXTURES, fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { interactiveLengths } from '@/stories/engine/timeline'
 
 import { frames, mountAct3, services, settle, setupFrames } from '../common/player.test-helper'
-import { verdictStory } from '../02-verdict'
+import { verdictStory } from '../../act2/06b-verdict'
 import { bringQuestionStory } from './index'
 import { ctaHref, ctaKind } from './model'
 
@@ -250,7 +250,10 @@ describe('3.3 bring your question', () => {
   })
 
   it('pregenerates the cards only once the story is on screen', async () => {
-    const p = await mountAct3([verdictStory, bringQuestionStory], full, services())
+    // Any story right before 3.3 will do; the verdict, kept in act 3 here so no act card sits
+    // between them (in the real order X3 does).
+    const before = { ...verdictStory, act: 3 as const }
+    const p = await mountAct3([before, bringQuestionStory], full, services())
     expect(p.item()).toBe('agent-verdict')
     // The next story mounts hidden once the switch has settled (P3).
     await waitFor(

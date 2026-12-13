@@ -13,7 +13,7 @@ import { progressBar, seconds, stagger, transition } from '@/styles/motion'
 import { Button, buttonVariants, Checkbox, cn, Input, useToast } from '@/ui'
 
 import { usePregenerateCards } from '../common/pregen'
-import { clipGraphemes, graphemeCount } from '../common/text'
+import { clipGraphemes, graphemeCount } from '@/stories/common/untrusted-text'
 import { ctaHref, ctaKind, placeLines, STARTERS, starterCaret, T33 } from './model'
 import { QUESTION_MAX, type SubmitResult, submitQuestion } from './submit'
 

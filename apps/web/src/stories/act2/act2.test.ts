@@ -57,6 +57,22 @@ const EXPECTED: Record<string, Record<FixtureRole, boolean>> = {
     'github-only': false,
     sparse: false,
   },
+  // The agent's own close (2.7, 2.8), moved here from act 3.
+  'three-whys': {
+    full: true,
+    'no-agent': false,
+    'no-github': true,
+    'github-only': false,
+    sparse: true,
+  },
+  // sparse has no semantic module: no verdicts.
+  'agent-verdict': {
+    full: true,
+    'no-agent': false,
+    'no-github': true,
+    'github-only': false,
+    sparse: false,
+  },
 }
 
 describe('act 2 availability', () => {
@@ -77,14 +93,17 @@ describe('act 2 availability', () => {
     expect(lineup?.duration).toBe(8000)
   })
 
-  it('plays all six for the full fixture when twins are on, five when off', () => {
+  it('plays all eight for the full fixture when twins are on, seven when off', () => {
     const vm = fixtureViewModel('full')
     const on = {
       features: { cards: true, twins: true, questions: true, github: true },
       backendStatus: 'online',
       twin: { status: 'not-joined' },
     } as const
-    expect(storyItems(buildPlaylist(act2Stories, vm, on))).toHaveLength(6)
+    const ids = storyItems(buildPlaylist(act2Stories, vm, on)).map((i) => i.story.id)
+    expect(ids).toHaveLength(8)
+    // The three whys and the verdict close the agent part.
+    expect(ids.slice(-2)).toEqual(['three-whys', 'agent-verdict'])
     const off = { ...on, features: { ...on.features, twins: false } }
     expect(storyItems(buildPlaylist(act2Stories, vm, off)).map((i) => i.story.id)).not.toContain(
       'universe-twin',

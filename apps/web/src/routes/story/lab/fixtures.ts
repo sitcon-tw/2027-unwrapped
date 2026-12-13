@@ -58,7 +58,7 @@ export function fixtureViewModel(role: FixtureRole): ViewModel {
 }
 
 /**
- * A web AI's look back from memory, for the memory act (M1–M9) in the lab: `?memory=1` adds it
+ * A web AI's look back from memory, for the memory part of act 2 (M1–M10) in the lab: `?memory=1` adds it
  * to any role, `?fixture=web-memory` plays it alone (the person brought only that).
  */
 export const LAB_MEMORY = labMemory as MemoryReport

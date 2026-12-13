@@ -6,7 +6,7 @@ import { CHEESE } from '@/assets/illustrations'
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
 import { loadIllustration } from '@/stories/common/illustration'
 
-import { frames, mountAct3, settle, setupFrames } from '../common/player.test-helper'
+import { frames, mountAct3, settle, setupFrames } from '../../act3/common/player.test-helper'
 import { holeOpen } from './cheese'
 import { threeWhysStory } from './index'
 import {
@@ -22,7 +22,7 @@ import {
   whysAnnounce,
   whysValue,
 } from './model'
-import { whysScene } from '../common/scene'
+import { act2Scene } from '../common/scene'
 
 beforeEach(() => setupFrames())
 afterEach(() => {
@@ -85,7 +85,8 @@ describe('3.1 three whys', () => {
     expect(frame.data.heroUnit).toBe(act3Copy.whyQuestionsUnit.text)
     expect(frame.data.illustration).toBe(CHEESE)
     expect(frame.data.support).toHaveLength(3)
-    expect(frame.scene.blackHole.radius).toBeGreaterThan(0)
+    expect(frame.data.act).toBe(2)
+    expect(frame.scene.blackHole.radius).toBe(0)
   })
 
   it('opens the holes with progress, and only as many as there are whys', async () => {
@@ -106,10 +107,11 @@ describe('3.1 three whys', () => {
     expect(page().textContent).toContain(act3Copy.whyKnow.text)
   })
 
-  it('drops the black hole below the cheese and dims fully behind it (V1-8)', () => {
-    const base = whysScene(full)
+  it('drops your planet below the cheese and dims fully behind it (V1-8)', () => {
+    const base = act2Scene(full)
     const scene = threeWhysScene(full)
-    expect(scene.blackHole).toEqual(base.blackHole)
+    // Act 2's sky: the black hole waits for act 3.
+    expect(scene.blackHole.radius).toBe(0)
     expect(scene.camera.center.y).toBeGreaterThan(base.camera.center.y + 2)
     expect(threeWhysStory.scene(full)).toEqual(scene)
     expect(CHEESE_DIM.strength).toBe(1)

@@ -57,7 +57,12 @@ export function initialState(): StoreState {
     },
     webai: { memory: null },
     github: { status: 'idle', snapshot: null, via: null, token: null, identityTicket: null },
-    selections: { verdictIndex: null, question: null, questionToWall: false },
+    selections: {
+      verdictIndex: null,
+      memoryVerdictIndex: null,
+      question: null,
+      questionToWall: false,
+    },
     backend: {
       base: null,
       origin: 'build',

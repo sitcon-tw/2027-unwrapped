@@ -1,10 +1,22 @@
 import { act3Copy } from '@unwrapped/content/copy/act3'
-import type { AgentVerdictVM, ViewModel } from '@unwrapped/model'
+import { memoryCopy } from '@unwrapped/content/copy/memory'
+import type { AgentVerdictVM, SelectionsSlice, ViewModel } from '@unwrapped/model'
 
 import { fill, formatNumber } from '@/stories/common'
+import { safeText } from '@/stories/common/untrusted-text'
 import { duration, spring, springSettleMs } from '@/styles/motion'
 
-import { safeText } from '../common/text'
+/**
+ * Who speaks: the coding agent at the end of its own stories, or the web AI at the end of the
+ * memory stories. One story each, same page; only the words around the verdicts differ.
+ */
+export type VerdictSource = 'agent' | 'memory'
+
+/** Where each source keeps the pick (card C for the agent, the Chat card for the web AI). */
+export const PICK_KEY = {
+  agent: 'verdictIndex',
+  memory: 'memoryVerdictIndex',
+} as const satisfies Record<VerdictSource, keyof SelectionsSlice>
 
 /**
  * Storyboard 3.2 timeline (ms). The story's own interactive main phase is `T32_TIMING.introMs`
@@ -33,30 +45,53 @@ export const T32_TIMING = { introMs: T32.hint + duration.enter } as const
 export const VERDICT_MAX = act3Copy.verdictQuote.max - 2
 
 export interface Verdicts {
-  /** Display-safe verdicts, index = the payload's index (what selections.verdictIndex holds). */
+  source: VerdictSource
+  /** Display-safe verdicts, index = the source's index (what the pick key in selections holds). */
   items: { index: number; text: string }[]
   agentName: string | null
+  /** Agent only: how many answers it gave (the lead-in line); null for the web AI. */
   answers: AgentVerdictVM['answers']
 }
 
-export function verdictsValue(vm: ViewModel): Verdicts | null {
+function rawVerdicts(
+  vm: ViewModel,
+  source: VerdictSource,
+): { verdicts: string[]; name: string | null; answers: Verdicts['answers'] } | null {
+  if (source === 'memory') {
+    const s = vm['memory-verdict']
+    return s.ok ? { verdicts: s.value.verdicts, name: s.value.aiName, answers: null } : null
+  }
   const s = vm['agent-verdict']
   if (!s.ok || s.value.mode !== 'agent') return null
-  const items = s.value.verdicts
+  return { verdicts: s.value.verdicts, name: s.value.agentName, answers: s.value.answers }
+}
+
+export function verdictsValue(vm: ViewModel, source: VerdictSource = 'agent'): Verdicts | null {
+  const raw = rawVerdicts(vm, source)
+  if (!raw) return null
+  const items = raw.verdicts
     .slice(0, 3)
-    .map((raw, index) => ({ index, text: safeText(raw, VERDICT_MAX) }))
+    .map((text, index) => ({ index, text: safeText(text, VERDICT_MAX) }))
     .filter((v) => v.text.length > 0)
   if (items.length === 0) return null
   return {
+    source,
     items,
-    agentName: s.value.agentName ? safeText(s.value.agentName, 16) : null,
-    answers: s.value.answers,
+    agentName: raw.name ? safeText(raw.name, 16) : null,
+    answers: raw.answers,
   }
 }
 
 export const quote = (text: string) => fill(act3Copy.verdictQuote.text, { verdict: text })
 
+/**
+ * The first lead-in line: the agent's answer count, or for the web AI that it is done
+ * remembering (it counted nothing). Null when there is nothing to say.
+ */
 export function answersText(v: Verdicts): string | null {
+  if (v.source === 'memory') {
+    return v.agentName ? fill(memoryCopy.verdictLead.text, { ai: v.agentName }) : null
+  }
   return v.answers
     ? fill(act3Copy.verdictAnswers.text, { count: formatNumber(v.answers.count) })
     : null
@@ -67,8 +102,8 @@ export function fromText(v: Verdicts): string | null {
 }
 
 /** Read when the story becomes current: who speaks, then each verdict. */
-export function verdictAnnounce(vm: ViewModel): string {
-  const v = verdictsValue(vm)
+export function verdictAnnounce(vm: ViewModel, source: VerdictSource = 'agent'): string {
+  const v = verdictsValue(vm, source)
   if (!v) return ''
   return [fromText(v), ...v.items.map((i) => quote(i.text)), act3Copy.verdictPick.text]
     .filter(Boolean)

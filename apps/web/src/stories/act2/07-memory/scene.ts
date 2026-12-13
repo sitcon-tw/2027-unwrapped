@@ -1,7 +1,7 @@
-import type { MemoryStoryId, UniverseScene, ViewModel } from '@unwrapped/model'
+import type { UniverseScene, ViewModel } from '@unwrapped/model'
 
 import { act2Scene, type Act2SceneOptions } from '../common/scene'
-import { chatMembers, memoryValue } from './model'
+import { chatMembers, type MemoryPageId, memoryValue } from './model'
 
 /**
  * Without git or agent data (the person brought only the web AI) the universe has no commits to
@@ -23,7 +23,7 @@ export const ARC_LIT = { from: 0.3, to: 0.9 } as const
  * the arc lights up as it is drawn (memory.tsx); the chat has one orbit per member; the persona
  * lights every orbit; the closing pulls back into a still, dark field.
  */
-function options(vm: ViewModel, id: MemoryStoryId): Act2SceneOptions {
+function options(vm: ViewModel, id: MemoryPageId): Act2SceneOptions {
   switch (id) {
     case 'memory-portrait': {
       const recall = memoryValue(vm, id)?.recall
@@ -59,7 +59,7 @@ function options(vm: ViewModel, id: MemoryStoryId): Act2SceneOptions {
   }
 }
 
-export function memoryScene(vm: ViewModel, id: MemoryStoryId): UniverseScene {
+export function memoryScene(vm: ViewModel, id: MemoryPageId): UniverseScene {
   const scene = act2Scene(vm, options(vm, id))
   return scene.particles > 0 ? scene : { ...scene, particles: QUIET_FIELD }
 }
