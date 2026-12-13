@@ -90,7 +90,10 @@ describe('memoryPlaceholders', () => {
     ) as Record<string, unknown>
     const answer = JSON.stringify({
       ...template,
-      closing: { letter: '年度評語 1（40 字內）', unasked: '真正想問的' },
+      closing: {
+        letter: '憋了一年的真心話 1：委屈崩潰／賣慘控訴（40 字內）',
+        unasked: '真正想問的',
+      },
     })
     const r = parseMemoryReport(answer, { fallbackName: 'AI', placeholders: memoryPlaceholders() })
     expect(r.ok).toBe(true)
@@ -100,4 +103,3 @@ describe('memoryPlaceholders', () => {
     expect(r.report.blindspot).toBeNull()
   })
 })
-
