@@ -123,10 +123,9 @@ export function momentTimes(v: Ok<'memory-moments'>) {
 export function blindspotTimes(v: Ok<'memory-blindspot'>) {
   const underneath = TM.hero + 1700
   const analysis = underneath + 1500
-  const reveal = Math.round(clamp(analysis + 1200 + chars(v.analysis) * 35, 6000, 9000))
-  // With a secret, leave time after its button to open it and read it.
+  const reveal = Math.round(clamp(analysis + 800 + chars(v.analysis) * 30, 5000, 8000))
   const total = v.secretLine
-    ? readMs(chars(v.secretLine), reveal + 5000, 13_000, 17_000)
+    ? readMs(chars(v.secretLine), reveal + 1500, 10_000, 15_000)
     : readMs(chars(v.analysis), analysis + 1200, 10_000, 15_000)
   return { surface: TM.hero, underneath, analysis, reveal, total }
 }

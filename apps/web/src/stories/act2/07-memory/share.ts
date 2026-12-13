@@ -25,15 +25,8 @@ const quote = (text: string) => fill(memoryCopy.momentsQuote.text, { text })
 const present = (...lines: (string | null | undefined | false)[]) =>
   lines.filter((l): l is string => typeof l === 'string' && l.length > 0)
 
-/**
- * The frame for one story. The blind spot's held-back line is in it only once it was opened
- * (`secretOpen`): until then it is not on screen, so it is not shared either.
- */
-export function frameContent(
-  vm: ViewModel,
-  id: MemoryPageId,
-  secretOpen = false,
-): StoryFrameContent | null {
+/** The frame for one story. */
+export function frameContent(vm: ViewModel, id: MemoryPageId): StoryFrameContent | null {
   switch (id) {
     case 'memory-portrait': {
       const v = memoryValue(vm, id)
@@ -107,11 +100,7 @@ export function frameContent(
       return {
         kicker: withAi(memoryCopy.blindspotKicker.text, v.aiName),
         hero: afterLabel(under, v.underneath),
-        support: present(
-          `${surface} ${afterLabel(surface, v.surface)}`,
-          v.analysis,
-          secretOpen && v.secretLine,
-        ),
+        support: present(`${surface} ${afterLabel(surface, v.surface)}`, v.analysis, v.secretLine),
       }
     }
     case 'memory-arc': {
@@ -165,22 +154,9 @@ export function frameContent(
   }
 }
 
-export function memoryShareFrame(
-  vm: ViewModel,
-  id: MemoryPageId,
-  secretOpen = false,
-): CardSpec<'story'> {
-  return storyFrame(
-    id,
-    2,
-    memoryScene(vm, id),
-    frameContent(vm, id, secretOpen) ?? { kicker: null, hero: '' },
-  )
+export function memoryShareFrame(vm: ViewModel, id: MemoryPageId): CardSpec<'story'> {
+  return storyFrame(id, 2, memoryScene(vm, id), frameContent(vm, id) ?? { kicker: null, hero: '' })
 }
-
-/** Page 5's frame once its held-back line has been opened. */
-export const memoryBlindspotShareFrame = (vm: ViewModel, secretOpen: boolean) =>
-  memoryShareFrame(vm, 'memory-blindspot', secretOpen)
 
 /** Every string in a value (the AI's text), for font loading. */
 function strings(value: unknown): string[] {
@@ -209,7 +185,6 @@ const PAGE_COPY: Record<MemoryPageId, readonly string[]> = {
   'memory-blindspot': [
     memoryCopy.blindspotSurfaceLabel.text,
     memoryCopy.blindspotUnderneathLabel.text,
-    memoryCopy.blindspotRevealBtn.text,
   ],
   'memory-arc': [
     memoryCopy.arcEarlyLabel.text,
@@ -223,7 +198,7 @@ const PAGE_COPY: Record<MemoryPageId, readonly string[]> = {
 
 /** Everything a memory page draws: its frame, all of the AI's text for it, the page's copy. */
 export function memoryPageText(vm: ViewModel, id: MemoryPageId): string[] {
-  const c = frameContent(vm, id, true)
+  const c = frameContent(vm, id)
   return [
     ...(c ? [c.kicker, c.hero, c.heroUnit, c.clue, ...(c.support ?? [])] : []),
     ...strings(memoryValue(vm, id)),

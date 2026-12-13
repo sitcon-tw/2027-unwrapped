@@ -4,7 +4,7 @@ import {
   MEMORY_STORY_IDS,
   parseMemoryReport,
 } from '@unwrapped/model'
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { fixtureViewModel } from '@/routes/story/lab/fixtures'
@@ -212,13 +212,8 @@ describe('memory stories', () => {
     }
   })
 
-  it('keeps the held-back line out of the share frame until it is opened', () => {
-    expect(frameContent(memoryOnly, 'memory-blindspot')?.support).not.toContain(
-      '第一版就已經夠好了。',
-    )
-    expect(frameContent(memoryOnly, 'memory-blindspot', true)?.support).toContain(
-      '第一版就已經夠好了。',
-    )
+  it('shares the held-back line with the blind spot', () => {
+    expect(frameContent(memoryOnly, 'memory-blindspot')?.support).toContain('第一版就已經夠好了。')
   })
 
   it('preloads every string a page draws', () => {
@@ -328,23 +323,18 @@ describe('memory pages', () => {
     expect(container.querySelector('[data-memory-moment="harshest"]')).not.toBeNull()
   })
 
-  it('blind spot: the line it held back opens on a tap that never turns the page', () => {
+  it('blind spot: the line it held back plays in with the page, no tap needed', () => {
     const { container } = renderStory(MemoryBlindspot, memoryOnly)
-    const button = container.querySelector<HTMLButtonElement>('[data-memory-secret-button]')
-    expect(button).not.toBeNull()
-    expect(button!.closest('[data-no-tap]')).not.toBeNull()
-    expect(container.querySelector('[data-memory-secret]')?.textContent).toBe('')
-    fireEvent.click(button!)
+    expect(container.querySelector('button')).toBeNull()
     expect(container.querySelector('[data-memory-secret]')?.textContent).toBe(
       '第一版就已經夠好了。',
     )
-    expect(container.querySelector('[data-memory-secret-button]')).toBeNull()
   })
 
-  it('blind spot: no button without a held-back line', () => {
+  it('blind spot: nothing more without a held-back line', () => {
     const vm = withMemory({ blindspot: { ...REPORT.blindspot!, secretLine: null } })
     const { container } = renderStory(MemoryBlindspot, vm)
-    expect(container.querySelector('[data-memory-secret-button]')).toBeNull()
+    expect(container.querySelector('[data-memory-secret]')).toBeNull()
   })
 
   it('blind spot: a label the AI already wrote is not repeated', () => {

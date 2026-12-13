@@ -44,7 +44,6 @@ export const memoryCopy = defineCopy({
   blindspotKicker: { text: '你可能沒發現，但 {ai} 注意到了', max: 24 },
   blindspotSurfaceLabel: { text: '表面上', max: 4 },
   blindspotUnderneathLabel: { text: '其實', max: 3 },
-  blindspotRevealBtn: { text: '點開 {ai} 沒說出口的那句', max: 28 },
   blindspotAnnounce: {
     text: '你可能沒發現，但 {ai} 注意到了：表面上{surface}，其實{underneath}。{analysis} {secret}',
     max: 360,

@@ -8,7 +8,7 @@ import {
   type StoryProps,
 } from '@unwrapped/model'
 import { cubicBezier, m, type MotionValue, useTransform } from 'motion/react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 
 import { CountUp, KineticText, Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import {
@@ -50,7 +50,6 @@ import {
   withAi,
 } from './model'
 import { ARC_LIT } from './scene'
-import { memoryBlindspotShareFrame } from './share'
 
 // The nine memory pages: the year a web AI remembers, in its own words. Each page has its own
 // layout, set by what it holds (a ranking, a time of day, two scenes, a contrast, a line through
@@ -448,71 +447,7 @@ export function MemoryMoments({ vm, active }: StoryProps) {
 
 // ── 5 · What only it sees ───────────────────────────────────────────────────
 
-/**
- * The line it held back: a button until tapped, then the line in its place. The tap never
- * moves the story (`data-no-tap`), the page keeps playing, and the line fades in on the story's
- * own clock (under a paused clock it is shown at once).
- */
-function SecretLine({
-  ai,
-  secret,
-  at,
-  paused,
-  onOpen,
-}: {
-  ai: string
-  secret: string
-  at: number
-  paused: boolean
-  onOpen: () => void
-}) {
-  const { progress, spec, reducedMotion } = useStoryTimeline()
-  const [openAt, setOpenAt] = useState<number | null>(null)
-  const len = reducedMotion ? duration.crossfade : duration.enterHero
-  const t = useLocalProgress(openAt ?? Number.POSITIVE_INFINITY, len)
-  const lineOpacity = useTransform(t, (v) => (reducedMotion ? v : easeEnter(v)))
-  const lineY = useTransform(t, (v) => (reducedMotion ? 0 : (1 - easeEnter(v)) * 12))
-  const buttonOpacity = useTransform(t, (v) => 1 - v)
-
-  const open = () => {
-    if (openAt !== null) return
-    const now = spec.kind === 'timed' ? progress.get() * spec.durationMs : 0
-    setOpenAt(paused ? now - len : now)
-    onOpen()
-  }
-
-  return (
-    // The whole control is `data-no-tap`: a tap on it (or a near miss) never turns the page.
-    <div data-no-tap>
-    <Reveal at={at} className="grid">
-      {openAt === null ? (
-        <m.button
-          type="button"
-          onClick={open}
-          aria-expanded={false}
-          className="col-start-1 row-start-1 min-h-11 justify-self-start rounded-full border border-lavender bg-surface px-4 py-2 text-left text-sm font-bold text-lavender focus-ring"
-          style={{ opacity: buttonOpacity }}
-          data-memory-secret-button
-        >
-          {withAi(memoryCopy.blindspotRevealBtn.text, ai)}
-        </m.button>
-      ) : null}
-      <m.p
-        className="col-start-1 row-start-1 text-xl font-black text-pretty text-lavender"
-        style={{ opacity: lineOpacity, y: lineY }}
-        aria-hidden={openAt === null}
-        aria-live="polite"
-        data-memory-secret
-        data-open={openAt !== null}
-      >
-        {openAt !== null ? secret : null}
-      </m.p>
-    </Reveal>
-    </div>
-  )
-}
-
-export function MemoryBlindspot({ vm, active, paused, setShareFrame }: StoryProps) {
+export function MemoryBlindspot({ vm, active }: StoryProps) {
   const v = memoryValue(vm, 'memory-blindspot')
   useTextDim(active, DIM)
   const t = v ? blindspotTimes(v) : null
@@ -554,13 +489,9 @@ export function MemoryBlindspot({ vm, active, paused, setShareFrame }: StoryProp
           <p>{v.analysis}</p>
         </Reveal>
         {v.secretLine ? (
-          <SecretLine
-            ai={v.aiName}
-            secret={v.secretLine}
-            at={t.reveal}
-            paused={paused}
-            onOpen={() => setShareFrame?.(memoryBlindspotShareFrame(vm, true))}
-          />
+          <Reveal at={t.reveal} className="text-xl font-black text-pretty text-lavender">
+            <p data-memory-secret>{v.secretLine}</p>
+          </Reveal>
         ) : null}
       </div>
     </StoryStage>
