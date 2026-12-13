@@ -82,6 +82,29 @@ describe('readme fields', () => {
     expect(readmeFields(noPersona)).toBeNull()
   })
 
+  it('has no README card for a persona from a web AI memory (not the agent persona)', () => {
+    const b = vm.cards.B.ok ? vm.cards.B.value : null
+    const memoryPersona = {
+      ...vm,
+      cards: { ...vm.cards, B: { ok: true, value: { ...b, basis: 'memory', aiName: 'ChatGPT' } } },
+    } as unknown as typeof vm
+    expect(readmeFields(memoryPersona)).toBeNull()
+  })
+
+  it('takes the web AI verdict when there is no agent one, without an agent id', () => {
+    const chatOnly = {
+      ...vm,
+      cards: {
+        ...vm.cards,
+        C: { ok: false, reason: 'not-started' },
+        CHAT: { ok: true, value: { aiName: 'ChatGPT', text: '少道歉，多出手。' } },
+      },
+    } as unknown as typeof vm
+    const f = readmeFields(chatOnly)!
+    expect(f.verdict).toBe('少道歉，多出手。')
+    expect(f.verdictAgent).toBeNull()
+  })
+
   it('tags links with utm_source=unwrapped and the right medium/content', () => {
     expect(utmContentFor('A')).toBe('card-a')
     expect(utmContentFor('LEAK')).toBe('card-readme')

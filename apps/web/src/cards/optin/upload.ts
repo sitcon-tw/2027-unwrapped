@@ -19,12 +19,19 @@ type UtmContent = NonNullable<CardCreate['utm_content']>
 /** The verdict limit of CardCreate (PLAN: 每句不超過 40 字), in graphemes. */
 export const VERDICT_MAX = 40
 
-/** What would be uploaded; null when the cards have no persona to put on the README card. */
+/**
+ * What would be uploaded; null when the cards have no persona from agent data to put on the
+ * README card (a persona from a web AI's memory is its view, not the agent persona the README
+ * card claims).
+ */
 export interface ReadmeFields {
   persona: string
   basis: 'data'
   celebrityId: string | null
-  /** The agent verdict chosen for card C; null when there is none (own question, quiz). */
+  /**
+   * The verdict chosen for card C, else the one for the Chat card; null when there is neither
+   * (own question, quiz).
+   */
   verdict: string | null
   verdictAgent: number | null
 }
@@ -36,19 +43,21 @@ function graphemes(text: string): number {
 /** The README card's fields from the view model: persona code, celebrity id, the verdict. */
 export function readmeFields(vm: ViewModel): ReadmeFields | null {
   const b = vm.cards.B
-  if (!b.ok) return null
+  if (!b.ok || b.value.basis !== 'data') return null
   const celeb = vm['celebrity-match']
   const c = vm.cards.C
-  const verdict =
-    c.ok && c.value.basis === 'agent' && c.value.text && graphemes(c.value.text) <= VERDICT_MAX
-      ? c.value.text
-      : null
+  const chat = vm.cards.CHAT
+  const fits = (text: string | null | undefined): text is string =>
+    !!text && graphemes(text) <= VERDICT_MAX
+  // The agent's verdict (card C); else the web AI's (the Chat card), which has no agent id.
+  const agentVerdict = c.ok && c.value.basis === 'agent' && fits(c.value.text) ? c.value.text : null
+  const verdict = agentVerdict ?? (chat.ok && fits(chat.value.text) ? chat.value.text : null)
   return {
     persona: b.value.code,
-    basis: b.value.basis,
+    basis: 'data',
     celebrityId: celeb.ok ? (celeb.value.matches[0]?.celebrityId ?? null) : null,
     verdict,
-    verdictAgent: verdict ? (vm.meta.verdictAgent?.id ?? null) : null,
+    verdictAgent: agentVerdict ? (vm.meta.verdictAgent?.id ?? null) : null,
   }
 }
 
@@ -60,6 +69,8 @@ export function utmContentFor(card: string | undefined): UtmContent {
     case 'B':
       return 'card-b'
     case 'C':
+    case 'CHAT':
+      // The Chat card is card C's layout; the API knows only the four kinds.
       return 'card-c'
     default:
       return 'card-readme'

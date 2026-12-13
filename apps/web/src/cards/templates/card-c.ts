@@ -7,10 +7,16 @@ import { fitText, sizeSteps } from './fit'
 import { fitSize } from './format'
 import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from './frame'
 
-/** C AI 真心話卡, the main card (verdict promoted to visual hero + concrete stats + AI-rebellion line). */
+/**
+ * C AI 真心話卡, the main card (verdict promoted to visual hero + concrete stats + AI-rebellion
+ * line), and the Chat card in the same layout (the web AI's verdict, no stats).
+ */
 export interface CardCData {
-  /** 'agent': a verdict; 'own-question': no agent, the user's question. */
-  mode: 'agent' | 'own-question'
+  /**
+   * 'agent': the agent's verdict; 'chat': the web AI's verdict, from its memory (no stats);
+   * 'own-question': neither, the user's question.
+   */
+  mode: 'agent' | 'chat' | 'own-question'
   tag: string
   /** "{agent} 憋了一年的真心話" or "我想帶來的問題". */
   title: string
@@ -22,6 +28,8 @@ export interface CardCData {
   statLabels: string[]
   /** Optional one-line AI-rebellion survival quip from thanks/swears. */
   warmthLine: string | null
+  /** Chat card: whose memory the verdict comes from, where the stat row would be; else null. */
+  note: string | null
   /** Campaign URL with `utm_content=card-c`, for the QR. */
   url: string
 }
@@ -120,6 +128,21 @@ export const cardCTemplate = defineLayoutTemplate<'C'>({
         })),
       })
       scrims.push(scrimPx(g, statsY - 28, by(g, 165, 145), 0.52))
+    }
+
+    if (d.note) {
+      nodes.push({
+        type: 'text',
+        x: MX,
+        y: by(g, 1210, 885),
+        width: INNER,
+        text: d.note,
+        size: fitSize(d.note, INNER, by(g, 28, 26), 20),
+        weight: 700,
+        maxLines: 1,
+        align: 'center',
+        color: { color: 'cream', alpha: 0.7 },
+      })
     }
 
     if (d.warmthLine) {

@@ -8,12 +8,13 @@ import type { CardsVM, ViewModel } from '@unwrapped/model'
 import type { MainCardId } from './specs'
 
 type Ok<S> = S extends { ok: true; value: infer V } ? V : never
+type Axis = NonNullable<Ok<CardsVM['B']>['axes']>[number]
 
 const axis = (
   key: 'energy' | 'detail' | 'tone' | 'process',
-  letter: Ok<CardsVM['B']>['axes'][number]['letter'],
+  letter: Axis['letter'],
   permille: number,
-): Ok<CardsVM['B']>['axes'][number] => ({
+): Axis => ({
   axis: key,
   position: { kind: 'data', permille },
   letter,
@@ -66,6 +67,7 @@ export const PREVIEW: { [K in MainCardId]: Ok<CardsVM[K]> } = {
     topAnger: { code: 'I_DIDNT_ASK', share: 340 },
     topCollab: { code: 'SUPERVISOR', share: 406 },
     range: null,
+    aiName: null,
   },
   C: {
     questions: 1208,
@@ -82,6 +84,11 @@ export const PREVIEW: { [K in MainCardId]: Ok<CardsVM[K]> } = {
     text: cardsCopy.previewVerdict.text,
     basis: 'agent',
   },
+  // Never locked (it needs a web AI's memory, not an agent run); the shape is here for the type.
+  CHAT: {
+    aiName: 'ChatGPT',
+    text: cardsCopy.previewVerdict.text,
+  },
   LEAK: {
     byType: [
       { code: 'OPENAI', count: 3 },
@@ -97,7 +104,8 @@ export const PREVIEW: { [K in MainCardId]: Ok<CardsVM[K]> } = {
 
 /**
  * The cards this person is missing only because there was no agent run, shown as locked
- * previews: B, C and the Leak card need agent data; A needs the collector's git data, so it is
+ * previews: B, C and the Leak card need agent data (B is not locked when a web AI's memory made
+ * it; the Chat card needs that memory, not an agent, so it is never locked); A needs the collector's git data, so it is
  * locked only when nothing was collected at all (GitHub only). A card missing for any other
  * reason (too few commits, the Leak module off, an own question not written yet with a payload
  * in hand) stays hidden, as before: an agent would not fix those.

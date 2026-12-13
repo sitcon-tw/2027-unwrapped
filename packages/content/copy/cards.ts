@@ -23,6 +23,8 @@ export const cardsCopy = defineCopy({
   tagB: { text: 'Agent 人格', max: 8 },
   tagC: { text: 'AI 眼中的我', max: 8 },
   tagQuestion: { text: '我的問題', max: 4 },
+  tagBMemory: { text: 'AI 眼中的人格', max: 8 },
+  tagChat: { text: '聊天的真心話', max: 8 },
   tagLeak: { text: '金鑰安全收據', max: 10 },
   quizEdition: { text: '問卷版', max: 3 },
 
@@ -63,6 +65,9 @@ export const cardsCopy = defineCopy({
   bAnger: { text: '最常破防：「{reason}」{pct}%', max: 24 },
   bCollab: { text: '最常的合作：{type}型 {pct}%', max: 20 },
   bRange: { text: '資料期間 {from}–{to}', max: 16 },
+  // B 的記憶版：網頁版 AI 憑記憶說它覺得你是哪一型（四軸是我們定義的，不是它「猜」的標準答案）
+  bKickerMemory: { text: '{ai} 覺得我是', max: 24 },
+  bMemoryNote: { text: '{ai} 憑聊天記憶的看法', max: 28 },
 
   // C Agent 真心話卡（主卡）
   cKicker: { text: '這一年，我問了 AI', max: 13 },
@@ -70,6 +75,8 @@ export const cardsCopy = defineCopy({
   cFrom: { text: '{agent} 憋了一年的真心話', max: 24 },
   cFromGeneric: { text: '我的 AI 憋了一年的真心話', max: 16 },
   cOwnQuestion: { text: '我想帶來的問題', max: 7 },
+  // Chat 真心話卡：網頁版 AI 的評語（標題沿用 cFrom，署名 AI 的名字）
+  cChatNote: { text: '憑 {ai} 的聊天記憶，不是統計', max: 32 },
   cAnswersKicker: { text: '這一年，我拿了', max: 7 },
   cAnswersUnit: { text: '個答案', max: 3 },
   cStatQuestions: { text: '問 AI 的問題', max: 8 },
@@ -137,6 +144,8 @@ export const cardsCopy = defineCopy({
   cardAAlt: { text: '2026 寫扣體質卡：{commits} commits，主力語言 {lang}', max: 44 },
   cardBAlt: { text: 'Agent 人格卡：{code} {nickname}', max: 27 },
   cardCAlt: { text: 'AI 真心話卡：{questions} 個問題，{verdict}', max: 61 },
+  cardChatAlt: { text: '聊天真心話卡：{ai}，{verdict}', max: 90 },
+  cardBMemoryAlt: { text: '{ai} 眼中的人格卡：{code} {nickname}', max: 50 },
   previewVerdict: { text: '你很少問為什麼，但你說不對的時候，通常是對的。', max: 23 },
   lockedAlt: { text: '範例卡片（不是你的資料）：{card}', max: 74 },
   lockedBadge: { text: '用 agent 才拿得到', max: 12 },

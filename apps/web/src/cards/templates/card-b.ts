@@ -1,5 +1,3 @@
-import { cardsCopy } from '@unwrapped/content/copy/cards'
-
 import { defineLayoutTemplate, type LayoutNode, type TextNode } from '@/cards/compositor'
 
 import { readData } from './data'
@@ -8,14 +6,17 @@ import { by, footer, footerScrim, geometry, header, INNER, MX, scrimPx, W } from
 
 /** B Agent 人格卡 (kicker, code, axes, plus lineup & anger proof). */
 export interface CardBData {
-  /** Top kicker: "我對 Agent 的真實嘴臉". */
+  /** Tag pill: "Agent 人格", or "AI 眼中的人格" when it comes from a web AI's memory. */
+  tag: string
+  /** Top kicker: "我對 Agent 的真實嘴臉", or "{ai} 覺得我是". */
   kicker: string
   code: string
   name: string
   line: string
   /**
    * Left labels then right labels, four rows: [l0..l3, r0..r3]. The left label is always the
-   * user's letter, so the left column spells the code top to bottom.
+   * user's letter, so the left column spells the code top to bottom. Empty when the web AI gave
+   * no axes: the rows are left out.
    */
   axisLabels: string[]
   /** Dot position per row, 0 = the user's (left) pole, 1 = the other pole. */
@@ -36,6 +37,7 @@ const TRACK_W = 384
 
 function axisRows(d: CardBData, top: number, step: number, labelSize: number): LayoutNode[] {
   const nodes: LayoutNode[] = []
+  if (d.axisLabels.length === 0) return nodes
   for (let i = 0; i < 4; i++) {
     const left = d.axisLabels[i] ?? ''
     const right = d.axisLabels[i + 4] ?? ''
@@ -87,20 +89,17 @@ export const cardBTemplate = defineLayoutTemplate<'B'>({
   layout(spec, size) {
     const d = readData<CardBData>(spec)
     const g = geometry(size)
-    const tag = cardsCopy.tagB.text
+    const tag = d.tag
     const axesTop = by(g, 921, 604)
     const step = by(g, 56, 50)
     const lines = [d.lineup, d.anger ?? d.collab].filter((l): l is string => !!l)
-    const linesTop = axesTop + step * 4 + by(g, 48, 28)
+    // Without axes (a web AI that gave none) the lines move up into their place.
+    const axisCount = d.axisLabels.length > 0 ? 4 : 0
+    const linesTop = axesTop + step * axisCount + (axisCount ? by(g, 48, 28) : 0)
     const lineStep = by(g, 60, 52)
     const footnoteY = linesTop + lines.length * lineStep + (lines.length ? by(g, 18, 10) : 0)
 
-    const kickerSize = fitSize(
-      d.kicker,
-      INNER,
-      by(g, 36, 32),
-      26,
-    )
+    const kickerSize = fitSize(d.kicker, INNER, by(g, 36, 32), 26)
     const nodes: LayoutNode[] = [
       ...header(g, tag, 'lavender'),
       {

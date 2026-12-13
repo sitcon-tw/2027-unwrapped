@@ -190,7 +190,7 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
   const left: string[] = []
   const right: string[] = []
   const values: number[] = []
-  for (const a of b.axes) {
+  for (const a of b.axes ?? []) {
     const poles = POLES[a.axis]
     const high = a.letter === poles.highLetter
     left.push(high ? poles.high : poles.low)
@@ -215,9 +215,17 @@ export function cardBData(b: Ok<CardsVM['B']>): CardBData {
   }
 
   const anger = b.topAnger ? angerText(b.topAnger.code) : null
-  const footnote = b.range ? fill(cardsCopy.bRange.text, rangeParts(b.range)) : null
+  const memory = b.basis === 'memory'
+  const ai = b.aiName ?? 'AI'
+  // From the web AI's memory: no counts to show, so the footnote says whose view it is.
+  const footnote = memory
+    ? fill(cardsCopy.bMemoryNote.text, { ai })
+    : b.range
+      ? fill(cardsCopy.bRange.text, rangeParts(b.range))
+      : null
   return {
-    kicker: cardsCopy.bKicker.text,
+    tag: memory ? cardsCopy.tagBMemory.text : cardsCopy.tagB.text,
+    kicker: memory ? fill(cardsCopy.bKickerMemory.text, { ai }) : cardsCopy.bKicker.text,
     code: b.code,
     name: personaName(b.code),
     line: personaLine(b.code),
@@ -308,6 +316,7 @@ export function cardCData(c: Ok<CardsVM['C']>): CardCData {
 
   return {
     mode: c.basis,
+    note: null,
     tag: agent ? cardsCopy.tagC.text : cardsCopy.tagQuestion.text,
     title,
     text: c.text,
@@ -316,6 +325,25 @@ export function cardCData(c: Ok<CardsVM['C']>): CardCData {
     statLabels,
     warmthLine: agent ? warmthLineOf(c.warmth) : null,
     url,
+  }
+}
+
+/**
+ * The Chat card: card C's layout with the web AI's verdict. Its memory counted nothing, so no
+ * stat row; a note says whose memory the line comes from instead.
+ */
+export function cardChatData(c: Ok<CardsVM['CHAT']>): CardCData {
+  return {
+    mode: 'chat',
+    tag: cardsCopy.tagChat.text,
+    title: fill(cardsCopy.cFrom.text, { agent: c.aiName }),
+    text: c.text,
+    statValues: [],
+    statUnits: [],
+    statLabels: [],
+    warmthLine: null,
+    note: fill(cardsCopy.cChatNote.text, { ai: c.aiName }),
+    url: campaignUrl('card-chat'),
   }
 }
 
@@ -415,7 +443,7 @@ export function cardLeakData(l: Ok<CardsVM['LEAK']>): CardLeakData {
 
 // -------------------------------------------------------------- the set
 
-export type MainCardId = 'A' | 'B' | 'C' | 'LEAK'
+export type MainCardId = 'A' | 'B' | 'C' | 'CHAT' | 'LEAK'
 
 export interface CardEntry<K extends CardKind = CardKind> {
   id: MainCardId
@@ -458,9 +486,22 @@ function entry<K extends CardKind>(
 
 /** One main card from its data: the person's own, or the preview sample when locked. */
 function mainEntry(id: MainCardId, vm: ViewModel, input: SceneInputs, locked: boolean): CardEntry {
-  const { A, B, C, LEAK } = vm.cards
+  const { A, B, C, CHAT, LEAK } = vm.cards
   const made = ((): CardEntry => {
     switch (id) {
+      case 'CHAT': {
+        const value = locked || !CHAT.ok ? PREVIEW.CHAT : CHAT.value
+        const c = cardChatData(value)
+        return entry(
+          'CHAT',
+          'C',
+          cardCTemplate,
+          toData(c),
+          input,
+          'card-chat',
+          fill(cardsCopy.cardChatAlt.text, { ai: value.aiName, verdict: c.text ?? '' }),
+        )
+      }
       case 'C': {
         const c = cardCData(locked || !C.ok ? PREVIEW.C : C.value)
         const questions = locked || !C.ok ? PREVIEW.C.questions : C.value.questions
@@ -478,8 +519,16 @@ function mainEntry(id: MainCardId, vm: ViewModel, input: SceneInputs, locked: bo
         )
       }
       case 'B': {
-        const b = cardBData(locked || !B.ok ? PREVIEW.B : B.value)
-        const alt = fill(cardsCopy.cardBAlt.text, { code: b.code, nickname: b.name })
+        const value = locked || !B.ok ? PREVIEW.B : B.value
+        const b = cardBData(value)
+        const alt =
+          value.basis === 'memory'
+            ? fill(cardsCopy.cardBMemoryAlt.text, {
+                ai: value.aiName ?? 'AI',
+                code: b.code,
+                nickname: b.name,
+              })
+            : fill(cardsCopy.cardBAlt.text, { code: b.code, nickname: b.name })
         return entry('B', 'B', cardBTemplate, toData(b), input, 'card-b', alt)
       }
       case 'A': {
@@ -502,14 +551,14 @@ function mainEntry(id: MainCardId, vm: ViewModel, input: SceneInputs, locked: bo
 }
 
 /**
- * The card page's carousel, in storyboard order: C, B, A, then the Leak card (both findings
- * and the 0-leak safe badge). Cards the person would have had with an agent follow as locked
+ * The card page's carousel, in storyboard order: C (the agent's verdict), the Chat card (the web
+ * AI's verdict), B, A, then the Leak card (both findings and the 0-leak safe badge). Cards the person would have had with an agent follow as locked
  * previews with sample data (see `lockedCards`), so the first card is always a real one when
  * there is one.
  */
 export function cardEntries(vm: ViewModel): CardEntry[] {
   const input = sceneInputs(vm)
-  const order: readonly MainCardId[] = ['C', 'B', 'A', 'LEAK']
+  const order: readonly MainCardId[] = ['C', 'CHAT', 'B', 'A', 'LEAK']
   const locked = new Set(lockedCards(vm))
   const own = order.filter((id) => vm.cards[id].ok)
   return [
