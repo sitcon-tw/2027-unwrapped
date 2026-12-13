@@ -22,7 +22,7 @@ import { copyText } from './clipboard'
 import { ClipboardIcon, ChatIcon, HourglassIcon } from './flow-icons'
 import { StepBar } from './flow-steps'
 import { buildMemoryPrompt, memoryPlaceholders } from './memory-prompt'
-import { promptScene } from './scenes'
+import { memoryScene } from './scenes'
 import { scopeStore, setWebAi, useScope, WEB_AIS, type WebAiId } from './scope'
 import { looksLikeSecret } from './secrets'
 import { DisclosureToggle } from './disclosure-toggle'
@@ -115,11 +115,13 @@ function StepItem({
  */
 export function MemoryPromptStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const ai = useScope((s) => s.webAi)
+  // After the coding agent's part the same copy-and-paste comes again: say why.
+  const afterAgent = useScope((s) => s.scopes.local)
   const prompt = useMemo(() => buildMemoryPrompt(), [])
   const [copied, setCopied] = useState(false)
   const pickId = useId()
   const toast = useToast()
-  const scene = useMemo(() => promptScene(), [])
+  const scene = useMemo(() => memoryScene(), [])
   useFlowScene(scene)
 
   const copy = async () => {
@@ -139,9 +141,16 @@ export function MemoryPromptStep({ onBack, onDone }: { onBack: () => void; onDon
   return (
     <div className="flex flex-1 flex-col">
       <Enter at={80} className="mt-8">
-        <h1 data-legible className="text-2xl font-black text-cream">
-          {webaiCopy.memoryTitle.text}
-        </h1>
+        <div data-legible className="flex flex-col gap-2">
+          <h1 className="text-2xl font-black text-pretty text-cream">
+            {webaiCopy.memoryTitle.text}
+          </h1>
+          {afterAgent && (
+            <p data-memory-lead className="text-sm font-medium text-pretty text-cream-muted">
+              {webaiCopy.memoryLead.text}
+            </p>
+          )}
+        </div>
       </Enter>
       <Enter at={160} className="mt-4 flex flex-col gap-2">
         <p id={pickId} className="sr-only">
@@ -222,7 +231,7 @@ export function MemoryPasteStep({ onBack, onNext }: { onBack: () => void; onNext
   const [text, setText] = useState('')
   const [error, setError] = useState<MemoryParseError | null>(null)
   const [dropped, setDropped] = useState(0)
-  const scene = useMemo(() => promptScene(), [])
+  const scene = useMemo(() => memoryScene(memory !== null), [memory])
   useFlowScene(scene)
 
   const read = (value: string) => {
@@ -320,7 +329,13 @@ export function memoryPreviewGroups(report: MemoryReport): string[][] {
   const groups: (string | null | undefined)[][] = [
     portrait ? [portrait.title, portrait.line, joined(...portrait.tags)] : [],
     report.topics.map((t) =>
-      joined(t.name, t.share === null ? null : memoryCopy.topicsShare.text.replace('{share}', () => String(t.share)), t.detail),
+      joined(
+        t.name,
+        t.share === null
+          ? null
+          : memoryCopy.topicsShare.text.replace('{share}', () => String(t.share)),
+        t.detail,
+      ),
     ),
     ritual
       ? [
@@ -352,12 +367,15 @@ export function memoryPreviewGroups(report: MemoryReport): string[][] {
         ]
       : [],
     groupChat
-      ? [groupChat.name, ...groupChat.messages.map((m) =>
+      ? [
+          groupChat.name,
+          ...groupChat.messages.map((m) =>
             // One pass with a function: AI text may hold `$&` or `{text}` of its own.
             memoryCopy.chatLine.text.replace(/\{(from|text)\}/g, (_, k) =>
               k === 'from' ? m.from : m.text,
             ),
-          )]
+          ),
+        ]
       : [],
     persona
       ? [

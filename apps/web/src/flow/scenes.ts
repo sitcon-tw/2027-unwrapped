@@ -66,6 +66,31 @@ export function promptScene(): UniverseScene {
   }
 }
 
+/**
+ * F9–F10: the web AI's part looks somewhere else. F3–F5 light the galaxy's centre (the collector
+ * on this computer); here the camera turns to a lavender glow off to one side, where the
+ * conversations are, so the two copy-and-paste parts do not read as the same page twice. When
+ * the answer has been read, the glow brightens.
+ */
+export function memoryScene(answered = false): UniverseScene {
+  const base = closer('prompt')
+  const glow = { x: -0.6, y: -0.55 }
+  return {
+    ...base,
+    camera: { ...base.camera, center: { x: -0.35, y: base.camera.center.y } },
+    nebula: [
+      ...base.nebula,
+      {
+        center: glow,
+        radius: answered ? 0.3 : 0.12,
+        intensity: answered ? 1.6 : 1.2,
+        color: 'lavender',
+      },
+    ],
+    vortexSpeed: 0.7,
+  }
+}
+
 /** F4: closer still; on success the centre lights up. */
 export function pasteScene(decoded: boolean): UniverseScene {
   const base = promptScene()

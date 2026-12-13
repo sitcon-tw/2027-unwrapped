@@ -81,7 +81,7 @@ export const flowCopy = defineCopy({
   back: { text: '上一步', max: 3 },
 
   // F3 prompt 與步驟（{agent} 是下方 agent* 名稱，最長 14：GitHub Copilot）
-  promptTitle: { text: '貼給你的 agent', max: 10 },
+  promptTitle: { text: '讓 agent 讀這台電腦', max: 13 },
   promptPick: { text: '你用哪個 agent？', max: 11 },
   optionsToggle: { text: '調整要讀的資料', max: 7 },
   agentClaudeCode: { text: 'Claude Code', max: 11 },

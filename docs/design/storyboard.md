@@ -231,7 +231,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
 | 步驟指示 | `FlowSteps variant="compact" current=2` | Z1 上緣 | 同 F2 | 0ms | 整頁 |
-| 標題 | `flow.promptTitle` | Z1 | 和步驟 ② 同一句：這一頁就是「貼給你的 agent」 | 80ms | 整頁 |
+| 標題 | `flow.promptTitle` | Z1 | 寫讀的是什麼（這台電腦），不寫動作：F9 也是複製、貼給 AI、再貼回來，兩頁要靠「讀哪裡」分開 | 80ms | 整頁 |
 | agent 選擇器 | `flow.promptPick` 只給螢幕閱讀器（標誌列本身就說明了）；7 個 radio 膠囊（標誌 + `flow.agent*`），奶油色單色標誌 | 標題下方，一列：手機上左右捲動（邊緣被切掉的膠囊表示還有），寬螢幕換行 | 使用者要求「有 Agent 的 Logo」。選填，所以只佔一列：375×812 上複製鈕不必捲動就完整可見。選了只會改寫步驟和提示，不選也能直接複製；選擇存在 sessionStorage（之前選的若在邊緣外，進頁時捲進來），網址帶 `?mode=no-agent` 進來預選終端機 | 160ms | 整頁 |
 | 跳過按鈕 | `flow.promptSkip` → `skip-local` 取捨 sheet（見 T）→ 下一段（網頁版 AI）或 `/story` | 選「沒有 agent」時，步驟 2 的「貼上這行指令」與指令之間；只要選了「沒有 agent」就出現 | 首頁不再放「我沒有 agent」。發現自己沒有 agent 的那一刻，指令照樣可以跑，也能看到跳過；跳過前先說清楚會錯過 Act 2 與 agent 的卡片，建議到電腦上用 agent | 跟著選擇出現 | sheet 收起 |
 | 三步驟 | ① 標誌 + `flow.promptOpen`（未選時 `{agent}` = `flow.agentYours`；終端機 `flow.promptOpenTerminal`）② 剪貼簿 + `flow.promptPaste` ③ 沙漏 + `flow.promptWait` | 選擇器下方，直列 | 一開始就出現（通用步驟），選 agent 後只有文字交叉淡入 | 240ms | 整頁 |
@@ -290,11 +290,14 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 
 - **意圖**：「把這段話貼給我的 AI，它會回一段 JSON。」
 - **主角**：複製鈕。
+- **和 F3 分開**：動作和 F3 一樣（複製、貼給 AI、貼回來），所以標題寫讀的是什麼（它對你的記憶），也選了 coding agent 時多一句說明為什麼要再做一次；宇宙也換地方。
+- **宇宙**：`memoryScene`：和 F3 同樣的距離，但鏡頭轉向星系一側的 Lavender 光點（對話所在的地方），不是 F3–F5 點亮的星系中心；F10 讀到回覆時光點變亮。
 - **prompt**：`webai.memoryPromptIntro` + `memoryPromptRules` + JSON 範本 `memoryPromptTemplate`（帶 `unwrapped-memory-1` 標記）+ `memoryPromptChat`。規則要求：只寫真的記得的事、不記得就填 null 不要編、不寫密鑰／密碼／email／電話／地址／別人的名字（引用時換成 ▇▇）、語氣善意、只輸出一個 JSON 區塊。
 
 | 元素 | 內容 | 位置 | 為什麼在這裡 | 進場 | 退場 |
 | --- | --- | --- | --- | --- | --- |
-| 標題 | `webai.memoryTitle` | Z1 | | 80ms | 整頁 |
+| 標題 | `webai.memoryTitle` | Z1 | 直接寫出要問它的那句話。不帶 AI 名字，一行放得下；下方選擇列已經寫了是哪一個 | 80ms | 整頁 |
+| 說明 | `webai.memoryLead`，cream-muted 小字 | 標題下方 | 只在也選了 coding agent 時出現：剛做完一樣的複製貼上，說清楚 agent 看不到網頁上的聊天 | 隨標題 | 整頁 |
 | AI 選擇 | `webai.memoryPick`（只給螢幕閱讀器）；ChatGPT / Claude / Gemini / 其他 | 標題下方 | 選了只換步驟文字和提示，也決定 story 裡的敘事者名字 | 160ms | 整頁 |
 | 三步驟 | `webai.memoryOpen`、`webai.memoryPaste`（內含複製鈕 `webai.memoryCopy`，下方 `webai.memoryShow` 收合整段內容，和 F3 同一款 ghost 膠囊）、`webai.memoryWait`；提示 `webai.memoryHint*`（記憶功能要打開） | Z2 | 和 F3 同一種版型 | 240ms | 整頁 |
 | 前進 | `webai.memoryDone`；`flow.back` | `ActionBar` + 隱私聲明 | | 400ms | 整頁 |

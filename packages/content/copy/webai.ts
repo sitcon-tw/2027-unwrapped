@@ -6,7 +6,11 @@ import { defineCopy } from '../src/define-copy'
  */
 export const webaiCopy = defineCopy({
   // 記憶版：把 prompt 貼給你的 AI
-  memoryTitle: { text: '讓 AI 翻翻記憶', max: 9 },
+  // 標題直接寫出要問的那句話：讀的是它對你的記憶，不是這台電腦（F3 是 agent 讀電腦）
+  // 不帶 AI 名字：一行放得下，下方的選擇列已經寫了是哪一個
+  memoryTitle: { text: '問問 AI：你記得我什麼？', max: 13 },
+  // 也選了 coding agent 時才出現：說明為什麼要再貼一次
+  memoryLead: { text: '剛剛的 agent 看不到網頁上的聊天，這段換你平常聊天的 AI', max: 32 },
   memoryPick: { text: '你用哪一個？', max: 6 },
   memoryChatgpt: { text: 'ChatGPT', max: 7 },
   memoryClaude: { text: 'Claude', max: 6 },
