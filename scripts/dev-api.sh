@@ -33,9 +33,4 @@ for _ in $(seq 1 30); do
 done
 
 cargo build -p unwrapped-api
-if [[ "${CI:-}" == "true" ]]; then
-  target="${CARGO_TARGET_DIR:-target}"
-else
-  target="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/sitcon-unwrapped/target}"
-fi
-exec "$target/debug/unwrapped-api"
+exec "${CARGO_TARGET_DIR:-target}/debug/unwrapped-api"
