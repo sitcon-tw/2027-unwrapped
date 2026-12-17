@@ -42,7 +42,7 @@ export function StoriesLab() {
   const query = useMemo(() => params(), [])
   const [open, setOpen] = useState(query.get('open') === '1')
   const [scenes, setScenes] = useState<{ palette: string; duration: number }[]>([])
-  const { reduced, systemReduced, setOverride } = useReducedMotionControl()
+  const { reduced, setOverride } = useReducedMotionControl()
   useEffect(() => {
     if (query.get('reduced') === '1') setOverride(true)
   }, [query, setOverride])
@@ -82,7 +82,7 @@ export function StoriesLab() {
             <span>Reduced motion</span>
             <Switch
               checked={reduced}
-              onCheckedChange={(checked) => setOverride(checked === systemReduced ? null : checked)}
+              onCheckedChange={(checked) => setOverride(checked ? true : null)}
             />
           </FieldRow>
         </Field>

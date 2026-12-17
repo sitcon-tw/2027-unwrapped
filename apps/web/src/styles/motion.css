@@ -330,20 +330,6 @@
   --motion-sheet-ease: var(--ease-spring-soft);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-ui-in: var(--duration-crossfade);
-    --motion-ui-out: var(--duration-crossfade);
-    --motion-ease-in: var(--ease-linear);
-    --motion-ease-out: var(--ease-linear);
-    --motion-enter-y: 0px;
-    --motion-hero-from: 1;
-    --motion-press-scale: 1;
-    --motion-sheet-in: var(--duration-crossfade);
-    --motion-sheet-ease: var(--ease-linear);
-  }
-}
-
 /* Forced by the reduced-motion provider (lab toggle, tests). */
 [data-reduced-motion] {
   --motion-ui-in: var(--duration-crossfade);

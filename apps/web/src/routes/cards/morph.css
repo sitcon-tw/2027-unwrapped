@@ -7,8 +7,6 @@
   animation-timing-function: var(--ease-move);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(unwrapped-universe) {
-    animation-duration: var(--duration-crossfade);
-  }
+[data-reduced-motion]::view-transition-group(unwrapped-universe) {
+  animation-duration: var(--duration-crossfade);
 }

@@ -415,13 +415,6 @@
     transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--motion-ui-out));
     transition-timing-function: var(--motion-ease-out);
   }
-  @media (prefers-reduced-motion: reduce) {
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: none;
-    }
-  }
   [data-reduced-motion] &[data-starting-style],
   [data-reduced-motion] &[data-ending-style] {
     opacity: 0;

@@ -90,7 +90,7 @@ export function shellCss(): string {
     `@keyframes shell-fade{from{opacity:0}}`,
     `#${SHELL_ID} [data-shell-enter]{animation:shell-rise ${duration.enter}ms ${e} var(--shell-at) backwards}`,
     `#${SHELL_ID} [data-shell-enter=hero]{animation-name:shell-hero;animation-duration:${duration.enterHero}ms}`,
-    `@media (prefers-reduced-motion:reduce){#${SHELL_ID} [data-shell-enter]{animation-name:shell-fade}}`,
+    `[data-reduced-motion] #${SHELL_ID} [data-shell-enter]{animation-name:shell-fade}`,
     // Waiting for the wordmark's face (shellFitScript): not painted, not started.
     `#${SHELL_ID} [data-shell-wait]{animation:none;opacity:0}`,
   ].join('')

@@ -7,7 +7,7 @@ import { MotionTokens } from './motion-tokens'
 import { ColorTokens, TypeTokens } from './tokens'
 
 export function LabPage() {
-  const { reduced, systemReduced, setOverride } = useReducedMotionControl()
+  const { reduced, setOverride } = useReducedMotionControl()
   return (
     <main
       data-route="lab"
@@ -21,12 +21,12 @@ export function LabPage() {
             <span>
               Reduced motion
               <span className="block text-sm text-cream-muted">
-                System: {systemReduced ? 'reduce' : 'no preference'}
+                The system preference is ignored
               </span>
             </span>
             <Switch
               checked={reduced}
-              onCheckedChange={(checked) => setOverride(checked === systemReduced ? null : checked)}
+              onCheckedChange={(checked) => setOverride(checked ? true : null)}
             />
           </FieldRow>
         </Field>

@@ -85,11 +85,7 @@ export function renderMotionCss(): string {
     '--motion-sheet-in: var(--duration-crossfade);',
     '--motion-sheet-ease: var(--ease-linear);',
   ]
-  lines.push('@media (prefers-reduced-motion: reduce) {')
-  lines.push('  :root {')
-  for (const line of reduced) lines.push(`    ${line}`)
-  lines.push('  }')
-  lines.push('}', '')
+  // The system preference is ignored: only the provider's override reduces motion.
   lines.push('/* Forced by the reduced-motion provider (lab toggle, tests). */')
   lines.push('[data-reduced-motion] {')
   for (const line of reduced) lines.push(`  ${line}`)

@@ -1,50 +1,35 @@
 import { MotionConfig } from 'motion/react'
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
-
-const QUERY = '(prefers-reduced-motion: reduce)'
-
-function subscribe(onChange: () => void): () => void {
-  const media = window.matchMedia(QUERY)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
-function getSnapshot(): boolean {
-  return window.matchMedia(QUERY).matches
-}
-
-function getServerSnapshot(): boolean {
-  return false
-}
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 
 type ReducedMotionState = {
   /** True when motion should collapse to crossfades. */
   reduced: boolean
-  /** The OS / browser preference alone. */
-  systemReduced: boolean
-  /** Force a value (lab toggle, tests) or follow the system with null. */
+  /** Force reduced motion on (lab toggle, tests) or turn it off with null. */
   setOverride: (value: boolean | null) => void
 }
 
 const ReducedMotionContext = createContext<ReducedMotionState | null>(null)
 
+declare global {
+  interface Window {
+    /** Set by e2e init scripts to start with reduced motion forced on. */
+    __reducedMotion?: boolean
+  }
+}
+
+function initialOverride(): boolean | null {
+  return typeof window !== 'undefined' && window.__reducedMotion === true ? true : null
+}
+
 /**
- * Tracks `prefers-reduced-motion`, lets /lab and tests force it, and keeps
- * three consumers in step: React (this context), Motion (MotionConfig) and
- * CSS (`data-reduced-motion` on <html>, read by motion.css).
+ * The OS / browser `prefers-reduced-motion` preference is ignored on purpose: the
+ * full motion is always played. /lab and tests can still force reduced motion, and
+ * this keeps three consumers in step: React (this context), Motion (MotionConfig)
+ * and CSS (`data-reduced-motion` on <html>, read by motion.css).
  */
 export function ReducedMotionProvider({ children }: { children: ReactNode }) {
-  const systemReduced = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
-  const [override, setOverride] = useState<boolean | null>(null)
-  const reduced = override ?? systemReduced
+  const [override, setOverride] = useState<boolean | null>(initialOverride)
+  const reduced = override ?? false
 
   useEffect(() => {
     const root = document.documentElement
@@ -52,7 +37,7 @@ export function ReducedMotionProvider({ children }: { children: ReactNode }) {
     return () => root.removeAttribute('data-reduced-motion')
   }, [reduced])
 
-  const value = useMemo(() => ({ reduced, systemReduced, setOverride }), [reduced, systemReduced])
+  const value = useMemo(() => ({ reduced, setOverride }), [reduced])
 
   return (
     <ReducedMotionContext.Provider value={value}>
@@ -67,7 +52,7 @@ function useReducedMotionState(): ReducedMotionState {
   return state
 }
 
-/** True when the user (or an override) asks for reduced motion. */
+/** True only when an override (lab toggle, tests) forces reduced motion. */
 export function useReducedMotion(): boolean {
   return useReducedMotionState().reduced
 }
