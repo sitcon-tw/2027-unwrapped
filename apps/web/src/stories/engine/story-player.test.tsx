@@ -65,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  delete window.__reducedMotion
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -102,6 +103,7 @@ const stories = [story('first-answer', 1), story('tech-age', 1), story('agent-li
 
 function mount(opts: { reduced?: boolean; list?: StoryDefinition[]; onClose?: () => void } = {}) {
   prefersReduced = opts.reduced ?? false
+  window.__reducedMotion = opts.reduced ? true : undefined
   const onClose = opts.onClose ?? vi.fn()
   const player = (
     <StoryPlayer
@@ -131,6 +133,21 @@ describe('StoryPlayer', () => {
     frames(150)
     await settle()
     expect(p.item()).toBe('tech-age')
+  })
+
+  it('ignores the system reduced-motion preference', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    render(
+      <ReducedMotionProvider>
+        <span />
+      </ReducedMotionProvider>,
+    )
+    expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(false)
   })
 
   it('does not speed up under reduced motion', async () => {

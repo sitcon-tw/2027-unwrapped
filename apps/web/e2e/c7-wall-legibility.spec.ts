@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { API, mockWorld } from './c1-mocks'
 import { WALL_QUESTIONS } from './c7-wall-questions'
+import { forceReducedMotion } from './helpers/reduced-motion'
 
 /*
  * C7 follow-up: the wall is read from the back of a hall (3/13).
@@ -140,7 +141,7 @@ test('every question: no orphaned line, hero >= 7:1, orbit >= 4.5:1', async ({ c
    */
   const openWall = async (reducedMotion: 'reduce' | 'no-preference') => {
     const page = await context.newPage()
-    await page.emulateMedia({ reducedMotion })
+    if (reducedMotion === 'reduce') await forceReducedMotion(page)
     if (process.env.WALL_DEBUG) {
       page.on('console', (m) => console.log(`[page] ${m.type()} ${m.text()}`))
       page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`))

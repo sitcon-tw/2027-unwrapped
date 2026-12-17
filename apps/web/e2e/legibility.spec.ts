@@ -6,6 +6,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 import { GOLDEN, mockWorld } from './c1-mocks'
 import { analyse, capture, type Measured, readBoxes, TEXTURE_MAX } from './helpers/legibility'
 import { mockLookup } from './helpers/lookup'
+import { forceReducedMotion } from './helpers/reduced-motion'
 
 /*
  * U1a legibility audit (docs/design/legibility.md). For every entry-flow page, size and scroll
@@ -125,8 +126,8 @@ async function openPage(browser: Browser, size: Size, mode: Mode) {
     deviceScaleFactor: size.phone ? 2 : 1,
     isMobile: size.phone,
     hasTouch: size.phone,
-    reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
   })
+  if (mode === 'reduced') await forceReducedMotion(context)
   const page = await context.newPage()
   if (mode === 'no-webgl2') {
     await page.addInitScript(() => {

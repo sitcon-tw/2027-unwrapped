@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import type { UniverseStats } from '../src/universe'
 import type { UniverseLabHandle } from '../src/universe/lab/universe-lab'
+import { forceReducedMotion } from './helpers/reduced-motion'
 
 // The universe renderer (B1) on /lab/universe. Needs a build with VITE_LAB=1.
 
@@ -108,7 +109,7 @@ test.describe('universe renderer', () => {
   })
 
   test('reduced motion draws exactly one still per scene', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await forceReducedMotion(page)
     await open(page)
     await expect.poll(async () => (await stats(page)).frames).toBe(1)
     await page.waitForTimeout(600)
@@ -125,7 +126,7 @@ test.describe('universe renderer', () => {
   })
 
   test('reduced motion crossfades the old still into the new one, then stops', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await forceReducedMotion(page)
     await open(page)
     await expect.poll(async () => (await stats(page)).frames).toBe(1)
 

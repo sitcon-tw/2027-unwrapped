@@ -5,6 +5,7 @@ import { GOLDEN, mockBackend } from './helpers/d2-backend'
 import { player, stepIs } from './helpers/d2-flow'
 import { advance, installRunningClock } from './helpers/clock'
 import { dragBy, pressAt, tapAt } from './helpers/gestures'
+import { forceReducedMotion } from './helpers/reduced-motion'
 
 /*
  * D2: gestures and timing on the real /story (store-fed, production build), not the lab.
@@ -207,9 +208,9 @@ test.describe('stories on /story', () => {
 })
 
 test.describe('reduced motion', () => {
-  test.use({ reducedMotion: 'reduce' })
+  test.beforeEach(async ({ page }) => forceReducedMotion(page))
 
-  test('the stories honour prefers-reduced-motion with the same timing', async ({ page }) => {
+  test('the stories keep the same timing under forced reduced motion', async ({ page }) => {
     test.setTimeout(120_000)
     const first = await toStories(page)
     await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '')

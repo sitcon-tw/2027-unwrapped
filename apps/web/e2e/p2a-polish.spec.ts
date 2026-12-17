@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
+import { forceReducedMotion } from './helpers/reduced-motion'
 
 /*
  * P2a polish (V1 report items 2, 8, 9):
@@ -237,7 +238,7 @@ test.describe('story text contrast (V1-9, every story)', () => {
   test('every text run of every story keeps >= 4.5:1', async ({ page }, info) => {
     test.skip(info.project.name !== 'Pixel 7', 'measured once, on Chromium')
     test.setTimeout(600_000)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await forceReducedMotion(page)
     const report: unknown[] = []
     const low: string[] = []
     for (const [fixture, story, freeze] of CONTRAST) {
