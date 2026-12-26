@@ -6,6 +6,7 @@
  * - `fixture=<role>`   full | no-agent | no-github | github-only | sparse | web-memory
  *                      (web-memory: only a web AI's look back from memory, M1–M10)
  * - `memory=1`         add that look back to the fixture (M1–M10 after 2.8)
+ * - `long=1`           with that look back: every text at its full length (layout checks)
  * - `story=<id>`       play only this story (its act card comes first)
  * - `freeze=<0..1>`    with `story`: render that story still at this progress
  * - `reduced=1`        force reduced motion
@@ -234,9 +235,11 @@ export function StoryLab() {
   }, [query, setOverride])
 
   const vm = useMemo(() => {
-    if (role === 'web-memory') return fixtureWithMemory(role)
+    const long = query.get('long') === '1'
+    if (role === 'web-memory') return fixtureWithMemory(role, long)
     if (!isFixtureRole(role)) return null
-    const base = query.get('memory') === '1' ? fixtureWithMemory(role) : fixtureViewModel(role)
+    const base =
+      query.get('memory') === '1' ? fixtureWithMemory(role, long) : fixtureViewModel(role)
     return withOverrides(base, { commits: query.get('commits'), languages: query.get('languages') })
   }, [role, query])
   const stories = useMemo(() => (only ? registry.filter((s) => s.id === only) : registry), [only])

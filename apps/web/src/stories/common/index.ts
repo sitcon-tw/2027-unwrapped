@@ -12,6 +12,7 @@ export {
   type SceneOptions,
 } from './scene'
 export { publicFirst, sharedRepoName, storyFrame, type StoryFrameContent } from './share'
+export { FitColumn, type FitColumnProps } from './fit-column'
 export { StoryStage, type StoryStageProps } from './stage'
 export { useProgressEffect } from './use-progress-effect'
 export { useTextDim, ZONE_DIM } from './use-dim'

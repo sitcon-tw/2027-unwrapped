@@ -237,8 +237,9 @@
   container-type: size;
 }
 @utility story-type {
-  /* One rem on this frame: 16 px × min(1, width / 390 px, height / 844 px). */
-  --story-rem: min(1rem, 4.1026cqw, 1.8957cqh);
+  /* One rem on this frame: 16 px × min(1, width / 390 px, height / 844 px), times the scale a
+   * FitColumn sets on its own content when the text is too long for its column. */
+  --story-rem: calc(min(1rem, 4.1026cqw, 1.8957cqh) * var(--story-fit, 1));
   /* 11 px, relaxed only on frames shorter than 568 px (a phone held sideways), where the floor
    * would blow small text up past its share of the frame and stack its lines again. */
   --story-type-floor: min(0.6875rem, 1.937cqh);
@@ -260,6 +261,11 @@
   /* Controls keep 44 px targets (min-h-11) on any frame 568 px tall or more, like the 11 px. */
   & :where(button, a[href], input, select, textarea, label, [role='button'], [role='radio']) {
     --spacing: min(--theme(--spacing inline), 0.7042cqh);
+  }
+  /* Fields keep 16 px text on every frame: iOS zooms the page into a smaller one on focus and
+   * does not zoom back out. */
+  & :where(input, select, textarea) {
+    --text-base: --theme(--text-base inline);
   }
   /* SVG text sizes are in the drawing's user units, which already scale with the SVG. */
   & svg {
