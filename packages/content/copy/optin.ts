@@ -13,7 +13,10 @@ export const optinCopy = defineCopy({
   decline: { text: '先不要', max: 3 },
 
   // 問題牆（3.3 與問卷第 13 題）
-  wallReviewed: { text: '審核後才會投影', max: 7 },
+  wallReviewed: { text: '審核後會出現在現場大螢幕', max: 12 },
+  wallSend: { text: '送出問題', max: 4 },
+  wallQueued: { text: '已送出，等待審核', max: 8 },
+  wallFailed: { text: '沒送成功，再試一次', max: 9 },
   wallSent: { text: '3/13 現場見', max: 8 },
   /** /wall 右下角的 SITCON 字標；KV 的 LOGO SVG 到位後由 WallMark 改畫 SVG。 */
   wallMark: { text: 'SITCON', max: 6 },
