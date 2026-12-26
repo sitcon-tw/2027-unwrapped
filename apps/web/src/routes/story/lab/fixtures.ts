@@ -5,7 +5,9 @@
  */
 import {
   buildViewModel,
+  clip,
   type GitHubSnapshot,
+  MEMORY_LIMITS,
   type MemoryReport,
   type Payload,
   type ViewModel,
@@ -63,9 +65,52 @@ export function fixtureViewModel(role: FixtureRole): ViewModel {
  */
 export const LAB_MEMORY = labMemory as MemoryReport
 
+const L = MEMORY_LIMITS
+/** The budget of each free text in the report, by its key. */
+const BUDGET: Record<string, number> = {
+  title: L.title,
+  line: L.line,
+  name: L.topicName,
+  detail: L.topicDetail,
+  hourHint: L.hourHint,
+  scene: L.scene,
+  catchphrase: L.phrase,
+  catchphraseNote: L.phraseNote,
+  question: L.question,
+  quote: L.quote,
+  comment: L.comment,
+  context: L.context,
+  surface: L.surface,
+  underneath: L.underneath,
+  analysis: L.analysis,
+  secretLine: L.secretLine,
+  before: L.before,
+  after: L.after,
+  turningPoint: L.turningPoint,
+  applause: L.applause,
+  text: L.chatText,
+  evidence: L.axisEvidence,
+  why: L.why,
+  letter: L.letter,
+  unasked: L.unasked,
+}
+
+/** The report with every text as long as the parser lets it through (`?long=1`, layout checks). */
+function longest(value: unknown, key = ''): unknown {
+  if (typeof value === 'string') {
+    const max = BUDGET[key]
+    return max ? clip(value.repeat(Math.ceil(max / value.length) + 1), max) : value
+  }
+  if (Array.isArray(value)) return value.map((v) => longest(v, key))
+  if (typeof value === 'object' && value !== null)
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, longest(v, k)]))
+  return value
+}
+
 /** A role's view-model with the lab memory report added (`?memory=1`); not cached. */
-export function fixtureWithMemory(role: FixtureRole | 'web-memory'): ViewModel {
-  if (role === 'web-memory') return buildViewModel(null, null, { memory: LAB_MEMORY })
+export function fixtureWithMemory(role: FixtureRole | 'web-memory', long = false): ViewModel {
+  const memory = long ? (longest(LAB_MEMORY) as MemoryReport) : LAB_MEMORY
+  if (role === 'web-memory') return buildViewModel(null, null, { memory })
   const f = FIXTURES[role]
-  return buildViewModel(f.payload, f.github, { memory: LAB_MEMORY })
+  return buildViewModel(f.payload, f.github, { memory })
 }

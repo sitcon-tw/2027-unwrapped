@@ -42,6 +42,8 @@ export {
   type ShareExtras,
   type ShareOutcome,
   type ShareRoute,
+  saveNow,
+  savesViaSheet,
   shareNow,
 } from './share'
 export { supportsLetterSpacing, wrapText, type WrapResult } from './text'

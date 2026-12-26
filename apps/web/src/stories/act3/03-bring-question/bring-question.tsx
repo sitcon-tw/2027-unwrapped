@@ -19,10 +19,12 @@ import { QUESTION_MAX, type SubmitResult, submitQuestion } from './submit'
 
 type Status =
   | { kind: 'idle' }
-  | { kind: 'sending' }
+  /** `via`: the button that sent it, which breathes meanwhile. */
+  | { kind: 'sending'; via: 'send' | 'cards' }
   | { kind: 'sent' }
   | { kind: 'failed'; detail: string | null }
-  | { kind: 'done' }
+  /** Moving on; `sent`: the question went to the wall first (not when skipped). */
+  | { kind: 'done'; sent: boolean }
 
 /** The question as typed, starting from the store (a replay) or the quiz's question 13. */
 function initialQuestion(draft: string | null): string {
@@ -30,7 +32,7 @@ function initialQuestion(draft: string | null): string {
 }
 
 /**
- * While the question is being sent, the take-cards button breathes like an unanswered story's
+ * While the question is being sent, the button that sent it breathes like an unanswered story's
  * progress segment (`progressBar` tokens): it is working, not stuck. Reduced motion: held dim.
  */
 const SENDING: { animate: TargetAndTransition; transition: Transition } = {
@@ -44,8 +46,9 @@ const SENDING: { animate: TargetAndTransition; transition: Transition } = {
  * tickets) and the way to your cards.
  *
  * Nothing is left to reveal once the user has decided, so skip and take-cards go straight to the
- * credits (`advanceNow`). A ticked question is sent first: the button breathes while it is on
- * its way, and the sent toast is the app's, so it stays on screen over the credits.
+ * credits (`advanceNow`). A ticked question has its own send button and stays on the page once
+ * sent; take-cards sends it first if that button was not used. The sent toast is the app's, so
+ * it stays on screen over the credits.
  */
 export function BringQuestion(props: StoryProps) {
   const { vm, active, services, reducedMotion } = props
@@ -62,6 +65,8 @@ export function BringQuestion(props: StoryProps) {
   const particles = commitParticles(vm)
   const wallOpen = services.features.questions
   const typed = question.trim().length > 0
+  const sending = status.kind === 'sending'
+  const queued = status.kind === 'sent' || (status.kind === 'done' && status.sent)
   const finished = status.kind === 'sent' || status.kind === 'done'
 
   useTextDim(active, [ZONE_DIM.z1, ZONE_DIM.z2, ZONE_DIM.z3, ZONE_DIM.z4])
@@ -105,27 +110,54 @@ export function BringQuestion(props: StoryProps) {
   const advance = () => (props.advanceNow ?? props.onInteractiveDone)()
 
   const finish = () => {
-    if (!active || finished) return
-    setStatus({ kind: 'done' })
+    if (!active || status.kind === 'done') return
+    setStatus({ kind: 'done', sent: status.kind === 'sent' })
     advance()
   }
 
-  const takeCards = async () => {
-    if (!active || status.kind === 'sending' || finished) return
-    if (!(toWall && typed && wallOpen)) return finish()
-    setStatus({ kind: 'sending' })
+  const send = async (via: 'send' | 'cards') => {
+    if (!active || sending || finished) return
+    setStatus({ kind: 'sending', via })
     const result: SubmitResult = await submitQuestion(question)
     if (result.kind === 'sent' || result.kind === 'duplicate') {
-      setStatus({ kind: 'sent' })
+      setStatus((now) =>
+        now.kind === 'done'
+          ? now
+          : via === 'cards'
+            ? { kind: 'done', sent: true }
+            : { kind: 'sent' },
+      )
       // The toast's text: `optin.wallSent`, or the server's detail on a 409 (untrusted text,
       // rendered as a text node).
       toasts.add({
         title:
           result.kind === 'duplicate' && result.detail ? result.detail : optinCopy.wallSent.text,
       })
-      advance()
-    } else if (result.kind === 'off') finish()
+      if (via === 'cards') advance()
+    } else if (result.kind === 'off' && via === 'cards') finish()
+    else if (result.kind === 'off') setStatus({ kind: 'failed', detail: null })
     else setStatus({ kind: 'failed', detail: result.detail })
+  }
+
+  const takeCards = () => {
+    if (!active || sending) return
+    if (toWall && typed && wallOpen && !finished) void send('cards')
+    else finish()
+  }
+
+  /** The working button's opacity (`SENDING`), for whichever button sent the question. */
+  const breathe = (via: 'send' | 'cards') => {
+    const on = status.kind === 'sending' && status.via === via
+    return {
+      animate: !on
+        ? { opacity: 1 }
+        : reducedMotion
+          ? { opacity: progressBar.reducedOpacity }
+          : SENDING.animate,
+      transition: on && !reducedMotion ? SENDING.transition : transition.ui,
+      'aria-busy': on,
+      'data-sending': on || undefined,
+    }
   }
 
   const [date, venue] = placeLines()
@@ -151,7 +183,7 @@ export function BringQuestion(props: StoryProps) {
               {act3Copy.questionPlaceholder.text}
             </label>
             <Reveal at={T33.skip} className="ml-auto">
-              <Button variant="ghost" size="md" disabled={finished} onClick={finish}>
+              <Button variant="ghost" size="md" disabled={status.kind === 'done'} onClick={finish}>
                 {act3Copy.questionSkip.text}
               </Button>
             </Reveal>
@@ -161,7 +193,7 @@ export function BringQuestion(props: StoryProps) {
             id={inputId}
             value={question}
             placeholder={act3Copy.questionPlaceholder.text}
-            disabled={finished || status.kind === 'sending'}
+            disabled={finished || sending}
             autoComplete="off"
             enterKeyHint="done"
             onChange={(e) => change(e.currentTarget.value)}
@@ -170,46 +202,72 @@ export function BringQuestion(props: StoryProps) {
             }}
           />
         </Reveal>
-        <m.div
-          className="flex flex-wrap gap-2"
-          animate={{ opacity: typed ? 0 : 1 }}
-          transition={typed ? transition.exitFast : transition.ui}
-          inert={typed || finished}
-          aria-hidden={typed}
-        >
-          {STARTERS.map((starter, i) => (
-            <Reveal key={starter} inline at={T33.starters + i * stagger.item}>
-              <Button variant="secondary" size="md" onClick={() => insertStarter(starter)}>
-                {starter}
-              </Button>
-            </Reveal>
-          ))}
-        </m.div>
-        <AnimatePresence>
-          {typed && wallOpen ? (
-            <m.div
-              key="wall"
-              className="flex flex-col gap-1"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: transition.exitFast }}
-              transition={transition.ui}
-            >
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-bold">
-                <Checkbox checked={toWall} disabled={finished} onCheckedChange={(on) => tick(on)} />
-                {act3Copy.wallOptIn.text}
-              </label>
-              {toWall ? (
-                <p className="text-sm text-cream-muted">{optinCopy.wallReviewed.text}</p>
-              ) : null}
-            </m.div>
-          ) : null}
-        </AnimatePresence>
-        {status.kind === 'failed' && status.detail ? (
-          <p role="alert" className="text-sm font-bold text-signal" data-problem>
-            {status.detail}
-          </p>
-        ) : null}
+        {/* One cell for both: the wall box takes the starters' place once there is a question. */}
+        <div className="grid">
+          <m.div
+            className="col-start-1 row-start-1 flex flex-wrap content-start gap-2"
+            animate={{ opacity: typed ? 0 : 1 }}
+            transition={typed ? transition.exitFast : transition.ui}
+            inert={typed || finished}
+            aria-hidden={typed}
+          >
+            {STARTERS.map((starter, i) => (
+              <Reveal key={starter} inline at={T33.starters + i * stagger.item}>
+                <Button variant="secondary" size="md" onClick={() => insertStarter(starter)}>
+                  {starter}
+                </Button>
+              </Reveal>
+            ))}
+          </m.div>
+          <AnimatePresence>
+            {typed && wallOpen ? (
+              <m.div
+                key="wall"
+                className="col-start-1 row-start-1 flex flex-col"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: transition.exitFast }}
+                transition={transition.ui}
+              >
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-bold">
+                  <Checkbox
+                    checked={toWall}
+                    disabled={finished || sending}
+                    onCheckedChange={(on) => tick(on)}
+                  />
+                  {act3Copy.wallOptIn.text}
+                </label>
+                {toWall ? (
+                  <div className="flex min-h-11 items-center justify-between gap-3">
+                    {status.kind === 'failed' ? (
+                      <p role="alert" className="text-sm font-bold text-signal" data-problem>
+                        {status.detail ?? optinCopy.wallFailed.text}
+                      </p>
+                    ) : (
+                      <p role="status" className="text-sm text-cream-muted">
+                        {queued ? optinCopy.wallQueued.text : optinCopy.wallReviewed.text}
+                      </p>
+                    )}
+                    {finished ? null : (
+                      <m.button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'accent', size: 'md' }),
+                          'shrink-0',
+                        )}
+                        disabled={sending}
+                        onClick={() => void send('send')}
+                        {...breathe('send')}
+                      >
+                        {optinCopy.wallSend.text}
+                      </m.button>
+                    )}
+                  </div>
+                ) : null}
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Z4: the one SITCON call to action, then the way to the cards. */}
@@ -239,20 +297,9 @@ export function BringQuestion(props: StoryProps) {
           <m.button
             type="button"
             className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full')}
-            disabled={finished || status.kind === 'sending'}
-            aria-busy={status.kind === 'sending'}
-            onClick={() => void takeCards()}
-            animate={
-              status.kind !== 'sending'
-                ? { opacity: 1 }
-                : reducedMotion
-                  ? { opacity: progressBar.reducedOpacity }
-                  : SENDING.animate
-            }
-            transition={
-              status.kind === 'sending' && !reducedMotion ? SENDING.transition : transition.ui
-            }
-            data-sending={status.kind === 'sending' || undefined}
+            disabled={status.kind === 'done' || sending}
+            onClick={takeCards}
+            {...breathe('cards')}
           >
             {act3Copy.ctaCards.text}
           </m.button>

@@ -6,6 +6,7 @@ import { flowCopy as c } from '@unwrapped/content/copy/flow'
 
 import { GOLDEN, mockBackend } from './helpers/d2-backend'
 import { evidenceDir, player, seriousAxe, slug, startStories } from './helpers/d2-flow'
+import { savedCard } from './helpers/save-card'
 
 /*
  * D2 accessibility:
@@ -208,11 +209,8 @@ test('keyboard only: home to a downloaded card', async ({ page, browserName }) =
     timeout: 60_000,
   })
   await tabTo(page, page.getByTestId('download'))
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.keyboard.press('Enter'),
-  ])
-  expect(download.suggestedFilename()).toMatch(/\.png$/)
+  const png = await savedCard(page, () => page.keyboard.press('Enter'))
+  expect(png.subarray(1, 4).toString()).toBe('PNG')
 })
 
 test('screen reader: paste status and story announcements are live', async ({ page }) => {

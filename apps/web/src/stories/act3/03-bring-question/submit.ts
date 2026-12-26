@@ -27,7 +27,8 @@ export type SubmitResult =
 
 function detailOf(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null
-  const text = error.problem.detail ?? error.problem.title
+  // Not the title: it is a short English name ("Network error"), not a message to the user.
+  const text = error.problem.detail
   return text ? safeText(text, DETAIL_MAX) || null : null
 }
 

@@ -166,6 +166,36 @@ describe('3.3 bring your question', () => {
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(DELETE_TOKEN)
   })
 
+  it('the send button sends the ticked question and stays; take-cards then only moves on', async () => {
+    const POST = fakeApi({
+      status: 201,
+      body: { id: UPLOAD_ID, delete_token: DELETE_TOKEN, status: 'pending' },
+    })
+    const p = await mountQuestion()
+    expect(screen.queryByRole('button', { name: optinCopy.wallSend.text })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: optinCopy.wallSend.text }))
+    await settle()
+    expect(POST).toHaveBeenCalledOnce()
+    expect(screen.getByText(optinCopy.wallQueued.text)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: optinCopy.wallSend.text })).toBeNull()
+    expect(p.onEnd).not.toHaveBeenCalled()
+    fireEvent.click(takeCards())
+    await settle()
+    expect(POST).toHaveBeenCalledOnce()
+    expect(p.onEnd).toHaveBeenCalledOnce()
+  })
+
+  it('a failure without a server detail still says so', async () => {
+    fakeApi({ status: 500, body: null })
+    await mountQuestion()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: optinCopy.wallSend.text }))
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBeTruthy()
+    expect(screen.getByRole('button', { name: optinCopy.wallSend.text })).toBeTruthy()
+  })
+
   it('429: shows the server detail and stays so the user can retry or untick', async () => {
     const detail = '問題牆正忙，請稍後再試'
     fakeApi({ status: 429, body: { type: 'about:blank', title: 'Too Many', status: 429, detail } })
@@ -198,6 +228,7 @@ describe('3.3 bring your question', () => {
     const p = await mountQuestion()
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: act3Copy.questionSkip.text }))
+    expect(screen.queryByText(optinCopy.wallQueued.text)).toBeNull()
     await settle()
     expect(POST).not.toHaveBeenCalled()
     expect(p.onEnd).toHaveBeenCalledOnce()

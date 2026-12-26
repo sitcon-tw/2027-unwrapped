@@ -856,15 +856,16 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 主題句 | `act3.bringQuestion` | Z1，大字，Signal Pink | 主角；PLAN 指定的結尾行動呼籲 | 120ms，逐字 | 整頁 |
 | 輸入框 | placeholder `act3.questionPlaceholder`；上限 80 字 | Z2 | 讓「帶著問題來」從口號變成動作 | 900ms | 整頁 |
 | 開頭提示 ×3 | `act3.starterWhy`、`act3.starterWhatIf`、`act3.starterShould`（點了插入輸入框） | 輸入框下方，膠囊 | 降低寫第一個字的門檻（PLAN 第 13 題的做法） | 1100ms，`stagger.item` | 開始輸入後 `duration.exitFast` |
-| 上牆勾選 | `act3.wallOptIn`；勾選時展開 `optin.wallReviewed` | 輸入框正下方 | 問題牆把線上接回實體；勾選前先說明上傳什麼 | 有輸入時 `duration.ui` | — |
+| 上牆勾選 | `act3.wallOptIn`；勾選時展開 `optin.wallReviewed` | 輸入框正下方 | 問題牆把線上接回實體；勾選前先說明上傳什麼 | 有輸入時 `duration.ui`，接手開頭提示的位置 | — |
+| 送出問題 | `optin.wallSend`，旁邊是 `optin.wallReviewed`；送出後換成 `optin.wallQueued`，失敗時換成伺服器的說明或 `optin.wallFailed` | 上牆勾選下方，靠右 | 勾了上牆就看得到怎麼送出，不必猜「拿卡」會一起送 | 勾選時 | 送出後消失 |
 | 日期場地 | `cards.footerDateFull` + `cards.footerVenue` | Z3 | 答案已經給完，現在告訴他在哪裡見 | 1400ms | 整頁 |
 | 主行動 | 1/15 23:59（台北）前：`act3.ctaSubmit` + `act3.ctaSubmitDeadline`；之後：`act3.ctaTicket`。Signal Pink 實心 | Z4，滿寬 | 唯一導向 SITCON 的主要按鈕；依日期自動切換（PLAN） | 1600ms | 整頁 |
-| 拿卡 | `act3.ctaCards` | 主行動下方，描邊按鈕 | 播完後去卡片頁的入口；同時送出問題 | 1700ms | morph 到卡片頁 |
+| 拿卡 | `act3.ctaCards` | 主行動下方，描邊按鈕 | 播完後去卡片頁的入口；勾了上牆但還沒按送出時，同時送出問題 | 1700ms | morph 到卡片頁 |
 | 送出回饋 | `optin.wallSent`（Toast，只在勾了上牆並送出後；app 層，前進到片尾後仍在） | 底部 | 確認問題已送出，並把「3/13 現場見」再說一次 | 送出時 `duration.ui` | 2s 後 `duration.exitFast` |
 | 略過 | `act3.questionSkip` | 輸入框右上，文字按鈕 | 不想寫也能走 | 1100ms | 整頁 |
 
 - **跳過規則**：不跳過。
-- **計時（P2b，V1 X-5）**：按「拿卡」或「略過」後沒有揭曉可看，直接前進到片尾（`advanceNow`）。勾了上牆時先送出：送出中「拿卡」按鈕停用並以 `progressBar` 的呼吸節奏明暗閃動（reduced motion 固定 75%），表示正在處理；送出成功才前進。送出回饋改用 app 層的 Toast，前進後仍在片尾上停留 `timing.toast`；送出失敗則停在本頁顯示錯誤，讓使用者重試或取消勾選。
+- **計時（P2b，V1 X-5）**：按「拿卡」或「略過」後沒有揭曉可看，直接前進到片尾（`advanceNow`）。按「送出問題」會送出並留在本頁。勾了上牆但還沒送出就按「拿卡」時先送出：送出中兩個按鈕都停用，按下的那個以 `progressBar` 的呼吸節奏明暗閃動（reduced motion 固定 75%），表示正在處理；送出成功才前進。送出回饋改用 app 層的 Toast，前進後仍在片尾上停留 `timing.toast`；送出失敗則停在本頁顯示錯誤，讓使用者重試或取消勾選。
 - **分享框**：主題句 + 使用者的問題（有寫時）+ 日期場地；沒寫問題時只有主題句與日期場地。
 - **無障礙**：announce `act3.bringQuestion`；輸入框有可見 label（placeholder 不當 label，label 是 `act3.questionPlaceholder` 的視覺隱藏版）。
 
@@ -901,7 +902,7 @@ story 舞台是一個 9:16 的框：手機上寬度撐滿，高度依比例，�
 | 卡片輪播 | C、Chat、B、A（依序，有哪張放哪張；問卷版只有 B、C），可左右滑；4:5 時同樣 | 畫面中央，卡片佔 80% 寬 | 主角；收藏卡的心智模型；C 放第一張因為它導向 SITCON；Chat 緊接在後，因為兩張都是評語 | morph | — |
 | 頁碼點 | 3 個點 | 輪播下方 | 知道還有幾張，不寫字 | 跟隨 | — |
 | 分享 | `cards.share` | 底部左，主要按鈕 | 在 click handler 裡同步呼叫 `navigator.share({files})` | 600ms | — |
-| 下載 | `cards.download` | 底部右 | 不支援 share 時的主要出口 | 600ms | — |
+| 下載 | `cards.download`；iOS 是 `cards.saveToPhotos`，開啟分享選單（「儲存影像」），不支援時顯示圖片供長按 | 底部右 | 不支援 share 時的主要出口；iOS 的下載只會進「檔案」，進不了相簿 | 600ms | — |
 | 存圖提示 | `cards.savedHint` | 只在兩者都不支援時，按鈕位置 | iOS 舊版的最後手段 | — | — |
 | 比例切換 | `cards.formatStory` / `cards.formatPost` | 輪播上方，segmented | IG 限動與貼文兩種格式 | 400ms | — |
 | README 勾選 | `optin.readmeToggle`；展開後 `optin.uploads` 包 `optin.readmeFields`、`optin.readmeVerdict`、`optin.keepUntilDelete`；確認鈕 `optin.agree`／`optin.decline`；完成後 `optin.readmeCopy`、`optin.readmeShortLink`、`optin.deleteLinkLabel` + `optin.deleteLinkHint` | 卡片下方，Collapsible，預設收合 | 長期曝光（PLAN）；預設收合，不打擾只想分享的人 | 800ms | — |

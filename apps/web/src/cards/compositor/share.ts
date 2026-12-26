@@ -102,6 +102,19 @@ export function shareNow(
   return Promise.resolve(download(prepared, env))
 }
 
+/**
+ * iOS saves an <a download> to Files, never to Photos; only the share sheet ("Save Image") or a
+ * long press on the image gets there.
+ */
+export function savesViaSheet(env: ShareEnv = {}): boolean {
+  return isIos(env.navigator ?? navigator)
+}
+
+/** The save button, called like `shareNow`: a plain download, except on iOS (`savesViaSheet`). */
+export function saveNow(prepared: PreparedShare, env: ShareEnv = {}): Promise<ShareOutcome> {
+  return savesViaSheet(env) ? shareNow(prepared, env) : Promise.resolve(download(prepared, env))
+}
+
 function fallback(prepared: PreparedShare, env: ShareEnv): ShareOutcome {
   return isIos(env.navigator ?? navigator)
     ? { kind: 'show-image', url: prepared.url }

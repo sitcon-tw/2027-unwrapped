@@ -13,6 +13,7 @@ import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { CountUp, KineticText, Reveal, useLocalProgress, useStoryTimeline } from '@/motion'
 import {
   fill,
+  FitColumn,
   Headline,
   type HeadlineSize,
   StoryStage,
@@ -62,7 +63,7 @@ const easeEnter = cubicBezier(...ease.enter)
 const easeCount = cubicBezier(...ease.count)
 
 /** The column between the kicker and the clue (24–78% of the stage), for pages that fill it. */
-const COLUMN = 'absolute inset-x-8 top-24/100 bottom-22/100 flex flex-col justify-center'
+const COLUMN = 'absolute inset-x-8 top-24/100 bottom-22/100'
 
 /** The largest size whose budget the text fits (graphemes), else the last. */
 export function sizeFor<S extends string = HeadlineSize>(text: string, ladder: readonly [number, S][]): S {
@@ -121,7 +122,7 @@ export function MemoryPortrait({ vm, active }: StoryProps) {
       z1={<Kicker>{withAi(memoryCopy.portraitKicker.text, v.aiName)}</Kicker>}
       z4={v.recall ? <RecallClue recall={v.recall} /> : undefined}
     >
-      <div className={cn(COLUMN, 'gap-5')} data-hero>
+      <FitColumn className={COLUMN} data-hero innerClassName="gap-5">
         <div className="flex flex-col gap-1">
           <Reveal at={t.lead} className="text-lg font-bold text-cream-muted">
             <p>{memoryCopy.portraitLead.text}</p>
@@ -156,7 +157,7 @@ export function MemoryPortrait({ vm, active }: StoryProps) {
         <Reveal at={t.line} className="text-lg text-pretty text-cream">
           <p>{v.line}</p>
         </Reveal>
-      </div>
+      </FitColumn>
     </StoryStage>
   )
 }
@@ -188,50 +189,52 @@ export function MemoryTopics({ vm, active }: StoryProps) {
   return (
     <StoryStage z1={<Kicker>{withAi(memoryCopy.topicsKicker.text, v.aiName)}</Kicker>}>
       {/* A podium more than a list: the first thread is set large, the others step down. */}
-      <ol className={cn(COLUMN, 'gap-6')} data-hero data-memory-topics>
-        {v.topics.map((topic, i) => {
-          const at = rows[i]!
-          const first = i === 0
-          return (
-            <li key={i} className="flex items-start gap-x-4">
-              <Reveal
-                at={at}
-                variant="hero"
-                className={cn(
-                  'w-10 shrink-0 origin-left leading-none font-black tabular-nums',
-                  first ? 'text-5xl text-lavender' : 'text-3xl text-cream-muted',
-                )}
-              >
-                <span aria-hidden="true">{i + 1}</span>
-              </Reveal>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Reveal at={at + 120}>
-                  <p className={cn('font-black text-balance', first ? 'text-2xl' : 'text-lg')}>
-                    {topic.name}
-                  </p>
+      <FitColumn className={COLUMN} data-hero>
+        <ol className="flex flex-col gap-6" data-memory-topics>
+          {v.topics.map((topic, i) => {
+            const at = rows[i]!
+            const first = i === 0
+            return (
+              <li key={i} className="flex items-start gap-x-4">
+                <Reveal
+                  at={at}
+                  variant="hero"
+                  className={cn(
+                    'w-10 shrink-0 origin-left leading-none font-black tabular-nums',
+                    first ? 'text-5xl text-lavender' : 'text-3xl text-cream-muted',
+                  )}
+                >
+                  <span aria-hidden="true">{i + 1}</span>
                 </Reveal>
-                <div className="flex items-center gap-3">
-                  <ShareBar fraction={fractions[i]!} at={at + 300} lead={first} />
-                  {topic.share !== null ? (
-                    <Reveal inline at={at + 300} className="w-12 text-right text-sm font-bold tabular-nums">
-                      <CountUp
-                        value={topic.share}
-                        at={at + 300}
-                        format={(n) => fill(memoryCopy.topicsShare.text, { share: Math.round(n) })}
-                      />
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Reveal at={at + 120}>
+                    <p className={cn('font-black text-balance', first ? 'text-2xl' : 'text-lg')}>
+                      {topic.name}
+                    </p>
+                  </Reveal>
+                  <div className="flex items-center gap-3">
+                    <ShareBar fraction={fractions[i]!} at={at + 300} lead={first} />
+                    {topic.share !== null ? (
+                      <Reveal inline at={at + 300} className="w-12 text-right text-sm font-bold tabular-nums">
+                        <CountUp
+                          value={topic.share}
+                          at={at + 300}
+                          format={(n) => fill(memoryCopy.topicsShare.text, { share: Math.round(n) })}
+                        />
+                      </Reveal>
+                    ) : null}
+                  </div>
+                  {topic.detail ? (
+                    <Reveal at={at + 600} className="text-sm text-pretty text-cream-muted">
+                      <p>{topic.detail}</p>
                     </Reveal>
                   ) : null}
                 </div>
-                {topic.detail ? (
-                  <Reveal at={at + 600} className="text-sm text-pretty text-cream-muted">
-                    <p>{topic.detail}</p>
-                  </Reveal>
-                ) : null}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
+              </li>
+            )
+          })}
+        </ol>
+      </FitColumn>
     </StoryStage>
   )
 }
@@ -305,7 +308,7 @@ export function MemoryRitual({ vm, active }: StoryProps) {
   return (
     <StoryStage z1={<Kicker>{withAi(kicker, v.aiName)}</Kicker>}>
       {v.slot ? (
-        <div className={cn(COLUMN, 'gap-5')} data-hero>
+        <FitColumn className={COLUMN} data-hero innerClassName="gap-5">
           <div className="flex flex-col gap-3">
             <Reveal at={t.slot} variant="hero" className="origin-bottom-left">
               <p className="flex flex-wrap items-baseline gap-x-4">
@@ -332,17 +335,17 @@ export function MemoryRitual({ vm, active }: StoryProps) {
               {note}
             </div>
           ) : null}
-        </div>
+        </FitColumn>
       ) : v.catchphrase ? (
         // Only the catchphrase: it is the page.
-        <div className={cn(COLUMN, 'gap-6')} data-hero>
+        <FitColumn className={COLUMN} data-hero innerClassName="gap-6">
           <YouSaid
             text={v.catchphrase}
             at={t.bubble}
             size={v.catchphrase.length > 12 ? 'text-2xl' : 'text-4xl'}
           />
           {note}
-        </div>
+        </FitColumn>
       ) : null}
     </StoryStage>
   )
@@ -412,7 +415,7 @@ export function MemoryMoments({ vm, active }: StoryProps) {
   if (!v || !t) return null
   return (
     <StoryStage z1={<Kicker>{withAi(memoryCopy.momentsKicker.text, v.aiName)}</Kicker>}>
-      <div className={cn(COLUMN, both ? 'gap-8' : 'gap-0')} data-hero>
+      <FitColumn className={COLUMN} data-hero innerClassName={both ? 'gap-8' : 'gap-0'}>
         {v.dumbest ? (
           <m.div style={{ opacity: firstOpacity }} data-memory-moment="dumbest">
             <Moment
@@ -441,7 +444,7 @@ export function MemoryMoments({ vm, active }: StoryProps) {
             />
           </div>
         ) : null}
-      </div>
+      </FitColumn>
     </StoryStage>
   )
 }
@@ -460,7 +463,7 @@ export function MemoryBlindspot({ vm, active }: StoryProps) {
   const underneath = afterLabel(underLabel, v.underneath)
   return (
     <StoryStage z1={<Kicker>{withAi(memoryCopy.blindspotKicker.text, v.aiName)}</Kicker>}>
-      <div className={cn(COLUMN, 'gap-5')} data-hero>
+      <FitColumn className={COLUMN} data-hero innerClassName="gap-5">
         <div className="flex flex-col gap-3">
           <m.div style={{ opacity: surfaceOpacity }}>
             <Reveal at={t.surface} className="text-xl text-pretty text-cream-muted">
@@ -494,7 +497,7 @@ export function MemoryBlindspot({ vm, active }: StoryProps) {
             <p data-memory-secret>{v.secretLine}</p>
           </Reveal>
         ) : null}
-      </div>
+      </FitColumn>
     </StoryStage>
   )
 }
@@ -552,7 +555,7 @@ export function MemoryArc({ vm, active, progress, reducedMotion }: StoryProps) {
   if (!v || !t) return null
   return (
     <StoryStage z1={<Kicker>{withAi(memoryCopy.arcKicker.text, v.aiName)}</Kicker>}>
-      <div className={cn(COLUMN, 'gap-6')} data-hero>
+      <FitColumn className={COLUMN} data-hero innerClassName="gap-6">
         <div className="relative flex flex-col gap-5">
           <YearLine at={t.before + 200} length={t.after - t.before} />
           <Stop at={t.before} lit={false}>
@@ -589,7 +592,7 @@ export function MemoryArc({ vm, active, progress, reducedMotion }: StoryProps) {
             </div>
           </Reveal>
         ) : null}
-      </div>
+      </FitColumn>
     </StoryStage>
   )
 }
@@ -815,11 +818,11 @@ export function MemoryPersona({ vm, active, progress, reducedMotion }: StoryProp
         </Reveal>
       </div>
       {axes ? (
-        <div className="absolute inset-x-8 top-47/100 bottom-22/100 flex flex-col justify-center gap-2" data-memory-axes>
+        <FitColumn className="absolute inset-x-8 top-47/100 bottom-22/100" innerClassName="gap-2">
           {MEMORY_AXES.map((k, i) => (
             <MemoryAxis key={k} axis={k} score={axes[k].score} evidence={axes[k].evidence} at={T8.axes + i * 3 * stagger.item} />
           ))}
-        </div>
+        </FitColumn>
       ) : (
         <div className="absolute inset-x-8 top-60/100 h-18/100">
           <Reveal at={TM.support + 600} className="text-lg text-pretty text-cream">
@@ -855,7 +858,7 @@ export function MemoryUnasked({ vm, active }: StoryProps) {
       ])
   return (
     <StoryStage z1={<Kicker>{withAi(kicker, v.aiName)}</Kicker>}>
-      <div className={cn(COLUMN, 'gap-7')} data-hero>
+      <FitColumn className={COLUMN} data-hero innerClassName="gap-7">
         {v.letter ? (
           <m.div style={{ opacity: letterOpacity }}>
             <p className="text-lg text-pretty text-cream" data-memory-letter>
@@ -886,7 +889,7 @@ export function MemoryUnasked({ vm, active }: StoryProps) {
         <Reveal at={t.bridge} className="text-lg font-bold text-lavender">
           <p>{memoryCopy.closingBridge.text}</p>
         </Reveal>
-      </div>
+      </FitColumn>
     </StoryStage>
   )
 }

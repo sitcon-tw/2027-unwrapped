@@ -137,6 +137,8 @@ export const cardsCopy = defineCopy({
   // 卡片頁
   share: { text: '分享', max: 2 },
   download: { text: '下載', max: 2 },
+  // iOS：開啟系統分享選單，裡面的「儲存影像」會存進相簿
+  saveToPhotos: { text: '存到相簿', max: 4 },
   formatStory: { text: '9:16', max: 4 },
   formatPost: { text: '4:5', max: 3 },
   replay: { text: '再看一次', max: 4 },
