@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, type Mock, vi } from 'vitest'
 
-import { prepareShare, shareNow, type ShareEnv } from './share'
+import { prepareShare, saveNow, shareNow, type ShareEnv } from './share'
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/130 Mobile Safari/537.36'
 const IPHONE =
@@ -102,5 +102,22 @@ describe('shareNow', () => {
     const e = env(IPHONE, {})
     const p = prepareShare(png(), 'c.png', e)
     expect(await shareNow(p, e)).toEqual({ kind: 'show-image', url: p.url })
+  })
+
+  it('saves through the share sheet on iOS (a download would land in Files, not Photos)', async () => {
+    const e = env(IPHONE, { share: true, canShare: true })
+    const p = prepareShare(png(), 'c.png', e)
+    const saving = saveNow(p, e)
+    expect(e.navigator!.share).toHaveBeenCalledExactlyOnceWith({ files: [p.file] })
+    expect(await saving).toEqual({ kind: 'shared' })
+    const bare = env(IPHONE, {})
+    const q = prepareShare(png(), 'c.png', bare)
+    expect(await saveNow(q, bare)).toEqual({ kind: 'show-image', url: q.url })
+  })
+
+  it('saves as a plain download elsewhere, even where files can be shared', async () => {
+    const e = env(ANDROID, { share: true, canShare: true })
+    expect(await saveNow(prepareShare(png(), 'c.png', e), e)).toEqual({ kind: 'downloaded' })
+    expect(e.navigator!.share).not.toHaveBeenCalled()
   })
 })

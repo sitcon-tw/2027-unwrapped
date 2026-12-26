@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { track } from '@/analytics'
 import { useReducedMotion } from '@/app'
 import { storyMusic } from '@/audio/story-music'
-import { shareNow } from '@/cards/compositor'
+import { saveNow, savesViaSheet, type ShareOutcome, shareNow } from '@/cards/compositor'
 import { ReadmeOptIn } from '@/cards/optin'
 import { type CardEntry, cardEntries } from '@/cards/templates'
 import { duration, ease, seconds } from '@/styles/motion'
@@ -112,7 +112,8 @@ export function CardsPage({ vm }: CardsPageProps) {
   const entries = useMemo(() => cardEntries(vm), [vm])
   const [size, setSize] = useState<CardSize>('9x16')
   const [active, setActive] = useState(0)
-  const [shown, setShown] = useState<string | null>(null)
+  /** The image to long-press, and the card and format it is of: another card gets its buttons back. */
+  const [shownImage, setShownImage] = useState<{ of: string; url: string } | null>(null)
   const [step, setStep] = useState(0)
   const image = useCardImages(entries, size)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -170,24 +171,21 @@ export function CardsPage({ vm }: CardsPageProps) {
   const img = current ? image(current.id) : undefined
   const card = current?.template.kind ?? 'C'
 
+  const cardKey = `${current?.id}-${size}`
+  const shown = shownImage?.of === cardKey ? shownImage.url : null
+  const showImage = (out: ShareOutcome) => {
+    if (out.kind === 'show-image') setShownImage({ of: cardKey, url: out.url })
+  }
   const onShare = () => {
     // Synchronous in the click handler: the PNG was prepared before the click.
     if (!img) return
     track({ name: 'share_click', card })
-    void shareNow(img.prepared).then((out) => {
-      if (out.kind === 'show-image') setShown(out.url)
-    })
+    void shareNow(img.prepared).then(showImage)
   }
   const onDownload = () => {
     if (!img) return
     track({ name: 'card_download', card })
-    const a = document.createElement('a')
-    a.href = img.prepared.url
-    a.download = img.prepared.file.name
-    a.rel = 'noopener'
-    document.body.append(a)
-    a.click()
-    a.remove()
+    void saveNow(img.prepared).then(showImage)
   }
 
   return (
@@ -300,7 +298,7 @@ export function CardsPage({ vm }: CardsPageProps) {
               {cardsCopy.share.text}
             </Button>
             <Button variant="accent" disabled={!img} onClick={onDownload} data-testid="download">
-              {cardsCopy.download.text}
+              {savesViaSheet() ? cardsCopy.saveToPhotos.text : cardsCopy.download.text}
             </Button>
           </>
         )}
@@ -308,7 +306,12 @@ export function CardsPage({ vm }: CardsPageProps) {
 
       {shown ? (
         <figure className="flex w-(--col) flex-col items-center gap-2">
-          <img src={shown} alt={current?.alt ?? ''} className="h-auto w-full rounded-xl" />
+          <img
+            src={shown}
+            alt={current?.alt ?? ''}
+            className="h-auto w-full rounded-xl"
+            data-saved-image
+          />
         </figure>
       ) : null}
 

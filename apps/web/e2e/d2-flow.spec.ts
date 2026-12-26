@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
@@ -17,6 +17,7 @@ import {
   tapForward,
 } from './helpers/d2-flow'
 import { dragBy, pressAt } from './helpers/gestures'
+import { savedCard } from './helpers/save-card'
 import { chooseScopes, tradeoffSheet } from './helpers/scope'
 
 /*
@@ -61,18 +62,13 @@ async function swipePrevAct(page: Page) {
   await dragBy(player(page), [60, box.height / 2], [box.width - 40, box.height / 2])
 }
 
-/** Download the card on screen; checks it is a 1080-wide PNG and keeps it as evidence. */
+/** Save the card on screen (iOS, without a share sheet here: the image to long-press); checks it is a 1080-wide PNG and keeps it as evidence. */
 async function downloadCard(page: Page, id: string, dir: string, prefix: string) {
   await expect(page.getByTestId(`card-${id}`)).toHaveAttribute('data-ready', 'true', {
     timeout: 60_000,
   })
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByTestId('download').click(),
-  ])
-  const path = join(dir, `${prefix}-card-${id}-${download.suggestedFilename()}`)
-  await download.saveAs(path)
-  const buf = readFileSync(path)
+  const buf = await savedCard(page, () => page.getByTestId('download').click())
+  writeFileSync(join(dir, `${prefix}-card-${id}.png`), buf)
   expect(buf.subarray(1, 4).toString()).toBe('PNG')
   expect(buf.readUInt32BE(16)).toBe(1080)
 }
