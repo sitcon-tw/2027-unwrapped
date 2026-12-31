@@ -1,5 +1,5 @@
 import { m } from 'motion/react'
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 
 import { duration, stagger, timing } from '@/styles/motion'
 
@@ -227,21 +227,26 @@ export function KineticText({
             ))
           : lines.map((line, li) => (
               <span key={li} className={lineClassName ?? 'block'}>
-                {line.map((group) => (
-                  // A word group never wraps inside; the line wraps between groups.
-                  <span key={group[0]!.index} className="whitespace-nowrap" data-kinetic-group>
-                    {group.map(({ unit, index }) => (
-                      <Unit
-                        key={index}
-                        text={unit.text}
-                        at={startOf(index)}
-                        exitAt={exitAt}
-                        direction={dir}
-                        phase={phase}
-                        inline
-                      />
-                    ))}
-                  </span>
+                {line.map((group, gi) => (
+                  // A word group never wraps inside; the line wraps between groups. The <wbr>
+                  // makes that break explicit: with no text between the nowrap groups, an
+                  // engine may find no place to break and set the whole line on one row.
+                  <Fragment key={group[0]!.index}>
+                    {gi > 0 ? <wbr /> : null}
+                    <span className="whitespace-nowrap" data-kinetic-group>
+                      {group.map(({ unit, index }) => (
+                        <Unit
+                          key={index}
+                          text={unit.text}
+                          at={startOf(index)}
+                          exitAt={exitAt}
+                          direction={dir}
+                          phase={phase}
+                          inline
+                        />
+                      ))}
+                    </span>
+                  </Fragment>
                 ))}
               </span>
             ))}
